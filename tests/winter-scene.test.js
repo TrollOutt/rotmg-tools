@@ -44,6 +44,9 @@ assert(crucible, 'Season 32 is in the Crucible list');
 assert.equal(new Date(Date.UTC(+end[1], +end[2], +end[3])).toISOString().slice(0, 10), crucible.to,
   'the scene ends with the season');
 
+// A fractional display scale (125%) must not reach the canvases: it combs the snow with seams.
+assert(/Math\.floor\(host\.devicePixelRatio/.test(source), 'the canvases use a whole pixel ratio');
+
 /* ---- the page ---- */
 const page = read('web/index.html');
 assert(page.includes('<link rel="stylesheet" href="winter-scene.css">'), 'the page carries its look');
