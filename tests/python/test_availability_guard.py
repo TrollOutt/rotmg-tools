@@ -8,6 +8,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "database"))
@@ -71,6 +72,29 @@ class ExportGuardTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.run_with(self.THINGS[:4])
         self.assertEqual(len(self.run_with(self.THINGS[:4], accept=True)["records"]), 4)
+
+    def test_unfetched_page_stops_by_default(self):
+        self.run_with(self.THINGS)
+        before = self.output.read_bytes()
+        self.page_file.unlink()
+        with self.assertRaises(SystemExit):
+            availability.export(self.archive, self.enrichment, self.output)
+        self.assertEqual(self.output.read_bytes(), before)
+
+    def test_unfetched_page_keeps_the_committed_list_when_asked(self):
+        self.run_with(self.THINGS)
+        before = self.output.read_bytes()
+        self.page_file.unlink()
+        with unittest.mock.patch("builtins.print") as said:
+            availability.export(self.archive, self.enrichment, self.output, keep_if_unread=True)
+        self.assertEqual(self.output.read_bytes(), before)
+        self.assertTrue(any(availability.STALE_MARK in str(c) for c in said.call_args_list))
+
+    def test_keep_if_unread_never_invents_a_list(self):
+        self.page_file.unlink(missing_ok=True)
+        with self.assertRaises(SystemExit):
+            availability.export(self.archive, self.enrichment, self.output, keep_if_unread=True)
+        self.assertFalse(self.output.exists())
 
 
 if __name__ == "__main__":
