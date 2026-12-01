@@ -1,4 +1,4 @@
-## provenance: {"built":"2026-11-05T00:00:00.000Z","from":{"build":"293f6bdfdb274140b0e5837fe8fec611","date":"2026-11-05","kind":"client"},"tool":"tools/generate-artifacts.js"}
+## provenance: {"built":"2026-12-01T00:00:00.000Z","from":{"build":"2969be89f1434adea0e37bd5bd7f60da","date":"2026-12-01","kind":"client"},"tool":"tools/generate-artifacts.js"}
 ## Every artifact an installed RotMG client defines, and the rules of the
 ## pool each one draws from.
 ##
@@ -58,7 +58,7 @@ artifact|Fire Coral Branch|Fire Coral Branch Pool|redDust|30|0.5|ARTIFACT,FORGES
   entry|ROLLABLE|
   weight|WISDOM||mult=7
   weight|MANA||mult=7
-  weight-name|AWAKENED_CORAL_BOW|mult=15
+  weight-name|Coral Volley|mult=15
 artifact|Forax Technology|AI Forax Pool|redDust|30|0.5|ARTIFACT,FORGESTORE|A piece of Vylarian technology found on the planet Forax. While it is too advanced to properly understand, it appears to be able to enhance equipment.
   entry|ROLLABLE,ALIEN|
   weight|SPEED,LIFE,HEAL||mult=7
@@ -255,3 +255,13 @@ artifact|Warm and Cozy Engraving|Warm and Cozy Pool|redDust|0|1|MATERIAL,ENGRAVI
   entry|ROLLABLE,ORYXMAS2023|
   weight|LIFE,MANA||mult=9
   weight-name|Warm and Cozy|mult=100000000
+artifact|Weird Fungus|PrCavern Pool|purpleDust|35|0.5|ARTIFACT,FORGESTORE|One of the earliest species of fungi that first emerged from the melting pot of the Primordial Crucible.
+  entry|ROLLABLE|
+  weight|TIER1||mult=0
+  weight|TIER2||mult=2.166
+  weight|VITALITY||mult=9
+  weight|RELATIVEBONUS||mult=4.5
+  weight-name|Life Stream|mult=30
+  weight-name|Endemic Adaptation|mult=30
+  weight-name|Leech Spores|mult=30
+  weight-name|Primal Propagation|mult=30

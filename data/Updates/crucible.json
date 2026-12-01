@@ -10,6 +10,36 @@
  "read": "2026-11-03",
  "seasons": [
   {
+   "season": 32,
+   "from": "2026-12-01",
+   "to": "2027-02-02",
+   "stats": [
+    {
+     "stat": "ATT",
+     "value": 40,
+     "pct": true
+    },
+    {
+     "stat": "DEX",
+     "value": -25,
+     "pct": true
+    },
+    {
+     "stat": "MP",
+     "value": -25,
+     "pct": true
+    }
+   ],
+   "bonuses": {
+    "loot": 15,
+    "bxp": 15,
+    "xp": 15
+   },
+   "rules": [],
+   "part": 1,
+   "source": "Season 32 Part 1 patch notes, 2026-11-30 (hub.realmofthemadgod.com/news0/updates0/s32pt1pn): +40% ATT, -25% DEX, -25% Max MP, +15% BXP, EXP and loot. No end date announced: 2 February is when the season's Primordial Cavern pack ends, kept until a Part 2 says otherwise"
+  },
+  {
    "season": 31,
    "from": "2026-11-03",
    "to": "2026-12-01",

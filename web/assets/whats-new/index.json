@@ -1,33 +1,26 @@
 {
- "made": "2026-11-03",
+ "made": "2026-12-01",
  "notes": {
   "parts": [
    {
-    "title": "The Ocean Trench, reworked",
+    "title": "The Primordial Cavern",
     "points": [
-     "The rework comes from the Craig's Builders program: led by CaptainDagaz, with sprites by Sheepsmall and DynamoX and music by ENNWAY. The trench is now one of the most decorated dungeons in the game — plants, rocks, coral, critters, and the ruins of an older society beside the fishmen's.",
-     "Every existing enemy has new attacks. Thessal keeps the feel of her old fight with more phases and more variety.",
-     "The Squidver is the Huntsman's Volley with the trench's look: the client gives both the same shot, mana cost and speed bonus. The Fire Coral Branch weighs Wisdom and Mana enchantments seven times heavier and the Coral Volley awakened fifteen times — though the client's pool names that enchantment AWAKENED_CORAL_BOW, which no enchantment carries, so the calculator cannot apply the last part.",
-     "The Coral set and its Shinies have new sprites. The client also declares a Legacy copy of each piece, each with its Shiny, and a Legacy Ocean Trench Portal; the notes say nothing of them.",
-     "Three sea pets, a Thessal skin and an entrance arrive in the client with the rework, also unmentioned."
+     "Led by Mizumi, music by coffv. The cavern is the Fungal Cavern long before the age of gods, when the worms carved the tunnels: new art, new enemy behaviour, and a Worm Mother that changes most of all.",
+     "The boss room opens either by clearing two paths whole or by rushing three Giga Crystals. A new modifier, Worm Infestation, brings more worms and more of the large ones; the tunnels hide new secrets and more lore."
     ],
-    "blurb": "New art, new music, new enemies, and Thessal fought in phases.",
+    "blurb": "The advanced Fungal Cavern, from 7.5 to 8.5 graves.",
     "shows": [
      {
       "kind": "places",
       "args": ""
      },
      {
-      "kind": "things",
-      "args": "Squidver::reskins the Huntsman's Volley;Coral Juice Refinery::a reusable Coral Juice, every 15 seconds;Fire Coral Branch::the new artifact"
+      "kind": "cards",
+      "args": "1%::Crystal::A regular crystal on the four paths, as in the Fungal Cavern.;;35%::Giga Crystal::At the end of three of the paths. Much bigger, and it fights back."
      },
      {
       "kind": "things",
-      "args": "Coral Bow;Coral Venom Trap;Coral Silk Armor;Coral Ring"
-     },
-     {
-      "kind": "things",
-      "args": "Miss Cancan Pet Skin;Pearl-Adorned Seahorse Pet Skin;Glowlamp Nautilus Pet Skin;Siren Call Entrance::player entrance;Last Breath Thessal::skin"
+      "args": "Giga Crystal::35% toward the boss;Ancient Worm Mother::the boss"
      }
     ],
     "flow": [
@@ -38,429 +31,393 @@
       }
      },
      {
-      "point": "The rework comes from the Craig's Builders program: led by CaptainDagaz, with sprites by Sheepsmall and DynamoX and music by ENNWAY. The trench is now one of the most decorated dungeons in the game — plants, rocks, coral, critters, and the ruins of an older society beside the fishmen's."
+      "point": "Led by Mizumi, music by coffv. The cavern is the Fungal Cavern long before the age of gods, when the worms carved the tunnels: new art, new enemy behaviour, and a Worm Mother that changes most of all."
      },
      {
-      "point": "Every existing enemy has new attacks. Thessal keeps the feel of her old fight with more phases and more variety."
+      "show": {
+       "kind": "cards",
+       "args": "1%::Crystal::A regular crystal on the four paths, as in the Fungal Cavern.;;35%::Giga Crystal::At the end of three of the paths. Much bigger, and it fights back."
+      }
+     },
+     {
+      "point": "The boss room opens either by clearing two paths whole or by rushing three Giga Crystals. A new modifier, Worm Infestation, brings more worms and more of the large ones; the tunnels hide new secrets and more lore."
      },
      {
       "show": {
        "kind": "things",
-       "args": "Squidver::reskins the Huntsman's Volley;Coral Juice Refinery::a reusable Coral Juice, every 15 seconds;Fire Coral Branch::the new artifact"
+       "args": "Giga Crystal::35% toward the boss;Ancient Worm Mother::the boss"
       }
-     },
-     {
-      "point": "The Squidver is the Huntsman's Volley with the trench's look: the client gives both the same shot, mana cost and speed bonus. The Fire Coral Branch weighs Wisdom and Mana enchantments seven times heavier and the Coral Volley awakened fifteen times — though the client's pool names that enchantment AWAKENED_CORAL_BOW, which no enchantment carries, so the calculator cannot apply the last part."
-     },
-     {
-      "show": {
-       "kind": "things",
-       "args": "Coral Bow;Coral Venom Trap;Coral Silk Armor;Coral Ring"
-      }
-     },
-     {
-      "point": "The Coral set and its Shinies have new sprites. The client also declares a Legacy copy of each piece, each with its Shiny, and a Legacy Ocean Trench Portal; the notes say nothing of them."
-     },
-     {
-      "show": {
-       "kind": "things",
-       "args": "Miss Cancan Pet Skin;Pearl-Adorned Seahorse Pet Skin;Glowlamp Nautilus Pet Skin;Siren Call Entrance::player entrance;Last Breath Thessal::skin"
-      }
-     },
-     {
-      "point": "Three sea pets, a Thessal skin and an entrance arrive in the client with the rework, also unmentioned."
      }
     ]
    },
    {
-    "title": "Return of the White Snake",
+    "title": "The cavern's rewards",
     "points": [
-     "Clear the featured dungeons and hunt snakes to open the White Snake's temples, then face the Serpent itself.",
-     "Three Steam achievements go with the three dungeons: Ssspiritual Pesst Control, Temple Exorcissst, and The White Snake Has Retreated."
+     "As in the other advanced dungeons: 30% higher drop rates, 90% more XP, at least one enchantment slot on all gear and far more artifacts.",
+     "The notes promise Vitality awakened enchantments and, for the first time, awakened abilities. The client adds these four enchantments and the cavern's own pool.",
+     "Mushroom consumables, dropped by enemies and by breakable decorations, with potent and quirky effects."
     ],
-    "blurb": "Defeated at a Lunar New Year, healed, and back.",
+    "blurb": "Two UTs of its own, and the first awakened abilities.",
     "shows": [
      {
       "kind": "things",
-      "args": "The White Snake::the Serpent itself"
-     },
-     {
-      "kind": "checks",
-      "args": "Every invasion dungeon has a 60% chance to drop a portal to the next tier, as Stromwell's Rift does;;White Snake II has a 50% chance of a random exalt; White Snake III a 50% chance each at up to two;;The White Snake's larger attacks have hitboxes 25% smaller;;Many drop rates are higher, the Eden's Embrace's much higher, and it always drops Rare or better;;White Snake III drops dust;;White Snake Invasion I no longer opens several realm portals when it is done;;The Primal Snake of White Snake Invasion II is down to 80,000 health and has a boss health bar"
-     }
-    ],
-    "flow": [
-     {
-      "show": {
-       "kind": "things",
-       "args": "The White Snake::the Serpent itself"
-      }
-     },
-     {
-      "point": "Clear the featured dungeons and hunt snakes to open the White Snake's temples, then face the Serpent itself."
-     },
-     {
-      "show": {
-       "kind": "checks",
-       "args": "Every invasion dungeon has a 60% chance to drop a portal to the next tier, as Stromwell's Rift does;;White Snake II has a 50% chance of a random exalt; White Snake III a 50% chance each at up to two;;The White Snake's larger attacks have hitboxes 25% smaller;;Many drop rates are higher, the Eden's Embrace's much higher, and it always drops Rare or better;;White Snake III drops dust;;White Snake Invasion I no longer opens several realm portals when it is done;;The Primal Snake of White Snake Invasion II is down to 80,000 health and has a boss health bar"
-      }
-     },
-     {
-      "point": "Three Steam achievements go with the three dungeons: Ssspiritual Pesst Control, Temple Exorcissst, and The White Snake Has Retreated."
-     }
-    ]
-   },
-   {
-    "title": "White Snake rewards",
-    "points": [
-     "The notes call the first skin plain \"Primal Snake Pet Skin\"; the client's is the Silver one.",
-     "The chest drops from Spirit Snakes (very rarely), missions, the three invasions, Primal Snakes and the Tinkerer. It holds one of:"
-    ],
-    "blurb": "A ring, two snakes and a chest of old favourites.",
-    "shows": [
-     {
-      "kind": "things",
-      "args": "Eden's Embrace::White Snake Invasion III, solo or not;Silver Primal Snake Pet Skin::from Primal Snakes in the realm;Gold Primal Snake Pet Skin::the rare one"
+      "args": "Wormtooth Saw::a dagger that gains power on hit;Wormface::a helmet: effects while the ability is held, minions from a meter filled on hit"
      },
      {
       "kind": "things",
-      "args": "Legend of the White Snake Mystery Chest"
+      "args": "Weird Fungus::the cavern's artifact;Mark of the Primordial Worm;Primordial Cavern Key"
      },
      {
       "kind": "list",
-      "args": "In the chest|Pecan Pie; Mystery Stat Pot; Agents of Oryx Shard x15; Medium Dust Chest; Superior Sulphur; Coral Bow; Coral Venom Trap; Coral Silk Armor; Coral Ring; Hivemind Mace; Blue Bee Armor; Red Bee Armor; Yellow Bee Armor; Queen's Stinger Dagger; Hivemaster Helm; Beekeeper's Flamethrower; Combcutter Kunai; Pirate King's Cutlass; Wavecrest Concertina; Sword of the Colossus; Marble Seal; Breastplate of New Life; Magical Lodestone; Leaf Bow; Wakizashi of Eastern Winds; Labyrinth Dweller's Sheath; Elder Staff; Flowering Kimono; Sage's Wakibiki; Ethereal Happi; Elegant Parasol; Rain Maker; Taiko Drums; Recurring Terror Spell; Scepter of Devastation; Tome of Pain; Maw of Malignance; The Forgotten Crown; Noble Mandolin; Warmonger; Peacekeeper; The Twilight Gemstone; Polarity Poison; Dusky Catalyst; Primal Arcana; Royal Guard's Cuirass; Mantle of the Monarchy; Vest of Abandoned Shadows; Bracer of the Guardian; Vanguard's Visage; Sentinel's Sidearm; Valor"
+      "args": "New enchantments|Life Stream; Endemic Adaptation; Leech Spores; Primal Propagation"
      },
      {
       "kind": "things",
-      "args": "Divine Coin x1::from event chests, missions, and White Snake III as a Crucible character;Divine Snake Oil::from Spirit Snake swarms and the Battle Pass"
-     },
-     {
-      "kind": "things",
-      "args": "Comfy Beach Snake (emote);Freaky Stheno (emote);Confused White Snake (emote);Drooling White Snake (emote);Thinking White Snake (emote);Bonked White Snake (emote)"
+      "args": "Sporous Toadstool;Warding Fungi;Frenzy Shroom"
      }
     ],
     "flow": [
      {
       "show": {
        "kind": "things",
-       "args": "Eden's Embrace::White Snake Invasion III, solo or not;Silver Primal Snake Pet Skin::from Primal Snakes in the realm;Gold Primal Snake Pet Skin::the rare one"
+       "args": "Wormtooth Saw::a dagger that gains power on hit;Wormface::a helmet: effects while the ability is held, minions from a meter filled on hit"
       }
      },
      {
-      "point": "The notes call the first skin plain \"Primal Snake Pet Skin\"; the client's is the Silver one."
+      "point": "As in the other advanced dungeons: 30% higher drop rates, 90% more XP, at least one enchantment slot on all gear and far more artifacts."
      },
      {
       "show": {
        "kind": "things",
-       "args": "Legend of the White Snake Mystery Chest"
-      }
-     },
-     {
-      "point": "The chest drops from Spirit Snakes (very rarely), missions, the three invasions, Primal Snakes and the Tinkerer. It holds one of:"
-     },
-     {
-      "show": {
-       "kind": "list",
-       "args": "In the chest|Pecan Pie; Mystery Stat Pot; Agents of Oryx Shard x15; Medium Dust Chest; Superior Sulphur; Coral Bow; Coral Venom Trap; Coral Silk Armor; Coral Ring; Hivemind Mace; Blue Bee Armor; Red Bee Armor; Yellow Bee Armor; Queen's Stinger Dagger; Hivemaster Helm; Beekeeper's Flamethrower; Combcutter Kunai; Pirate King's Cutlass; Wavecrest Concertina; Sword of the Colossus; Marble Seal; Breastplate of New Life; Magical Lodestone; Leaf Bow; Wakizashi of Eastern Winds; Labyrinth Dweller's Sheath; Elder Staff; Flowering Kimono; Sage's Wakibiki; Ethereal Happi; Elegant Parasol; Rain Maker; Taiko Drums; Recurring Terror Spell; Scepter of Devastation; Tome of Pain; Maw of Malignance; The Forgotten Crown; Noble Mandolin; Warmonger; Peacekeeper; The Twilight Gemstone; Polarity Poison; Dusky Catalyst; Primal Arcana; Royal Guard's Cuirass; Mantle of the Monarchy; Vest of Abandoned Shadows; Bracer of the Guardian; Vanguard's Visage; Sentinel's Sidearm; Valor"
-      }
-     },
-     {
-      "show": {
-       "kind": "things",
-       "args": "Divine Coin x1::from event chests, missions, and White Snake III as a Crucible character;Divine Snake Oil::from Spirit Snake swarms and the Battle Pass"
-      }
-     },
-     {
-      "show": {
-       "kind": "things",
-       "args": "Comfy Beach Snake (emote);Freaky Stheno (emote);Confused White Snake (emote);Drooling White Snake (emote);Thinking White Snake (emote);Bonked White Snake (emote)"
-      }
-     }
-    ]
-   },
-   {
-    "title": "The Altar and the way in",
-    "points": [
-     "Once found, the Altar's place stays revealed in every later realm. Ten Divine Coins there open a portal to White Snake Invasion III."
-    ],
-    "blurb": "How to reach each invasion.",
-    "shows": [
-     {
-      "kind": "things",
-      "args": "Altar of the White Snake::once per realm, in the Carboniferous biome"
-     },
-     {
-      "kind": "steps",
-      "args": "Invasion I — guaranteed after a featured dungeon of difficulty 5 or more;;Invasion II — guaranteed after difficulty 7 or more, or from the Primal Snakes near the Altar;;Invasion III — guaranteed after a featured dungeon of difficulty 8.5, or ten Divine Coins at the Altar"
-     }
-    ],
-    "flow": [
-     {
-      "show": {
-       "kind": "things",
-       "args": "Altar of the White Snake::once per realm, in the Carboniferous biome"
-      }
-     },
-     {
-      "point": "Once found, the Altar's place stays revealed in every later realm. Ten Divine Coins there open a portal to White Snake Invasion III."
-     },
-     {
-      "show": {
-       "kind": "steps",
-       "args": "Invasion I — guaranteed after a featured dungeon of difficulty 5 or more;;Invasion II — guaranteed after difficulty 7 or more, or from the Primal Snakes near the Altar;;Invasion III — guaranteed after a featured dungeon of difficulty 8.5, or ten Divine Coins at the Altar"
-      }
-     }
-    ]
-   },
-   {
-    "title": "Featured dungeons",
-    "points": [
-     "Each featured boss leaves an event chest with a chance at Divine Coins, then two portals to any White Snake Invasion."
-    ],
-    "blurb": "Four weeks, one Adept and one Veteran dungeon each.",
-    "shows": [
-     {
-      "kind": "week",
-      "args": "Week 1|Ocean Trench::1.5× loot and XP::|The Nest::1.5× loot and XP::"
-     },
-     {
-      "kind": "week",
-      "args": "Week 2|Deadwater Docks::1.5× loot and XP::|Lost Halls::1.5× loot and XP::"
-     },
-     {
-      "kind": "week",
-      "args": "Week 3|Woodland Labyrinth::1.5× loot and XP::|Moonlight Village::1.5× loot and XP::"
-     },
-     {
-      "kind": "week",
-      "args": "Week 4|Parasite Chambers::1.5× loot and XP::|The Shatters::1.5× loot and XP::"
-     },
-     {
-      "kind": "list",
-      "args": "Divine Tokens per run|Difficulty 5+: 1, and 25% for a second; Difficulty 7+: 1, and 50% for a second; Difficulty 8.5+: 2, and 50% for a third"
-     }
-    ],
-    "flow": [
-     {
-      "show": {
-       "kind": "week",
-       "args": "Week 1|Ocean Trench::1.5× loot and XP::|The Nest::1.5× loot and XP::"
-      }
-     },
-     {
-      "show": {
-       "kind": "week",
-       "args": "Week 2|Deadwater Docks::1.5× loot and XP::|Lost Halls::1.5× loot and XP::"
-      }
-     },
-     {
-      "show": {
-       "kind": "week",
-       "args": "Week 3|Woodland Labyrinth::1.5× loot and XP::|Moonlight Village::1.5× loot and XP::"
-      }
-     },
-     {
-      "show": {
-       "kind": "week",
-       "args": "Week 4|Parasite Chambers::1.5× loot and XP::|The Shatters::1.5× loot and XP::"
-      }
-     },
-     {
-      "point": "Each featured boss leaves an event chest with a chance at Divine Coins, then two portals to any White Snake Invasion."
-     },
-     {
-      "show": {
-       "kind": "list",
-       "args": "Divine Tokens per run|Difficulty 5+: 1, and 25% for a second; Difficulty 7+: 1, and 50% for a second; Difficulty 8.5+: 2, and 50% for a third"
-      }
-     }
-    ]
-   },
-   {
-    "title": "Solo leaderboard and the Tinkerer",
-    "points": [
-     "Only Solo White Snake Invasion III counts for the season's leaderboard, which weighs both your participation and your seasonal character. Its key costs ten Divine Coins at the Tinkerer, once a day. The rewards — the Golden Primal Snake Pet Skin, the blue title \"the Snake Charmer\" and a new character skin — arrive when the next season starts."
-    ],
-    "blurb": "Divine Coins, traded at the Tinkerer.",
-    "shows": [
-     {
-      "kind": "things",
-      "args": "Solo White Snake Invasion III Key"
-     },
-     {
-      "kind": "list",
-      "args": "At the Tinkerer|10 Divine Coins: Solo White Snake Invasion Key, once a day; 30 Divine Coins: Legend of the White Snake Mystery Chest, once a day; 30 Divine Coins: a Quest Chest of your choice, once a day; 50 Divine Coins: a new emote, three of them, once per account each"
-     }
-    ],
-    "flow": [
-     {
-      "point": "Only Solo White Snake Invasion III counts for the season's leaderboard, which weighs both your participation and your seasonal character. Its key costs ten Divine Coins at the Tinkerer, once a day. The rewards — the Golden Primal Snake Pet Skin, the blue title \"the Snake Charmer\" and a new character skin — arrive when the next season starts."
-     },
-     {
-      "show": {
-       "kind": "things",
-       "args": "Solo White Snake Invasion III Key"
+       "args": "Weird Fungus::the cavern's artifact;Mark of the Primordial Worm;Primordial Cavern Key"
       }
      },
      {
       "show": {
        "kind": "list",
-       "args": "At the Tinkerer|10 Divine Coins: Solo White Snake Invasion Key, once a day; 30 Divine Coins: Legend of the White Snake Mystery Chest, once a day; 30 Divine Coins: a Quest Chest of your choice, once a day; 50 Divine Coins: a new emote, three of them, once per account each"
+       "args": "New enchantments|Life Stream; Endemic Adaptation; Leech Spores; Primal Propagation"
       }
+     },
+     {
+      "point": "The notes promise Vitality awakened enchantments and, for the first time, awakened abilities. The client adds these four enchantments and the cavern's own pool."
+     },
+     {
+      "show": {
+       "kind": "things",
+       "args": "Sporous Toadstool;Warding Fungi;Frenzy Shroom"
+      }
+     },
+     {
+      "point": "Mushroom consumables, dropped by enemies and by breakable decorations, with potent and quirky effects."
+     }
+    ]
+   },
+   {
+    "title": "The Jotunn, rebuilt",
+    "points": [
+     "His minions carry the frozen souls that keep him invulnerable: they go first. His rewards are reworked and new.",
+     "The client renames the Elderfrost Heirloom; the ring itself is the same record."
+    ],
+    "blurb": "New art, new attacks, and minions that hold frozen souls.",
+    "shows": [
+     {
+      "kind": "things",
+      "args": "Jotunn::the realm event, by Sorcerer"
+     },
+     {
+      "kind": "things",
+      "args": "Frigid Kris;Chilling Blow"
+     },
+     {
+      "kind": "pairs",
+      "args": "Elderfrost Heirloom>Elderfrost Keepsake"
+     }
+    ],
+    "flow": [
+     {
+      "show": {
+       "kind": "things",
+       "args": "Jotunn::the realm event, by Sorcerer"
+      }
+     },
+     {
+      "point": "His minions carry the frozen souls that keep him invulnerable: they go first. His rewards are reworked and new."
+     },
+     {
+      "show": {
+       "kind": "things",
+       "args": "Frigid Kris;Chilling Blow"
+      }
+     },
+     {
+      "show": {
+       "kind": "pairs",
+       "args": "Elderfrost Heirloom>Elderfrost Keepsake"
+      }
+     },
+     {
+      "point": "The client renames the Elderfrost Heirloom; the ring itself is the same record."
+     }
+    ]
+   },
+   {
+    "title": "The Ice Sculptor",
+    "points": [
+     "After an event dungeon's boss, attack the block of ice and the Ice Sculptor comes out. He drops the event chest's loot and two rings of his own; Adept dungeons get an easier Sculptor, Veteran ones a harder one."
+    ],
+    "blurb": "The event boss that replaces the event chest.",
+    "shows": [
+     {
+      "kind": "things",
+      "args": "The Ice Sculptor::after the main boss of an event dungeon"
+     },
+     {
+      "kind": "things",
+      "args": "Ice Sculptor's Chisel::ring;Ice Sculptor's Pick::ring"
+     },
+     {
+      "kind": "list",
+      "args": "Event dungeons|The Third Dimension; Primordial Cavern; Davy Jones' Locker; Ice Citadel"
+     }
+    ],
+    "flow": [
+     {
+      "show": {
+       "kind": "things",
+       "args": "The Ice Sculptor::after the main boss of an event dungeon"
+      }
+     },
+     {
+      "point": "After an event dungeon's boss, attack the block of ice and the Ice Sculptor comes out. He drops the event chest's loot and two rings of his own; Adept dungeons get an easier Sculptor, Veteran ones a harder one."
+     },
+     {
+      "show": {
+       "kind": "things",
+       "args": "Ice Sculptor's Chisel::ring;Ice Sculptor's Pick::ring"
+      }
+     },
+     {
+      "show": {
+       "kind": "list",
+       "args": "Event dungeons|The Third Dimension; Primordial Cavern; Davy Jones' Locker; Ice Citadel"
+      }
+     }
+    ]
+   },
+   {
+    "title": "Lord of the Lost Lands and the Nexus",
+    "points": [
+     "The Oryxmas Nexus is circular, with what players need near the spawn, the realm portals above the centre and a DPS test area outside the main building. The layout will reach the other Nexuses later.",
+     "The client also carries Memory of Mimicry, its key, the Alpha Prismimic and a Mimic Crystal with its blueprint; the notes only name the Mimicry dungeon in a known issue."
+    ],
+    "blurb": "A new fight for an old boss, and a round Nexus.",
+    "shows": [
+     {
+      "kind": "things",
+      "args": "Lord of the Lost Lands::a whole new fight, same identity"
+     }
+    ],
+    "flow": [
+     {
+      "show": {
+       "kind": "things",
+       "args": "Lord of the Lost Lands::a whole new fight, same identity"
+      }
+     },
+     {
+      "point": "The Oryxmas Nexus is circular, with what players need near the spawn, the realm portals above the centre and a DPS test area outside the main building. The layout will reach the other Nexuses later."
+     },
+     {
+      "point": "The client also carries Memory of Mimicry, its key, the Alpha Prismimic and a Mimic Crystal with its blueprint; the notes only name the Mimicry dungeon in a known issue."
      }
     ]
    },
    {
     "title": "Battle Pass and Celestial Stones",
     "points": [
-     "The Battle Pass carries snake items at every milestone; only its Exalt tiers give Celestial Stones.",
-     "Stones come from the shop and the Battle Pass; the Tinkerer is in the Daily Quest Rooms off the Nexus. A new branch joins the mission tree, and either faction's missions advance the Community Contest.",
-     "The client carries these two skins as well; the notes do not say where they come from."
+     "Both on the Battle Pass's Exalt tiers, with gold, pet food, emotes, unlockers, event dungeon keys and Santa Workshop keys along the way.",
+     "A permanent daily quest at the Tinkerer trades three Mystery Emote Chests, from missions and Ice Sculptors, for an emote of your choice."
     ],
-    "blurb": "Fangs and reptiles, and a dancer for a hundred stones.",
+    "blurb": "Ice and frost, for Necromancers and Assassins.",
     "shows": [
      {
       "kind": "skins",
-      "args": "Cursed Paladin::a very dark Paladin;Snake Flower Kensei::covered in flowers"
+      "args": "Frost Vial Assassin::conjures and throws icicles;Winter Bell Necromancer::a winter fairy with a bell"
      },
      {
-      "kind": "skins",
-      "args": "Snake Dancer Mystic::100 Celestial Stones, at the Tinkerer"
-     },
-     {
-      "kind": "skins",
-      "args": "Tiramisu King Knight;Mollusk Wizard"
+      "kind": "list",
+      "args": "New Celestial quests|Celestial Winter Elven Archer Skin Garment; Celestial Toy Cannon Assassin Skin Garment; Celestial Frost Hammer Paladin Skin Garment; Celestial Snowbound Knight Skin Garment; Celestial Cryophoenix Pet Stone Garment; Celestial Wooden Frog Companion Pet Stone Garment; Exquisite Frost Rider Necromancer Skin Garment"
      }
     ],
     "flow": [
      {
       "show": {
        "kind": "skins",
-       "args": "Cursed Paladin::a very dark Paladin;Snake Flower Kensei::covered in flowers"
+       "args": "Frost Vial Assassin::conjures and throws icicles;Winter Bell Necromancer::a winter fairy with a bell"
       }
      },
      {
-      "point": "The Battle Pass carries snake items at every milestone; only its Exalt tiers give Celestial Stones."
+      "point": "Both on the Battle Pass's Exalt tiers, with gold, pet food, emotes, unlockers, event dungeon keys and Santa Workshop keys along the way."
      },
      {
       "show": {
-       "kind": "skins",
-       "args": "Snake Dancer Mystic::100 Celestial Stones, at the Tinkerer"
+       "kind": "list",
+       "args": "New Celestial quests|Celestial Winter Elven Archer Skin Garment; Celestial Toy Cannon Assassin Skin Garment; Celestial Frost Hammer Paladin Skin Garment; Celestial Snowbound Knight Skin Garment; Celestial Cryophoenix Pet Stone Garment; Celestial Wooden Frog Companion Pet Stone Garment; Exquisite Frost Rider Necromancer Skin Garment"
       }
      },
      {
-      "point": "Stones come from the shop and the Battle Pass; the Tinkerer is in the Daily Quest Rooms off the Nexus. A new branch joins the mission tree, and either faction's missions advance the Community Contest."
-     },
-     {
-      "show": {
-       "kind": "skins",
-       "args": "Tiramisu King Knight;Mollusk Wizard"
-      }
-     },
-     {
-      "point": "The client carries these two skins as well; the notes do not say where they come from."
+      "point": "A permanent daily quest at the Tinkerer trades three Mystery Emote Chests, from missions and Ice Sculptors, for an emote of your choice."
      }
     ]
    },
    {
-    "title": "Shinies",
-    "points": [],
-    "blurb": "Six more, for seasonal characters.",
+    "title": "Mushroom Girl and Friends",
+    "points": [
+     "The WebHub pack adds a Mushroom Girl Rogue and five Primordial Cavern Keys. The client has no Mushroom Girl Rogue yet."
+    ],
+    "blurb": "The cavern's cosmetics, in a pack until 2 February.",
+    "shows": [
+     {
+      "kind": "skins",
+      "args": "Grove Keeper Druid;Leap Frog Kensei"
+     },
+     {
+      "kind": "things",
+      "args": "Playful Mushroom Girl (emote)"
+     }
+    ],
+    "flow": [
+     {
+      "show": {
+       "kind": "skins",
+       "args": "Grove Keeper Druid;Leap Frog Kensei"
+      }
+     },
+     {
+      "show": {
+       "kind": "things",
+       "args": "Playful Mushroom Girl (emote)"
+      }
+     },
+     {
+      "point": "The WebHub pack adds a Mushroom Girl Rogue and five Primordial Cavern Keys. The client has no Mushroom Girl Rogue yet."
+     }
+    ]
+   },
+   {
+    "title": "Shinies and Golds",
+    "points": [
+     "The Shinies of Seasons 5 to 18 now drop for non-seasonal players too, at a lower rate.",
+     "The client adds a Gold copy of these four; the notes say nothing of Golds."
+    ],
+    "blurb": "Six Shiny weapons, and Gold copies of four items.",
     "shows": [
      {
       "kind": "things",
-      "args": "Shifting Shroud::Shiny;Kageboshi::Shiny;Morning Square::Shiny;The Triangle::Shiny;Esben's Wedding Ring::Shiny;Magical Lodestone::Shiny"
+      "args": "Titan's Heart::Shiny;Big Berdtha::Shiny;Obsidian Lyre::Shiny;Cold Front::Shiny;Tezutsu Hanabi::Shiny;Rectangular Prism::Shiny"
+     },
+     {
+      "kind": "things",
+      "args": "Damnation::Gold;Pirate King's Cutlass::Gold;Ritual Robe::Gold;Cloak of Cubic Enigma::Gold"
      }
     ],
     "flow": [
      {
       "show": {
        "kind": "things",
-       "args": "Shifting Shroud::Shiny;Kageboshi::Shiny;Morning Square::Shiny;The Triangle::Shiny;Esben's Wedding Ring::Shiny;Magical Lodestone::Shiny"
+       "args": "Titan's Heart::Shiny;Big Berdtha::Shiny;Obsidian Lyre::Shiny;Cold Front::Shiny;Tezutsu Hanabi::Shiny;Rectangular Prism::Shiny"
       }
+     },
+     {
+      "point": "The Shinies of Seasons 5 to 18 now drop for non-seasonal players too, at a lower rate."
+     },
+     {
+      "show": {
+       "kind": "things",
+       "args": "Damnation::Gold;Pirate King's Cutlass::Gold;Ritual Robe::Gold;Cloak of Cubic Enigma::Gold"
+      }
+     },
+     {
+      "point": "The client adds a Gold copy of these four; the notes say nothing of Golds."
      }
     ]
    },
    {
-    "title": "Mechanical Raptor Druid Set",
+    "title": "Missions and the new Crucible",
     "points": [
-     "It drops in the Kogbold Steamworks; the Advanced Steamworks drops its pieces with one enchantment slot or more. The notes name the pieces after Steamworks enemies — Factory Control Core, Kogbold Flying Machine, Kogbold Battlesmith, Kogbold Steamwalker; the client's are the four above."
+     "The new quest chests are in the client: an Uncommon and a Rare copy of each Epic Quest Chest, and a Mighty Quest Chest."
     ],
-    "blurb": "The Druid's ST set, from the Kogbold Steamworks.",
+    "blurb": "Quest chests with a minimum rarity, and a Crucible for attackers.",
     "shows": [
      {
-      "kind": "set",
-      "args": "Mechanical Raptor Druid Set"
+      "kind": "crucible",
+      "args": ""
+     },
+     {
+      "kind": "checks",
+      "args": "QoL items: Backpack, Adventurer's Belt;;Unlockers: seasonal, potion vault;;Dust chests and expansion, sulphur and ore;;Loot and dust boosters;;New Uncommon and Rare minimum-rarity Quest Chests;;Skins, collection chests and new emotes"
      }
     ],
     "flow": [
      {
       "show": {
-       "kind": "set",
-       "args": "Mechanical Raptor Druid Set"
+       "kind": "crucible",
+       "args": ""
       }
      },
      {
-      "point": "It drops in the Kogbold Steamworks; the Advanced Steamworks drops its pieces with one enchantment slot or more. The notes name the pieces after Steamworks enemies — Factory Control Core, Kogbold Flying Machine, Kogbold Battlesmith, Kogbold Steamwalker; the client's are the four above."
+      "show": {
+       "kind": "checks",
+       "args": "QoL items: Backpack, Adventurer's Belt;;Unlockers: seasonal, potion vault;;Dust chests and expansion, sulphur and ore;;Loot and dust boosters;;New Uncommon and Rare minimum-rarity Quest Chests;;Skins, collection chests and new emotes"
+      }
+     },
+     {
+      "point": "The new quest chests are in the client: an Uncommon and a Rare copy of each Epic Quest Chest, and a Mighty Quest Chest."
      }
     ]
    },
    {
-    "title": "Quality of life",
-    "points": [],
-    "blurb": "What changes in the game's own screens.",
+    "title": "Quality of life and fixes",
+    "points": [
+     "Some of the release can be read in the client: the Fire Coral Branch's pool now names CORAL_VOLLEY, so its ×15 reaches the Coral Volley at last; the Shatters' A2000 rerolls cost 1, 2, 3 and 4 instead of 50 to 100; and the Rogue's ST pieces and the Frosted Great Katana take purple dust, not green."
+    ],
+    "blurb": "What changes in the game's own screens, and what the release repaired.",
     "shows": [
      {
       "kind": "checks",
-      "args": "A new Crucible screen: two columns, boosts, debuffs and restrictions by colour, details on hover;;A new Wardrobe title screen: Full and Modular tabs, progress shown as current/goal, unobtainable titles hidden;;Party leaders choose whether members may invite (off by default);;Private notes on friends, up to 100 characters, shown on hover;;Holding the interaction key over a player shows their core attributes;;The graveyard draws each dead character in black and white, with skin, dyes and accessories;;Storage grouped by type is sorted alphabetically inside each group;;A Claim All button for mission rewards, pausing on choices;;The mission tree remembers Graph or List view;;A setting for the height of the minimized chat;;A setting to always show items above loot bags (off by default);;Borderless windowed display;;A slider for the camera's off-centre shift;;The vault chest turns green when the vault is seasonal"
+      "args": "An MP bar under your own character's HP bar (Video Settings, off by default);;Enchanted Aspirant's weapons play their firing sounds;;Some Hydroflow abilities roll stat enchantments again;;The Mystery Skin modifier drops its loot in the Cave of a Thousand Treasures;;The Nightmare Circlet's cooldown is 180 seconds, as its tooltip says, not 280;;A skin unlocks at once, even after switching characters;;Skin Hunter and Mercenary find the right special spawns;;A Bard ST ability's tooltip no longer says it taunts;;Repeated item-swap key presses all count;;A wrong username no longer says \"Incorrect Password\";;The server menu shows the right server;;High-rarity pet notices show above the feeding window;;Enchantments on ability use trigger only on the equipped ability, not on consumables"
      }
     ],
     "flow": [
      {
       "show": {
        "kind": "checks",
-       "args": "A new Crucible screen: two columns, boosts, debuffs and restrictions by colour, details on hover;;A new Wardrobe title screen: Full and Modular tabs, progress shown as current/goal, unobtainable titles hidden;;Party leaders choose whether members may invite (off by default);;Private notes on friends, up to 100 characters, shown on hover;;Holding the interaction key over a player shows their core attributes;;The graveyard draws each dead character in black and white, with skin, dyes and accessories;;Storage grouped by type is sorted alphabetically inside each group;;A Claim All button for mission rewards, pausing on choices;;The mission tree remembers Graph or List view;;A setting for the height of the minimized chat;;A setting to always show items above loot bags (off by default);;Borderless windowed display;;A slider for the camera's off-centre shift;;The vault chest turns green when the vault is seasonal"
-      }
-     }
-    ]
-   },
-   {
-    "title": "Fixes",
-    "points": [
-     "A few of these can be read in the client. The Legion Elite Skull's +90 health and the four masks' soulbinding are in the item data, and the enchantment typos are fixed in the ids too — Vampiric Lifeforce, Overwhelming Strikes, the two Thanksgiving enchantments. The Tarot change is the one that moves the calculator: the cards' ×4.5 on a stat now reaches the unique enchantment of that stat, and its own bonus drops from ×15 to ×3.33."
-    ],
-    "blurb": "What the release repaired.",
-    "shows": [
-     {
-      "kind": "checks",
-      "args": "Earthen Bulwark summons no longer disconnect when lasers hit them in the Advanced Kogbold Steamworks;;Pet eggs no longer vanish when used while holding the interact key;;Tooltips scroll while a trade is open;;The Neo Blazon Bow's tooltip gives the right bleed damage;;Exaltation slots list every dungeon that applies;;The Tome of Holy Guidance's tooltip says its damage pierces armour;;The Magic Woods credits highlight their headings;;Summoner summons spawn more evenly around the cursor while moving;;Item tooltips show decimals, not only enchantment descriptions;;Boss bars show 1M rather than 1000K;;The Enchant button stays active with too little gold for dust;;Consumables in the pet bag work with the pet far away;;Dalvar's Battle Axe shots no longer turn back after a Bard buff;;Moonlight Village's spotlight appears with its modifier;;The Legion Elite Skull shows one health bonus, +90;;The Enchanter's map icon is back;;The Prism of Phantoms (T5) no longer looks bleached with equipment glow on;;Ctrl-clicking a server message opens no player menu;;Craig's Gift shows the right gold value in the Nexus;;Long dungeon names no longer overlap the player list;;Slaughterer completes at 10,000 beach kills, The Adversary at 1,000;;The invincible icon and health bar ignore opacity;;Beam damage counts Crucible damage;;Big Berdtha has the right collection and craft icons;;The Nest's encounter counts as a Veteran encounter in missions;;Orbs affect every enemy;;The Battle Pass title no longer overlaps its timer;;The Forge shows and gives the right rarity for low-tier dungeon UTs;;Seal tooltips show their full effect with another seal worn;;Potions can no longer be drunk twice from the rack;;The Superior Masks of Anubis, Cnidaria, Lightning and Mucus are soulbound;;The Legion Elite Trap has a different effect;;Tidal Wave Kensei ST shows its generation icon;;Dungeon music is as loud as the realm's;;The Dragon's Treasure quest waits for level 20;;Retainer's Battlesuit drops from the three minor creepy dark manifestations in the Ice Citadel;;The Cavalry Lance needs a full dash;;The Crystal Shield's retaliation shot scales with Defense, and its bonus damage with enchantments and the Crucible;;Effect icons sit right on skins with idle animations;;The launcher's blog link and update button work again;;Items stack from any loot bag slot;;Daily quests paid from the pet inventory no longer disconnect;;The potion vault's Max button counts in one click;;Campaign points show on every shop item;;The Killer Bee's health scales with nearby players;;Several enchantment typos are fixed;;Sunken Treasure and Jewel Anglers spawn in the Deep Sea Abyss;;The UFO spawns with players standing on its spot;;Neo Reality and Neo Entropy Reactors trigger Dark Matter and Power;;The Neo Reality Reactor restores 200 health and 100 magic below 300 health;;Golden Sphinx Mk II is named right in Neo Katalund death messages;;Swapping two full Druid sigils and transforming uses the right ability;;Mad Lab turrets show when they are about to fire;;Unique enchantments take the Tarot Cards' multipliers in the Enchanter"
-     }
-    ],
-    "flow": [
-     {
-      "show": {
-       "kind": "checks",
-       "args": "Earthen Bulwark summons no longer disconnect when lasers hit them in the Advanced Kogbold Steamworks;;Pet eggs no longer vanish when used while holding the interact key;;Tooltips scroll while a trade is open;;The Neo Blazon Bow's tooltip gives the right bleed damage;;Exaltation slots list every dungeon that applies;;The Tome of Holy Guidance's tooltip says its damage pierces armour;;The Magic Woods credits highlight their headings;;Summoner summons spawn more evenly around the cursor while moving;;Item tooltips show decimals, not only enchantment descriptions;;Boss bars show 1M rather than 1000K;;The Enchant button stays active with too little gold for dust;;Consumables in the pet bag work with the pet far away;;Dalvar's Battle Axe shots no longer turn back after a Bard buff;;Moonlight Village's spotlight appears with its modifier;;The Legion Elite Skull shows one health bonus, +90;;The Enchanter's map icon is back;;The Prism of Phantoms (T5) no longer looks bleached with equipment glow on;;Ctrl-clicking a server message opens no player menu;;Craig's Gift shows the right gold value in the Nexus;;Long dungeon names no longer overlap the player list;;Slaughterer completes at 10,000 beach kills, The Adversary at 1,000;;The invincible icon and health bar ignore opacity;;Beam damage counts Crucible damage;;Big Berdtha has the right collection and craft icons;;The Nest's encounter counts as a Veteran encounter in missions;;Orbs affect every enemy;;The Battle Pass title no longer overlaps its timer;;The Forge shows and gives the right rarity for low-tier dungeon UTs;;Seal tooltips show their full effect with another seal worn;;Potions can no longer be drunk twice from the rack;;The Superior Masks of Anubis, Cnidaria, Lightning and Mucus are soulbound;;The Legion Elite Trap has a different effect;;Tidal Wave Kensei ST shows its generation icon;;Dungeon music is as loud as the realm's;;The Dragon's Treasure quest waits for level 20;;Retainer's Battlesuit drops from the three minor creepy dark manifestations in the Ice Citadel;;The Cavalry Lance needs a full dash;;The Crystal Shield's retaliation shot scales with Defense, and its bonus damage with enchantments and the Crucible;;Effect icons sit right on skins with idle animations;;The launcher's blog link and update button work again;;Items stack from any loot bag slot;;Daily quests paid from the pet inventory no longer disconnect;;The potion vault's Max button counts in one click;;Campaign points show on every shop item;;The Killer Bee's health scales with nearby players;;Several enchantment typos are fixed;;Sunken Treasure and Jewel Anglers spawn in the Deep Sea Abyss;;The UFO spawns with players standing on its spot;;Neo Reality and Neo Entropy Reactors trigger Dark Matter and Power;;The Neo Reality Reactor restores 200 health and 100 magic below 300 health;;Golden Sphinx Mk II is named right in Neo Katalund death messages;;Swapping two full Druid sigils and transforming uses the right ability;;Mad Lab turrets show when they are about to fire;;Unique enchantments take the Tarot Cards' multipliers in the Enchanter"
+       "args": "An MP bar under your own character's HP bar (Video Settings, off by default);;Enchanted Aspirant's weapons play their firing sounds;;Some Hydroflow abilities roll stat enchantments again;;The Mystery Skin modifier drops its loot in the Cave of a Thousand Treasures;;The Nightmare Circlet's cooldown is 180 seconds, as its tooltip says, not 280;;A skin unlocks at once, even after switching characters;;Skin Hunter and Mercenary find the right special spawns;;A Bard ST ability's tooltip no longer says it taunts;;Repeated item-swap key presses all count;;A wrong username no longer says \"Incorrect Password\";;The server menu shows the right server;;High-rarity pet notices show above the feeding window;;Enchantments on ability use trigger only on the equipped ability, not on consumables"
       }
      },
      {
-      "point": "A few of these can be read in the client. The Legion Elite Skull's +90 health and the four masks' soulbinding are in the item data, and the enchantment typos are fixed in the ids too — Vampiric Lifeforce, Overwhelming Strikes, the two Thanksgiving enchantments. The Tarot change is the one that moves the calculator: the cards' ×4.5 on a stat now reaches the unique enchantment of that stat, and its own bonus drops from ×15 to ×3.33."
+      "point": "Some of the release can be read in the client: the Fire Coral Branch's pool now names CORAL_VOLLEY, so its ×15 reaches the Coral Volley at last; the Shatters' A2000 rerolls cost 1, 2, 3 and 4 instead of 50 to 100; and the Rogue's ST pieces and the Frosted Great Katana take purple dust, not green."
      }
     ]
    }
   ],
-  "title": "White Snake Invasion",
-  "subtitle": "Season 31, Part 2",
-  "date": "2026-11-03",
-  "lede": "The Ocean Trench is rebuilt from the sea floor up, with a new Thessal fight and three new rewards. The White Snake comes back for four weeks of featured dungeons, Divine Coins and a solo leaderboard; six Shinies, a Druid ST set and a long list of fixes come with it.",
+  "title": "The Frozen Winter",
+  "subtitle": "Season 32, Part 1 — Oryxmas",
+  "date": "2026-12-01",
+  "lede": "The Primordial Cavern opens: the Fungal Cavern as it was before mortals, harder, with Giga Crystals and an Ancient Worm Mother who pays two Wisdom exaltations. The Jotunn comes back rebuilt, the Ice Sculptor takes the event chest's place in four dungeons, and a new Crucible, six Shinies and four new enchantments come with them.",
   "places": {
-   "Ocean Trench Portal": {
-    "inside": "Thessal the Mermaid Goddess, in a fight rebuilt in phases around her coral bombs, her deep-sea beasts, her coral bow and her siren song. On the way: several kinds of slurps, Hermit God minions, new fishmen and coral turrets.",
-    "loot": "The Squidver, the Coral Juice Refinery, the Fire Coral Branch and the Coral set"
+   "Primordial Cavern": {
+    "inside": "The Ancient Worm Mother, far more dangerous than the Fungal Cavern's. Four paths leave the spawn: one to her, three to Giga Crystals that fight back.",
+    "loot": "2 Wisdom exaltations, guaranteed; the Wormtooth Saw and Wormface"
    }
   }
  },
  "archive": [
+  {
+   "date": "2026-11-03",
+   "title": "White Snake Invasion",
+   "path": "archive/2026-11-03/index.json"
+  },
   {
    "date": "2026-10-06",
    "title": "Twilight of the Mad God",
@@ -468,484 +425,108 @@
   }
  ],
  "upcoming": [],
- "before": "f1f479830bae49808b3d9927e8ad8fa1",
+ "before": "730b86d6dab64c41a24f1be50ef46862",
  "counts": {
-  "added": 225,
-  "changed": 10,
-  "gone": 0
+  "added": 346,
+  "changed": 20,
+  "gone": 6
  },
  "tally": {
-  "pets": {
-   "added": 9,
-   "changed": 0,
-   "gone": 0
+  "creatures": {
+   "added": 111,
+   "changed": 2,
+   "gone": 3
   },
   "abilities": {
-   "added": 5,
-   "changed": 2,
-   "gone": 0
-  },
-  "backstage": {
-   "added": 100,
-   "changed": 0,
+   "added": 7,
+   "changed": 10,
    "gone": 0
   },
   "consumables": {
-   "added": 19,
-   "changed": 1,
-   "gone": 0
-  },
-  "weapons": {
-   "added": 3,
+   "added": 31,
    "changed": 0,
-   "gone": 0
-  },
-  "armour": {
-   "added": 3,
-   "changed": 0,
-   "gone": 0
-  },
-  "rings": {
-   "added": 4,
-   "changed": 4,
    "gone": 0
   },
   "skins": {
-   "added": 12,
+   "added": 8,
+   "changed": 0,
+   "gone": 0
+  },
+  "backstage": {
+   "added": 139,
    "changed": 0,
    "gone": 0
   },
   "places": {
-   "added": 1,
+   "added": 3,
    "changed": 0,
    "gone": 0
   },
   "equipment": {
-   "added": 28,
+   "added": 38,
    "changed": 0,
+   "gone": 3
+  },
+  "rings": {
+   "added": 2,
+   "changed": 1,
    "gone": 0
   },
-  "creatures": {
-   "added": 41,
-   "changed": 3,
+  "weapons": {
+   "added": 6,
+   "changed": 5,
+   "gone": 0
+  },
+  "armour": {
+   "added": 1,
+   "changed": 2,
    "gone": 0
   }
  },
  "drawers": {
-  "pets": {
-   "added": [
-    {
-     "id": "Miss Cancan",
-     "type": "0x9E49",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObj2",
-      "index": 50
-     },
-     "description": null,
-     "labels": [],
-     "facts": {
-      "class": "Pet"
-     },
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "miss-cancan.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Miss Cancan Pet Skin",
-     "type": "0x9E4A",
-     "art": {
-      "kind": "moving",
-      "atlas": "petsDivine",
-      "index": 410
-     },
-     "description": null,
-     "labels": [],
-     "facts": {
-      "class": "PetSkin",
-      "tier": 5
-     },
-     "sprite": {
-      "moving": true,
-      "clips": {
-       "stand": {
-        "file": "miss-cancan-pet-skin-stand.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 8
-       },
-       "walk": {
-        "file": "miss-cancan-pet-skin-walk.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 4
-       },
-       "attack": {
-        "file": "miss-cancan-pet-skin-attack.png",
-        "tile": 32,
-        "height": 16,
-        "frames": 4
-       }
-      }
-     }
-    },
-    {
-     "id": "Miss Cancan Pet Skin",
-     "type": "0x9E4B",
-     "art": {
-      "kind": "moving",
-      "atlas": "petsDivine",
-      "index": 410
-     },
-     "description": "A little tiramisu dog who believes every problem can be solved with a cancan kick. Her best friends Bing Cat and Bunshaker have yet to convince her otherwise. Oryx is rather fond of her, though he’ll deny it if you ask.\\n\\nUnlocks the Miss Cancan Pet Skin of the Canine family. The skin will be added to your Pet Wardrobe in the Pet Yard and can be used to change the appearance of your pet!",
-     "labels": [],
-     "facts": {
-      "class": "Equipment",
-      "slot": 10,
-      "tier": 5,
-      "feed power": 1000,
-      "bag": 7,
-      "soulbound": true,
-      "consumable": true
-     },
-     "clientId": "Miss Cancan Pet Stone",
-     "sprite": {
-      "moving": true,
-      "clips": {
-       "stand": {
-        "file": "miss-cancan-pet-stone-stand.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 8
-       },
-       "walk": {
-        "file": "miss-cancan-pet-stone-walk.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 4
-       },
-       "attack": {
-        "file": "miss-cancan-pet-stone-attack.png",
-        "tile": 32,
-        "height": 16,
-        "frames": 4
-       }
-      }
-     }
-    },
-    {
-     "id": "Pearl-Adorned Seahorse",
-     "type": "0x9E52",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObj2",
-      "index": 50
-     },
-     "description": null,
-     "labels": [],
-     "facts": {
-      "class": "Pet"
-     },
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "pearl-adorned-seahorse.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Pearl-Adorned Seahorse Pet Skin",
-     "type": "0x9E53",
-     "art": {
-      "kind": "moving",
-      "atlas": "petsDivine",
-      "index": 411
-     },
-     "description": null,
-     "labels": [],
-     "facts": {
-      "class": "PetSkin",
-      "tier": 3
-     },
-     "sprite": {
-      "moving": true,
-      "clips": {
-       "stand": {
-        "file": "pearl-adorned-seahorse-pet-skin-stand.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 1
-       },
-       "walk": {
-        "file": "pearl-adorned-seahorse-pet-skin-walk.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 2
-       },
-       "attack": {
-        "file": "pearl-adorned-seahorse-pet-skin-attack.png",
-        "tile": 32,
-        "height": 16,
-        "frames": 2
-       }
-      }
-     }
-    },
-    {
-     "id": "Pearl-Adorned Seahorse Pet Skin",
-     "type": "0x9E54",
-     "art": {
-      "kind": "moving",
-      "atlas": "petsDivine",
-      "index": 411
-     },
-     "description": "Her crown was hatched from an oyster who swallowed a ring. Be mindful of where you drop your undesirables.\\n\\nUnlocks the Pearl-Adorned Seahorse Pet Skin of the Aquatic family. The skin will be added to your Pet Wardrobe in the Pet Yard and can be used to change the appearance of your pet!",
-     "labels": [],
-     "facts": {
-      "class": "Equipment",
-      "slot": 10,
-      "tier": 3,
-      "feed power": 1000,
-      "bag": 7,
-      "soulbound": true,
-      "consumable": true
-     },
-     "clientId": "Pearl-Adorned Seahorse Pet Stone",
-     "sprite": {
-      "moving": true,
-      "clips": {
-       "stand": {
-        "file": "pearl-adorned-seahorse-pet-stone-stand.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 1
-       },
-       "walk": {
-        "file": "pearl-adorned-seahorse-pet-stone-walk.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 2
-       },
-       "attack": {
-        "file": "pearl-adorned-seahorse-pet-stone-attack.png",
-        "tile": 32,
-        "height": 16,
-        "frames": 2
-       }
-      }
-     }
-    },
-    {
-     "id": "Glowlamp Nautilus",
-     "type": "0x9E55",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObj2",
-      "index": 50
-     },
-     "description": null,
-     "labels": [],
-     "facts": {
-      "class": "Pet"
-     },
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "glowlamp-nautilus.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Glowlamp Nautilus Pet Skin",
-     "type": "0x9E56",
-     "art": {
-      "kind": "moving",
-      "atlas": "petsDivine",
-      "index": 412
-     },
-     "description": null,
-     "labels": [],
-     "facts": {
-      "class": "PetSkin",
-      "tier": 3
-     },
-     "sprite": {
-      "moving": true,
-      "clips": {
-       "stand": {
-        "file": "glowlamp-nautilus-pet-skin-stand.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 1
-       },
-       "walk": {
-        "file": "glowlamp-nautilus-pet-skin-walk.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 2
-       },
-       "attack": {
-        "file": "glowlamp-nautilus-pet-skin-attack.png",
-        "tile": 32,
-        "height": 16,
-        "frames": 2
-       }
-      }
-     }
-    },
-    {
-     "id": "Glowlamp Nautilus Pet Skin",
-     "type": "0x9E57",
-     "art": {
-      "kind": "moving",
-      "atlas": "petsDivine",
-      "index": 412
-     },
-     "description": "Lucent and translucent!\\n\\nUnlocks the Glowlamp Nautilus Pet Skin of the Aquatic family. The skin will be added to your Pet Wardrobe in the Pet Yard and can be used to change the appearance of your pet!",
-     "labels": [],
-     "facts": {
-      "class": "Equipment",
-      "slot": 10,
-      "tier": 3,
-      "feed power": 1000,
-      "bag": 7,
-      "soulbound": true,
-      "consumable": true
-     },
-     "clientId": "Glowlamp Nautilus Pet Stone",
-     "sprite": {
-      "moving": true,
-      "clips": {
-       "stand": {
-        "file": "glowlamp-nautilus-pet-stone-stand.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 1
-       },
-       "walk": {
-        "file": "glowlamp-nautilus-pet-stone-walk.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 2
-       },
-       "attack": {
-        "file": "glowlamp-nautilus-pet-stone-attack.png",
-        "tile": 32,
-        "height": 16,
-        "frames": 2
-       }
-      }
-     }
-    }
-   ],
-   "changed": [],
-   "gone": []
-  },
   "abilities": {
    "added": [
     {
-     "id": "Squidver",
-     "type": "0xadce",
+     "id": "Mimic Crystal",
+     "type": "0x8f10",
      "art": {
       "kind": "still",
-      "atlas": "oceanTrenchObjects8x8",
-      "index": 680
+      "atlas": "memoriesObjects8x8",
+      "index": 33
      },
-     "description": "Many fishmen refashion select breeds of Deep Sea Beasts into portable accessories for their weapons. They are fed a strict diet of poisonous urchins, which helps keeps any stashed items particularly deadly.",
+     "description": "A crystal encasing a drop of Nightmatter, granting it curious temporal properties. Fracturing one's existence, it seemingly calls aid from past and future selves. But meddling with time comes with a toll; the only certainty in life marches ever closer.",
      "labels": [
       "EQUIPMENT",
       "ABILITY",
-      "QUIVER",
+      "PRISM",
       "UT",
       "TAB_UT",
-      "POWERTIER_A",
+      "POWERTIER_S",
       "XPBONUS",
       "MPCOST",
-      "STATMOD",
-      "ORG_OTRENCH"
-     ],
-     "facts": {
-      "class": "Equipment",
-      "slot": 15,
-      "feed power": 950,
-      "bag": 6,
-      "XP bonus": 7,
-      "mp cost": 105,
-      "shots": 1,
-      "arc gap": 7,
-      "soulbound": true,
-      "slot odds": "50% · 37.5% · 25% · 12.5%",
-      "damage": "450-500",
-      "range": 8.5,
-      "pierces": true,
-      "on equip SPD": 5
-     },
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "squidver.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Legacy Coral Venom Trap",
-     "type": "0xd243",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObj2",
-      "index": 27
-     },
-     "description": "A trap imbued with deadly venom from the coral of the Ocean Trench.",
-     "labels": [
-      "EQUIPMENT",
-      "ABILITY",
-      "TRAP",
-      "UT",
-      "TAB_UT",
-      "POWERTIER_A",
-      "XPBONUS",
-      "MPCOST",
+      "COOLDOWN",
       "STATMOD"
      ],
      "facts": {
       "class": "Equipment",
-      "slot": 20,
-      "feed power": 800,
+      "slot": 22,
+      "feed power": 950,
       "bag": 6,
-      "XP bonus": 7,
-      "mp cost": 100,
+      "XP bonus": 8,
+      "mp cost": 125,
+      "shots": 0,
+      "soulbound": true,
       "slot odds": "50% · 37.5% · 25% · 12.5%",
-      "on equip DEX": 4,
-      "on equip SPD": 4
+      "damage": "110-180",
+      "range": 5.6,
+      "pierces": true,
+      "on equip ATT": 8
      },
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "legacy-coral-venom-trap.png",
+        "file": "mimic-crystal.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -954,44 +535,190 @@
      }
     },
     {
-     "id": "Coral Venom Trap",
-     "type": "0xd248",
+     "id": "Cloak of Cubic Enigma",
+     "type": "0x4D2D",
      "art": {
       "kind": "still",
       "atlas": "lofiObjShiny",
-      "index": 362
+      "index": 2006
      },
-     "description": "A trap imbued with deadly venom from the coral of the Ocean Trench.",
+     "description": "A bulky cloak ill-suited for stealth, but can provide the wearer with great offensive capabilities.",
      "labels": [
       "EQUIPMENT",
       "ABILITY",
-      "TRAP",
+      "CLOAK",
       "UT",
       "TAB_UT",
       "POWERTIER_A",
       "XPBONUS",
       "MPCOST",
+      "COOLDOWN",
+      "STATMOD",
+      "ORG_3D"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 13,
+      "feed power": 800,
+      "bag": 6,
+      "XP bonus": 7,
+      "mp cost": 100,
+      "cooldown": 5.5,
+      "slot odds": "100% · 100% · 100% · 100%",
+      "on equip DEF": 5
+     },
+     "clientId": "tD Cloak Gold",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "td-cloak-gold.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Wormface",
+     "type": "0x8eec",
+     "art": {
+      "kind": "still",
+      "atlas": "fungalCavernObjects8x8",
+      "index": 149
+     },
+     "description": "Although worms during the Primal Era were formidable beasts, they were far from being the ecosystem's top predators. To fend off larger threats, they evolved the potent ability to discard and regrow their entire body as a means of survival.",
+     "labels": [
+      "EQUIPMENT",
+      "ABILITY",
+      "HELM",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_SS",
+      "XPBONUS",
+      "ORG_FUNGAL",
+      "STATMOD"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 16,
+      "feed power": 1000,
+      "bag": 6,
+      "XP bonus": 8,
+      "mp per second": 45,
+      "cooldown": 2,
+      "soulbound": true,
+      "slot odds": "50% · 37.5% · 25% · 12.5%",
+      "range": 0,
+      "pierces": true,
+      "on equip DEF": 35,
+      "on equip MAXHP": 60
+     },
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "wormface.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Titan's Heart",
+     "type": "0x2B20",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObjShiny",
+      "index": 1044
+     },
+     "description": "A spirit filled vessel that lies at the core of the Sandstone Titan.",
+     "labels": [
+      "EQUIPMENT",
+      "ABILITY",
+      "ORB",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_D",
+      "TRADEABLE",
+      "XPBONUS",
+      "MPCOST",
+      "ORG_RUINS",
+      "SHINY"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 21,
+      "feed power": 350,
+      "bag": 6,
+      "XP bonus": 5,
+      "mp cost": 80,
+      "soulbound": true,
+      "slot odds": "100% · 100% · 25% · 12.5%",
+      "on equip MAXHP": 20,
+      "on equip DEF": 4
+     },
+     "clientId": "Titan's Heart Shiny",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "titan-s-heart-shiny.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Big Berdtha",
+     "type": "0x2B21",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObjShiny",
+      "index": 1045
+     },
+     "description": "A mace capable of channeling the skills of one of Bilgewater's most prolific gunslingers.",
+     "labels": [
+      "EQUIPMENT",
+      "ABILITY",
+      "MACE",
+      "STATMOD",
+      "SUMMONPOWERED",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_A",
+      "XPBONUS",
+      "MPCOST",
+      "ORG_DDOCKS",
       "STATMOD",
       "SHINY"
      ],
      "facts": {
       "class": "Equipment",
-      "slot": 20,
+      "slot": 29,
       "feed power": 800,
       "bag": 6,
       "XP bonus": 7,
       "mp cost": 100,
       "soulbound": true,
       "slot odds": "100% · 100% · 25% · 12.5%",
-      "on equip DEX": 4,
-      "on equip SPD": 4
+      "damage": "90-100",
+      "range": 10,
+      "passes cover": true,
+      "on equip DEF": 4,
+      "on equip DEX": 4
      },
-     "clientId": "Legacy Coral Venom Trap Shiny",
+     "clientId": "Big Berdtha Shiny",
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "legacy-coral-venom-trap-shiny.png",
+        "file": "big-berdtha-shiny.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -1000,21 +727,21 @@
      }
     },
     {
-     "id": "Kageboshi",
-     "type": "0x1A05",
+     "id": "Obsidian Lyre",
+     "type": "0x2B24",
      "art": {
       "kind": "still",
       "atlas": "lofiObjShiny",
-      "index": 1037
+      "index": 1051
      },
-     "description": "Imbued with haunting energies of a foreign rite, the layered blade of this shadowy tool is never finished with its victim.",
+     "description": "A finely crafted instrument capable of producing a heavenly sound from the depths.",
      "labels": [
       "EQUIPMENT",
       "ABILITY",
-      "SHURIKEN",
+      "LUTE",
       "UT",
       "TAB_UT",
-      "POWERTIER_B",
+      "POWERTIER_S",
       "XPBONUS",
       "MPCOST",
       "REALMWHITE",
@@ -1023,134 +750,27 @@
      ],
      "facts": {
       "class": "Equipment",
-      "slot": 25,
-      "feed power": 950,
-      "bag": 6,
-      "XP bonus": 8,
-      "mp cost": 110,
-      "soulbound": true,
-      "slot odds": "100% · 100% · 25% · 12.5%",
-      "damage": "400-600",
-      "range": 12,
-      "pierces": true,
-      "passes cover": true,
-      "on equip DEF": 5,
-      "on equip SPD": 5
-     },
-     "clientId": "Kageboshi Shiny",
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "kageboshi-shiny.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "The Triangle",
-     "type": "0x1A0C",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObjShiny",
-      "index": 1035
-     },
-     "description": "Although quite simple, its sound is unmistakable. This isn't just any triangle.",
-     "labels": [
-      "EQUIPMENT",
-      "ABILITY",
-      "LUTE",
-      "UT",
-      "TAB_UT",
-      "POWERTIER_A",
-      "XPBONUS",
-      "MPCOST",
-      "ORG_3D",
-      "STATMOD",
-      "SHINY"
-     ],
-     "facts": {
-      "class": "Equipment",
       "slot": 28,
       "feed power": 800,
       "bag": 6,
-      "XP bonus": 7,
+      "XP bonus": 8,
       "mp cost": 100,
-      "shots": 3,
+      "shots": 1,
       "soulbound": true,
       "slot odds": "100% · 100% · 25% · 12.5%",
-      "damage": "300-450",
-      "range": 10,
+      "damage": "500-650",
+      "range": 7,
       "pierces": true,
       "passes cover": true,
-      "on equip ATT": 3,
-      "on equip WIS": 3
+      "on equip DEF": 5,
+      "on equip WIS": 5
      },
-     "clientId": "The Triangle Shiny",
+     "clientId": "Obsidian Lyre Shiny",
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "the-triangle-shiny.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    }
-   ],
-   "changed": [
-    {
-     "id": "Legion Elite Skull",
-     "type": "0xA36D",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObj5new",
-      "index": 370
-     },
-     "description": "A cursed artifact channeling disciplined death magic to drain and heal.",
-     "labels": [
-      "EQUIPMENT",
-      "ABILITY",
-      "SKULL",
-      "STATMOD",
-      "UT",
-      "RESKIN",
-      "T6",
-      "T6_ABILITY",
-      "MPCOST",
-      "XPBONUS",
-      "AOO",
-      "LEGION_ELITE"
-     ],
-     "facts": {
-      "class": "Equipment",
-      "slot": 19,
-      "feed power": 380,
-      "bag": 4,
-      "XP bonus": 6,
-      "mp cost": 115,
-      "soulbound": true,
-      "slot odds": "100% · 37.5% · 25% · 12.5%",
-      "on equip MAXHP": 90,
-      "on equip MAXMP": 20
-     },
-     "moved": [
-      {
-       "fact": "on equip MAXHP",
-       "was": 60,
-       "now": 90
-      }
-     ],
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "legion-elite-skull.png",
+        "file": "obsidian-lyre-shiny.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -1160,11 +780,11 @@
     },
     {
      "id": "Rectangular Prism",
-     "type": "0xbb4b",
+     "type": "0x2B35",
      "art": {
       "kind": "still",
-      "atlas": "sorcEncountersObjects8x8",
-      "index": 220
+      "atlas": "lofiObjShiny",
+      "index": 1053
      },
      "description": "A rectangular prism cut to perfection with impossibly accurate 90 degree angles.",
      "labels": [
@@ -1176,7 +796,8 @@
       "POWERTIER_SS",
       "XPBONUS",
       "MPCOST",
-      "REALMWHITE"
+      "REALMWHITE",
+      "SHINY"
      ],
      "facts": {
       "class": "Equipment",
@@ -1186,506 +807,19 @@
       "XP bonus": 8,
       "mp cost": 80,
       "soulbound": true,
-      "slot odds": "50% · 37.5% · 25% · 12.5%",
+      "slot odds": "100% · 100% · 25% · 12.5%",
       "damage": "250-250",
       "range": 4,
       "pierces": true,
       "passes cover": true,
       "on equip WIS": 8
      },
-     "moved": [
-      {
-       "fact": "labels",
-       "was": "EQUIPMENT,ABILITY,PRISM,UT,TAB_UT,POWERTIER_SS,XPBONUS,MPCOST",
-       "now": "EQUIPMENT,ABILITY,PRISM,UT,TAB_UT,POWERTIER_SS,XPBONUS,MPCOST,REALMWHITE"
-      }
-     ],
+     "clientId": "Rectangular Prism Shiny",
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "rectangular-prism.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    }
-   ],
-   "gone": []
-  },
-  "weapons": {
-   "added": [
-    {
-     "id": "Legacy Coral Bow",
-     "type": "0xd242",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObj2",
-      "index": 4
-     },
-     "description": "A bow fashioned from living coral found in only the deepest ocean trenches.  It is the favored weapon of those that inhabit the realms beneath the waves.",
-     "labels": [
-      "EQUIPMENT",
-      "WEAPON",
-      "BOW",
-      "UT",
-      "TAB_UT",
-      "POWERTIER_B",
-      "TRADEABLE",
-      "XPBONUS",
-      "CBOW"
-     ],
-     "facts": {
-      "class": "Equipment",
-      "slot": 3,
-      "power": 170,
-      "feed power": 800,
-      "bag": 6,
-      "XP bonus": 7,
-      "rate of fire": 1.25,
-      "shots": 2,
-      "arc gap": 9,
-      "slot odds": "50% · 37.5% · 25% · 12.5%",
-      "damage": "75-95",
-      "range": 7.8,
-      "pierces": true
-     },
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "legacy-coral-bow.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Coral Bow",
-     "type": "0xd247",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObjShiny",
-      "index": 153
-     },
-     "description": "A bow fashioned from living coral found in only the deepest ocean trenches.  It is the favored weapon of those that inhabit the realms beneath the waves.",
-     "labels": [
-      "EQUIPMENT",
-      "WEAPON",
-      "BOW",
-      "UT",
-      "TAB_UT",
-      "POWERTIER_B",
-      "TRADEABLE",
-      "XPBONUS",
-      "SHINY",
-      "CBOW"
-     ],
-     "facts": {
-      "class": "Equipment",
-      "slot": 3,
-      "power": 170,
-      "feed power": 800,
-      "bag": 6,
-      "XP bonus": 7,
-      "rate of fire": 1.25,
-      "shots": 2,
-      "arc gap": 9,
-      "soulbound": true,
-      "slot odds": "100% · 100% · 25% · 12.5%",
-      "damage": "75-95",
-      "range": 7.8,
-      "pierces": true
-     },
-     "clientId": "Legacy Coral Bow Shiny",
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "legacy-coral-bow-shiny.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Morning Square",
-     "type": "0x1A09",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObjShiny",
-      "index": 1030
-     },
-     "description": "A strange bludgeoning weapon known for leaving extreme wounds on enemies with its perfect ninety degree angles.",
-     "labels": [
-      "EQUIPMENT",
-      "WEAPON",
-      "WAND",
-      "UT",
-      "TAB_UT",
-      "XPBONUS",
-      "ORG_3D",
-      "SHINY"
-     ],
-     "facts": {
-      "class": "Equipment",
-      "slot": 8,
-      "feed power": 1000,
-      "bag": 6,
-      "XP bonus": 7,
-      "rate of fire": 1,
-      "soulbound": true,
-      "slot odds": "100% · 100% · 25% · 12.5%",
-      "damage": "45-60",
-      "range": 8,
-      "pierces": true,
-      "passes cover": true,
-      "subattacks": 5,
-      "on equip WIS": 5
-     },
-     "clientId": "Morning Square Shiny",
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "morning-square-shiny.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    }
-   ],
-   "changed": [],
-   "gone": []
-  },
-  "armour": {
-   "added": [
-    {
-     "id": "Legacy Coral Silk Armor",
-     "type": "0xd244",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObj2",
-      "index": 13
-     },
-     "description": "Mermaid-made armor woven from unbreakable coral threads.",
-     "labels": [
-      "EQUIPMENT",
-      "ARMOR",
-      "LEATHER",
-      "UT",
-      "TAB_UT",
-      "POWERTIER_B",
-      "TRADEABLE",
-      "XPBONUS"
-     ],
-     "facts": {
-      "class": "Equipment",
-      "slot": 6,
-      "power": 66,
-      "feed power": 800,
-      "bag": 6,
-      "XP bonus": 7,
-      "slot odds": "50% · 37.5% · 25% · 12.5%",
-      "on equip DEF": 14,
-      "on equip DEX": 8,
-      "on equip WIS": 8
-     },
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "legacy-coral-silk-armor.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Coral Silk Armor",
-     "type": "0xd249",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObjShiny",
-      "index": 36
-     },
-     "description": "Mermaid-made armor woven from unbreakable coral threads.",
-     "labels": [
-      "EQUIPMENT",
-      "ARMOR",
-      "LEATHER",
-      "UT",
-      "TAB_UT",
-      "POWERTIER_B",
-      "TRADEABLE",
-      "XPBONUS",
-      "SHINY"
-     ],
-     "facts": {
-      "class": "Equipment",
-      "slot": 6,
-      "power": 66,
-      "feed power": 800,
-      "bag": 6,
-      "XP bonus": 7,
-      "soulbound": true,
-      "slot odds": "100% · 100% · 25% · 12.5%",
-      "on equip DEF": 14,
-      "on equip DEX": 8,
-      "on equip WIS": 8
-     },
-     "clientId": "Legacy Coral Silk Armor Shiny",
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "legacy-coral-silk-armor-shiny.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Shifting Shroud",
-     "type": "0x1A01",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObjShiny",
-      "index": 1038
-     },
-     "description": "A piece of the Artificial Slop in a state of constant change, never holding the same form for more than a moment.",
-     "labels": [
-      "EQUIPMENT",
-      "ARMOR",
-      "ROBE",
-      "UT",
-      "TAB_UT",
-      "POWERTIER_S",
-      "XPBONUS",
-      "REALMWHITE",
-      "SHINY"
-     ],
-     "facts": {
-      "class": "Equipment",
-      "slot": 14,
-      "power": 78,
-      "feed power": 1100,
-      "bag": 6,
-      "XP bonus": 8,
-      "soulbound": true,
-      "slot odds": "100% · 100% · 25% · 12.5%",
-      "on equip DEF": 12,
-      "on equip MAXMP": 80,
-      "on equip WIS": 4,
-      "on equip DEX": 4
-     },
-     "clientId": "Shifting Shroud Shiny",
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "shifting-shroud-shiny.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    }
-   ],
-   "changed": [],
-   "gone": []
-  },
-  "rings": {
-   "added": [
-    {
-     "id": "Legacy Coral Ring",
-     "type": "0xd245",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObj2",
-      "index": 8
-     },
-     "description": "A ring crafted from the dangerous Fire Coral.",
-     "labels": [
-      "EQUIPMENT",
-      "RING",
-      "UT",
-      "TAB_UT",
-      "POWERTIER_C",
-      "TRADEABLE",
-      "XPBONUS"
-     ],
-     "facts": {
-      "class": "Equipment",
-      "slot": 9,
-      "power": 33,
-      "feed power": 800,
-      "bag": 6,
-      "XP bonus": 7,
-      "slot odds": "50% · 37.5% · 25% · 12.5%",
-      "on equip SPD": 5,
-      "on equip DEX": 5,
-      "on equip WIS": 5,
-      "on equip MAXMP": 90
-     },
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "legacy-coral-ring.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Coral Ring",
-     "type": "0xd24a",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObjShiny",
-      "index": 593
-     },
-     "description": "A ring crafted from the dangerous Fire Coral.",
-     "labels": [
-      "EQUIPMENT",
-      "RING",
-      "UT",
-      "TAB_UT",
-      "POWERTIER_C",
-      "TRADEABLE",
-      "XPBONUS",
-      "SHINY"
-     ],
-     "facts": {
-      "class": "Equipment",
-      "slot": 9,
-      "power": 33,
-      "feed power": 800,
-      "bag": 6,
-      "XP bonus": 7,
-      "soulbound": true,
-      "slot odds": "100% · 100% · 25% · 12.5%",
-      "on equip SPD": 5,
-      "on equip DEX": 5,
-      "on equip WIS": 5,
-      "on equip MAXMP": 90
-     },
-     "clientId": "Legacy Coral Ring Shiny",
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "legacy-coral-ring-shiny.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Esben's Wedding Ring",
-     "type": "0x1A07",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObjShiny",
-      "index": 1041
-     },
-     "description": "A memento of a life long gone. You can still feel the warmth from years past through the frigid ice that has taken over.",
-     "labels": [
-      "EQUIPMENT",
-      "RING",
-      "UT",
-      "TAB_UT",
-      "POWERTIER_B",
-      "TRADEABLE",
-      "XPBONUS",
-      "ORG_ICECAVE",
-      "SHINY"
-     ],
-     "facts": {
-      "class": "Equipment",
-      "slot": 9,
-      "power": 50,
-      "feed power": 800,
-      "bag": 6,
-      "XP bonus": 6,
-      "soulbound": true,
-      "slot odds": "100% · 100% · 25% · 12.5%",
-      "on equip MAXHP": 80,
-      "on equip MAXMP": 80,
-      "on equip ATT": 10,
-      "on equip DEF": -5
-     },
-     "clientId": "Esben's Wedding Ring Shiny",
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "esben-s-wedding-ring-shiny.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Magical Lodestone",
-     "type": "0x1A08",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObjShiny",
-      "index": 1042
-     },
-     "description": "The source of power for the Marble Colossus found within his core. It is intended to give life to golems, but it can provide benefits to the living as well.",
-     "labels": [
-      "EQUIPMENT",
-      "RING",
-      "UT",
-      "TAB_UT",
-      "POWERTIER_S",
-      "XPBONUS",
-      "ORG_LH",
-      "SHINY"
-     ],
-     "facts": {
-      "class": "Equipment",
-      "slot": 9,
-      "power": 60,
-      "feed power": 1000,
-      "bag": 6,
-      "XP bonus": 7,
-      "soulbound": true,
-      "slot odds": "100% · 100% · 25% · 12.5%",
-      "on equip MAXHP": 30,
-      "on equip DEF": 6,
-      "on equip DEX": 6,
-      "on equip ATT": 6,
-      "on equip SPD": 6
-     },
-     "clientId": "Magical Lodestone Shiny",
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "magical-lodestone-shiny.png",
+        "file": "rectangular-prism-shiny.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -1696,34 +830,34 @@
    ],
    "changed": [
     {
-     "id": "Superior Mask of Anubis",
-     "type": "0xD87C",
+     "id": "Teratoma",
+     "type": "0xbefa",
      "art": {
       "kind": "still",
-      "atlas": "d2LofiObjEmbed",
-      "index": 1431
+      "atlas": "memoriesObjects8x8",
+      "index": 18
      },
-     "description": "An even more ancient relic of the Tomb of the Ancients, once used by holy worshippers in ceremonies. It turns your character into the Pharaoh Necromancer upon equip!",
+     "description": "A living mass of teeth and eyes that seeks to prolong its user's suffering.",
      "labels": [
       "EQUIPMENT",
-      "RING",
+      "ABILITY",
+      "ORB",
       "UT",
       "TAB_UT",
-      "POWERTIER_B",
-      "TRADEABLE",
-      "XPBONUS"
+      "POWERTIER_A",
+      "XPBONUS",
+      "COOLDOWN",
+      "STATMOD"
      ],
      "facts": {
       "class": "Equipment",
-      "slot": 9,
-      "power": 90,
-      "feed power": 400,
-      "bag": 9,
+      "slot": 21,
+      "feed power": 800,
+      "bag": 8,
       "XP bonus": 6,
+      "mp cost": 0,
       "soulbound": true,
-      "slot odds": "50% · 37.5% · 25% · 12.5%",
-      "on equip MAXHP": 150,
-      "on equip MAXMP": 40
+      "slot odds": "50% · 37.5% · 25% · 12.5%"
      },
      "moved": [
       {
@@ -1736,7 +870,7 @@
       "moving": false,
       "clips": {
        "stand": {
-        "file": "superior-mask-of-anubis.png",
+        "file": "teratoma.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -1745,47 +879,49 @@
      }
     },
     {
-     "id": "Superior Mask of Lightning",
-     "type": "0xD87D",
+     "id": "Bottled Medusozoan",
+     "type": "0x9fd",
      "art": {
       "kind": "still",
-      "atlas": "d2LofiObjEmbed",
-      "index": 1432
+      "atlas": "cnidarianReefObjects8x8",
+      "index": 9
      },
-     "description": "A very gilded artifact discovered in the temple of El Dorado, presumably belonging to none other than Xolotl himself. It turns your character into the Dark Master Wizard upon equip!",
+     "description": "A youthful jellyfish taken from the reefs of the ocean realms, residing within a coralglass jar.",
      "labels": [
       "EQUIPMENT",
-      "RING",
+      "ABILITY",
+      "POISON",
       "UT",
       "TAB_UT",
-      "POWERTIER_B",
-      "TRADEABLE",
-      "XPBONUS"
+      "POWERTIER_A",
+      "XPBONUS",
+      "MPCOST",
+      "ORG_REEF",
+      "BOTTLEDMEDUSOZOAN"
      ],
      "facts": {
       "class": "Equipment",
-      "slot": 9,
-      "power": 45,
-      "feed power": 400,
-      "bag": 9,
-      "XP bonus": 6,
-      "soulbound": true,
+      "slot": 18,
+      "feed power": 900,
+      "bag": 6,
+      "XP bonus": 7,
+      "mp cost": 100,
       "slot odds": "50% · 37.5% · 25% · 12.5%",
-      "on equip MAXHP": 50,
-      "on equip MAXMP": 140
+      "on equip DEX": 4,
+      "on equip DEF": 2
      },
      "moved": [
       {
-       "fact": "soulbound",
-       "was": null,
-       "now": true
+       "fact": "labels",
+       "was": "EQUIPMENT,ABILITY,POISON,UT,TAB_UT,POWERTIER_A,XPBONUS,MPCOST,ORG_REEF",
+       "now": "EQUIPMENT,ABILITY,POISON,UT,TAB_UT,POWERTIER_A,XPBONUS,MPCOST,ORG_REEF,BOTTLEDMEDUSOZOAN"
       }
      ],
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "superior-mask-of-lightning.png",
+        "file": "bottled-medusozoan.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -1794,47 +930,50 @@
      }
     },
     {
-     "id": "Superior Mask of Cnidaria",
-     "type": "0xD87E",
+     "id": "Tome of the Mushroom Tribes",
+     "type": "0x047f",
      "art": {
       "kind": "still",
       "atlas": "d2LofiObjEmbed",
-      "index": 1433
+      "index": 321
      },
-     "description": "A not so uncomfortably squishy piece of headgear that the Royal Cnidarian probably wants back. It turns your character into the Dark Knight Trickster upon equip!",
+     "description": "A long-lost druid's tome that catalogs medicinal mushrooms. It also has many pocket spaces that contain spore samples, which can be made fully grown through incantations.",
      "labels": [
       "EQUIPMENT",
-      "RING",
+      "ABILITY",
+      "TOME",
       "UT",
       "TAB_UT",
-      "POWERTIER_B",
-      "TRADEABLE",
-      "XPBONUS"
+      "POWERTIER_S",
+      "XPBONUS",
+      "MPCOST",
+      "ORG_FUNGAL",
+      "TOMEOFTHEMUSHROOMTRIBES"
      ],
      "facts": {
       "class": "Equipment",
-      "slot": 9,
-      "power": 45,
-      "feed power": 400,
-      "bag": 9,
-      "XP bonus": 6,
+      "slot": 4,
+      "feed power": 850,
+      "bag": 6,
+      "XP bonus": 7,
+      "mp cost": 130,
       "soulbound": true,
       "slot odds": "50% · 37.5% · 25% · 12.5%",
-      "on equip MAXHP": 50,
-      "on equip MAXMP": 140
+      "on equip DEX": 6,
+      "on equip SPD": 6
      },
      "moved": [
       {
-       "fact": "soulbound",
-       "was": null,
-       "now": true
+       "fact": "labels",
+       "was": "EQUIPMENT,ABILITY,TOME,UT,TAB_UT,POWERTIER_S,XPBONUS,MPCOST,ORG_FUNGAL",
+       "now": "EQUIPMENT,ABILITY,TOME,UT,TAB_UT,POWERTIER_S,XPBONUS,MPCOST,ORG_FUNGAL,TOMEOFTHEMUSHROOMTRIBES"
       }
      ],
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "superior-mask-of-cnidaria.png",
+        "file": "tome-of-the-mushroom-tribes.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -1843,47 +982,382 @@
      }
     },
     {
-     "id": "Superior Mask of Mucus",
-     "type": "0xD87F",
+     "id": "Sandstone Seal",
+     "type": "0x25bc",
      "art": {
       "kind": "still",
-      "atlas": "d2LofiObjEmbed",
-      "index": 1434
+      "atlas": "ancientRuinsObjects8x8",
+      "index": 2
      },
-     "description": "A not so ordinary mask covered in copious amounts of sludge from the Toxic Sewers. It turns your character into the Slurp King Knight upon equip!",
+     "description": "Created to guide the spirits of the desert, this seal has infused itself with their energy over many years. This spiritual energy affects living creatures in unconventional ways compared to normal practices.",
      "labels": [
       "EQUIPMENT",
-      "RING",
+      "ABILITY",
+      "SEAL",
       "UT",
       "TAB_UT",
-      "POWERTIER_B",
+      "POWERTIER_D",
       "TRADEABLE",
-      "XPBONUS"
+      "XPBONUS",
+      "MPCOST",
+      "ORG_RUINS",
+      "STATMOD",
+      "SANDSTONESEAL"
      ],
      "facts": {
       "class": "Equipment",
-      "slot": 9,
-      "power": 90,
-      "feed power": 400,
-      "bag": 9,
-      "XP bonus": 6,
-      "soulbound": true,
+      "slot": 12,
+      "feed power": 350,
+      "bag": 4,
+      "XP bonus": 5,
+      "mp cost": 70,
       "slot odds": "50% · 37.5% · 25% · 12.5%",
-      "on equip MAXHP": 150,
-      "on equip MAXMP": 40
+      "on equip MAXHP": 40,
+      "on equip DEX": 3
      },
      "moved": [
       {
-       "fact": "soulbound",
-       "was": null,
-       "now": true
+       "fact": "labels",
+       "was": "EQUIPMENT,ABILITY,SEAL,UT,TAB_UT,POWERTIER_D,TRADEABLE,XPBONUS,MPCOST,ORG_RUINS,STATMOD",
+       "now": "EQUIPMENT,ABILITY,SEAL,UT,TAB_UT,POWERTIER_D,TRADEABLE,XPBONUS,MPCOST,ORG_RUINS,STATMOD,SANDSTONESEAL"
       }
      ],
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "superior-mask-of-mucus.png",
+        "file": "sandstone-seal.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Tome of the Mushroom Tribes",
+     "type": "0x4FE",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObjShiny",
+      "index": 45
+     },
+     "description": "A long-lost druid's tome that catalogs medicinal mushrooms. It also has many pocket spaces that contain spore samples, which can be made fully grown through incantations.",
+     "labels": [
+      "EQUIPMENT",
+      "ABILITY",
+      "TOME",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_S",
+      "XPBONUS",
+      "MPCOST",
+      "ORG_FUNGAL",
+      "SHINY",
+      "TOMEOFTHEMUSHROOMTRIBES"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 4,
+      "feed power": 850,
+      "bag": 6,
+      "XP bonus": 7,
+      "mp cost": 130,
+      "soulbound": true,
+      "slot odds": "100% · 100% · 25% · 12.5%",
+      "on equip DEX": 6,
+      "on equip SPD": 6
+     },
+     "moved": [
+      {
+       "fact": "labels",
+       "was": "EQUIPMENT,ABILITY,TOME,UT,TAB_UT,POWERTIER_S,XPBONUS,MPCOST,ORG_FUNGAL,SHINY",
+       "now": "EQUIPMENT,ABILITY,TOME,UT,TAB_UT,POWERTIER_S,XPBONUS,MPCOST,ORG_FUNGAL,SHINY,TOMEOFTHEMUSHROOMTRIBES"
+      }
+     ],
+     "clientId": "Tome of the Mushroom Tribes Shiny",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "tome-of-the-mushroom-tribes-shiny.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Bottled Medusozoan",
+     "type": "0x14C0",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObjShiny",
+      "index": 413
+     },
+     "description": "A youthful jellyfish taken from the reefs of the ocean realms, residing within a coralglass jar.",
+     "labels": [
+      "EQUIPMENT",
+      "ABILITY",
+      "POISON",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_A",
+      "XPBONUS",
+      "MPCOST",
+      "ORG_REEF",
+      "SHINY",
+      "BOTTLEDMEDUSOZOAN"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 18,
+      "feed power": 900,
+      "bag": 6,
+      "XP bonus": 7,
+      "mp cost": 100,
+      "soulbound": true,
+      "slot odds": "100% · 100% · 25% · 12.5%",
+      "on equip DEX": 4,
+      "on equip DEF": 2
+     },
+     "moved": [
+      {
+       "fact": "labels",
+       "was": "EQUIPMENT,ABILITY,POISON,UT,TAB_UT,POWERTIER_A,XPBONUS,MPCOST,ORG_REEF,SHINY",
+       "now": "EQUIPMENT,ABILITY,POISON,UT,TAB_UT,POWERTIER_A,XPBONUS,MPCOST,ORG_REEF,SHINY,BOTTLEDMEDUSOZOAN"
+      }
+     ],
+     "clientId": "Bottled Medusozoan Shiny",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "bottled-medusozoan-shiny.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Sandstone Seal",
+     "type": "0x16A3",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObjShiny",
+      "index": 511
+     },
+     "description": "Created to guide the spirits of the desert, this seal has infused itself with their energy over many years. This spiritual energy affects living creatures in unconventional ways compared to normal practices.",
+     "labels": [
+      "EQUIPMENT",
+      "ABILITY",
+      "SEAL",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_D",
+      "TRADEABLE",
+      "XPBONUS",
+      "MPCOST",
+      "ORG_RUINS",
+      "SHINY",
+      "STATMOD",
+      "SANDSTONESEAL"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 12,
+      "feed power": 350,
+      "bag": 4,
+      "XP bonus": 5,
+      "mp cost": 70,
+      "soulbound": true,
+      "slot odds": "100% · 100% · 25% · 12.5%",
+      "on equip MAXHP": 40,
+      "on equip DEX": 3
+     },
+     "moved": [
+      {
+       "fact": "labels",
+       "was": "EQUIPMENT,ABILITY,SEAL,UT,TAB_UT,POWERTIER_D,TRADEABLE,XPBONUS,MPCOST,ORG_RUINS,SHINY,STATMOD",
+       "now": "EQUIPMENT,ABILITY,SEAL,UT,TAB_UT,POWERTIER_D,TRADEABLE,XPBONUS,MPCOST,ORG_RUINS,SHINY,STATMOD,SANDSTONESEAL"
+      }
+     ],
+     "clientId": "Sandstone Seal Shiny",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "sandstone-seal-shiny.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Hydroflow Spell",
+     "type": "0xD675",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj6",
+      "index": 773
+     },
+     "description": "An unorthodox scroll that calls forth a surge of extreme pressure water slicing clean through foes.",
+     "labels": [
+      "EQUIPMENT",
+      "ABILITY",
+      "SPELL",
+      "UT",
+      "RESKIN",
+      "T6",
+      "T6_ABILITY",
+      "MPCOST",
+      "XPBONUS",
+      "STATMOD",
+      "HYDROFLOW"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 11,
+      "feed power": 380,
+      "bag": 4,
+      "XP bonus": 6,
+      "mp cost": 80,
+      "soulbound": true,
+      "slot odds": "100% · 100% · 25% · 12.5%",
+      "damage": "95-200",
+      "range": 16,
+      "on equip WIS": 6,
+      "on equip MAXHP": 20,
+      "on equip MAXMP": 20
+     },
+     "moved": [
+      {
+       "fact": "labels",
+       "was": "EQUIPMENT,ABILITY,SPELL,UT,RESKIN,T6,T6_ABILITY,MPCOST,XPBONUS,HYDROFLOW",
+       "now": "EQUIPMENT,ABILITY,SPELL,UT,RESKIN,T6,T6_ABILITY,MPCOST,XPBONUS,STATMOD,HYDROFLOW"
+      }
+     ],
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "hydroflow-spell.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Hydroflow Tome",
+     "type": "0xD677",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj6",
+      "index": 789
+     },
+     "description": "A holy tome whose scriptures call forth the soothing waves of the sea.",
+     "labels": [
+      "EQUIPMENT",
+      "ABILITY",
+      "TOME",
+      "UT",
+      "RESKIN",
+      "T6",
+      "T6_ABILITY",
+      "MPCOST",
+      "XPBONUS",
+      "APPLY_STAT_EFF",
+      "STATMOD",
+      "HYDROFLOW"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 4,
+      "feed power": 380,
+      "bag": 4,
+      "XP bonus": 6,
+      "mp cost": 180,
+      "soulbound": true,
+      "slot odds": "100% · 100% · 25% · 12.5%",
+      "on equip VIT": 6,
+      "on equip MAXHP": 20,
+      "on equip MAXMP": 20
+     },
+     "moved": [
+      {
+       "fact": "labels",
+       "was": "EQUIPMENT,ABILITY,TOME,UT,RESKIN,T6,T6_ABILITY,MPCOST,XPBONUS,APPLY_STAT_EFF,HYDROFLOW",
+       "now": "EQUIPMENT,ABILITY,TOME,UT,RESKIN,T6,T6_ABILITY,MPCOST,XPBONUS,APPLY_STAT_EFF,STATMOD,HYDROFLOW"
+      }
+     ],
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "hydroflow-tome.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Hydroflow Orb",
+     "type": "0xD687",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj6",
+      "index": 774
+     },
+     "description": "A seaglass orb mystics can use to ensnare their targets in an aquatic prison.",
+     "labels": [
+      "EQUIPMENT",
+      "ABILITY",
+      "ORB",
+      "STATMOD",
+      "UT",
+      "RESKIN",
+      "T6",
+      "T6_ABILITY",
+      "MPCOST",
+      "XPBONUS",
+      "CAUSE_STAT_EFF",
+      "STATMOD",
+      "HYDROFLOW"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 21,
+      "feed power": 380,
+      "bag": 4,
+      "XP bonus": 6,
+      "mp cost": 105,
+      "soulbound": true,
+      "slot odds": "100% · 100% · 25% · 12.5%",
+      "on equip DEX": 4,
+      "on equip MAXHP": 20,
+      "on equip MAXMP": 20
+     },
+     "moved": [
+      {
+       "fact": "labels",
+       "was": "EQUIPMENT,ABILITY,ORB,STATMOD,UT,RESKIN,T6,T6_ABILITY,MPCOST,XPBONUS,CAUSE_STAT_EFF,HYDROFLOW",
+       "now": "EQUIPMENT,ABILITY,ORB,STATMOD,UT,RESKIN,T6,T6_ABILITY,MPCOST,XPBONUS,CAUSE_STAT_EFF,STATMOD,HYDROFLOW"
+      }
+     ],
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "hydroflow-orb.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -1897,275 +1371,115 @@
   "skins": {
    "added": [
     {
-     "id": "Cursed Paladin",
-     "type": "0x9E43",
+     "id": "Grove Keeper Druid",
+     "type": "0x8ef2",
      "art": {
       "kind": "moving",
-      "atlas": "playerskins",
-      "index": 1345
+      "atlas": "playerskins16",
+      "index": 205
      },
      "description": null,
      "labels": [],
      "facts": {
       "class": "Skin",
       "tier": 4,
-      "for": "Paladin"
+      "for": "Druid"
      },
      "sprite": {
       "moving": true,
       "clips": {
        "stand": {
-        "file": "cursed-paladin-stand.png",
-        "tile": 8,
-        "height": 8,
+        "file": "grove-keeper-druid-stand.png",
+        "tile": 16,
+        "height": 16,
         "frames": 1
        },
        "walk": {
-        "file": "cursed-paladin-walk.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 4
+        "file": "grove-keeper-druid-walk.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 2
        },
        "attack": {
-        "file": "cursed-paladin-attack.png",
+        "file": "grove-keeper-druid-attack.png",
         "tile": 16,
-        "height": 8,
-        "frames": 4
+        "height": 18,
+        "frames": 2
        }
       }
      }
     },
     {
-     "id": "Snake Flower Kensei",
-     "type": "0x9E45",
+     "id": "Leap Frog Kensei",
+     "type": "0x8ef9",
      "art": {
       "kind": "moving",
       "atlas": "playerskins",
-      "index": 1346
+      "index": 1186
      },
      "description": null,
      "labels": [],
      "facts": {
       "class": "Skin",
-      "tier": 4,
+      "tier": 3,
       "for": "Kensei"
      },
      "sprite": {
       "moving": true,
       "clips": {
        "stand": {
-        "file": "snake-flower-kensei-stand.png",
+        "file": "leap-frog-kensei-stand.png",
         "tile": 8,
         "height": 8,
         "frames": 1
        },
        "walk": {
-        "file": "snake-flower-kensei-walk.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 4
-       },
-       "attack": {
-        "file": "snake-flower-kensei-attack.png",
-        "tile": 16,
-        "height": 8,
-        "frames": 4
-       }
-      }
-     }
-    },
-    {
-     "id": "Tiramisu King Knight",
-     "type": "0x9E47",
-     "art": {
-      "kind": "moving",
-      "atlas": "playerskins16",
-      "index": 605
-     },
-     "description": null,
-     "labels": [],
-     "facts": {
-      "class": "Skin",
-      "tier": 5,
-      "for": "Knight"
-     },
-     "sprite": {
-      "moving": true,
-      "clips": {
-       "stand": {
-        "file": "tiramisu-king-knight-stand.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 1
-       },
-       "walk": {
-        "file": "tiramisu-king-knight-walk.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 4
-       },
-       "attack": {
-        "file": "tiramisu-king-knight-attack.png",
-        "tile": 32,
-        "height": 16,
-        "frames": 4
-       }
-      }
-     }
-    },
-    {
-     "id": "Mollusk Wizard",
-     "type": "0x9E4C",
-     "art": {
-      "kind": "moving",
-      "atlas": "playerskins",
-      "index": 1347
-     },
-     "description": null,
-     "labels": [],
-     "facts": {
-      "class": "Skin",
-      "tier": 4,
-      "for": "Wizard"
-     },
-     "sprite": {
-      "moving": true,
-      "clips": {
-       "stand": {
-        "file": "mollusk-wizard-stand.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       },
-       "walk": {
-        "file": "mollusk-wizard-walk.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 4
-       },
-       "attack": {
-        "file": "mollusk-wizard-attack.png",
-        "tile": 16,
-        "height": 8,
-        "frames": 4
-       }
-      }
-     }
-    },
-    {
-     "id": "Snake Dancer Mystic",
-     "type": "0x9E58",
-     "art": {
-      "kind": "moving",
-      "atlas": "playerskins16",
-      "index": 606
-     },
-     "description": null,
-     "labels": [],
-     "facts": {
-      "class": "Skin",
-      "tier": 6,
-      "for": "Mystic"
-     },
-     "sprite": {
-      "moving": true,
-      "clips": {
-       "stand": {
-        "file": "snake-dancer-mystic-stand.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 8
-       },
-       "walk": {
-        "file": "snake-dancer-mystic-walk.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 4
-       },
-       "attack": {
-        "file": "snake-dancer-mystic-attack.png",
-        "tile": 32,
-        "height": 16,
-        "frames": 8
-       }
-      }
-     }
-    },
-    {
-     "id": "Last Breath Thessal",
-     "type": "0x9E71",
-     "art": {
-      "kind": "moving",
-      "atlas": "playerskins",
-      "index": 1348
-     },
-     "description": null,
-     "labels": [],
-     "facts": {
-      "class": "Skin",
-      "tier": 4,
-      "for": "Mystic"
-     },
-     "sprite": {
-      "moving": true,
-      "clips": {
-       "stand": {
-        "file": "last-breath-thessal-stand.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       },
-       "walk": {
-        "file": "last-breath-thessal-walk.png",
-        "tile": 8,
-        "height": 8,
+        "file": "leap-frog-kensei-walk.png",
+        "tile": 9,
+        "height": 9,
         "frames": 2
        },
        "attack": {
-        "file": "last-breath-thessal-attack.png",
-        "tile": 8,
-        "height": 8,
+        "file": "leap-frog-kensei-attack.png",
+        "tile": 10,
+        "height": 9,
         "frames": 2
        }
       }
      }
     },
     {
-     "id": "Cursed Paladin Skin",
-     "type": "0x9E44",
+     "id": "Frost Vial Assassin",
+     "type": "0xFD8B",
      "art": {
       "kind": "moving",
       "atlas": "playerskins",
-      "index": 1345
+      "index": 1061
      },
-     "description": "Before meeting their demise at the hands of a paladin, a vengeful reptile goddess cursed the paladin, causing them to transform into a reptilian monster. Despite their transformation and hiding their appearance out of shame, their heart hasn’t faltered. They continue to fight to this day in hopes of finding a cure.\\n\\nSkin Class: Paladin",
+     "description": null,
      "labels": [],
      "facts": {
-      "class": "Equipment",
-      "slot": 10,
+      "class": "Skin",
       "tier": 4,
-      "feed power": 1000,
-      "bag": 7,
-      "soulbound": true,
-      "consumable": true
+      "for": "Assassin"
      },
      "sprite": {
       "moving": true,
       "clips": {
        "stand": {
-        "file": "cursed-paladin-skin-stand.png",
+        "file": "frost-vial-assassin-stand.png",
         "tile": 8,
         "height": 8,
         "frames": 1
        },
        "walk": {
-        "file": "cursed-paladin-skin-walk.png",
+        "file": "frost-vial-assassin-walk.png",
         "tile": 8,
         "height": 8,
         "frames": 4
        },
        "attack": {
-        "file": "cursed-paladin-skin-attack.png",
+        "file": "frost-vial-assassin-attack.png",
         "tile": 16,
         "height": 8,
         "frames": 4
@@ -2174,41 +1488,37 @@
      }
     },
     {
-     "id": "Snake Flower Kensei Skin",
-     "type": "0x9E46",
+     "id": "Winter Bell Necromancer",
+     "type": "0xFD8D",
      "art": {
       "kind": "moving",
       "atlas": "playerskins",
-      "index": 1346
+      "index": 1062
      },
-     "description": "This snake used to be mean and ruthless. Then one day, after sleeping in the Floral Escape, flowers began to grow on their head. As a result, the snake’s temper has calmed down significantly.\\n\\nSkin Class: Kensei",
+     "description": null,
      "labels": [],
      "facts": {
-      "class": "Equipment",
-      "slot": 10,
+      "class": "Skin",
       "tier": 4,
-      "feed power": 1000,
-      "bag": 7,
-      "soulbound": true,
-      "consumable": true
+      "for": "Necromancer"
      },
      "sprite": {
       "moving": true,
       "clips": {
        "stand": {
-        "file": "snake-flower-kensei-skin-stand.png",
+        "file": "winter-bell-necromancer-stand.png",
         "tile": 8,
         "height": 8,
         "frames": 1
        },
        "walk": {
-        "file": "snake-flower-kensei-skin-walk.png",
+        "file": "winter-bell-necromancer-walk.png",
         "tile": 8,
         "height": 8,
         "frames": 4
        },
        "attack": {
-        "file": "snake-flower-kensei-skin-attack.png",
+        "file": "winter-bell-necromancer-attack.png",
         "tile": 16,
         "height": 8,
         "frames": 4
@@ -2217,57 +1527,14 @@
      }
     },
     {
-     "id": "Tiramisu King Knight Skin",
-     "type": "0x9E48",
+     "id": "Grove Keeper Druid Skin",
+     "type": "0x8ef3",
      "art": {
       "kind": "moving",
       "atlas": "playerskins16",
-      "index": 605
+      "index": 205
      },
-     "description": "A calm king who spends long hours reading every concern and emotional outburst his subjects bring him. He takes it all to heart and will fight the royal council for them without a second thought. He has a soft spot for Bing Cat, but misbehave and he'll still punch you.\\n\\nSkin Class: Knight",
-     "labels": [],
-     "facts": {
-      "class": "Equipment",
-      "slot": 10,
-      "tier": 5,
-      "feed power": 1000,
-      "bag": 7,
-      "soulbound": true,
-      "consumable": true
-     },
-     "sprite": {
-      "moving": true,
-      "clips": {
-       "stand": {
-        "file": "tiramisu-king-knight-skin-stand.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 1
-       },
-       "walk": {
-        "file": "tiramisu-king-knight-skin-walk.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 4
-       },
-       "attack": {
-        "file": "tiramisu-king-knight-skin-attack.png",
-        "tile": 32,
-        "height": 16,
-        "frames": 4
-       }
-      }
-     }
-    },
-    {
-     "id": "Mollusk Wizard Skin",
-     "type": "0x9E4D",
-     "art": {
-      "kind": "moving",
-      "atlas": "playerskins",
-      "index": 1347
-     },
-     "description": "This invertebrate is unusually distinct from a sea slurp. An aquamagic invention gave birth to its coral staff, which emulates the sound of the ocean.\\n\\nSkin Class: Wizard",
+     "description": "A gentle soul who speaks for the trees. She tends to a secluded grove deep in the realm's woodlands.\\n\\nSkin Class: Druid",
      "labels": [],
      "facts": {
       "class": "Equipment",
@@ -2282,41 +1549,40 @@
       "moving": true,
       "clips": {
        "stand": {
-        "file": "mollusk-wizard-skin-stand.png",
-        "tile": 8,
-        "height": 8,
+        "file": "grove-keeper-druid-skin-stand.png",
+        "tile": 16,
+        "height": 16,
         "frames": 1
        },
        "walk": {
-        "file": "mollusk-wizard-skin-walk.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 4
+        "file": "grove-keeper-druid-skin-walk.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 2
        },
        "attack": {
-        "file": "mollusk-wizard-skin-attack.png",
+        "file": "grove-keeper-druid-skin-attack.png",
         "tile": 16,
-        "height": 8,
-        "frames": 4
+        "height": 18,
+        "frames": 2
        }
       }
      }
     },
     {
-     "id": "Snake Dancer Mystic Skin",
-     "type": "0x9E59",
+     "id": "Leap Frog Kensei Skin",
+     "type": "0x8efa",
      "art": {
       "kind": "moving",
-      "atlas": "playerskins16",
-      "index": 606
+      "atlas": "playerskins",
+      "index": 1186
      },
-     "description": "Within the beastfolk lies a species of humanoid snakes, known for their amazing dance moves and ability to allure heroes and foes. Their dances are so dangerous that if one was continuing to gaze at their rhythmic moves, they’ll be put under a hypnotic spell.\\n\\nSkin Class: Mystic",
+     "description": "An small amphibious resident of lush underground caverns. It loves to feed on fireflies and other critters.\\n\\nSkin Class: Kensei",
      "labels": [],
      "facts": {
       "class": "Equipment",
       "slot": 10,
-      "tier": 6,
-      "feed power": 1000,
+      "tier": 3,
       "bag": 7,
       "soulbound": true,
       "consumable": true
@@ -2325,35 +1591,35 @@
       "moving": true,
       "clips": {
        "stand": {
-        "file": "snake-dancer-mystic-skin-stand.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 8
+        "file": "leap-frog-kensei-skin-stand.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
        },
        "walk": {
-        "file": "snake-dancer-mystic-skin-walk.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 4
+        "file": "leap-frog-kensei-skin-walk.png",
+        "tile": 9,
+        "height": 9,
+        "frames": 2
        },
        "attack": {
-        "file": "snake-dancer-mystic-skin-attack.png",
-        "tile": 32,
-        "height": 16,
-        "frames": 8
+        "file": "leap-frog-kensei-skin-attack.png",
+        "tile": 10,
+        "height": 9,
+        "frames": 2
        }
       }
      }
     },
     {
-     "id": "Last Breath Thessal Skin",
-     "type": "0x9E72",
+     "id": "Frost Vial Assassin Skin",
+     "type": "0xFD8C",
      "art": {
       "kind": "moving",
       "atlas": "playerskins",
-      "index": 1348
+      "index": 1061
      },
-     "description": "So...tell me, Hero. The words... I've been waiting to hear.\\n\\nSkin Class: Mystic",
+     "description": "Embedded with the element of frost, they’re able to conjure up icicles and throw them with ease, no one knows what caused this individual to become what they are now.\\n\\nSkin Class: Assassin",
      "labels": [],
      "facts": {
       "class": "Equipment",
@@ -2368,22 +1634,65 @@
       "moving": true,
       "clips": {
        "stand": {
-        "file": "last-breath-thessal-skin-stand.png",
+        "file": "frost-vial-assassin-skin-stand.png",
         "tile": 8,
         "height": 8,
         "frames": 1
        },
        "walk": {
-        "file": "last-breath-thessal-skin-walk.png",
+        "file": "frost-vial-assassin-skin-walk.png",
         "tile": 8,
         "height": 8,
-        "frames": 2
+        "frames": 4
        },
        "attack": {
-        "file": "last-breath-thessal-skin-attack.png",
+        "file": "frost-vial-assassin-skin-attack.png",
+        "tile": 16,
+        "height": 8,
+        "frames": 4
+       }
+      }
+     }
+    },
+    {
+     "id": "Winter Bell Necromancer Skin",
+     "type": "0xFD8E",
+     "art": {
+      "kind": "moving",
+      "atlas": "playerskins",
+      "index": 1062
+     },
+     "description": "Cold to the touch, this winter fairy likes to catch foes off guard and give them a shock of frost where they least suspect it, one poke will leave its user awake and alert.\\n\\nSkin Class: Necromancer",
+     "labels": [],
+     "facts": {
+      "class": "Equipment",
+      "slot": 10,
+      "tier": 4,
+      "feed power": 1000,
+      "bag": 7,
+      "soulbound": true,
+      "consumable": true
+     },
+     "sprite": {
+      "moving": true,
+      "clips": {
+       "stand": {
+        "file": "winter-bell-necromancer-skin-stand.png",
         "tile": 8,
         "height": 8,
-        "frames": 2
+        "frames": 1
+       },
+       "walk": {
+        "file": "winter-bell-necromancer-skin-walk.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 4
+       },
+       "attack": {
+        "file": "winter-bell-necromancer-skin-attack.png",
+        "tile": 16,
+        "height": 8,
+        "frames": 4
        }
       }
      }
@@ -2395,12 +1704,12 @@
   "places": {
    "added": [
     {
-     "id": "Legacy Ocean Trench Portal",
-     "type": "0x0730",
+     "id": "Primordial Cavern Portal",
+     "type": "0x8e85",
      "art": {
       "kind": "still",
-      "atlas": "lofiEnvironment2",
-      "index": 159
+      "atlas": "fungalCavernObjects16x16",
+      "index": 143
      },
      "description": null,
      "labels": [],
@@ -2411,7 +1720,57 @@
       "moving": false,
       "clips": {
        "stand": {
-        "file": "legacy-ocean-trench-portal.png",
+        "file": "primordial-cavern-portal.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "PrC Destroyed Giga Crystal",
+     "type": "0x8e8b",
+     "art": {
+      "kind": "still",
+      "atlas": "fungalCavernObjects32x32",
+      "index": 6
+     },
+     "description": null,
+     "labels": [],
+     "facts": {
+      "class": "Portal"
+     },
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "prc-destroyed-giga-crystal.png",
+        "tile": 32,
+        "height": 32,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Memory of Mimicry Portal",
+     "type": "0x8f08",
+     "art": {
+      "kind": "still",
+      "atlas": "memoriesObjects8x8",
+      "index": 31
+     },
+     "description": null,
+     "labels": [],
+     "facts": {
+      "class": "Portal"
+     },
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "memory-of-mimicry-portal.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -2426,24 +1785,31 @@
   "equipment": {
    "added": [
     {
-     "id": "Ocean Trench Gravestone 1",
-     "type": "0x9E66",
+     "id": "MotMG 2023 Subattack Item Staff",
+     "type": "0x4431",
      "art": {
       "kind": "still",
-      "atlas": "lofiGravestone8x8",
-      "index": 262
+      "atlas": "lofiObj5new",
+      "index": 60
      },
-     "description": null,
-     "labels": [],
+     "description": "This item contains the subattacks for the motmg 2023 items.",
+     "labels": [
+      "SUBATTACK_CONTAINER"
+     ],
      "facts": {
-      "class": "Gravestone",
-      "tier": 0
+      "class": "Equipment",
+      "rate of fire": 1,
+      "shots": 2,
+      "arc gap": 0,
+      "damage": "20-40",
+      "range": 8.6,
+      "subattacks": 6
      },
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "ocean-trench-gravestone-1.png",
+        "file": "motmg-2023-subattack-item-staff.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -2452,24 +1818,31 @@
      }
     },
     {
-     "id": "Ocean Trench Gravestone 2",
-     "type": "0x9E67",
+     "id": "MotMG 2023 Subattack Item Dagger",
+     "type": "0x4432",
      "art": {
       "kind": "still",
-      "atlas": "lofiGravestone8x8",
-      "index": 263
+      "atlas": "lofiObj5new",
+      "index": 60
      },
-     "description": null,
-     "labels": [],
+     "description": "This item contains the subattacks for the motmg 2023 items.",
+     "labels": [
+      "SUBATTACK_CONTAINER"
+     ],
      "facts": {
-      "class": "Gravestone",
-      "tier": 1
+      "class": "Equipment",
+      "rate of fire": 0.75,
+      "shots": 1,
+      "arc gap": 6,
+      "damage": "100-135",
+      "range": 5.6,
+      "subattacks": 8
      },
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "ocean-trench-gravestone-2.png",
+        "file": "motmg-2023-subattack-item-dagger.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -2478,24 +1851,32 @@
      }
     },
     {
-     "id": "Ocean Trench Gravestone 3",
-     "type": "0x9E68",
+     "id": "MotMG 2023 Subattack Item Bow",
+     "type": "0x44aa",
      "art": {
       "kind": "still",
-      "atlas": "lofiGravestone8x8",
-      "index": 264
+      "atlas": "lofiObj5new",
+      "index": 60
      },
-     "description": null,
-     "labels": [],
+     "description": "This item contains the subattacks for the motmg 2023 items.",
+     "labels": [
+      "SUBATTACK_CONTAINER"
+     ],
      "facts": {
-      "class": "Gravestone",
-      "tier": 2
+      "class": "Equipment",
+      "rate of fire": 1,
+      "shots": 1,
+      "arc gap": 0,
+      "damage": "120-150",
+      "range": 6.7,
+      "pierces": true,
+      "subattacks": 8
      },
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "ocean-trench-gravestone-3.png",
+        "file": "motmg-2023-subattack-item-bow.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -2504,24 +1885,31 @@
      }
     },
     {
-     "id": "Ocean Trench Gravestone 4",
-     "type": "0x9E69",
+     "id": "MotMG 2023 Subattack Item Sword",
+     "type": "0x44ab",
      "art": {
       "kind": "still",
-      "atlas": "lofiGravestone8x8",
-      "index": 265
+      "atlas": "lofiObj5new",
+      "index": 60
      },
-     "description": null,
-     "labels": [],
+     "description": "This item contains the subattacks for the motmg 2023 items.",
+     "labels": [
+      "SUBATTACK_CONTAINER"
+     ],
      "facts": {
-      "class": "Gravestone",
-      "tier": 3
+      "class": "Equipment",
+      "rate of fire": 1,
+      "shots": 2,
+      "arc gap": 19,
+      "damage": "130-160",
+      "range": 1.8,
+      "subattacks": 4
      },
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "ocean-trench-gravestone-4.png",
+        "file": "motmg-2023-subattack-item-sword.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -2530,196 +1918,82 @@
      }
     },
     {
-     "id": "Ocean Trench Gravestone 5",
-     "type": "0x9E6A",
+     "id": "MotMG 2023 Subattack Item Wand",
+     "type": "0x44ac",
      "art": {
       "kind": "still",
-      "atlas": "lofiGravestone16x16",
-      "index": 169
+      "atlas": "lofiObj5new",
+      "index": 60
      },
-     "description": null,
-     "labels": [],
+     "description": "This item contains the subattacks for the motmg 2023 items.",
+     "labels": [
+      "SUBATTACK_CONTAINER"
+     ],
      "facts": {
-      "class": "Gravestone",
-      "tier": 4
+      "class": "Equipment",
+      "rate of fire": 0.9,
+      "shots": 1,
+      "arc gap": 10,
+      "damage": "80-120",
+      "range": 7,
+      "pierces": true,
+      "subattacks": 5
      },
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "ocean-trench-gravestone-5.png",
-        "tile": 16,
-        "height": 16,
+        "file": "motmg-2023-subattack-item-wand.png",
+        "tile": 8,
+        "height": 8,
         "frames": 1
        }
       }
      }
     },
     {
-     "id": "Ocean Trench Gravestone 6",
-     "type": "0x9E6B",
+     "id": "MotMG 2023 Subattack Item Katana",
+     "type": "0x44ad",
      "art": {
       "kind": "still",
-      "atlas": "lofiGravestone16x16",
-      "index": 170
+      "atlas": "lofiObj5new",
+      "index": 60
      },
-     "description": null,
-     "labels": [],
+     "description": "This item contains the subattacks for the motmg 2023 items.",
+     "labels": [
+      "SUBATTACK_CONTAINER"
+     ],
      "facts": {
-      "class": "Gravestone",
-      "tier": 5
+      "class": "Equipment",
+      "rate of fire": 1,
+      "shots": 1,
+      "arc gap": 2,
+      "damage": "85-135",
+      "range": 4.8,
+      "pierces": true,
+      "subattacks": 6
      },
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "ocean-trench-gravestone-6.png",
-        "tile": 16,
-        "height": 16,
+        "file": "motmg-2023-subattack-item-katana.png",
+        "tile": 8,
+        "height": 8,
         "frames": 1
        }
       }
      }
     },
     {
-     "id": "Ocean Trench Gravestone 7",
-     "type": "0x9E6C",
+     "id": "Weird Fungus",
+     "type": "0x8edf",
      "art": {
       "kind": "still",
-      "atlas": "lofiGravestone16x16",
-      "index": 171
+      "atlas": "enchantments8x8",
+      "index": 147
      },
-     "description": null,
-     "labels": [],
-     "facts": {
-      "class": "Gravestone",
-      "tier": 6
-     },
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "ocean-trench-gravestone-7.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Ocean Trench Gravestone 8",
-     "type": "0x9E6D",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiGravestone16x16",
-      "index": 172
-     },
-     "description": null,
-     "labels": [],
-     "facts": {
-      "class": "Gravestone",
-      "tier": 7
-     },
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "ocean-trench-gravestone-8.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Ocean Trench Gravestone 9",
-     "type": "0x9E6E",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiGravestone16x16",
-      "index": 173
-     },
-     "description": null,
-     "labels": [],
-     "facts": {
-      "class": "Gravestone",
-      "tier": 8
-     },
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "ocean-trench-gravestone-9.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Ocean Trench Gravestone 10",
-     "type": "0x9E6F",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiGravestone16x16",
-      "index": 174
-     },
-     "description": null,
-     "labels": [],
-     "facts": {
-      "class": "Gravestone",
-      "tier": 9
-     },
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "ocean-trench-gravestone-10.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Ocean Trench Gravestone 11",
-     "type": "0x9E70",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiGravestone16x16",
-      "index": 175
-     },
-     "description": null,
-     "labels": [],
-     "facts": {
-      "class": "Gravestone",
-      "tier": 10
-     },
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "ocean-trench-gravestone-11.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Fire Coral Branch",
-     "type": "0xadd5",
-     "art": {
-      "kind": "still",
-      "atlas": "oceanTrenchObjects8x8",
-      "index": 649
-     },
-     "description": "A branch of Fire Coral. It's warm to the touch.",
+     "description": "One of the earliest species of fungi that first emerged from the melting pot of the Primordial Crucible.",
      "labels": [
       "ARTIFACT",
       "FORGESTORE"
@@ -2730,12 +2004,12 @@
       "bag": 7,
       "soulbound": true
      },
-     "clientId": "OT Fire Coral Branch x1",
+     "clientId": "Weird Fungus x1",
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "ot-fire-coral-branch-x1.png",
+        "file": "weird-fungus-x1.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -2744,14 +2018,14 @@
      }
     },
     {
-     "id": "Fire Coral Branch",
-     "type": "0xadd6",
+     "id": "Weird Fungus",
+     "type": "0x8ee0",
      "art": {
       "kind": "still",
-      "atlas": "oceanTrenchObjects8x8",
-      "index": 649
+      "atlas": "enchantments8x8",
+      "index": 147
      },
-     "description": "A branch of Fire Coral. It's warm to the touch.",
+     "description": "One of the earliest species of fungi that first emerged from the melting pot of the Primordial Crucible.",
      "labels": [
       "ARTIFACT",
       "FORGESTORE"
@@ -2762,12 +2036,12 @@
       "bag": 7,
       "soulbound": true
      },
-     "clientId": "OT Fire Coral Branch x2",
+     "clientId": "Weird Fungus x2",
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "ot-fire-coral-branch-x2.png",
+        "file": "weird-fungus-x2.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -2776,14 +2050,14 @@
      }
     },
     {
-     "id": "Fire Coral Branch",
-     "type": "0xadd7",
+     "id": "Weird Fungus",
+     "type": "0x8ee1",
      "art": {
       "kind": "still",
-      "atlas": "oceanTrenchObjects8x8",
-      "index": 649
+      "atlas": "enchantments8x8",
+      "index": 147
      },
-     "description": "A branch of Fire Coral. It's warm to the touch.",
+     "description": "One of the earliest species of fungi that first emerged from the melting pot of the Primordial Crucible.",
      "labels": [
       "ARTIFACT",
       "FORGESTORE"
@@ -2794,12 +2068,12 @@
       "bag": 7,
       "soulbound": true
      },
-     "clientId": "OT Fire Coral Branch x3",
+     "clientId": "Weird Fungus x3",
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "ot-fire-coral-branch-x3.png",
+        "file": "weird-fungus-x3.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -2808,14 +2082,14 @@
      }
     },
     {
-     "id": "Fire Coral Branch",
-     "type": "0xadd8",
+     "id": "Weird Fungus",
+     "type": "0x8ee2",
      "art": {
       "kind": "still",
-      "atlas": "oceanTrenchObjects8x8",
-      "index": 649
+      "atlas": "enchantments8x8",
+      "index": 147
      },
-     "description": "A branch of Fire Coral. It's warm to the touch.",
+     "description": "One of the earliest species of fungi that first emerged from the melting pot of the Primordial Crucible.",
      "labels": [
       "ARTIFACT",
       "FORGESTORE"
@@ -2826,12 +2100,12 @@
       "bag": 7,
       "soulbound": true
      },
-     "clientId": "OT Fire Coral Branch x4",
+     "clientId": "Weird Fungus x4",
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "ot-fire-coral-branch-x4.png",
+        "file": "weird-fungus-x4.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -2840,14 +2114,14 @@
      }
     },
     {
-     "id": "Fire Coral Branch",
-     "type": "0xadd9",
+     "id": "Weird Fungus",
+     "type": "0x8ee3",
      "art": {
       "kind": "still",
-      "atlas": "oceanTrenchObjects8x8",
-      "index": 649
+      "atlas": "enchantments8x8",
+      "index": 147
      },
-     "description": "A branch of Fire Coral. It's warm to the touch.",
+     "description": "One of the earliest species of fungi that first emerged from the melting pot of the Primordial Crucible.",
      "labels": [
       "ARTIFACT",
       "FORGESTORE"
@@ -2858,12 +2132,12 @@
       "bag": 7,
       "soulbound": true
      },
-     "clientId": "OT Fire Coral Branch x5",
+     "clientId": "Weird Fungus x5",
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "ot-fire-coral-branch-x5.png",
+        "file": "weird-fungus-x5.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -2872,14 +2146,14 @@
      }
     },
     {
-     "id": "Fire Coral Branch",
-     "type": "0xadda",
+     "id": "Weird Fungus",
+     "type": "0x8ee4",
      "art": {
       "kind": "still",
-      "atlas": "oceanTrenchObjects8x8",
-      "index": 649
+      "atlas": "enchantments8x8",
+      "index": 147
      },
-     "description": "A branch of Fire Coral. It's warm to the touch.",
+     "description": "One of the earliest species of fungi that first emerged from the melting pot of the Primordial Crucible.",
      "labels": [
       "ARTIFACT",
       "FORGESTORE"
@@ -2890,12 +2164,12 @@
       "bag": 7,
       "soulbound": true
      },
-     "clientId": "OT Fire Coral Branch x6",
+     "clientId": "Weird Fungus x6",
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "ot-fire-coral-branch-x6.png",
+        "file": "weird-fungus-x6.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -2904,14 +2178,14 @@
      }
     },
     {
-     "id": "Fire Coral Branch",
-     "type": "0xaddb",
+     "id": "Weird Fungus",
+     "type": "0x8ee5",
      "art": {
       "kind": "still",
-      "atlas": "oceanTrenchObjects8x8",
-      "index": 649
+      "atlas": "enchantments8x8",
+      "index": 147
      },
-     "description": "A branch of Fire Coral. It's warm to the touch.",
+     "description": "One of the earliest species of fungi that first emerged from the melting pot of the Primordial Crucible.",
      "labels": [
       "ARTIFACT",
       "FORGESTORE"
@@ -2922,12 +2196,12 @@
       "bag": 7,
       "soulbound": true
      },
-     "clientId": "OT Fire Coral Branch x7",
+     "clientId": "Weird Fungus x7",
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "ot-fire-coral-branch-x7.png",
+        "file": "weird-fungus-x7.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -2936,14 +2210,14 @@
      }
     },
     {
-     "id": "Fire Coral Branch",
-     "type": "0xaddc",
+     "id": "Weird Fungus",
+     "type": "0x8ee6",
      "art": {
       "kind": "still",
-      "atlas": "oceanTrenchObjects8x8",
-      "index": 649
+      "atlas": "enchantments8x8",
+      "index": 147
      },
-     "description": "A branch of Fire Coral. It's warm to the touch.",
+     "description": "One of the earliest species of fungi that first emerged from the melting pot of the Primordial Crucible.",
      "labels": [
       "ARTIFACT",
       "FORGESTORE"
@@ -2954,12 +2228,12 @@
       "bag": 7,
       "soulbound": true
      },
-     "clientId": "OT Fire Coral Branch x8",
+     "clientId": "Weird Fungus x8",
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "ot-fire-coral-branch-x8.png",
+        "file": "weird-fungus-x8.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -2968,14 +2242,14 @@
      }
     },
     {
-     "id": "Fire Coral Branch",
-     "type": "0xaddd",
+     "id": "Weird Fungus",
+     "type": "0x8ee7",
      "art": {
       "kind": "still",
-      "atlas": "oceanTrenchObjects8x8",
-      "index": 649
+      "atlas": "enchantments8x8",
+      "index": 147
      },
-     "description": "A branch of Fire Coral. It's warm to the touch.",
+     "description": "One of the earliest species of fungi that first emerged from the melting pot of the Primordial Crucible.",
      "labels": [
       "ARTIFACT",
       "FORGESTORE"
@@ -2986,12 +2260,12 @@
       "bag": 7,
       "soulbound": true
      },
-     "clientId": "OT Fire Coral Branch x9",
+     "clientId": "Weird Fungus x9",
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "ot-fire-coral-branch-x9.png",
+        "file": "weird-fungus-x9.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -3000,14 +2274,14 @@
      }
     },
     {
-     "id": "Fire Coral Branch",
-     "type": "0xadde",
+     "id": "Weird Fungus",
+     "type": "0x8ee8",
      "art": {
       "kind": "still",
-      "atlas": "oceanTrenchObjects8x8",
-      "index": 649
+      "atlas": "enchantments8x8",
+      "index": 147
      },
-     "description": "A branch of Fire Coral. It's warm to the touch.",
+     "description": "One of the earliest species of fungi that first emerged from the melting pot of the Primordial Crucible.",
      "labels": [
       "ARTIFACT",
       "FORGESTORE"
@@ -3018,12 +2292,12 @@
       "bag": 7,
       "soulbound": true
      },
-     "clientId": "OT Fire Coral Branch x10",
+     "clientId": "Weird Fungus x10",
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "ot-fire-coral-branch-x10.png",
+        "file": "weird-fungus-x10.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -3032,14 +2306,93 @@
      }
     },
     {
-     "id": "Comfy Beach Snake (emote)",
-     "type": "0xFDA5",
+     "id": "Mark of the Primordial Worm",
+     "type": "0x8ef6",
+     "art": {
+      "kind": "still",
+      "atlas": "d2LofiObjEmbed",
+      "index": 1899
+     },
+     "description": "A medallion infused with the essence of the Ancient Worm Mother.",
+     "labels": [
+      "MARK",
+      "TAB_ALL",
+      "FORGESTORE"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 10,
+      "feed power": 50,
+      "bag": 2,
+      "soulbound": true
+     },
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "mark-of-the-primordial-worm.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Tezutsu Hanabi",
+     "type": "0x2B28",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObjShiny",
+      "index": 1052
+     },
+     "description": "These fireworks are a mere fraction of Umi's spectacular stockpile. Locals believed they held the power to ward off evil spirits, whilst bringing peace and prosperity to its celebrants.",
+     "labels": [
+      "EQUIPMENT",
+      "ABILITY",
+      "ORG_MOONLIGHT",
+      "ORG_UMI",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_S",
+      "XPBONUS",
+      "STATMOD",
+      "SHINY"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 23,
+      "feed power": 1300,
+      "bag": 6,
+      "XP bonus": 8,
+      "mp cost": 100,
+      "soulbound": true,
+      "slot odds": "100% · 100% · 25% · 12.5%",
+      "on equip MAXHP": 50,
+      "on equip VIT": 5
+     },
+     "clientId": "Tezutsu Hanabi Shiny",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "tezutsu-hanabi-shiny.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Playful Mushroom Girl (emote)",
+     "type": "0x8ef4",
      "art": {
       "kind": "still",
       "atlas": "lofiObj",
-      "index": 1366
+      "index": 1365
      },
-     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "description": "Unlocks an Emote which will be added to your Wardrobe.\\nSprite Credits: Mizumi",
      "labels": [
       "MISC_EMOTE"
      ],
@@ -3051,219 +2404,1754 @@
       "soulbound": true,
       "consumable": true
      },
-     "clientId": "Comfy Beach Snake Emote",
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "comfy-beach-snake-emote.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Freaky Stheno (emote)",
-     "type": "0xFDA6",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObj",
-      "index": 1367
-     },
-     "description": "Unlocks an Emote which will be added to your Wardrobe.",
-     "labels": [
-      "MISC_EMOTE"
-     ],
-     "facts": {
-      "class": "Emote",
-      "slot": 10,
-      "feed power": 1000,
-      "bag": 2,
-      "soulbound": true,
-      "consumable": true
-     },
-     "clientId": "Freaky Stheno Emote",
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "freaky-stheno-emote.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Confused White Snake (emote)",
-     "type": "0xFDA7",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObj",
-      "index": 1368
-     },
-     "description": "Unlocks an Emote which will be added to your Wardrobe.",
-     "labels": [
-      "MISC_EMOTE"
-     ],
-     "facts": {
-      "class": "Emote",
-      "slot": 10,
-      "feed power": 1000,
-      "bag": 2,
-      "soulbound": true,
-      "consumable": true
-     },
-     "clientId": "Confused White Snake Emote",
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "confused-white-snake-emote.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Drooling White Snake (emote)",
-     "type": "0xFDA8",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObj",
-      "index": 1369
-     },
-     "description": "Unlocks an Emote which will be added to your Wardrobe.",
-     "labels": [
-      "MISC_EMOTE"
-     ],
-     "facts": {
-      "class": "Emote",
-      "slot": 10,
-      "feed power": 1000,
-      "bag": 2,
-      "soulbound": true,
-      "consumable": true
-     },
-     "clientId": "Drooling White Snake Emote",
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "drooling-white-snake-emote.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Thinking White Snake (emote)",
-     "type": "0xFDA9",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObj",
-      "index": 1370
-     },
-     "description": "Unlocks an Emote which will be added to your Wardrobe.",
-     "labels": [
-      "MISC_EMOTE"
-     ],
-     "facts": {
-      "class": "Emote",
-      "slot": 10,
-      "feed power": 1000,
-      "bag": 2,
-      "soulbound": true,
-      "consumable": true
-     },
-     "clientId": "Thinking White Snake Emote",
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "thinking-white-snake-emote.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Bonked White Snake (emote)",
-     "type": "0xFDAA",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObj",
-      "index": 1371
-     },
-     "description": "Unlocks an Emote which will be added to your Wardrobe.",
-     "labels": [
-      "MISC_EMOTE"
-     ],
-     "facts": {
-      "class": "Emote",
-      "slot": 10,
-      "feed power": 1000,
-      "bag": 2,
-      "soulbound": true,
-      "consumable": true
-     },
-     "clientId": "Bonked White Snake Emote",
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "bonked-white-snake-emote.png",
-        "tile": 16,
-        "height": 16,
-        "frames": 1
-       }
-      }
-     }
-    },
-    {
-     "id": "Siren Call Entrance",
-     "type": "0x9E5A",
-     "art": {
-      "kind": "still",
-      "atlas": "entranceEffectsObjects",
-      "index": 704
-     },
-     "description": "Unlocks an Entrance Animation which will be added to your Wardrobe.",
-     "labels": [],
-     "facts": {
-      "class": "Entrance",
-      "slot": 10,
-      "bag": 2,
-      "soulbound": true,
-      "consumable": true
-     },
+     "clientId": "Playful Mushroom Girl Emote",
      "sprite": {
       "moving": true,
       "clips": {
        "walk": {
-        "file": "siren-call-entrance-walk.png",
+        "file": "playful-mushroom-girl-emote-walk.png",
         "tile": 16,
-        "height": 72,
-        "frames": 23
+        "height": 16,
+        "frames": 2
+       }
+      }
+     }
+    },
+    {
+     "id": "Perfect Gem Alert (emote)",
+     "type": "0x8ef5",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1373
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.\\nSprite Credits: Mizumi",
+     "labels": [
+      "MISC_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Perfect Gem Alert Emote",
+     "sprite": {
+      "moving": true,
+      "clips": {
+       "walk": {
+        "file": "perfect-gem-alert-emote-walk.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 2
+       }
+      }
+     }
+    },
+    {
+     "id": "Christmas Sweater Knight (emote)",
+     "type": "0xFD9D",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1375
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "FESTIVE_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Christmas Sweater Knight Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "christmas-sweater-knight-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Candy Cane Warrior (emote)",
+     "type": "0xFD9E",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1376
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "FESTIVE_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Candy Cane Warrior Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "candy-cane-warrior-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Reindeer Paladin (emote)",
+     "type": "0xFD9F",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1377
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "FESTIVE_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Reindeer Paladin Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "reindeer-paladin-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Cozy Scarf Sorcerer (emote)",
+     "type": "0xFDA0",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1378
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "FESTIVE_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Cozy Scarf Sorcerer Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "cozy-scarf-sorcerer-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Jolly Mood Sphinx (emote)",
+     "type": "0xFDA1",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1379
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "FESTIVE_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Jolly Mood Sphinx Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "jolly-mood-sphinx-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Shocked Frostaract (emote)",
+     "type": "0xFDA2",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1380
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "FESTIVE_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Shocked Frostaract Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "shocked-frostaract-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Gloating Bandit Leader (emote)",
+     "type": "0xFD91",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1381
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "MISC_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Gloating Bandit Leader Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "gloating-bandit-leader-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Poised Sandsman King (emote)",
+     "type": "0xFD92",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1382
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "MISC_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Poised Sandsman King Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "poised-sandsman-king-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Idling Snake (emote)",
+     "type": "0xFD93",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1383
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "MISC_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Idling Snake Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "idling-snake-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Happy Cave Pirate Monkey (emote)",
+     "type": "0xFD94",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1384
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "MISC_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Happy Cave Pirate Monkey Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "happy-cave-pirate-monkey-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Angry Dreadstump (emote)",
+     "type": "0xFD95",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1385
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "MISC_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Angry Dreadstump Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "angry-dreadstump-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Snickering Goblin Mage (emote)",
+     "type": "0xFD96",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1386
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "MISC_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Snickering Goblin Mage Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "snickering-goblin-mage-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Sleeping Sumo Master (emote)",
+     "type": "0xFD97",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1387
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "MISC_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Sleeping Sumo Master Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "sleeping-sumo-master-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Gangster Giant Crab (emote)",
+     "type": "0xFD98",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1388
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "MISC_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Gangster Giant Crab Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "gangster-giant-crab-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Somber Elf Wizard (emote)",
+     "type": "0xFD99",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1389
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "MISC_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Somber Elf Wizard Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "somber-elf-wizard-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Forest Nymph Flower (emote)",
+     "type": "0xFD9A",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1390
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "MISC_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Forest Nymph Flower Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "forest-nymph-flower-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Happy Nut Ultimate Squirrel (emote)",
+     "type": "0xFD9B",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1391
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "MISC_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Happy Nut Ultimate Squirrel Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "happy-nut-ultimate-squirrel-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Flying Mama Megamoth (emote)",
+     "type": "0xFD9C",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj",
+      "index": 1392
+     },
+     "description": "Unlocks an Emote which will be added to your Wardrobe.",
+     "labels": [
+      "MISC_EMOTE"
+     ],
+     "facts": {
+      "class": "Emote",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 2,
+      "soulbound": true,
+      "consumable": true
+     },
+     "clientId": "Flying Mama Megamoth Emote",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "flying-mama-megamoth-emote.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
        }
       }
      }
     }
    ],
    "changed": [],
+   "gone": [
+    {
+     "id": "MotMG 2023 Subattack Item",
+     "labels": [
+      "SUBATTACK_CONTAINER"
+     ]
+    },
+    {
+     "id": "MotMG 2023 Subattack Item 2",
+     "labels": [
+      "SUBATTACK_CONTAINER"
+     ]
+    },
+    {
+     "id": "MotMG 2023 Subattack Item 3",
+     "labels": [
+      "SUBATTACK_CONTAINER"
+     ]
+    }
+   ]
+  },
+  "rings": {
+   "added": [
+    {
+     "id": "Ice Sculptor's Chisel",
+     "type": "0x9b93",
+     "art": {
+      "kind": "still",
+      "atlas": "sorcEncountersObjects8x8",
+      "index": 553
+     },
+     "description": "One of the Ice Sculptor's trusted tools for creating his frosty works of art.",
+     "labels": [
+      "EQUIPMENT",
+      "RING",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_B",
+      "XPBONUS"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 9,
+      "feed power": 550,
+      "bag": 6,
+      "XP bonus": 5,
+      "soulbound": true,
+      "slot odds": "100% · 100% · 25% · 12.5%",
+      "on equip MAXHP": 80,
+      "on equip DEX": 3,
+      "on equip SPD": 3,
+      "on equip WIS": 3
+     },
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "ice-sculptor-s-chisel.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Ice Sculptor's Pick",
+     "type": "0x9ba7",
+     "art": {
+      "kind": "still",
+      "atlas": "sorcEncountersObjects8x8",
+      "index": 554
+     },
+     "description": "The Ice Sculptor's most prized tool, best suited for breaking off large chunks of ice or flesh.",
+     "labels": [
+      "EQUIPMENT",
+      "RING",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_A",
+      "XPBONUS"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 9,
+      "feed power": 700,
+      "bag": 6,
+      "XP bonus": 6,
+      "soulbound": true,
+      "slot odds": "100% · 100% · 25% · 12.5%",
+      "on equip MAXHP": 100,
+      "on equip DEX": 4,
+      "on equip SPD": 4,
+      "on equip WIS": 4
+     },
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "ice-sculptor-s-pick.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    }
+   ],
+   "changed": [
+    {
+     "id": "Elderfrost Keepsake",
+     "type": "0xA570",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj3",
+      "index": 3176
+     },
+     "description": "The gem atop this ring is actually an unmeltable chunk of ice carved from the mountainous homeland of the Jotunn.",
+     "labels": [
+      "JOTUNNDROP",
+      "EQUIPMENT",
+      "RING",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_A",
+      "REALMWHITE",
+      "XPBONUS"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 9,
+      "power": 68,
+      "feed power": 800,
+      "bag": 6,
+      "XP bonus": 7,
+      "soulbound": true,
+      "slot odds": "50% · 37.5% · 25% · 12.5%",
+      "damage": "40-40",
+      "range": 0,
+      "pierces": true,
+      "passes cover": true,
+      "on equip MAXHP": 110,
+      "on equip DEX": 4
+     },
+     "moved": [
+      {
+       "fact": "feed power",
+       "was": 500,
+       "now": 800
+      },
+      {
+       "fact": "bag",
+       "was": 4,
+       "now": 6
+      },
+      {
+       "fact": "on equip MAXHP",
+       "was": 120,
+       "now": 110
+      },
+      {
+       "fact": "on equip MAXMP",
+       "was": 50,
+       "now": null
+      },
+      {
+       "fact": "on equip DEX",
+       "was": 6,
+       "now": 4
+      },
+      {
+       "fact": "on equip WIS",
+       "was": 6,
+       "now": null
+      },
+      {
+       "fact": "on equip DEF",
+       "was": 6,
+       "now": null
+      },
+      {
+       "fact": "damage",
+       "was": null,
+       "now": "40-40"
+      },
+      {
+       "fact": "range",
+       "was": null,
+       "now": 0
+      },
+      {
+       "fact": "pierces",
+       "was": null,
+       "now": true
+      },
+      {
+       "fact": "passes cover",
+       "was": null,
+       "now": true
+      },
+      {
+       "fact": "labels",
+       "was": "EQUIPMENT,RING,UT,TAB_UT,POWERTIER_C,TRADEABLE,REALMWHITE,XPBONUS",
+       "now": "JOTUNNDROP,EQUIPMENT,RING,UT,TAB_UT,POWERTIER_A,REALMWHITE,XPBONUS"
+      }
+     ],
+     "clientId": "Frosted Great Ring",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "frosted-great-ring.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    }
+   ],
+   "gone": []
+  },
+  "weapons": {
+   "added": [
+    {
+     "id": "Chilling Blow",
+     "type": "0x9B78",
+     "art": {
+      "kind": "still",
+      "atlas": "sorcEncountersObjects8x8",
+      "index": 505
+     },
+     "description": "Despite their large stature, the frost giants were not all brutes. Some were quite versed in elemental magic.",
+     "labels": [
+      "JOTUNNDROP",
+      "EQUIPMENT",
+      "WEAPON",
+      "WAND",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_A",
+      "XPBONUS"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 8,
+      "feed power": 800,
+      "bag": 6,
+      "XP bonus": 6,
+      "rate of fire": 0.4,
+      "shots": 1,
+      "soulbound": true,
+      "slot odds": "50% · 37.5% · 25% · 12.5%",
+      "damage": "135-150",
+      "range": 0,
+      "pierces": true,
+      "passes cover": true,
+      "subattacks": 3
+     },
+     "clientId": "Jotunn Wand",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "jotunn-wand.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Frigid Kris",
+     "type": "0x9b82",
+     "art": {
+      "kind": "still",
+      "atlas": "sorcEncountersObjects8x8",
+      "index": 504
+     },
+     "description": "An icy blade capable of freezing foes from the inside out. It has led many to snow-covered graves.",
+     "labels": [
+      "JOTUNNDROP",
+      "EQUIPMENT",
+      "WEAPON",
+      "DUALBLADE",
+      "SUBTYPE",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_SS",
+      "XPBONUS",
+      "REALMWHITE"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 2,
+      "feed power": 800,
+      "bag": 6,
+      "XP bonus": 6,
+      "rate of fire": 0.5,
+      "shots": 1,
+      "soulbound": true,
+      "slot odds": "50% · 37.5% · 25% · 12.5%",
+      "damage": "80-105",
+      "range": 5.3,
+      "pierces": true,
+      "passes cover": true,
+      "subattacks": 3
+     },
+     "clientId": "Jotunn Dagger",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "jotunn-dagger.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Damnation",
+     "type": "0x4D26",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObjShiny",
+      "index": 2002
+     },
+     "description": "An uncannily heavy iron ball and chain utilized by Murcian himself, burdened by the weight of countless souls that met their fate at the hands of the warden.",
+     "labels": [
+      "EQUIPMENT",
+      "WEAPON",
+      "FLAIL",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_SS",
+      "XPBONUS",
+      "ORG_SPECTRAL"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 1,
+      "feed power": 1000,
+      "bag": 6,
+      "XP bonus": 7,
+      "rate of fire": 0.2,
+      "shots": 1,
+      "soulbound": true,
+      "slot odds": "100% · 100% · 100% · 100%",
+      "damage": "1000-1200",
+      "range": 7.5,
+      "pierces": true,
+      "subattacks": 3,
+      "on equip MAXHP": -60,
+      "on equip DEF": 10,
+      "on equip SPD": -6
+     },
+     "clientId": "Damnation Gold",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "damnation-gold.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Pirate King's Cutlass",
+     "type": "0x4D2C",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObjShiny",
+      "index": 2009
+     },
+     "description": "Used only by the pirates who would make themselves kings, this cutlass is said to be cursed as each Pirate King seems to be killed rather unexpectedly.",
+     "labels": [
+      "EQUIPMENT",
+      "WEAPON",
+      "SWORD",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_B",
+      "TRADEABLE",
+      "XPBONUS",
+      "CUTLASS",
+      "ORG_DDOCKS"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 1,
+      "power": 192,
+      "feed power": 800,
+      "bag": 6,
+      "XP bonus": 6,
+      "rate of fire": 1.3,
+      "shots": 1,
+      "slot odds": "100% · 100% · 100% · 100%",
+      "damage": "180-230",
+      "range": 3.3,
+      "on equip SPD": 3
+     },
+     "clientId": "Pirate King's Cutlass Gold",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "pirate-king-s-cutlass-gold.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Wormtooth Saw",
+     "type": "0x8eed",
+     "art": {
+      "kind": "still",
+      "atlas": "fungalCavernObjects8x8",
+      "index": 148
+     },
+     "description": "Much of the realm's vast underground was first carved by Ancient Worms using their powerful jaws. Although the microscopic serrations on each fang's surface can grind bedrock into dust, it incidentally makes them unwieldy to use as a handheld weapon.",
+     "labels": [
+      "EQUIPMENT",
+      "WEAPON",
+      "DAGGER",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_SS",
+      "XPBONUS",
+      "ORG_FUNGAL"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 2,
+      "power": 285,
+      "feed power": 1000,
+      "bag": 6,
+      "XP bonus": 8,
+      "rate of fire": 1.15,
+      "soulbound": true,
+      "slot odds": "50% · 37.5% · 25% · 12.5%",
+      "damage": "180-230",
+      "range": 5.4
+     },
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "wormtooth-saw.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Cold Front",
+     "type": "0x2B26",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObjShiny",
+      "index": 1047
+     },
+     "description": "Her success in creating an unbreakable bow came at a terrible cost.",
+     "labels": [
+      "EQUIPMENT",
+      "WEAPON",
+      "BOW",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_S",
+      "XPBONUS",
+      "REALMWHITE",
+      "SHINY"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 3,
+      "power": 246,
+      "feed power": 950,
+      "bag": 6,
+      "XP bonus": 8,
+      "rate of fire": 0.3,
+      "soulbound": true,
+      "slot odds": "100% · 100% · 25% · 12.5%",
+      "damage": "80-90",
+      "range": 8,
+      "pierces": true,
+      "passes cover": true,
+      "subattacks": 5,
+      "on equip MAXHP": 30,
+      "on equip DEF": 3
+     },
+     "clientId": "Cold Front Shiny",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "cold-front-shiny.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    }
+   ],
+   "changed": [
+    {
+     "id": "Icebreaker Maul",
+     "type": "0xA573",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj3",
+      "index": 3167
+     },
+     "description": "A colossal club said to channel the strength of Ymir with every blow. The only hope of survival against such an attack is to not engage at all.",
+     "labels": [
+      "JOTUNNDROP",
+      "EQUIPMENT",
+      "WEAPON",
+      "SWORD",
+      "UT",
+      "TAB_UT",
+      "REALMWHITE",
+      "XPBONUS"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 1,
+      "feed power": 800,
+      "bag": 6,
+      "XP bonus": 6,
+      "rate of fire": 0.65,
+      "shots": 1,
+      "soulbound": true,
+      "slot odds": "50% · 37.5% · 25% · 12.5%",
+      "damage": "280-350",
+      "range": 4.5,
+      "pierces": true,
+      "passes cover": true,
+      "on equip ATT": 5
+     },
+     "moved": [
+      {
+       "fact": "rate of fire",
+       "was": 1,
+       "now": 0.65
+      },
+      {
+       "fact": "arc gap",
+       "was": 22,
+       "now": null
+      },
+      {
+       "fact": "damage",
+       "was": "250-300",
+       "now": "280-350"
+      },
+      {
+       "fact": "range",
+       "was": 4.8,
+       "now": 4.5
+      },
+      {
+       "fact": "subattacks",
+       "was": 2,
+       "now": null
+      },
+      {
+       "fact": "passes cover",
+       "was": null,
+       "now": true
+      },
+      {
+       "fact": "labels",
+       "was": "EQUIPMENT,WEAPON,SWORD,UT,TAB_UT,REALMWHITE,XPBONUS",
+       "now": "JOTUNNDROP,EQUIPMENT,WEAPON,SWORD,UT,TAB_UT,REALMWHITE,XPBONUS"
+      }
+     ],
+     "clientId": "Frosted Great Club",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "frosted-great-club.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Winter's Dire Kiss",
+     "type": "0xA571",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj3",
+      "index": 3172
+     },
+     "description": "A frigid blade whose lethality is only matched by its elegance. With the right technique, each slash becomes more powerful than the last.",
+     "labels": [
+      "JOTUNNDROP",
+      "EQUIPMENT",
+      "WEAPON",
+      "WAND",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_A",
+      "XPBONUS"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 24,
+      "feed power": 800,
+      "bag": 6,
+      "XP bonus": 6,
+      "rate of fire": 2,
+      "shots": 1,
+      "soulbound": true,
+      "slot odds": "50% · 37.5% · 25% · 12.5%",
+      "damage": "45-95",
+      "range": 6,
+      "pierces": true,
+      "passes cover": true
+     },
+     "moved": [
+      {
+       "fact": "rate of fire",
+       "was": 1,
+       "now": 2
+      },
+      {
+       "fact": "damage",
+       "was": "220-340",
+       "now": "45-95"
+      },
+      {
+       "fact": "range",
+       "was": 7.2,
+       "now": 6
+      },
+      {
+       "fact": "on equip SPD",
+       "was": 6,
+       "now": null
+      },
+      {
+       "fact": "passes cover",
+       "was": null,
+       "now": true
+      },
+      {
+       "fact": "labels",
+       "was": "EQUIPMENT,WEAPON,KATANA,UT,TAB_UT,POWERTIER_A,REALMWHITE,XPBONUS",
+       "now": "JOTUNNDROP,EQUIPMENT,WEAPON,WAND,UT,TAB_UT,POWERTIER_A,XPBONUS"
+      }
+     ],
+     "clientId": "Frosted Great Katana",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "frosted-great-katana.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Frostfall Rod",
+     "type": "0xA574",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj3",
+      "index": 3174
+     },
+     "description": "A bleak weapon embodying the winter before Ragnarok. To use such a weapon is to accept the end. Perhaps its creator saw something of value past that.",
+     "labels": [
+      "JOTUNNDROP",
+      "EQUIPMENT",
+      "WEAPON",
+      "STAFF",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_A",
+      "REALMWHITE",
+      "XPBONUS"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 17,
+      "feed power": 800,
+      "bag": 6,
+      "XP bonus": 6,
+      "rate of fire": 1,
+      "shots": 2,
+      "arc gap": 0,
+      "soulbound": true,
+      "slot odds": "50% · 37.5% · 25% · 12.5%",
+      "damage": "35-50",
+      "range": 9,
+      "on equip WIS": 6
+     },
+     "moved": [
+      {
+       "fact": "shots",
+       "was": 5,
+       "now": 2
+      },
+      {
+       "fact": "damage",
+       "was": "200-240",
+       "now": "35-50"
+      },
+      {
+       "fact": "range",
+       "was": 7,
+       "now": 9
+      },
+      {
+       "fact": "pierces",
+       "was": true,
+       "now": null
+      },
+      {
+       "fact": "arc gap",
+       "was": null,
+       "now": 0
+      },
+      {
+       "fact": "labels",
+       "was": "EQUIPMENT,WEAPON,STAFF,UT,TAB_UT,POWERTIER_A,REALMWHITE,XPBONUS",
+       "now": "JOTUNNDROP,EQUIPMENT,WEAPON,STAFF,UT,TAB_UT,POWERTIER_A,REALMWHITE,XPBONUS"
+      }
+     ],
+     "clientId": "Frosted Great Staff",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "frosted-great-staff.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Frozen Whisper",
+     "type": "0xA572",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj3",
+      "index": 3170
+     },
+     "description": "It took only a whisper of Fimbulwinter to induce panic in the Jotunn and his people.",
+     "labels": [
+      "JOTUNNDROP",
+      "EQUIPMENT",
+      "WEAPON",
+      "BOW",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_S",
+      "XPBONUS",
+      "REALMWHITE"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 3,
+      "feed power": 800,
+      "bag": 6,
+      "XP bonus": 6,
+      "rate of fire": 0.4,
+      "soulbound": true,
+      "slot odds": "50% · 37.5% · 25% · 12.5%",
+      "damage": "90-120",
+      "range": 7.5,
+      "subattacks": 4
+     },
+     "moved": [
+      {
+       "fact": "power",
+       "was": 147,
+       "now": null
+      },
+      {
+       "fact": "rate of fire",
+       "was": 1.3,
+       "now": 0.4
+      },
+      {
+       "fact": "shots",
+       "was": 1,
+       "now": null
+      },
+      {
+       "fact": "damage",
+       "was": "450-550",
+       "now": "90-120"
+      },
+      {
+       "fact": "range",
+       "was": 11.3,
+       "now": 7.5
+      },
+      {
+       "fact": "pierces",
+       "was": true,
+       "now": null
+      },
+      {
+       "fact": "on equip DEX",
+       "was": 6,
+       "now": null
+      },
+      {
+       "fact": "subattacks",
+       "was": null,
+       "now": 4
+      },
+      {
+       "fact": "labels",
+       "was": "EQUIPMENT,WEAPON,BOW,UT,TAB_UT,POWERTIER_B,TRADEABLE,REALMWHITE,XPBONUS",
+       "now": "JOTUNNDROP,EQUIPMENT,WEAPON,BOW,UT,TAB_UT,POWERTIER_S,XPBONUS,REALMWHITE"
+      }
+     ],
+     "clientId": "Frosted Great Bow",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "frosted-great-bow.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Phantom Sickle",
+     "type": "0x14ED",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj6",
+      "index": 422
+     },
+     "description": "A crescent of weightless shadow that glimmers like frost on midnight air, the Phantom Sickle cuts through illusions and unravels the echoes clinging to wandering spirits. Its spectral edge parts unseen veils with each sweep, revealing hidden truths that linger just beyond mortal sight.",
+     "labels": [
+      "EQUIPMENT",
+      "WEAPON",
+      "DAGGER",
+      "ST",
+      "TAB_ST",
+      "ST_WEAPON",
+      "STGEN_2",
+      "POWERTIER_C",
+      "XPBONUS"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 2,
+      "power": 134,
+      "feed power": 900,
+      "bag": 8,
+      "XP bonus": 5,
+      "rate of fire": 0.45,
+      "shots": 1,
+      "arc gap": 8.5,
+      "soulbound": true,
+      "slot odds": "50% · 37.5% · 25% · 12.5%",
+      "damage": "180-260",
+      "range": 4
+     },
+     "moved": [
+      {
+       "fact": "arc gap",
+       "was": 7,
+       "now": 8.5
+      },
+      {
+       "fact": "damage",
+       "was": "265-345",
+       "now": "180-260"
+      }
+     ],
+     "clientId": "3RogueST0",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "3roguest0.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    }
+   ],
+   "gone": []
+  },
+  "armour": {
+   "added": [
+    {
+     "id": "Ritual Robe Gold",
+     "type": "0x4D27",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObjShiny",
+      "index": 2008
+     },
+     "description": "A thin hood with a faded golden lace worn for sacrificial ceremonies. It has an aura of evil around it.",
+     "labels": [
+      "EQUIPMENT",
+      "ARMOR",
+      "ROBE",
+      "SUMMONPOWERED",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_S",
+      "XPBONUS",
+      "ORG_CULT"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 14,
+      "power": 78,
+      "feed power": 1100,
+      "bag": 6,
+      "XP bonus": 7,
+      "soulbound": true,
+      "slot odds": "100% · 100% · 100% · 100%",
+      "on equip DEF": 12,
+      "on equip ATT": 5,
+      "on equip WIS": 20,
+      "on equip MAXMP": 50
+     },
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "ritual-robe-gold.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    }
+   ],
+   "changed": [
+    {
+     "id": "Fungal Breastplate",
+     "type": "0x04b5",
+     "art": {
+      "kind": "still",
+      "atlas": "d2LofiObjEmbed",
+      "index": 328
+     },
+     "description": "The fungus covering this armor has eaten away all the metal. While offering little protection, its restorative powers make this armor unique.",
+     "labels": [
+      "EQUIPMENT",
+      "ARMOR",
+      "HEAVY",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_S",
+      "XPBONUS",
+      "ORG_FUNGAL",
+      "FUNGALBREASTPLATE"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 7,
+      "power": 70,
+      "feed power": 800,
+      "bag": 6,
+      "XP bonus": 6,
+      "soulbound": true,
+      "slot odds": "50% · 37.5% · 25% · 12.5%",
+      "on equip VIT": 30,
+      "on equip MAXHP": 80
+     },
+     "moved": [
+      {
+       "fact": "labels",
+       "was": "EQUIPMENT,ARMOR,HEAVY,UT,TAB_UT,POWERTIER_S,XPBONUS,ORG_FUNGAL",
+       "now": "EQUIPMENT,ARMOR,HEAVY,UT,TAB_UT,POWERTIER_S,XPBONUS,ORG_FUNGAL,FUNGALBREASTPLATE"
+      }
+     ],
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "fungal-breastplate.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Fungal Breastplate",
+     "type": "0x969A",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObjShiny",
+      "index": 363
+     },
+     "description": "The fungus covering this armor has eaten away all the metal. While offering little protection, its restorative powers make this armor unique.",
+     "labels": [
+      "EQUIPMENT",
+      "ARMOR",
+      "HEAVY",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_S",
+      "XPBONUS",
+      "ORG_FUNGAL",
+      "SHINY",
+      "FUNGALBREASTPLATE"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 7,
+      "power": 70,
+      "feed power": 800,
+      "bag": 6,
+      "XP bonus": 6,
+      "soulbound": true,
+      "slot odds": "100% · 100% · 25% · 12.5%",
+      "on equip VIT": 30,
+      "on equip MAXHP": 80
+     },
+     "moved": [
+      {
+       "fact": "labels",
+       "was": "EQUIPMENT,ARMOR,HEAVY,UT,TAB_UT,POWERTIER_S,XPBONUS,ORG_FUNGAL,SHINY",
+       "now": "EQUIPMENT,ARMOR,HEAVY,UT,TAB_UT,POWERTIER_S,XPBONUS,ORG_FUNGAL,SHINY,FUNGALBREASTPLATE"
+      }
+     ],
+     "clientId": "Fungal Breastplate Shiny",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "fungal-breastplate-shiny.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    }
+   ],
    "gone": []
   }
  },
  "crucible": [
+  {
+   "season": 32,
+   "from": "2026-12-01",
+   "to": "2027-02-02",
+   "stats": [
+    {
+     "stat": "ATT",
+     "value": 40,
+     "pct": true
+    },
+    {
+     "stat": "DEX",
+     "value": -25,
+     "pct": true
+    },
+    {
+     "stat": "MP",
+     "value": -25,
+     "pct": true
+    }
+   ],
+   "bonuses": {
+    "loot": 15,
+    "bxp": 15,
+    "xp": 15
+   },
+   "rules": [],
+   "part": 1,
+   "source": "Season 32 Part 1 patch notes, 2026-11-30 (hub.realmofthemadgod.com/news0/updates0/s32pt1pn): +40% ATT, -25% DEX, -25% Max MP, +15% BXP, EXP and loot. No end date announced: 2 February is when the season's Primordial Cavern pack ends, kept until a Part 2 says otherwise"
+  },
   {
    "season": 31,
    "from": "2026-11-03",

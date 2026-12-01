@@ -1,4 +1,44 @@
-## provenance: {"built":"2026-11-06T14:12:29.278Z","from":{"kind":"client","build":"293f6bdfdb274140b0e5837fe8fec611","date":"2026-11-05"},"tool":"tools/read-client.js"}
+## provenance: {"built":"2026-12-01T20:20:45.218Z","from":{"kind":"client","build":"2969be89f1434adea0e37bd5bd7f60da","date":"2026-12-01"},"tool":"tools/read-client.js"}
+## 2026-12-01 — build 2969be89f1434adea0e37bd5bd7f60da
+~ pool: Fire Coral Branch Pool #4: rule ModifyEnchantmentWeight id=AWAKENED_CORAL_BOW mult=15 -> ModifyEnchantmentWeight id=CORAL_VOLLEY mult=15
+~ item: 3RogueST0: dust greenDust -> purpleDust
+~ item: 3RogueST1: dust greenDust -> purpleDust
+~ item: 3RogueST2: dust greenDust -> purpleDust
+~ item: 3RogueST3: dust greenDust -> purpleDust
+~ item: Frosted Great Katana: dust greenDust -> purpleDust
+~ item: Shatters A2000: reroll costs 50,65,80,100 -> 1,2,3,4
++ ench: ENDEMIC_ADAPTATION
++ ench: LEECH_SPORES
++ ench: LIFE_STREAM
++ ench: PRIMAL_PROPAGATION
++ pool: PrCavern Pool #1
++ pool: PrCavern Pool #2
++ pool: PrCavern Pool #3
++ pool: PrCavern Pool #4
++ pool: PrCavern Pool #5
++ pool: PrCavern Pool #6
++ pool: PrCavern Pool #7
++ pool: PrCavern Pool #8
++ pool: PrCavern Pool #9
++ artifact: Weird Fungus
++ item: Big Berdtha Shiny
++ item: Cold Front Shiny
++ item: Damnation Gold
++ item: Ice Sculptor's Chisel
++ item: Ice Sculptor's Pick
++ item: Jotunn Dagger
++ item: Jotunn Wand
++ item: Mimic Crystal
++ item: Obsidian Lyre Shiny
++ item: Pirate King's Cutlass Gold
++ item: Rectangular Prism Shiny
++ item: Ritual Robe Gold
++ item: tD Cloak Gold
++ item: Tezutsu Hanabi Shiny
++ item: Titan's Heart Shiny
++ item: Wormface
++ item: Wormtooth Saw
+
 ## 2026-11-05 — build 293f6bdfdb274140b0e5837fe8fec611
 = nothing moved
 

@@ -1,4 +1,4 @@
-## provenance: {"built":"2026-11-06T14:12:29.278Z","from":{"kind":"client","build":"293f6bdfdb274140b0e5837fe8fec611","date":"2026-11-05"},"tool":"tools/read-client.js"}
+## provenance: {"built":"2026-12-01T20:20:45.218Z","from":{"kind":"client","build":"2969be89f1434adea0e37bd5bd7f60da","date":"2026-12-01"},"tool":"tools/read-client.js"}
 ## What an installed RotMG client says about enchanting, as of the build below.
 ##
 ## Written by tools/read-client.js --snapshot. Its only purpose is to be
@@ -8,7 +8,7 @@
 ## One sorted line per fact, so git can diff it as well.
 ## Format: kind|name|fields…
 
-build|293f6bdfdb274140b0e5837fe8fec611
+build|2969be89f1434adea0e37bd5bd7f60da
 ench|ALIEN_NEO_ONSHOOT_ATTACK|Neo Alien OnShoot Attack Boost|7500||ALIEN,ARMOR,ATTACK,NEO_ALIEN,ONSHOOT,ONSHOOTSTAT,PROC,PROCATTACK,RING,STATBOOST,WEAPON|ONSHOOTSTAT,PROCATTACK|EQUIPMENT|ABILITY,NEO_ALIEN
 ench|ALIEN_NEO_ONSHOOT_ATTACK_ROLLABLE|Neo Alien OnShoot Attack Boost|10000||ALIEN,ARMOR,ATTACK,NEO_ALIEN,ONSHOOT,ONSHOOTSTAT,PROC,PROCATTACK,RING,ROLLABLE,STATBOOST,WEAPON|ONSHOOTSTAT,PROCATTACK|EQUIPMENT,NEO_ALIEN|ABILITY
 ench|ALIEN_NEO_ONSHOOT_DEFENSE|Neo Alien OnShoot Defense Boost|7500||ALIEN,ARMOR,DEFENSE,NEO_ALIEN,ONSHOOT,ONSHOOTSTAT,PROC,PROCDEFENSE,RING,STATBOOST,WEAPON|ONSHOOTSTAT,PROCDEFENSE|EQUIPMENT|ABILITY,NEO_ALIEN
@@ -155,6 +155,7 @@ ench|DRAKE_WARDEN|Drake Warden|7500||AWAKENED,DUALSTAT,FLATBONUS,ROLLABLE,STAT,S
 ench|Dust_Bonus|Dust Bonus|200000|0.35000 0.30000 0.20000 0.15000|DUST,REWARD,REWARDBONUS,ROLLABLE|REWARDBONUS|EQUIPMENT|
 ench|Dust_Loot_Bonus|Dust Loot Bonus|200000|0.35000 0.30000 0.20000 0.15000|DUALREWARDBONUS,DUST,LOOT,REWARD,ROLLABLE|DUALREWARDBONUS|RING|
 ench|EASTER_EGGSPOSING_SHOT|Eggsposing Shot|1000||EASTER,EGGSPOSING,UNIQUE,WEAPONDAMAGE,WEAPONFIRERATE,WEAPONRANGE|UNIQUE,WEAPONDAMAGE,WEAPONFIRERATE,WEAPONRANGE|EASTER_ENCHANTABLE,EQUIPMENT,WEAPON|ABILITY,ARMOR,RING
+ench|ENDEMIC_ADAPTATION|Endemic Adaptation|3750||AWAKENED,LIFE,ONHITSTAT,PROCVITALITY,ROLLABLE,SINGLESTAT,STAT|AWAKENED,ONHITSTAT,PROCVITALITY|ARMOR,EQUIPMENT,FUNGALBREASTPLATE|ABILITY,RING,WEAPON
 ench|ETERNAL_RESTORATION|Eternal Restoration|750||FLATREGEN,LIFEREGEN,MANAREGEN,RECOVERY,RING,ROLLABLE,UNIQUE|LIFEREGEN,MANAREGEN,UNIQUE|RING|ABILITY,ARMOR,WEAPON
 ench|FireRate_Bonus|FireRate Bonus|200000|0.35000 0.30000 0.20000 0.15000|DAMAGE,ROLLABLE,WEAPON,WEAPONFIRERATE|WEAPONDAMAGE,WEAPONFIRERATE|WEAPON|
 ench|FireRate_Tradeoff|FireRate -Damage Tradeoff|100000|0.35000 0.30000 0.20000 0.15000|DAMAGE,ROLLABLE,TRADEOFF,WEAPON,WEAPONFIRERATE|WEAPONDAMAGE,WEAPONFIRERATE|WEAPON|
@@ -190,6 +191,7 @@ ench|IRON_PLATING_VEST_OF_SHADOWS|Iron Plating (Legacy)|0||LEGACY,UNIQUE|UNIQUE|
 ench|JESTERS_TRICK|Jester's Trick|2000||DUALSTAT,FLATBONUS,ROLLABLE,STAT,UNIQUE|DUALSTAT,UNIQUE|EQUIPMENT|
 ench|KOGBOLD_SPIRIT|Kogbold Spirit|7500||AWAKENED,OHSHOOTSTAT,PROCATTACK,PROCDEXTERITY,ROLLABLE|AWAKENED,ONSHOOTSTAT,PROCATTACK,PROCDEXTERITY|OVERCLOCKING,RING,UT|ABILITY,ARMOR,WEAPON
 ench|KOGBOLD_SPIRIT_RUSTED_MECHANISM|Kogbold Spirit (Legacy)|0||LEGACY,UNIQUE|UNIQUE|RING,S15_RESKIN_RING,UT|ABILITY,ARMOR,WEAPON
+ench|LEECH_SPORES|Leech Spores|3750||AWAKENED,AWAKENEDABILITY,CASTING,ROLLABLE,STAT|AWAKENED,AWAKENEDABILITY,STATMODMULT|ABILITY,TOMEOFTHEMUSHROOMTRIBES|ARMOR,RING,WEAPON
 ench|Life_Attack_Tradeoff|Life -Attack Tradeoff|12500|0.35000 0.30000 0.20000 0.15000|ATTACK,DUALSTAT,LIFE,ROLLABLE,STAT,TRADEOFF|DUALSTAT|EQUIPMENT|
 ench|Life_Bonus|Life Bonus|100000|0.35000 0.30000 0.20000 0.15000|FLATBONUS,LIFE,ROLLABLE,SINGLESTAT,STAT|SINGLESTAT|EQUIPMENT|
 ench|Life_Defense_Tradeoff|Life -Defense Tradeoff|12500|0.35000 0.30000 0.20000 0.15000|DEFENSE,DUALSTAT,LIFE,ROLLABLE,STAT,TRADEOFF|DUALSTAT|EQUIPMENT|
@@ -197,6 +199,7 @@ ench|Life_Dexterity_Tradeoff|Life -Dexterity Tradeoff|12500|0.35000 0.30000 0.20
 ench|Life_Mana_Tradeoff|Life -Mana Tradeoff|12500|0.35000 0.30000 0.20000 0.15000|DUALSTAT,LIFE,MANA,ROLLABLE,STAT,TRADEOFF|DUALSTAT|EQUIPMENT|
 ench|Life_Speed_Bonus|Life and Speed Bonus|50000|0.35000 0.30000 0.20000 0.15000|DUALSTAT,FLATBONUS,LIFE,ROLLABLE,SPEED,STAT|DUALSTAT|EQUIPMENT|
 ench|Life_Speed_Tradeoff|Life -Speed Tradeoff|12500|0.35000 0.30000 0.20000 0.15000|DUALSTAT,LIFE,ROLLABLE,SPEED,STAT,TRADEOFF|DUALSTAT|EQUIPMENT|
+ench|LIFE_STREAM|Life Stream|3750||AWAKENED,AWAKENEDABILITY,CASTING,ROLLABLE|AWAKENED,AWAKENEDABILITY,STATMODMULT|ABILITY,SANDSTONESEAL|ARMOR,RING,WEAPON
 ench|Life_To_Attack_Bonus|Life to Attack Bonus|12000|0.36458 0.31250 0.20833 0.11458|ATTACK,CONVERSIONBONUS,ROLLABLE,SINGLESTAT,STAT|SINGLESTAT|EQUIPMENT|
 ench|Life_To_Defense_Bonus|Life to Defense Bonus|12000|0.36458 0.31250 0.20833 0.11458|CONVERSIONBONUS,DEFENSE,ROLLABLE,SINGLESTAT,STAT|SINGLESTAT|EQUIPMENT|
 ench|Life_To_Dexterity_Bonus|Life to Dexterity Bonus|12000|0.36458 0.31250 0.20833 0.11458|CONVERSIONBONUS,DEXTERITY,ROLLABLE,SINGLESTAT,STAT|SINGLESTAT|EQUIPMENT|
@@ -314,6 +317,7 @@ ench|Percentage_Life_Regen|Percentage Life Regeneration|200000|0.35000 0.30000 0
 ench|Percentage_Mana_Regen|Percentage Mana Regeneration|200000|0.35000 0.30000 0.20000 0.15000|ARMOR,MANAREGEN,PERCENTAGEREGEN,RECOVERY,ROLLABLE|MANAREGEN|EQUIPMENT|ARMOR,WEAPON
 ench|PERMAFROST_MAGIC|Permafrost Magic|750||ABILITY,ENERGIZED,FLATREGEN,MANAREGEN,RECOVERY,ROLLABLE,UNIQUE|ENERGIZED,MANAREGEN,UNIQUE|ABILITY|ARMOR,RING,WEAPON
 ench|PIRATES_EXPERTISE|Pirates Expertise|2000||DEXTERITY,FLATBONUS,ROLLABLE,SINGLESTAT,STAT,UNIQUE|SINGLESTAT,UNIQUE|EQUIPMENT|
+ench|PRIMAL_PROPAGATION|Primal Propagation|3750||AWAKENED,AWAKENEDABILITY,CASTING,ROLLABLE|AWAKENED,AWAKENEDABILITY,STATMODMULT|ABILITY,BOTTLEDMEDUSOZOAN|ARMOR,RING,WEAPON
 ench|Proj_Lifetime_Bonus|Projectile Lifetime Bonus|100000|0.35000 0.30000 0.20000 0.15000|LIFETIME,ROLLABLE,WEAPON,WEAPONRANGE|WEAPONRANGE|WEAPON|
 ench|Proj_Speed_Bonus|Projectile Speed Bonus|100000|0.35000 0.30000 0.20000 0.15000|PROJSPEED,ROLLABLE,WEAPON,WEAPONRANGE|WEAPONRANGE|WEAPON|
 ench|RAZOR_SHARDS|Razor Shards|750||BULLETCREATE,ROLLABLE,UNIQUE,WEAPON,WEAPONDAMAGE|BULLETCREATE,UNIQUE,WEAPONDAMAGE|WEAPON|ABILITY,ARMOR,RING
@@ -469,7 +473,7 @@ pool|Eggsposing Shot Pool #3|ModifyEnchantmentWeightLabel includeLabelsOR=EASTER
 pool|Fire Coral Branch Pool #1|EnchantmentEntryLabel includeLabelsOR=ROLLABLE
 pool|Fire Coral Branch Pool #2|ModifyEnchantmentWeightLabel includeLabelsOR=WISDOM mult=7
 pool|Fire Coral Branch Pool #3|ModifyEnchantmentWeightLabel includeLabelsOR=MANA mult=7
-pool|Fire Coral Branch Pool #4|ModifyEnchantmentWeight id=AWAKENED_CORAL_BOW mult=15
+pool|Fire Coral Branch Pool #4|ModifyEnchantmentWeight id=CORAL_VOLLEY mult=15
 pool|Fool Pool #1|EnchantmentEntryLabel includeLabelsOR=ROLLABLE
 pool|Fool Pool #2|ModifyEnchantmentWeightLabel includeLabelsOR=ATTACK,DEXTERITY,SPEED,LIFE,MANA,DEFENSE,WISDOM,VITALITY mult=0.2
 pool|Fool Pool #3|ModifyEnchantmentWeight id=JESTERS_TRICK mult=15
@@ -559,6 +563,15 @@ pool|Permafrost Snowflake Pool #6|ModifyEnchantmentWeight id=ETERNAL_RESTORATION
 pool|Polar Explorer Pool #1|EnchantmentEntryLabel includeLabelsOR=ROLLABLE,ORYXMAS2023
 pool|Polar Explorer Pool #2|ModifyEnchantmentWeightLabel includeLabelsOR=LIFE,MANA mult=9
 pool|Polar Explorer Pool #3|ModifyEnchantmentWeight id=ORYXMAS_ABILITY_POLAR_EXPLORER mult=100000000
+pool|PrCavern Pool #1|EnchantmentEntryLabel includeLabelsOR=ROLLABLE
+pool|PrCavern Pool #2|ModifyEnchantmentWeightLabel includeLabelsOR=TIER1 mult=0
+pool|PrCavern Pool #3|ModifyEnchantmentWeightLabel includeLabelsOR=TIER2 mult=2.166
+pool|PrCavern Pool #4|ModifyEnchantmentWeightLabel includeLabelsOR=VITALITY mult=9
+pool|PrCavern Pool #5|ModifyEnchantmentWeightLabel includeLabelsOR=RELATIVEBONUS mult=4.5
+pool|PrCavern Pool #6|ModifyEnchantmentWeight id=LIFE_STREAM mult=30
+pool|PrCavern Pool #7|ModifyEnchantmentWeight id=ENDEMIC_ADAPTATION mult=30
+pool|PrCavern Pool #8|ModifyEnchantmentWeight id=LEECH_SPORES mult=30
+pool|PrCavern Pool #9|ModifyEnchantmentWeight id=PRIMAL_PROPAGATION mult=30
 pool|Premium Diamond Pool #1|EnchantmentEntryLabel includeLabelsOR=ROLLABLE
 pool|Premium Diamond Pool #2|ModifyEnchantmentWeightLabel includeLabelsOR=TIER1,TIER2,TIER3 mult=0
 pool|Premium Diamond Pool #3|ModifyEnchantmentWeightLabel includeLabelsOR=UNIQUE,AWAKENED mult=3.4
@@ -673,6 +686,7 @@ artifact|Tier 4 Test Artifact|Test T4 Pool|0|purpleDust|0
 artifact|Unique Test Artifact|Test Unique Pool|0|purpleDust|0
 artifact|Untaris Technology|AI Untaris Pool|0.5|redDust|30
 artifact|Warm and Cozy Engraving|Warm and Cozy Pool|1|redDust|0
+artifact|Weird Fungus|PrCavern Pool|0.5|purpleDust|35
 item|2ArcherST0|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|2ArcherST1|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|2ArcherST2|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
@@ -813,10 +827,10 @@ item|3PriestST1|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Po
 item|3PriestST2|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|3PriestST3|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|3PriestST3Old|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
-item|3RogueST0|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
-item|3RogueST1|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
-item|3RogueST2|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
-item|3RogueST3|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|3RogueST0|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|3RogueST1|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|3RogueST2|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|3RogueST3|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|3SamuraiST0|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|3SamuraiST1|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|3SamuraiST2|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
@@ -1016,6 +1030,7 @@ item|Beekeeper's Flamethrower Shiny|purpleDust|1,1,0.25,0.125|50,65,80,100|Defau
 item|Berserker's Breastplate|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Berserker's Breastplate Shiny|greenDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Big Berdtha|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|Big Berdtha Shiny|redDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Black Iron Helm|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Blacksmith Hammer|purpleDust|1,1,1,0|50,65,80,100|Default Enchantment Pool
 item|Blade of Ages|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
@@ -1188,6 +1203,7 @@ item|Cobra Serpentis Scroll|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default En
 item|Cocoon Quiver|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Cocoon Quiver Shiny|greenDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Cold Front|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|Cold Front Shiny|purpleDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Collector's Monocle|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Collector's Monocle Shiny|purpleDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Colossus Ring Melee|redDust|1,1,0,0|50,65,80,100|Default Enchantment Pool
@@ -1256,6 +1272,7 @@ item|Dagger of the Amethyst Prism|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Defa
 item|Dagger of the Hasteful Rabbit|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Dagger of the Terrible Talon|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Damnation|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|Damnation Gold|purpleDust|1,1,1,1|50,65,80,100|Default Enchantment Pool
 item|Damnation Shiny|purpleDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Darksteel Tachi|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Deadly Keg|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
@@ -1464,7 +1481,7 @@ item|Frostbite|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Poo
 item|Frostbite Blades|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Frosted Great Bow|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Frosted Great Club|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
-item|Frosted Great Katana|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|Frosted Great Katana|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Frosted Great Ring|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Frosted Great Staff|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Frosty's Walking Stick|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
@@ -1666,6 +1683,8 @@ item|Hydroflow Tome|redDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Hydroflow Trap|redDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Hydroflow Wakizashi|redDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Ice Crown|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|Ice Sculptor's Chisel|purpleDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|Ice Sculptor's Pick|purpleDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Ice Star|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Ice Star (SB)|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Ichimonji|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
@@ -1709,6 +1728,8 @@ item|Jewel Eye Katana|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchan
 item|Jewel Eye Katana (SB)|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Jewel Eye Katana Shiny|greenDust|1,1,1,1|50,65,80,100|Default Enchantment Pool
 item|Joker Timbrel|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|Jotunn Dagger|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|Jotunn Wand|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Judge's Robe|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|K.I.D.D. Force|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|K.I.D.D. Force 2.0|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
@@ -1864,6 +1885,7 @@ item|Midnight Star|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment
 item|Midnight Star Shiny|redDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Mighty Stein|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Mighty Stein Shiny|redDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|Mimic Crystal|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Mimicry Trap|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Mindwaster Skull|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Minotaur Hide Armor|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
@@ -1971,6 +1993,7 @@ item|NSFWakizashi|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantmen
 item|Oakwood Lute|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Obsidian Dagger|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Obsidian Lyre|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|Obsidian Lyre Shiny|purpleDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Occult Blades|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Occult Bow|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Ocular Entrapment|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
@@ -2031,6 +2054,7 @@ item|Pharaoh's Requiem|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchant
 item|Pharaoh's Requiem Shiny|redDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Piper's Pan Flute|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Pirate King's Cutlass|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|Pirate King's Cutlass Gold|redDust|1,1,1,1|50,65,80,100|Default Enchantment Pool
 item|Pirate King's Cutlass Shiny|redDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Pirate Queen's Brigandine|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Pirate's Artillery|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
@@ -2098,6 +2122,7 @@ item|Ravenous Wand|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantm
 item|Ray Katana|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Ray Katana Shiny|redDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Rectangular Prism|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|Rectangular Prism Shiny|purpleDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Recursion Mace|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Red Iron Helm|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Red Iron Helm (SB)|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
@@ -2229,6 +2254,7 @@ item|Ring of Wrath|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment
 item|Ringmaster's Bow|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Ritual Mace|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Ritual Robe|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|Ritual Robe Gold|purpleDust|1,1,1,1|50,65,80,100|Default Enchantment Pool
 item|Ritual Robe Shiny|purpleDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|RMysticST0|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|RMysticST1|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
@@ -2358,7 +2384,7 @@ item|Sharktooth Sigil|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantm
 item|Sharktooth Sigil Shiny|redDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Sharpshooter Bow|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Shatters A20|purpleDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
-item|Shatters A2000|purpleDust|1,1,1,1|50,65,80,100|Default Enchantment Pool
+item|Shatters A2000|purpleDust|1,1,1,1|1,2,3,4|Default Enchantment Pool
 item|Shield of Flowing Clarity|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Shield of Flowing Clarity Shiny|greenDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Shield of Jawgmur|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
@@ -2585,6 +2611,7 @@ item|Sword of the Rainbow's End|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Defa
 item|Tablet of the King's Avatar|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Taiko Drums|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|tD Cloak|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|tD Cloak Gold|redDust|1,1,1,1|50,65,80,100|Default Enchantment Pool
 item|tD Cloak Shiny|redDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|tD Seal|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|tD Seal Shiny|redDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
@@ -2596,6 +2623,7 @@ item|Tezcacoatl's Tail|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchant
 item|Tezcacoatl's Tail Shiny|redDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Tezutsu Hanabi|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Tezutsu Hanabi 2|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|Tezutsu Hanabi Shiny|purpleDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|The Crimson Blade|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|The Forgotten Crown|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|The Forgotten Crown (Rehearsal)|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
@@ -2630,6 +2658,7 @@ item|Timelock Orb (SB)|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Encha
 item|Tipsy Topper|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Tipsy Topper Shiny|redDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Titan's Heart|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|Titan's Heart Shiny|greenDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Tlatoani's Shroud|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Tlatoani's Shroud Shiny|redDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Token of Happiness|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
@@ -2785,6 +2814,8 @@ item|WizardST2|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment 
 item|WizardST3|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Woodland Robe|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Woodland Robe Shiny|greenDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|Wormface|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|Wormtooth Saw|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Wrathful Conduit|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Wretched Rags|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Wretched Rags Shiny|purpleDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool

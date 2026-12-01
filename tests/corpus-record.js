@@ -26,7 +26,8 @@ const root = path.join(__dirname, '..');
 const SHOWN = 20;
 
 // What a data update may change. Anything else changed means the code moved.
-const dataPath = file => /^(?:data\/|web\/assets\/|tests\/[^/]+-corpus\.json\.gz$|tests\/corpus-moves\.txt$|\.ai\/)/.test(file);
+// web/pet-fame-data.js is data too: tools/build-pet-fame.js writes it on every scrape.
+const dataPath = file => /^(?:data\/|web\/assets\/|web\/pet-fame-data\.js$|tests\/[^/]+-corpus\.json\.gz$|tests\/corpus-moves\.txt$|\.ai\/)/.test(file);
 
 // Not trimmed: a porcelain status line starts with a space.
 const git = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
