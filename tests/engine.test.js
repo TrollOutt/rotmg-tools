@@ -69,9 +69,9 @@ section('1. Data loading');
 // section 2c. "fromClient" is the former, which is what the client is compared
 // against; a family is a way of asking, not something the game rolls.
 const fromClient = data.enchants.filter(mod => !mod.members);
-check('325 enchantments from the client', fromClient.length === 325, `got ${fromClient.length}`);
-check('292 of them are rollable', (() => {
-  return fromClient.filter(mod => mod.tags.has('ROLLABLE')).length === 292;
+check('329 enchantments from the client', fromClient.length === 329, `got ${fromClient.length}`);
+check('296 of them are rollable', (() => {
+  return fromClient.filter(mod => mod.tags.has('ROLLABLE')).length === 296;
 })(), String(fromClient.filter(mod => mod.tags.has('ROLLABLE')).length));
 
 /*
@@ -102,9 +102,9 @@ check('and it sits in the top weight band with fourteen others', (() => {
   const top = fromClient.filter(mod => mod.weight === 200000);
   return top.length + ' at 200,000';
 })());
-// 51 the client labels ARTIFACT, plus the "No Artifact" row it has no record
+// 52 the client labels ARTIFACT, plus the "No Artifact" row it has no record
 // for, because in the game that is simply not using the enchanter's slot.
-check('52 artifacts, none held back', data.artifacts.length === 52 && data.heldArtifacts.length === 0,
+check('53 artifacts, none held back', data.artifacts.length === 53 && data.heldArtifacts.length === 0,
   `${data.artifacts.length} ranked, held: ${data.heldArtifacts.map(a => a.name).join(', ')}`);
 
 check('the four the client does not label ARTIFACT are not ranked', (() => {
@@ -1229,8 +1229,8 @@ const fame = fameLib.parse(fs.readFileSync(path.join(root, 'data', 'Fame', 'clie
 // The same data before the corrections, to show what they actually move.
 const fameRaw = fameLib.parse(fs.readFileSync(path.join(root, 'data', 'Fame', 'client-fame.txt'), 'utf8'));
 
-check('the client defines 13 collections and 76 dungeons with a ladder',
-  fame.collections.length === 13 && fame.dungeons.length === 76,
+check('the client defines 13 collections and 77 dungeons with a ladder',
+  fame.collections.length === 13 && fame.dungeons.length === 77,
   `${fame.collections.length} collections, ${fame.dungeons.length} dungeons`);
 
 check('every dungeon a collection names has a ladder of its own', (() => {
@@ -1352,7 +1352,7 @@ check('and the last dungeon of a collection comes first whatever it costs', (() 
 check('the client says which dungeons are in the realm all year', (() => {
   const kinds = new Map();
   for (const dungeon of fameRaw.dungeons) kinds.set(dungeon.availability, (kinds.get(dungeon.availability) || 0) + 1);
-  return kinds.get('standard') === 49 && kinds.get('seasonal') === 16 && kinds.get('other') === 11;
+  return kinds.get('standard') === 49 && kinds.get('seasonal') === 16 && kinds.get('other') === 12;
 })(), fameRaw.dungeons.reduce((all, d) => all + d.availability[0], ''));
 
 check('and the corrections move fourteen of them, all into the realm', (() => {
@@ -1366,7 +1366,7 @@ check('and the corrections move fourteen of them, all into the realm', (() => {
   }
   const kinds = new Map();
   for (const dungeon of fame.dungeons) kinds.set(dungeon.availability, (kinds.get(dungeon.availability) || 0) + 1);
-  return kinds.get('standard') === 63 && kinds.get('seasonal') === 6 && kinds.get('other') === 7;
+  return kinds.get('standard') === 63 && kinds.get('seasonal') === 6 && kinds.get('other') === 8;
 })(), [...fame.corrected].join(', '));
 
 check('every correction names a dungeon that exists and a real availability', (() => {

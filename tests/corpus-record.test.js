@@ -25,6 +25,7 @@ try {
 
   assert(dataPath('data/Index/index.json') && dataPath('web/assets/index/x.json') && dataPath('tests/a-corpus.json.gz'));
   assert(!dataPath('web/index-grouping.js') && !dataPath('tests/corpus-record.js'));
+  assert(dataPath('web/pet-fame-data.js') && !dataPath('web/pet-fame.js') && !dataPath('web/pet-fame-engine.js'));
 
   // A data-only change, committed and not: allowed.
   write('data/Index/index.json', '{"v":2}\n'); git('commit', '-qam', 'data');
