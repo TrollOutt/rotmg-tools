@@ -41,6 +41,7 @@ const deployCritical = [
   'fetch-status.test.js',
   'home-navigation.test.js',
   'home-snake.test.js',
+  'winter-scene.test.js',
   'index-quality.test.js',
   'index-stat-boosts.test.js',
   'index-search.test.js',

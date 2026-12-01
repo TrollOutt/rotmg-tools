@@ -1,0 +1,91 @@
+'use strict';
+/*
+ * The winter home scene: its pictures, its season, its wiring, and that it
+ * starts without a browser in the way.
+ */
+const assert = require('assert/strict');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const { readPng } = require('../tools/png');
+
+const root = path.join(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+
+/* ---- the pictures ---- */
+const data = JSON.parse(read('web/assets/winter/winter.json'));
+assert.equal(data.tool, 'tools/build-winter-sprites.js');
+assert.equal(data.from.kind, 'client', 'the pictures are the client\'s');
+const sheet = readPng(fs.readFileSync(path.join(root, 'web/assets/winter', data.sheet)));
+const source = read('web/winter-scene.js');
+const used = new Set([...source.matchAll(/'([a-zA-Z]+)'/g)].map(m => m[1]).filter(k => k in data.pics));
+for (const [key, p] of Object.entries(data.pics)) {
+  assert(p.frames >= 1 && p.w > 0 && p.h > 0, key + ': a picture');
+  assert(p.x + p.w * p.frames <= sheet.width && p.y + p.h <= sheet.height, key + ': inside the sheet');
+  let ink = 0;
+  for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) ink += sheet.pixels[(y * sheet.width + x) * 4 + 3] > 0;
+  assert(ink > 8, key + ': its first frame is drawn');
+}
+for (const key of ['santaWalk', 'santaIdle', 'sleigh', 'reindeer', 'tree', 'snowman', 'bard', 'presentSmall', 'giftBox']) {
+  assert(used.has(key), 'the scene draws ' + key);
+}
+assert(data.pics.santaWalk.frames > 1 && data.pics.bard.frames > 1, 'Santa walks and the Snowman Bard plays');
+// Every pet is cut from its own Index rectangle: two different pets must not be the same picture.
+const pixels = key => { const p = data.pics[key], out = [];
+  for (let y = p.y; y < p.y + p.h; y++) out.push(sheet.pixels.subarray((y * sheet.width + p.x) * 4, (y * sheet.width + p.x + p.w) * 4).toString('hex'));
+  return out.join(''); };
+assert.notEqual(pixels('reindeer'), pixels('tree'), 'pets are not all the same bauble');
+
+/* ---- the season ---- */
+const end = /SEASON_END = Date\.UTC\((\d+), (\d+), (\d+)\)/.exec(source);
+assert(end, 'the scene has a season end');
+const crucible = JSON.parse(read('data/Updates/crucible.json')).seasons.find(s => s.season === 32);
+assert(crucible, 'Season 32 is in the Crucible list');
+assert.equal(new Date(Date.UTC(+end[1], +end[2], +end[3])).toISOString().slice(0, 10), crucible.to,
+  'the scene ends with the season');
+
+/* ---- the page ---- */
+const page = read('web/index.html');
+assert(page.includes('<link rel="stylesheet" href="winter-scene.css">'), 'the page carries its look');
+assert(page.includes('<script src="winter-scene.js"></script>'), 'the page carries the scene');
+assert(/id="winterToggle"[^>]*aria-pressed="true"/.test(page) || /id="winterToggle"[\s\S]{0,200}aria-pressed="true"/.test(page),
+  'the corner has its switch');
+assert(read('tools/build-standalone.js').includes("winter: winterBundle"), 'the downloadable copy carries the pictures');
+
+/* ---- it runs without a browser in the way ---- */
+{
+  const made = [];
+  const canvas = () => {
+    const pen = new Proxy({}, { get: (_, k) => (k === 'canvas' ? null : () => {}), set: () => true });
+    const c = { className: '', hidden: false, width: 0, height: 0, setAttribute() {}, getContext: () => pen };
+    made.push(c);
+    return c;
+  };
+  const listeners = {};
+  const body = { dataset: { page: 'home' }, classList: { contains: () => false }, appendChild() {} };
+  const document = {
+    body, hidden: false,
+    createElement: canvas,
+    getElementById: () => null,
+    querySelectorAll: () => [],
+    addEventListener: (k, f) => { listeners[k] = f; }
+  };
+  let fetched = null;
+  const host = {
+    document, innerWidth: 1200, innerHeight: 800, devicePixelRatio: 1,
+    location: { search: '' },
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    Image: function () { this.addEventListener = (k, f) => { this.onload = f; }; this.complete = true; this.naturalWidth = 1; },
+    MutationObserver: function () { this.observe = () => {}; },
+    requestAnimationFrame: () => 1, cancelAnimationFrame() {},
+    addEventListener() {},
+    fetch: url => { fetched = url; return Promise.resolve({ ok: false, json: () => null }); }
+  };
+  host.globalThis = host;
+  vm.runInNewContext(source, Object.assign(host, { globalThis: host }));
+  assert.equal(made.length, 2, 'two canvases: the sky and the snow in front');
+  assert.equal(fetched, 'assets/winter/winter.json', 'the served page reads the pictures beside it');
+}
+
+console.log('Winter scene: ' + Object.keys(data.pics).length + ' client pictures, the season, the page and a dry start check out.');

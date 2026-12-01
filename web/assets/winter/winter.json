@@ -1,0 +1,204 @@
+{
+ "built": "2026-12-01T21:26:14.605Z",
+ "from": {
+  "kind": "client",
+  "build": null,
+  "date": null
+ },
+ "tool": "tools/build-winter-sprites.js",
+ "sheet": "winter.png",
+ "pics": {
+  "santaWalk": {
+   "name": "Santa",
+   "x": 0,
+   "y": 0,
+   "w": 8,
+   "h": 8,
+   "frames": 3
+  },
+  "santaIdle": {
+   "name": "Santa",
+   "x": 0,
+   "y": 9,
+   "w": 8,
+   "h": 8,
+   "frames": 1
+  },
+  "reindeerRogue": {
+   "name": "Reindeer Rogue",
+   "x": 0,
+   "y": 18,
+   "w": 8,
+   "h": 8,
+   "frames": 4
+  },
+  "elf": {
+   "name": "Winter Elven Archer",
+   "x": 0,
+   "y": 27,
+   "w": 8,
+   "h": 8,
+   "frames": 4
+  },
+  "bard": {
+   "name": "Snowman Bard",
+   "x": 0,
+   "y": 36,
+   "w": 16,
+   "h": 16,
+   "frames": 8
+  },
+  "lilSnowman": {
+   "name": "RSM Lil' Snowman Plains",
+   "x": 0,
+   "y": 53,
+   "w": 8,
+   "h": 8,
+   "frames": 3
+  },
+  "yeti": {
+   "name": "Mini Yeti",
+   "x": 0,
+   "y": 62,
+   "w": 8,
+   "h": 8,
+   "frames": 3
+  },
+  "sleigh": {
+   "name": "XN Sleigh Red",
+   "x": 0,
+   "y": 71,
+   "w": 16,
+   "h": 16,
+   "frames": 1
+  },
+  "bag": {
+   "name": "Santa's Bag",
+   "x": 0,
+   "y": 88,
+   "w": 8,
+   "h": 8,
+   "frames": 1
+  },
+  "presentSmall": {
+   "name": "Oryxmas Present Small",
+   "x": 0,
+   "y": 97,
+   "w": 8,
+   "h": 8,
+   "frames": 1
+  },
+  "presentMedium": {
+   "name": "Oryxmas Present Medium",
+   "x": 0,
+   "y": 106,
+   "w": 16,
+   "h": 16,
+   "frames": 1
+  },
+  "presentLarge": {
+   "name": "Oryxmas Present Large",
+   "x": 0,
+   "y": 123,
+   "w": 16,
+   "h": 16,
+   "frames": 1
+  },
+  "presentRealm": {
+   "name": "Oryxmas Realm Present",
+   "x": 0,
+   "y": 140,
+   "w": 16,
+   "h": 16,
+   "frames": 1
+  },
+  "reindeer": {
+   "name": "Holly Reindeer Pet Skin",
+   "x": 0,
+   "y": 157,
+   "w": 16,
+   "h": 16,
+   "frames": 1
+  },
+  "jollySnowman": {
+   "name": "Jolly Snowman Pet Skin",
+   "x": 0,
+   "y": 174,
+   "w": 16,
+   "h": 16,
+   "frames": 1
+  },
+  "snowman": {
+   "name": "Snowman",
+   "x": 0,
+   "y": 191,
+   "w": 16,
+   "h": 16,
+   "frames": 1
+  },
+  "tree": {
+   "name": "Oryxmas Tree Pet Skin",
+   "x": 0,
+   "y": 208,
+   "w": 16,
+   "h": 16,
+   "frames": 1
+  },
+  "giftBox": {
+   "name": "Gift-wrapped Box Pet Skin",
+   "x": 0,
+   "y": 225,
+   "w": 16,
+   "h": 16,
+   "frames": 1
+  },
+  "gingerbread": {
+   "name": "Gingerbread Man Pet Skin",
+   "x": 0,
+   "y": 242,
+   "w": 8,
+   "h": 8,
+   "frames": 1
+  },
+  "elfPet": {
+   "name": "Beefcake Elf Pet Skin",
+   "x": 0,
+   "y": 251,
+   "w": 16,
+   "h": 16,
+   "frames": 1
+  },
+  "penguin": {
+   "name": "Penguin Pet Skin",
+   "x": 0,
+   "y": 268,
+   "w": 8,
+   "h": 8,
+   "frames": 1
+  },
+  "skater": {
+   "name": "Ice Skating Penguin Pet Skin",
+   "x": 0,
+   "y": 277,
+   "w": 16,
+   "h": 16,
+   "frames": 1
+  },
+  "santaPenguin": {
+   "name": "Santa's Penguin Pet Skin",
+   "x": 0,
+   "y": 294,
+   "w": 16,
+   "h": 16,
+   "frames": 1
+  },
+  "holidayPenguin": {
+   "name": "Holiday Penguin Pet Skin",
+   "x": 0,
+   "y": 311,
+   "w": 8,
+   "h": 8,
+   "frames": 1
+  }
+ }
+}

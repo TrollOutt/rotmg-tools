@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="fiches-c.css">
   <link rel="stylesheet" href="pet-fame.css">
   <link rel="stylesheet" href="snake-board.css">
+  <link rel="stylesheet" href="winter-scene.css">
   <link rel="stylesheet" href="ui-style.css" data-ui-style>
   <!-- Theme UI (Halloween) switched off for now; uncomment here and at the end of the body to bring it back.
   <link rel="stylesheet" href="./theme-ui-test.css"> -->
@@ -53,6 +54,13 @@
   The reader's own look: the boxes' background, their frame and its colour,
   kept in this browser. The panel is written by ui-style.js.
 -->
+<!-- The winter home scene's switch (winter-scene.js shows it on the home page during the season). -->
+<button id="winterToggle" type="button" class="corner-button winter-toggle" aria-pressed="true"
+  title="Turn the winter scene on or off" hidden>
+  <span class="corner-glyph" aria-hidden="true">❄</span>
+  <span class="corner-text">Snow</span>
+</button>
+
 <div id="styleBox" class="ui-style">
   <button id="styleOpen" type="button" class="corner-button ui-style-open" aria-expanded="false"
     aria-controls="styleMenu" title="Choose how the boxes look">
@@ -949,6 +957,7 @@
 <script src="app.js"></script>
 <script src="home-snake.js"></script>
 <script src="snake-board.js"></script>
+<script src="winter-scene.js"></script>
 <script src="fiches-data.js"></script>
 <script src="fiches-c.js"></script>
 <script src="ui-style.js"></script>

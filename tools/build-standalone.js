@@ -466,6 +466,14 @@ const snakeBoardCss = readWeb('snake-board.css');
 const snakeBoardSource = readWeb('snake-board.js');
 const snakeStyleTag = '<link rel="stylesheet" href="snake-board.css">';
 const snakeScriptTag = '<script src="snake-board.js"></script>';
+// The winter home scene: its look, its script and the client's pictures it draws (tools/build-winter-sprites.js).
+const winterCss = readWeb('winter-scene.css');
+const winterSource = readWeb('winter-scene.js');
+const winterStyleTag = '<link rel="stylesheet" href="winter-scene.css">';
+const winterScriptTag = '<script src="winter-scene.js"></script>';
+const winterData = JSON.parse(fs.readFileSync(path.join(web, 'assets', 'winter', 'winter.json'), 'utf8'));
+const winterBundle = { pics: winterData.pics, sheet: 'data:image/png;base64,'
+  + fs.readFileSync(path.join(web, 'assets', 'winter', winterData.sheet)).toString('base64') };
 // Its two sheets of pictures. The kept copy carries them inside; the served page fetches them from assets/pets.
 const petImages = {
   pets: 'data:image/png;base64,' + fs.readFileSync(path.join(web, 'assets', 'pets', 'pets.png')).toString('base64'),
@@ -604,7 +612,8 @@ const scriptTags = "<script src=\"locales.js\"></script>\n<script src=\"i18n.js\
 if (!page.includes(styleTag) || !page.includes(scriptTags)
   || !page.includes(cardDataTag) || !page.includes(cardStyleTag) || !page.includes(cardScriptTag)
   || !page.includes(lookStyleTag) || !page.includes(lookScriptTag) || !page.includes(petStyleTag)
-  || !page.includes(snakeStyleTag) || !page.includes(snakeScriptTag)) {
+  || !page.includes(snakeStyleTag) || !page.includes(snakeScriptTag)
+  || !page.includes(winterStyleTag) || !page.includes(winterScriptTag)) {
   console.error('Build failed: web/index.html no longer contains the tags this script replaces.');
   process.exit(1);
 }
@@ -789,6 +798,8 @@ const dress = (bundleSources, { skins = true } = {}) =>
   .replace(petStyleTag, () => `<style>\n${petCss}\n</style>`)
   .replace(snakeStyleTag, () => `<style>\n${snakeBoardCss}\n</style>`)
   .replace(snakeScriptTag, () => `<script>\n${safe(snakeBoardSource)}\n</script>`)
+  .replace(winterStyleTag, () => `<style>\n${winterCss}\n</style>`)
+  .replace(winterScriptTag, () => `<script>\n${safe(winterSource)}\n</script>`)
   .replace(cardDataTag, () => `<script>\n${safe(cardDataSource)}\n</script>`)
   .replace(cardScriptTag, () => `<script>\n${safe(cardSource)}\n</script>`)
   .replace(lookStyleTag, () => `<style data-ui-style>\n${lookCss}\n</style>`)
@@ -798,6 +809,7 @@ const dress = (bundleSources, { skins = true } = {}) =>
       theorySheet, indexSheet: bundleSources.indexText ? indexSheet : '',
       statusSheet: bundleSources.statusText ? statusSheet : '',
       homeSnake: bundleSources.indexText ? homeSnakeImage : '',
+      winter: winterBundle,
       ...(bundleSources.indexText ? { cardFiles, cardImages, petImages } : {}) })};</script>`,
     `<script>\n${safe(localesSource)}\n</script>`,
     `<script>\n${safe(i18nSource)}\n</script>`,
