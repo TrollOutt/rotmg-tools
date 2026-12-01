@@ -1,4 +1,4 @@
-## provenance: {"built":"2026-11-05T00:00:00.000Z","from":{"build":"293f6bdfdb274140b0e5837fe8fec611","date":"2026-11-05","kind":"client"},"tool":"tools/generate-enchantments.js"}
+## provenance: {"built":"2026-12-01T00:00:00.000Z","from":{"build":"2969be89f1434adea0e37bd5bd7f60da","date":"2026-12-01","kind":"client"},"tool":"tools/generate-enchantments.js"}
 ## Every enchantment an installed RotMG client defines.
 ##
 ## Written by tools/generate-enchantments.js. Do not edit by hand: run the
@@ -151,6 +151,7 @@ ench|Dust Bonus|200000|0.35000,0.30000,0.20000,0.15000|DUST,REWARD,REWARDBONUS,R
 ench|Dust Loot Bonus|200000|0.35000,0.30000,0.20000,0.15000|DUALREWARDBONUS,DUST,LOOT,REWARD,ROLLABLE,TIERED|DUALREWARDBONUS|RING|||Increases Loot Drop rate by 0.5% and Dust drop rate by 1%|
 ench|Eggsposing Shot|1000||EASTER,EGGSPOSING,UNIQUE,WEAPONDAMAGE,WEAPONFIRERATE,WEAPONRANGE|UNIQUE,WEAPONDAMAGE,WEAPONFIRERATE,WEAPONRANGE|WEAPON|||10% chance when shooting an enemy to fire an Exposing egg, dealing 100 damage. Adds +3 Speed.|EASTER_ENCHANTABLE
 ench|El Dorado's Legacy|7500||AWAKENED,DUALSTAT,MAGIC,ROLLABLE|AWAKENED,DUALSTAT,MAGIC|RING|||Gain +120 Max MP, +2 DEX, +2 WIS. On hit, 50% chance to restore 25 MP every 2.5s.|UT,CRYSTAL_BONE_RING
+ench|Endemic Adaptation|3750||AWAKENED,LIFE,ONHITSTAT,PROCVITALITY,ROLLABLE,SINGLESTAT,STAT|AWAKENED,ONHITSTAT,PROCVITALITY|ARMOR|||For each unique negative status effect on the player, for 10 seconds gain stacking +10 VIT and a 20 HP/s Healing increasing by 0.3 per VIT over 90 (20 second cooldown). +40 HP|FUNGALBREASTPLATE
 ench|Eternal Restoration|750||FLATREGEN,LIFEREGEN,MANAREGEN,RECOVERY,RING,ROLLABLE,UNIQUE|LIFEREGEN,MANAREGEN,UNIQUE|RING|||Increases Life and Mana Regeneration by 8/s and 4/s respectively. Bonuses are doubled while out of combat.|
 ench|Eye of the Spider|7500||AWAKENED,BULLETCREATE,DAMAGE,DUALSTAT,ROLLABLE|AWAKENED,BULLETCREATE,DUALSTAT|RING|||Gain +50 Max HP, +5 DEX. On ability use, fire a massive web ball for 800 damage and 8s Slowed every 16s.|UT,SPIDERS_EYE_RING
 ench|FireRate -Damage Tradeoff|100000|0.35000,0.30000,0.20000,0.15000|DAMAGE,ROLLABLE,TIERED,TRADEOFF,WEAPON,WEAPONFIRERATE|WEAPONDAMAGE,WEAPONFIRERATE|WEAPON|||Increases Weapon Fire rate by 5% decreases Weapon Damage by 2%|
@@ -192,6 +193,7 @@ ench|Jester's Trick|2000||DUALSTAT,FLATBONUS,ROLLABLE,STAT,UNIQUE|DUALSTAT,UNIQU
 ench|Katalonian Matrix Enhancement|7500||ALIEN,AWAKENED,DEXTERITY,FLATBONUS,NEO_ALIEN,RELATIVEBONUS,ROLLABLE,SINGLESTAT,STAT|AWAKENED,SINGLESTAT|ARMOR|||+4 DEX Gain DEX from 33% of bonus DEF|UT,MATRIX_ARMOR
 ench|Kogbold Spirit|7500||AWAKENED,OHSHOOTSTAT,PROCATTACK,PROCDEXTERITY,ROLLABLE|AWAKENED,ONSHOOTSTAT,PROCATTACK,PROCDEXTERITY|RING|||Decreases Defense by 5, On Shoot while above 90% hp gain 4 Att and 4 Dex for 1 second.|UT,OVERCLOCKING
 ench|Kogbold Spirit (Legacy)|0||LEGACY,UNIQUE|UNIQUE|RING|||Adds +3 DEF and +25 HP|UT,S15_RESKIN_RING
+ench|Leech Spores|3750||AWAKENED,AWAKENEDABILITY,CASTING,ROLLABLE,STAT|AWAKENED,AWAKENEDABILITY,STATMODMULT|ABILITY|||Ability costs 20% more MP. Your Healing Mushrooms now heal 50 HP/sec but in exchange they rapidly emit spores dealing 15 armor piercing damage with 15% life steal, increasing by 1 damage per VIT above 40.|TOMEOFTHEMUSHROOMTRIBES
 ench|Life -Attack Tradeoff|12500|0.35000,0.30000,0.20000,0.15000|ATTACK,DUALSTAT,LIFE,ROLLABLE,STAT,TIERED,TRADEOFF|DUALSTAT|WEAPON,ABILITY,ARMOR,RING|||Increases Life by 20 decreases Attack by 1.4|
 ench|Life -Defense Tradeoff|12500|0.35000,0.30000,0.20000,0.15000|DEFENSE,DUALSTAT,LIFE,ROLLABLE,STAT,TIERED,TRADEOFF|DUALSTAT|WEAPON,ABILITY,ARMOR,RING|||Increases Life by 20 decreases Defense by 1.4|
 ench|Life -Dexterity Tradeoff|12500|0.35000,0.30000,0.20000,0.15000|DEXTERITY,DUALSTAT,LIFE,ROLLABLE,STAT,TIERED,TRADEOFF|DUALSTAT|WEAPON,ABILITY,ARMOR,RING|||Increases Life by 20 decreases Dexterity by 1.4|
@@ -203,6 +205,7 @@ ench|Life and Speed Bonus|50000|0.35000,0.30000,0.20000,0.15000|DUALSTAT,FLATBON
 ench|Life and Vitality Bonus|50000|0.35000,0.30000,0.20000,0.15000|DUALSTAT,FLATBONUS,LIFE,ROLLABLE,STAT,TIERED,VITALITY|DUALSTAT|WEAPON,ABILITY,ARMOR,RING|||Increases Life by 7.5 and Vitality by 0.9|
 ench|Life and Wisdom Bonus|50000|0.35000,0.30000,0.20000,0.15000|DUALSTAT,FLATBONUS,LIFE,ROLLABLE,STAT,TIERED,WISDOM|DUALSTAT|WEAPON,ABILITY,ARMOR,RING|||Increases Life by 7.5 and Wisdom by 0.9|
 ench|Life Bonus|100000|0.35000,0.30000,0.20000,0.15000|FLATBONUS,LIFE,ROLLABLE,SINGLESTAT,STAT,TIERED|SINGLESTAT|WEAPON,ABILITY,ARMOR,RING|||Increases Maximum Life By 15|
+ench|Life Stream|3750||AWAKENED,AWAKENEDABILITY,CASTING,ROLLABLE|AWAKENED,AWAKENEDABILITY,STATMODMULT|ABILITY|||Ability costs 70% more MP. On ability use, release a stream of 8 shots dealing 35 armor piercing damage each, increasing by 4 damage per VIT over 50. On enemy hit while you have a VIT boost, heal 8 HP.|SANDSTONESEAL
 ench|Life to Attack Bonus|12000|0.36458,0.31250,0.20833,0.11458|ATTACK,CONVERSIONBONUS,ROLLABLE,SINGLESTAT,STAT,TIERED|SINGLESTAT|WEAPON,ABILITY,ARMOR,RING|||Increases Attack by 0.75% of Bonus Life|
 ench|Life to Defense Bonus|12000|0.36458,0.31250,0.20833,0.11458|CONVERSIONBONUS,DEFENSE,ROLLABLE,SINGLESTAT,STAT,TIERED|SINGLESTAT|WEAPON,ABILITY,ARMOR,RING|||Increases Defense by 0.75% of Bonus Life|
 ench|Life to Dexterity Bonus|12000|0.36458,0.31250,0.20833,0.11458|CONVERSIONBONUS,DEXTERITY,ROLLABLE,SINGLESTAT,STAT,TIERED|SINGLESTAT|WEAPON,ABILITY,ARMOR,RING|||Increases Dexterity by 0.75% of Bonus Life|
@@ -326,6 +329,7 @@ ench|Percentage Mana Regeneration|200000|0.35000,0.30000,0.20000,0.15000|ARMOR,M
 ench|Permafrost Magic|750||ABILITY,ENERGIZED,FLATREGEN,MANAREGEN,RECOVERY,ROLLABLE,UNIQUE|ENERGIZED,MANAREGEN,UNIQUE|ABILITY|||Increases Mana Regeneration by 3/s. Bonus doubled while out of combat. On ability use below 50% MP gain an energized effect that restores 75 MP per second for 2 Seconds. (20 Second Cooldown)|
 ench|Pirate's Expertise|2000||DEXTERITY,FLATBONUS,ROLLABLE,SINGLESTAT,STAT,UNIQUE|SINGLESTAT,UNIQUE|WEAPON,ABILITY,ARMOR,RING|||Increases Dexterity by 5|
 ench|Polar Explorer|1000||MPCOSTREDUCTION,ORYXMAS2023,SINGLESTAT,UNIQUE|MPCOSTREDUCTION,SINGLESTAT,UNIQUE|ABILITY|||Adds 80 MP and reduces MP cost by 8%.|UT,TAB_UT,ORYXMAS_ENCHANTABLE
+ench|Primal Propagation|3750||AWAKENED,AWAKENEDABILITY,CASTING,ROLLABLE|AWAKENED,AWAKENEDABILITY,STATMODMULT|ABILITY|||Ability costs 30% more MP. Cnidarian have additional 25 damage bursts that grow in strength; each burst increases by 5 damage/VIT above 40. Step on fully grown cnidarian to pop into 12 x 250 damage bullets, granting 50 heal and 50 HP/s Healing (2 seconds).|BOTTLEDMEDUSOZOAN
 ench|Projectile Lifetime Bonus|100000|0.35000,0.30000,0.20000,0.15000|LIFETIME,ROLLABLE,TIERED,WEAPON,WEAPONRANGE|WEAPONRANGE|WEAPON|||Increases Projectile Lifetime by 4%, increasing range|
 ench|Projectile Speed Bonus|100000|0.35000,0.30000,0.20000,0.15000|PROJSPEED,ROLLABLE,TIERED,WEAPON,WEAPONRANGE|WEAPONRANGE|WEAPON|||Increases Projectile Speed by 4%, increasing range|
 ench|Raijin's Dance|7500||AWAKENED,ROLLABLE|AWAKENED|ARMOR|||On ability use, call lightning dealing 450 damage across 3 targets.|UT,TLATOANIS_SHROUD
