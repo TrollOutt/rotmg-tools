@@ -1,0 +1,18 @@
+/*
+ * The winter home scene (winter-scene.js): the sky behind the page, the snow
+ * and the village in front of it. Neither takes the pointer.
+ */
+.winter-scene {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+/* Both over the page (.app is z-index 1): the sky's sleigh and far snow first,
+   then the settled snow, the village and the near snow. */
+.winter-back { z-index: 1; }
+.winter-front { z-index: 2; }
+
+/* The corner switch: lit while the snow falls, dimmed once turned off. */
+.winter-toggle .corner-glyph { color: #cfe2ff; }
+.winter-toggle[aria-pressed="false"] .corner-glyph { opacity: .45; }
+.winter-toggle[aria-pressed="false"] .corner-text { text-decoration: line-through; text-decoration-thickness: 1px; }
