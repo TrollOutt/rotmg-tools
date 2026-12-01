@@ -23,6 +23,13 @@ A list that comes back empty, or with less than half the records of the
 committed file, means the page changed shape rather than RealmEye releasing
 everything at once (ROT-B-03): the export stops and writes nothing, unless
 --accept-drop.
+
+When the Unreleased page could not be fetched (RealmEye blocking robots), the
+export stops too, unless the caller asks to keep the committed list
+(--keep-if-unread, or AVAILABILITY_KEEP_IF_UNREAD=1 from the cloud update): the
+file is then left as it is and a line starting with STALE_MARK says so, for the
+update's pull request to warn that a new build's unreleased content may reach
+the tools.
 """
 from __future__ import annotations
 
@@ -30,6 +37,7 @@ import argparse
 import gzip
 import html
 import json
+import os
 import re
 import sqlite3
 from datetime import datetime, timezone
@@ -67,6 +75,7 @@ def listed(page_html: str) -> list[tuple[str, str]]:
 
 
 MIN_KEPT_SHARE = 0.5
+STALE_MARK = "AVAILABILITY NOT REFRESHED:"
 
 
 def drop_problem(previous: int, listed: int, found: int) -> str:
@@ -87,7 +96,8 @@ def shown(path: Path) -> str:
         return str(path)
 
 
-def export(archive: Path, enrichment: Path, output: Path, accept_drop: bool = False) -> None:
+def export(archive: Path, enrichment: Path, output: Path, accept_drop: bool = False,
+           keep_if_unread: bool = False) -> None:
     if not archive.exists():
         # Keeping the old list would let a new build's unreleased content into the tools.
         raise SystemExit(f"  no local RealmEye archive at {archive}; the Unreleased list cannot be refreshed")
@@ -100,7 +110,15 @@ def export(archive: Path, enrichment: Path, output: Path, accept_drop: bool = Fa
         row = con.execute("SELECT slug, raw_hash, source_file FROM pages WHERE slug = ?", (slug,)).fetchone()
         if row is None:
             raise SystemExit(f"the archive has no {slug} page; refresh it before publishing availability")
-        page_html = gzip.open(ROOT / row["source_file"]).read().decode("utf-8", "replace")
+        page_file = ROOT / row["source_file"]
+        if not page_file.is_file():
+            con.close()
+            if keep_if_unread and output.exists():
+                print(f"  {STALE_MARK} the {slug} page was not fetched; {shown(output)} kept as committed")
+                return
+            raise SystemExit(f"  the {slug} page is not on disk ({shown(page_file)}); "
+                             "fetch it, or pass --keep-if-unread to keep the committed list")
+        page_html = gzip.open(page_file).read().decode("utf-8", "replace")
         things = listed(page_html)
         found = 0
         for thing_slug, _name in things:
@@ -149,8 +167,12 @@ def main() -> None:
     parser.add_argument("--output", default=str(DEFAULT_OUTPUT))
     parser.add_argument("--accept-drop", action="store_true",
                         help="Write the list even if it is empty or lost more than half its records")
+    parser.add_argument("--keep-if-unread", action="store_true",
+                        default=os.environ.get("AVAILABILITY_KEEP_IF_UNREAD") == "1",
+                        help="Keep the committed list when the Unreleased page was not fetched")
     args = parser.parse_args()
-    export(Path(args.archive), Path(args.enrichment), Path(args.output), args.accept_drop)
+    export(Path(args.archive), Path(args.enrichment), Path(args.output), args.accept_drop,
+           args.keep_if_unread)
 
 
 if __name__ == "__main__":
