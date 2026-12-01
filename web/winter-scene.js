@@ -633,7 +633,12 @@
 
   /* ---- running it ---- */
   function size() {
-    const ratio = Math.min(2, host.devicePixelRatio || 1);
+    // A whole number of screen pixels per page pixel. At a display scale like
+    // 125% a fractional ratio puts the edges of the 3-pixel columns between
+    // screen pixels, and the snow shows as a comb of thin dark lines; drawn at
+    // a whole ratio, the browser enlarges the rest without smoothing (the
+    // canvases are image-rendering: pixelated), as pixel art should be.
+    const ratio = clamp(Math.floor(host.devicePixelRatio || 1), 1, 2);
     W = host.innerWidth; H = host.innerHeight;
     S = W < 700 ? 3 : 4;
     for (const [c, pen] of [[back, sky], [front, fore]]) {
