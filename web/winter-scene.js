@@ -110,29 +110,172 @@
     }
   }
 
-  /* ---- snow settled on the page ---- */
-  const COL = 3;
-  /** @typedef {{ x: number, y: number, w: number, depth: Float32Array }} Ledge */
-  /** @type {Ledge[]} */
-  let ledges = [];
-  /** @type {WeakMap<object, Float32Array>} snow kept per element, so it survives a re-measure */
-  const kept = new WeakMap();
+  /*
+   * ---- snow settled on the page ----
+   *
+   * A surface is the true top edge of something on the page, one value per
+   * three-pixel column: for the ring's bands, the edge of the band's drawn face
+   * (path.face in #ringWheel), read point by point so the snow follows its
+   * curve towards the world; for the bell, the cards and the corner buttons,
+   * their top between the rounded corners. Snow builds up flake by flake,
+   * slides off slopes, settles into mounds, thaws slowly and blows off in a
+   * gust. When the thing under it moves - a band opening under the pointer -
+   * its snow falls off in a powder and builds up again once it is still.
+   */
+  const COL = 3, MAX = 7;
+  /**
+   * x0 and the edge are where the thing stood when its edge was read; ox/oy is
+   * how far it has drifted since (the ring's bands float gently all the time),
+   * so the snow rides along. Only a change of shape shakes it off.
+   * @typedef {{ el: any, key: string, x0: number, y0: number, ox: number, oy: number, w: number, h: number,
+   *   top: Float32Array | null, depth: Float32Array, stillAt: number, seen: number, seed: boolean, regrow: boolean,
+   *   carry: Float32Array | null, target: Float32Array | null, regrowLeft: number }} Surface
+   */
+  /** @type {Map<any, Surface>} */
+  const surfaces = new Map();
+  /** @typedef {{ x: number, y: number, vx: number, vy: number, life: number }} Crumb */
+  /** @type {Crumb[]} */
+  let crumbs = [];
   // Not the title: its picture is mostly air above the letters, and snow on
-  // the box would float over the word.
-  const LEDGES = '.news-bell:not([hidden]), .ring-item, .home-card, .corner-button';
-  function measure() {
-    ledges = [];
-    for (const el of document.querySelectorAll(LEDGES)) {
-      const r = el.getBoundingClientRect();
-      if (r.width < 24 || r.height < 12 || r.bottom < 0 || r.top > H || r.top < 4) continue;
-      const inset = Math.min(10, r.width * .06), w = r.width - inset * 2, cols = Math.max(1, Math.floor(w / COL));
-      let depth = kept.get(el);
-      if (!depth || depth.length !== cols) {
-        depth = new Float32Array(cols);
-        for (let c = 0; c < cols; c++) depth[c] = 2 + Math.sin(c * .7) * .8 + Math.random() * 1.5;
-        kept.set(el, depth);
+  // its box would float over the word.
+  const FLAT = '.news-bell:not([hidden]), .home-card, .corner-button';
+  /** Its shape, to the nearest few pixels: drifting does not change it, opening does. @param {any} r */
+  const keyOf = r => [r.width, r.height].map(v => Math.round(v / 4)).join(',');
+
+  /** The face of each band of the ring, else nothing (the cards arrangement). */
+  function faces() {
+    const wheel = document.getElementById('ringWheel');
+    return wheel ? [...wheel.querySelectorAll('.ring-seg path.face')] : [];
+  }
+  /**
+   * The top edge of a band's face, column by column: the first point down
+   * each column that the face fills. NaN where the column misses the face.
+   * @param {any} face @param {any} r
+   */
+  function edgeOf(face, r) {
+    const cols = Math.max(1, Math.floor(r.width / COL));
+    const top = new Float32Array(cols).fill(NaN);
+    const svg = face.ownerSVGElement, matrix = face.getScreenCTM && face.getScreenCTM();
+    if (!svg || !matrix || !face.isPointInFill) return top;
+    const inverse = matrix.inverse(), point = svg.createSVGPoint();
+    /** @param {number} x @param {number} y */
+    const inside = (x, y) => { point.x = x; point.y = y; return face.isPointInFill(point.matrixTransform(inverse)); };
+    for (let c = 0; c < cols; c++) {
+      const x = r.left + c * COL + COL / 2;
+      for (let y = r.top; y < r.top + r.height * .7; y += 2) {
+        if (inside(x, y)) { top[c] = inside(x, y - 1) ? y - 1 : y; break; }
       }
-      ledges.push({ x: r.left + inset, y: r.top, w, depth });
+    }
+    return top;
+  }
+  /** @param {any} el @param {any} r */
+  function flatEdge(el, r) {
+    const radius = Math.min(r.height / 2, parseFloat(host.getComputedStyle(el).borderTopLeftRadius) || 0);
+    const cols = Math.max(1, Math.floor(r.width / COL)), top = new Float32Array(cols).fill(NaN);
+    for (let c = 0; c < cols; c++) {
+      const x = c * COL + COL / 2;
+      if (x > radius * .7 && x < r.width - radius * .7) top[c] = r.top;
+    }
+    return top;
+  }
+  /** Snow on a surface that moved falls off as powder. @param {Surface} s */
+  function shake(s) {
+    if (!s.top) return;
+    for (let c = 0; c < s.depth.length; c++) {
+      const d = s.depth[c];
+      if (d < 1 || Number.isNaN(s.top[c])) continue;
+      for (let k = 0; k < Math.min(3, d); k++) {
+        crumbs.push({ x: s.x0 + s.ox + c * COL + rnd(0, COL), y: s.top[c] + s.oy - rnd(0, d), vx: rnd(-25, 25) + wind * .5, vy: rnd(-40, 5), life: 1 });
+      }
+    }
+    s.depth.fill(0);
+  }
+  /** Look at what snow can rest on; cheap, run a few times a second. @param {number} now */
+  function measure(now) {
+    const live = new Set();
+    /** @param {any} el @param {any} r @param {boolean} curved */
+    const visit = (el, r, curved) => {
+      if (r.width < 24 || r.height < 10 || r.bottom < 0 || r.top > H || r.top < 4) return;
+      live.add(el);
+      const key = keyOf(r);
+      let s = surfaces.get(el);
+      if (!s) {
+        s = { el, key, x0: r.left, y0: r.top, ox: 0, oy: 0, w: r.width, h: r.height, top: null,
+          depth: new Float32Array(Math.max(1, Math.floor(r.width / COL))), stillAt: now + 200, seen: now,
+          seed: true, regrow: false, carry: null, target: null, regrowLeft: 0 };
+        surfaces.set(el, s);
+      } else if (s.key !== key) {
+        // A real change of shape (the band under the pointer opening, or
+        // closing again) throws its snow off; a small one, a neighbour easing
+        // aside, keeps it and lays it on the new edge.
+        const grew = (r.width * r.height) / Math.max(1, s.w * s.h);
+        if (grew > 1.18 || grew < .85 || Math.abs(r.width - s.w) > 24) { shake(s); s.regrow = true; s.carry = null; }
+        else if (s.top) s.carry = s.depth;
+        s.key = key; s.top = null; s.stillAt = now + 250;
+        s.depth = new Float32Array(Math.max(1, Math.floor(r.width / COL)));
+      }
+      if (!s.top && now >= s.stillAt) {
+        s.top = curved ? edgeOf(el, r) : flatEdge(el, r);
+        s.x0 = r.left; s.y0 = r.top; s.w = r.width; s.h = r.height;
+        if (s.depth.length !== s.top.length) s.depth = new Float32Array(s.top.length);
+        const n = s.depth.length;
+        if (s.carry) {
+          const from = s.carry;
+          for (let c = 0; c < n; c++) s.depth[c] = from[Math.min(from.length - 1, Math.floor(c * from.length / n))];
+          s.carry = null;
+        }
+        // The first time, it has been snowing a while already: soft mounds, never
+        // even. After a shake, the same mounds gather again over a few seconds.
+        if (s.seed || s.regrow) {
+          const a = rnd(0, 6), b = rnd(0, 6), mounds = new Float32Array(n);
+          for (let c = 0; c < n; c++) mounds[c] = clamp(3 + Math.sin(c * .09 + a) * 1.6 + Math.sin(c * .31 + b) * .9 + rnd(-.4, .4), 0, MAX);
+          if (s.seed) s.depth.set(mounds); else { s.target = mounds; s.regrowLeft = 6; }
+          s.seed = false; s.regrow = false;
+        }
+      }
+      if (s.top) { s.ox = r.left - s.x0; s.oy = r.top - s.y0; } else { s.x0 = r.left; s.y0 = r.top; s.ox = 0; s.oy = 0; }
+    };
+    for (const face of faces()) visit(face, face.getBoundingClientRect(), true);
+    if (!faces().length || document.body.dataset.home !== 'ring') {
+      for (const el of document.querySelectorAll('.home-card')) visit(el, el.getBoundingClientRect(), false);
+    }
+    for (const el of document.querySelectorAll(FLAT)) {
+      if (el.classList.contains('home-card')) continue;
+      visit(el, el.getBoundingClientRect(), false);
+    }
+    for (const [el, s] of surfaces) if (!live.has(el)) { shake(s); surfaces.delete(el); }
+  }
+  /** Snow finds its level: steep steps slide, a mound spreads a little. @param {Surface} s @param {number} dt */
+  function settle(s, dt) {
+    const top = s.top, d = s.depth;
+    if (!top) return;
+    if (s.target && s.target.length === d.length) {
+      // Gathering again after a shake.
+      for (let c = 0; c < d.length; c++) if (d[c] < s.target[c]) d[c] = Math.min(s.target[c], d[c] + dt * 1.1 * (.6 + ((c * 7) % 5) / 5));
+      s.regrowLeft -= dt;
+      if (s.regrowLeft <= 0) s.target = null;
+    }
+    for (let c = 0; c < d.length; c++) {
+      if (Number.isNaN(top[c])) { d[c] = 0; continue; }
+      // A slope steeper than a pixel per column holds nothing: it slides on down.
+      const next = c + 1 < d.length && !Number.isNaN(top[c + 1]) ? c + 1 : -1;
+      if (next > 0) {
+        const step = (top[next] - d[next]) - (top[c] - d[c]);
+        if (Math.abs(step) > 1.6) {
+          const from = step > 0 ? c : next, to = step > 0 ? next : c, move = Math.min(d[from], dt * 6);
+          d[from] -= move; d[to] += move * .9;
+        }
+      }
+      // A slow thaw, so the snow comes and goes rather than filling up for good.
+      d[c] = Math.max(0, d[c] - dt * .025);
+    }
+    // A strong gust lifts some off the top.
+    if (Math.abs(wind) > 22 && Math.random() < dt * 3) {
+      const c = Math.floor(rnd(0, d.length));
+      if (d[c] > 1.5 && !Number.isNaN(top[c])) {
+        d[c] -= .8;
+        crumbs.push({ x: s.x0 + s.ox + c * COL, y: top[c] + s.oy - d[c], vx: wind * 2.2, vy: rnd(-30, -10), life: .9 });
+      }
     }
   }
   /** @param {Float32Array} d @param {number} c @param {number} max */
@@ -142,9 +285,11 @@
       if (side >= 0 && side < d.length && d[side] < max) d[side] += .6;
       return;
     }
-    d[c] += .7;
-    if (c > 0) d[c - 1] += .25;
-    if (c + 1 < d.length) d[c + 1] += .25;
+    d[c] += 1.6;
+    if (c > 0) d[c - 1] += .7;
+    if (c + 1 < d.length) d[c + 1] += .7;
+    if (c > 1) d[c - 2] += .25;
+    if (c + 2 < d.length) d[c + 2] += .25;
   }
 
   /* ---- the village along the bottom ---- */
@@ -253,10 +398,13 @@
       }
       let gone = false;
       if (f.depth > 0) {
-        for (const l of ledges) {
-          if (f.x < l.x || f.x >= l.x + l.w) continue;
-          const c = Math.floor((f.x - l.x) / COL), top = l.y - l.depth[c];
-          if (f.y >= top && f.y - f.v * dt <= top + 3) { pile(l.depth, c, 8); gone = true; break; }
+        for (const s of surfaces.values()) {
+          const left = s.x0 + s.ox;
+          if (!s.top || f.x < left || f.x >= left + s.top.length * COL) continue;
+          const c = Math.floor((f.x - left) / COL), edge = s.top[c] + s.oy;
+          if (Number.isNaN(edge)) continue;
+          const top = edge - s.depth[c];
+          if (f.y >= top && f.y - f.v * dt <= top + 3) { pile(s.depth, c, MAX); gone = true; break; }
         }
         if (!gone && f.y >= H - bankAt(f.x)) {
           const c = clamp(Math.floor(f.x / COL), 0, bank.length - 1);
@@ -323,6 +471,10 @@
     if (presents.length > 8) presents.shift();
     for (const s of sparks) { s.life -= dt * 1.6; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 60 * dt; }
     sparks = sparks.filter(s => s.life > 0);
+    for (const s of surfaces.values()) settle(s, dt);
+    for (const c of crumbs) { c.life -= dt * .7; c.vy += 220 * dt; c.vx *= 1 - dt * 1.5; c.x += c.vx * dt; c.y += c.vy * dt; }
+    crumbs = crumbs.filter(c => c.life > 0 && c.y < H);
+    if (crumbs.length > 600) crumbs.splice(0, crumbs.length - 600);
   }
   /** @param {number} x @param {number} y @param {number} n @param {boolean} gold */
   function burst(x, y, n, gold) {
@@ -369,15 +521,27 @@
   }
   function paintFront() {
     fore.clearRect(0, 0, W, H);
-    // Snow on the page's furniture.
-    for (const l of ledges) {
-      for (let c = 0; c < l.depth.length; c++) {
-        const d = Math.round(l.depth[c]);
-        if (d < 1) continue;
-        const x = l.x + c * COL;
-        fore.fillStyle = SNOW; fore.fillRect(x, l.y - d, COL, d);
-        fore.fillStyle = SNOW_SHADE; fore.fillRect(x, l.y - 1, COL, 1);
+    // Snow on the page's furniture, sitting on each edge: shaded where it
+    // touches, lit along its top, drawn a little smoothed so it reads as mounds.
+    for (const s of surfaces.values()) {
+      const top = s.top, d = s.depth;
+      if (!top) continue;
+      for (let c = 0; c < d.length; c++) {
+        if (Number.isNaN(top[c])) continue;
+        const near = (c > 0 ? d[c - 1] : d[c]) + 2 * d[c] + (c + 1 < d.length ? d[c + 1] : d[c]);
+        const h = Math.round(near / 4);
+        if (h < 1) continue;
+        const x = Math.round(s.x0 + s.ox + c * COL), base = Math.round(top[c] + s.oy);
+        fore.fillStyle = SNOW; fore.fillRect(x, base - h, COL, h);
+        fore.fillStyle = SNOW_SHADE; fore.fillRect(x, base - 1, COL, 1);
+        if (h >= 3) { fore.fillStyle = '#ffffff'; fore.fillRect(x, base - h, COL, 1); }
+        if (h >= 4 && (c * 13 + Math.floor(t * 2)) % 37 === 0) { fore.fillStyle = '#ffffff'; fore.fillRect(x + 1, base - h - 1, 1, 1); }
       }
+    }
+    // Powder falling off a band that moved, or lifted by a gust.
+    for (const c of crumbs) {
+      fore.fillStyle = `rgba(242, 246, 255, ${clamp(c.life, 0, 1)})`;
+      fore.fillRect(Math.round(c.x), Math.round(c.y), 2, 2);
     }
     // The village: a pale hill behind, the pond, the bank in front.
     fore.fillStyle = 'rgba(190, 206, 236, .28)';
@@ -431,12 +595,17 @@
       pen.setTransform(ratio, 0, 0, ratio, 0, 0);
       pen.imageSmoothingEnabled = false;
     }
-    measure();
+    measure(clock());
     if (started) { makeFlakes(); buildVillage(); }
   }
+  const clock = () => (host.performance ? host.performance.now() : Date.now());
   function still() {
     // Less motion: the snow already settled, the village standing, nothing falling.
-    flakes = []; sleigh = null;
+    flakes = []; sleigh = null; crumbs = [];
+    measure(clock());
+    for (const s of surfaces.values()) s.stillAt = 0;
+    measure(clock());
+    for (const s of surfaces.values()) for (let c = 0; c < s.depth.length; c++) s.depth[c] = 3 + Math.sin(c * .35) * 1.2;
     paintSky(); paintFront();
   }
   let measuredAt = 0;
@@ -445,7 +614,8 @@
     if (!active() || reduced.matches) { frame = 0; sync(); return; }
     const dt = previous ? Math.min(.05, (now - previous) / 1000) : 0;
     previous = now;
-    if (now - measuredAt > 900) { measuredAt = now; measure(); }
+    // Often enough to see a band open under the pointer as it happens.
+    if (now - measuredAt > 120) { measuredAt = now; measure(now); }
     step(dt); paintSky(); paintFront();
     frame = host.requestAnimationFrame(tick);
   }
@@ -458,7 +628,7 @@
     }
     if (!on) { if (frame) host.cancelAnimationFrame(frame); frame = 0; previous = 0; return; }
     if (!started) { started = true; size(); }
-    if (reduced.matches) { if (frame) host.cancelAnimationFrame(frame); frame = 0; measure(); still(); return; }
+    if (reduced.matches) { if (frame) host.cancelAnimationFrame(frame); frame = 0; still(); return; }
     if (!frame) { previous = 0; frame = host.requestAnimationFrame(tick); }
   }
 
