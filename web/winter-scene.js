@@ -129,7 +129,7 @@
    * so the snow rides along. Only a change of shape shakes it off.
    * @typedef {{ el: any, key: string, x0: number, y0: number, ox: number, oy: number, w: number, h: number,
    *   top: Float32Array | null, depth: Float32Array, stillAt: number, seen: number, seed: boolean, regrow: boolean,
-   *   carry: Float32Array | null, target: Float32Array | null, regrowLeft: number }} Surface
+   *   carry: Float32Array | null, target: Float32Array | null, regrowLeft: number, hidden: Uint8Array | null }} Surface
    */
   /** @type {Map<any, Surface>} */
   const surfaces = new Map();
@@ -166,7 +166,39 @@
         if (inside(x, y)) { top[c] = inside(x, y - 1) ? y - 1 : y; break; }
       }
     }
+    // Where the edge turns steep - the curve down towards the world - snow
+    // does not hold: those columns stay bare instead of drawing a streak.
+    const read = Float32Array.from(top);
+    for (let c = 0; c < cols; c++) {
+      const a = read[Math.max(0, c - 1)], b = read[Math.min(cols - 1, c + 1)];
+      if (Number.isNaN(a) || Number.isNaN(b) || Math.abs(b - a) > 2.4) top[c] = NaN;
+    }
     return top;
+  }
+  /**
+   * Which columns of a band's edge another band now covers - the one under
+   * the pointer opens over its neighbour - so that snow is not drawn over it.
+   * @param {Surface} s @param {any[]} others
+   */
+  function covered(s, others) {
+    const top = s.top;
+    if (!top || !others.length) return null;
+    /** @type {Uint8Array | null} */
+    let mask = null;
+    for (const other of others) {
+      const svg = other.ownerSVGElement, matrix = other.getScreenCTM && other.getScreenCTM();
+      if (!svg || !matrix || !other.isPointInFill) continue;
+      const r = other.getBoundingClientRect();
+      const inverse = matrix.inverse(), point = svg.createSVGPoint();
+      for (let c = 0; c < top.length; c++) {
+        if (Number.isNaN(top[c])) continue;
+        const x = s.x0 + s.ox + c * COL + COL / 2, y = top[c] + s.oy - 2;
+        if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+        point.x = x; point.y = y;
+        if (other.isPointInFill(point.matrixTransform(inverse))) (mask = mask || new Uint8Array(top.length))[c] = 1;
+      }
+    }
+    return mask;
   }
   /** @param {any} el @param {any} r */
   function flatEdge(el, r) {
@@ -202,7 +234,7 @@
       if (!s) {
         s = { el, key, x0: r.left, y0: r.top, ox: 0, oy: 0, w: r.width, h: r.height, top: null,
           depth: new Float32Array(Math.max(1, Math.floor(r.width / COL))), stillAt: now + 200, seen: now,
-          seed: true, regrow: false, carry: null, target: null, regrowLeft: 0 };
+          seed: true, regrow: false, carry: null, target: null, regrowLeft: 0, hidden: null };
         surfaces.set(el, s);
       } else if (s.key !== key) {
         // A real change of shape (the band under the pointer opening, or
@@ -235,7 +267,21 @@
       }
       if (s.top) { s.ox = r.left - s.x0; s.oy = r.top - s.y0; } else { s.x0 = r.left; s.y0 = r.top; s.ox = 0; s.oy = 0; }
     };
-    for (const face of faces()) visit(face, face.getBoundingClientRect(), true);
+    const bands = faces();
+    for (const face of bands) visit(face, face.getBoundingClientRect(), true);
+    for (const face of bands) {
+      const s = surfaces.get(face);
+      if (!s) continue;
+      const was = s.hidden;
+      s.hidden = covered(s, bands.filter(other => other !== face));
+      // Uncovered again: the bare stretch gathers snow back like the rest.
+      if (was && !s.hidden && s.top && !s.target) {
+        const n = s.depth.length, a = rnd(0, 6);
+        s.target = new Float32Array(n);
+        for (let c = 0; c < n; c++) s.target[c] = was[c] ? clamp(3 + Math.sin(c * .09 + a) * 1.6, 0, MAX) : s.depth[c];
+        s.regrowLeft = 6;
+      }
+    }
     if (!faces().length || document.body.dataset.home !== 'ring') {
       for (const el of document.querySelectorAll('.home-card')) visit(el, el.getBoundingClientRect(), false);
     }
@@ -256,7 +302,7 @@
       if (s.regrowLeft <= 0) s.target = null;
     }
     for (let c = 0; c < d.length; c++) {
-      if (Number.isNaN(top[c])) { d[c] = 0; continue; }
+      if (Number.isNaN(top[c]) || (s.hidden && s.hidden[c])) { d[c] = 0; continue; }
       // A slope steeper than a pixel per column holds nothing: it slides on down.
       const next = c + 1 < d.length && !Number.isNaN(top[c + 1]) ? c + 1 : -1;
       if (next > 0) {
@@ -402,7 +448,7 @@
           const left = s.x0 + s.ox;
           if (!s.top || f.x < left || f.x >= left + s.top.length * COL) continue;
           const c = Math.floor((f.x - left) / COL), edge = s.top[c] + s.oy;
-          if (Number.isNaN(edge)) continue;
+          if (Number.isNaN(edge) || (s.hidden && s.hidden[c])) continue;
           const top = edge - s.depth[c];
           if (f.y >= top && f.y - f.v * dt <= top + 3) { pile(s.depth, c, MAX); gone = true; break; }
         }
@@ -527,7 +573,7 @@
       const top = s.top, d = s.depth;
       if (!top) continue;
       for (let c = 0; c < d.length; c++) {
-        if (Number.isNaN(top[c])) continue;
+        if (Number.isNaN(top[c]) || (s.hidden && s.hidden[c])) continue;
         const near = (c > 0 ? d[c - 1] : d[c]) + 2 * d[c] + (c + 1 < d.length ? d[c + 1] : d[c]);
         const h = Math.round(near / 4);
         if (h < 1) continue;
