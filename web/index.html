@@ -137,12 +137,15 @@
       <span class="news-bell-words"><span class="news-bell-kick"></span><span class="news-bell-text">What's New</span></span>
       <span class="news-bell-dot" aria-hidden="true"></span>
     </button>
-    <!-- The White Snake Invasion leaderboard, read live from DECA's sheet (snake-board.js). -->
+    <!-- The White Snake Invasion leaderboard, read live from DECA's sheet (snake-board.js).
+         Switched off for the winter season (2026-12-01): snake-board.js stops when the
+         button is missing. Put the button back to show it again.
     <button type="button" class="news-bell snake-note" id="snakeNote" aria-haspopup="dialog" hidden>
       <span class="news-bell-glyph" aria-hidden="true">🐍</span>
       <span class="news-bell-words"><span class="news-bell-kick"></span><span class="news-bell-text">White Snake Leaderboard</span></span>
       <span class="news-bell-dot" aria-hidden="true"></span>
     </button>
+    -->
     <!-- A free voucher while one is running: the code to copy and what it gives (voucher-note in app.js). -->
     <button type="button" class="news-bell voucher-note" id="voucherNote" aria-haspopup="dialog" hidden>
       <span class="news-bell-glyph" aria-hidden="true">🎃</span>
@@ -295,8 +298,11 @@
     </div>
   </section>
 
+  <!-- The White Snake roaming the home page (home-snake.js), switched off for the
+       winter season (2026-12-01): the script stops when its canvases are missing.
   <canvas id="homeSnake" class="home-snake" aria-hidden="true"></canvas>
   <canvas id="homeSnakeFront" class="home-snake home-snake-front" aria-hidden="true"></canvas>
+  -->
 
   <!--TRAINING_ENTRY-->
 
