@@ -2581,14 +2581,29 @@ async function renderBuildPlan(config) {
   const blocked = blacklistedArtifacts();
   const broughtIn = [];
   const unreachable = [];
+  /*
+   * In a choice of several, an option whose only engraving you marked
+   * unavailable is left out, and the others still answer the slot. Only a
+   * goal with nothing left is out of reach.
+   */
+  const setAside = [];
+  goals.forEach((goal, index) => {
+    const members = EnchantEngine.membersOf(state.data, goal);
+    const out = [];
+    for (const name of members) {
+      const via = EnchantEngine.engravingsFor(state.data, state.data.byName.get(name));
+      if (via.length && !via.some(one => !blocked.has(one))) out.push({ name, via: via[0] });
+    }
+    if (out.length === members.length) { unreachable.push(...out); return; }
+    if (out.length) {
+      setAside.push(...out);
+      goals[index] = EnchantEngine.choiceGoal(state.data, members.filter(name => !out.some(one => one.name === name)));
+    }
+  });
   for (const goal of goals) {
     for (const name of EnchantEngine.membersOf(state.data, goal)) {
-      const mod = state.data.byName.get(name);
-      const via = EnchantEngine.engravingsFor(state.data, mod);
-      if (!via.length) continue;
-      const usable = via.filter(one => !blocked.has(one));
-      if (!usable.length) unreachable.push({ name, via: via[0] });
-      for (const one of usable) {
+      const via = EnchantEngine.engravingsFor(state.data, state.data.byName.get(name));
+      for (const one of via.filter(engraving => !blocked.has(engraving))) {
         const artifact = state.data.byArtifact.get(one);
         if (artifact && !artifacts.includes(artifact)) { artifacts.push(artifact); broughtIn.push(one); }
       }
@@ -2751,6 +2766,8 @@ async function renderBuildPlan(config) {
       <span class="figure strong"><b>${dust(plan.dust)}</b><small>expected ${html(config.dust)} dust for all ${plural(goals.length, 'enchantment')}</small></span>
       <span class="figure"><b>${count(plan.rerolls)}</b><small>rerolls in total</small></span>
     </div>
+    ${setAside.length ? `<p class="note">Left out of ${setAside.length === 1 ? 'its choice' : 'their choices'}: ${setAside.map(one =>
+      `${tintedName(one.name)}, which only comes from the ${html(one.via)}`).join('; ')}, marked unavailable.</p>` : ''}
     ${broughtIn.length ? `<p class="note">Engravings are off, but ${broughtIn.map(html).join(', ')} ${broughtIn.length === 1 ? 'was' : 'were'}
       searched anyway: what you asked for comes from nowhere else.</p>` : ''}
     <ol class="plan-steps">${steps}</ol>`;

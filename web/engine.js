@@ -1980,8 +1980,56 @@ var EnchantEngine = (function () {
     const goals = goalNames.filter(Boolean);
     const count = goals.length;
     if (!count) return null;
-    const states = 1 << count;
     if (lockCount(cfg) + count > cfg.slots) return { feasible: false, reason: 'slots' };
+
+    /*
+     * A state says, for every goal, whether it is locked and by which option.
+     * A goal of one enchantment has one option, and the state is then the old
+     * bitmask exactly. A choice whose options leave different labels on the
+     * item - Shaitan's Might is UNIQUE, a Relative Attack Bonus is not - is
+     * split into those options (planVariants), because what may still roll
+     * afterwards depends on which one was locked.
+     */
+    const variants = goals.map((goal, index) => {
+      // The labels the other goals refuse: the only ones whose presence can
+      // make another goal impossible once this one is locked.
+      /** @type {Set<string>} */
+      const refused = new Set();
+      goals.forEach((other, at) => {
+        if (at === index) return;
+        for (const name of membersOf(data, other)) {
+          const mod = data.byName.get(name);
+          if (mod) for (const label of mod.excludes) refused.add(label);
+        }
+      });
+      return planVariants(data, goal, refused);
+    });
+    /*
+     * Every option is a bit of the walk and a digit of the state, so their
+     * number is kept in hand: past the ceiling, the goal split most finely is
+     * planned as one again, its options sharing the labels they all carry,
+     * as before options were told apart. Rare - it takes several large
+     * choices of unlike enchantments - and only ever less exact, never wrong
+     * about what the odds of one roll are.
+     */
+    while (variants.reduce((total, list) => total + list.length, 0) > MAX_PLAN_OPTIONS) {
+      let widest = 0;
+      variants.forEach((list, index) => { if (list.length > variants[widest].length) widest = index; });
+      variants[widest] = [goals[widest]];
+    }
+    /** @type {number[]} */
+    const radix = [];
+    let states = 1;
+    for (const list of variants) { radix.push(states); states *= list.length + 1; }
+    /** @param {number} state @param {number} goal @returns {number} 0 pending, else option + 1 */
+    const digit = (state, goal) => Math.floor(state / radix[goal]) % (variants[goal].length + 1);
+    /** @param {number} state @returns {number} */
+    const doneCount = state => goals.reduce((total, _, goal) => total + (digit(state, goal) ? 1 : 0), 0);
+    /** @param {number} state @returns {string[]} */
+    const names = state => goals.flatMap((_, goal) => {
+      const option = digit(state, goal);
+      return option ? [variants[goal][option - 1]] : [];
+    });
 
     const artifacts = settings.artifacts || data.artifacts;
     /** @type {number[]} */
@@ -1990,21 +2038,21 @@ var EnchantEngine = (function () {
     const rerollValue = new Array(states).fill(Infinity); // expected rerolls from this state on
     /** @type {(EnchantPlanChoice | null)[]} */
     const choice = new Array(states).fill(null);
-    value[states - 1] = 0;
-    rerollValue[states - 1] = 0;
-
-    /** @param {number} mask @returns {number} */
-    const popcount = mask => { let bits = 0; while (mask) { mask &= mask - 1; bits++; } return bits; };
-    /** @param {number} mask @returns {string[]} */
-    const names = mask => goals.filter((_, index) => mask & (1 << index));
+    for (let state = 0; state < states; state++) {
+      if (doneCount(state) === count) { value[state] = 0; rerollValue[state] = 0; }
+    }
     let exact = true;
 
     for (let done = count - 1; done >= 0; done--) {
-      for (let mask = 0; mask < states - 1; mask++) {
-        if (popcount(mask) !== done) continue;
+      for (let mask = 0; mask < states; mask++) {
+        if (doneCount(mask) !== done) continue;
         const pendingIndex = [];
-        for (let i = 0; i < count; i++) if (!(mask & (1 << i))) pendingIndex.push(i);
+        for (let i = 0; i < count; i++) if (!digit(mask, i)) pendingIndex.push(i);
         const pending = pendingIndex.map(index => goals[index]);
+        // What the walk is asked about: every option of every pending goal,
+        // one bit each. For goals of one option, the pending goals themselves.
+        const rolls = pendingIndex.flatMap(goal => variants[goal].map((name, option) => ({ name, goal, option })));
+        const rollNames = rolls.map(entry => entry.name);
         const stateCfg = Object.assign({}, cfg, { locks: [...cfg.locks, ...names(mask)] });
         if (rollsRemaining(stateCfg) <= 0) continue;
 
@@ -2022,7 +2070,7 @@ var EnchantEngine = (function () {
            */
           yield;
 
-          const result = distributionFor(data, stateCfg, artifact, pending, planSettings);
+          const result = distributionFor(data, stateCfg, artifact, rollNames, planSettings);
           if (result.exact === false) exact = false;
           const cost = perReroll + (artifact.cost.dust === cfg.dust ? artifact.cost.value * lockMultiplier : 0);
 
@@ -2033,9 +2081,17 @@ var EnchantEngine = (function () {
             if (!probability) continue;
             let bestValue = Infinity, bestRerolls = Infinity, bestMask = mask;
             for (let take = sub; take > 0; take = (take - 1) & sub) {   // every non-empty subset of sub
-              let next = mask;
-              for (let bit = 0; bit < pending.length; bit++) if (take & (1 << bit)) next |= 1 << pendingIndex[bit];
-              if (value[next] < bestValue) { bestValue = value[next]; bestRerolls = rerollValue[next]; bestMask = next; }
+              // A goal is locked once, by one of its options.
+              let next = mask, valid = true;
+              /** @type {Set<number>} */
+              const taken = new Set();
+              for (let bit = 0; bit < rolls.length; bit++) {
+                if (!(take & (1 << bit))) continue;
+                if (taken.has(rolls[bit].goal)) { valid = false; break; }
+                taken.add(rolls[bit].goal);
+                next += radix[rolls[bit].goal] * (rolls[bit].option + 1);
+              }
+              if (valid && value[next] < bestValue) { bestValue = value[next]; bestRerolls = rerollValue[next]; bestMask = next; }
             }
             if (Number.isFinite(bestValue)) outcomes.push({ probability, value: bestValue, rerolls: bestRerolls, next: bestMask, sub });
           }
@@ -2059,6 +2115,8 @@ var EnchantEngine = (function () {
               artifactCharge: artifact.cost.dust === 'na' ? 0 : artifact.cost.value * lockMultiplier,
               distribution: result.distribution
             }, bestForArtifact);
+            // Which option each bit of an outcome is; kept off the recorded output.
+            Object.defineProperty(best, 'rolls', { value: rolls, enumerable: false });
           }
         }
         if (best) { value[mask] = best.dust; rerollValue[mask] = best.rerolls; choice[mask] = best; }
@@ -2073,24 +2131,24 @@ var EnchantEngine = (function () {
     let mask = 0;
     /** @type {Set<number>} */
     const guard = new Set();
-    while (mask !== states - 1 && choice[mask] && !guard.has(mask)) {
+    while (doneCount(mask) !== count && choice[mask] && !guard.has(mask)) {
       guard.add(mask);
       /** The loop guard checked this state's choice. */
       const step = /** @type {EnchantPlanChoice} */ (choice[mask]);
+      /** @type {{name: string, goal: number, option: number}[]} */
+      const rolls = /** @type {any} */ (step).rolls;
       const likely = step.accepted.reduce((bestOutcome, outcome) => !bestOutcome || outcome.probability > bestOutcome.probability ? outcome : bestOutcome, /** @type {EnchantOutcome | null} */ (null));
-      // Outcomes the optimal policy deliberately declines to lock in full.
-      const throwsBack = step.accepted.some(outcome => {
-        let all = mask;
-        for (let bit = 0; bit < step.pending.length; bit++) if (outcome.sub & (1 << bit)) all |= 1 << goals.indexOf(step.pending[bit]);
-        return all !== outcome.next;
-      });
+      // Outcomes the optimal policy deliberately declines to lock in full:
+      // a goal that came up and is left pending.
+      const throwsBack = step.accepted.some(outcome =>
+        rolls.some((entry, bit) => (outcome.sub & (1 << bit)) && !digit(outcome.next, entry.goal)));
       // Wanted enchantments that are cheaper to throw back than to lock here,
       // because locking would double every later reroll for the hard ones.
       const declined = [];
-      for (let bit = 0; bit < step.pending.length; bit++) {
+      for (let bit = 0; bit < rolls.length; bit++) {
         const alone = 1 << bit;
         const outcome = step.rejected.find(entry => entry.sub === alone);
-        if (outcome && outcome.probability > 0) declined.push({ name: step.pending[bit], chance: outcome.probability * 100 });
+        if (outcome && outcome.probability > 0) declined.push({ name: rolls[bit].name, chance: outcome.probability * 100 });
       }
 
       // Expose the complete conditional policy for this displayed state.
@@ -2100,8 +2158,8 @@ var EnchantEngine = (function () {
       /** @param {EnchantOutcome} outcome @param {boolean} accepted @returns {EnchantDecision} */
       const decisionFor = (outcome, accepted) => {
         const rolled = [];
-        for (let bit = 0; bit < step.pending.length; bit++) {
-          if (outcome.sub & (1 << bit)) rolled.push(step.pending[bit]);
+        for (let bit = 0; bit < rolls.length; bit++) {
+          if (outcome.sub & (1 << bit)) rolled.push(rolls[bit].name);
         }
 
         const lock = accepted
@@ -2159,10 +2217,37 @@ var EnchantEngine = (function () {
 
       /** defineProperties installed the non-enumerable decisions and hunt. */
       path.push(/** @type {EnchantPathStep} */ (pathStep));
-      mask = likely ? likely.next : states - 1;
+      if (!likely) break;
+      mask = likely.next;
     }
 
     return { feasible: true, goals, dust: value[0], rerolls: rerollValue[0], path, exact, first: choice[0] };
+  }
+
+  /*
+   * The options a goal is planned over. One, the goal itself, unless it is a
+   * choice whose members carry different labels among those the other goals
+   * refuse: then one option per such group, each named as a choice of its
+   * own. What a locked enchantment refuses itself no longer matters - it bars
+   * only what would roll before it - so members alike in what they carry stay
+   * together, and the planner's states stay few.
+   */
+  const MAX_PLAN_OPTIONS = 10;
+  /** @param {EnchantDataset} data @param {string} name @param {Set<string>} refused @returns {string[]} */
+  function planVariants(data, name, refused) {
+    const mod = data.byName.get(name);
+    if (!mod || !mod.choice || !mod.members) return [name];
+    /** @type {Map<string, string[]>} */
+    const groups = new Map();
+    for (const member of mod.members) {
+      const one = data.byName.get(member);
+      if (!one) return [name];
+      const key = [...one.tags].filter(tag => refused.has(tag)).sort().join(',');
+      if (!groups.has(key)) groups.set(key, []);
+      /** @type {string[]} */ (groups.get(key)).push(member);
+    }
+    if (groups.size < 2) return [name];
+    return [...groups.values()].map(members => /** @type {string} */ (choiceGoal(data, members)));
   }
 
   // Cost of insisting that every wanted enchantment lands in the same reroll.

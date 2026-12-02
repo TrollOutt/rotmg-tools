@@ -625,6 +625,18 @@ check('no enchantment name holds " or " or "/", so a choice spelling reads back 
     return Boolean(conflict && conflict.reason === 'duplicate');
   })());
 
+  check('the plan knows which option it locked: Shaitan\'s Might would bar Attack Bonus, so it is never locked', (() => {
+    // Shaitan's Might is SINGLESTAT and UNIQUE, the tradeoff DUALSTAT: the
+    // two share no label, and a plan that only knew "the choice is locked"
+    // took Attack Bonus to be still possible after Shaitan's Might.
+    const mixed = engine.choiceGoal(data, ["Shaitan's Might", 'Attack -Defense Tradeoff']);
+    const options = { artifacts: [na] };
+    const plan = engine.planGoals(data, ring(), [mixed, 'Attack Bonus'], options);
+    const tradeoffOnly = engine.planGoals(data, ring(), ['Attack -Defense Tradeoff', 'Attack Bonus'], options);
+    const locksShaitan = plan.path.some(step => step.decisions.some(decision => decision.lock.includes("Shaitan's Might")));
+    return plan.feasible && !locksShaitan && Math.abs(plan.dust - tradeoffOnly.dust) / tradeoffOnly.dust < 1e-9;
+  })());
+
   check('a choice plans with another goal, and never costs more than one of its members', (() => {
     const goals = [either, some];
     const plan = engine.planGoals(data, ring(), goals, { artifacts: [na] });
