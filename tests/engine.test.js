@@ -569,6 +569,82 @@ check('the multi-goal planner respects the accepted tiers', (() => {
 /* ------------------------------------------------------------------ *
  * 3. Incompatibility direction                                        *
  * ------------------------------------------------------------------ */
+section('2e. Any one of several, chosen by the player');
+
+check('no enchantment name holds " or " or "/", so a choice spelling reads back unambiguously',
+  data.enchants.every(mod => !mod.name.includes(' or ') && !mod.name.includes('/')));
+
+{
+  const na = artifact('No Artifact');
+  const ring = extra => baseCfg(Object.assign({ type: 'RING' }, extra));
+  const either = engine.choiceGoal(data, ["Shaitan's Might", 'Relative Attack Bonus']);
+
+  check('a choice is spelled from its members and found again by that spelling',
+    either === "Shaitan's Might or Relative Attack Bonus"
+      && engine.resolveGoal(data, either) === either
+      && data.byName.get(either).choice === true
+      && !data.enchants.some(mod => mod.name === either), either);
+
+  check('one enchantment, or a whole family, comes back as itself',
+    engine.choiceGoal(data, ['Relative Attack Bonus']) === 'Relative Attack Bonus'
+      && engine.choiceGoal(data, data.byName.get('Attack -any Tradeoff').members.slice().reverse()) === 'Attack -any Tradeoff');
+
+  const some = engine.choiceGoal(data, ['Attack -Wisdom Tradeoff', 'Attack -Defense Tradeoff', 'Attack -Vitality Tradeoff']);
+  check('part of a tradeoff family reads as its stat and the costs accepted, in the family order',
+    some === 'Attack -Defense/Vitality/Wisdom Tradeoff'
+      && engine.resolveGoal(data, 'Attack -Vitality/Defense Tradeoff or Shaitan\'s Might') === 'Attack -Defense/Vitality Tradeoff or Shaitan\'s Might', some);
+
+  check('a spelling naming something unknown resolves to nothing',
+    engine.resolveGoal(data, 'Attack -Nothing/Defense Tradeoff') === null
+      && engine.resolveGoal(data, 'Relative Attack Bonus or Not An Enchantment') === null);
+
+  check('two members that refuse each other: the choice is worth exactly both together', (() => {
+    const odds = name => engine.oddsAny(data, ring(), na, [name]).odds;
+    return Math.abs(odds(either) - (odds("Shaitan's Might") + odds('Relative Attack Bonus'))) < 1e-9;
+  })());
+
+  check('the accepted tiers apply to each member by its own tiers', (() => {
+    const tier4 = name => engine.evaluate(data, ring({ desired: name, tiers: new Set([4]) }), na).odds;
+    // Shaitan's Might has no tiers, so tier IV alone keeps all of it.
+    return Math.abs(tier4(either) - (tier4("Shaitan's Might") + tier4('Relative Attack Bonus'))) < 1e-9
+      && tier4(either) < engine.evaluate(data, ring({ desired: either }), na).odds;
+  })());
+
+  check('three costs out of seven are worth three sevenths of the family', (() => {
+    const odds = name => engine.oddsAny(data, ring(), na, [name]).odds;
+    return Math.abs(odds(some) / odds('Attack -any Tradeoff') - 3 / 7) < 0.01;
+  })());
+
+  check('a choice fits an item when every member does',
+    engine.eligibleForItem(data, ring(), data.byName.get(either))
+      && !engine.eligibleForItem(data, ring({ type: 'NOT_A_SLOT' }), data.byName.get(either)));
+
+  check('a member already asked for in another slot is a duplicate', (() => {
+    const conflict = engine.conflictWith(data, data.byName.get("Shaitan's Might"), { index: 2, locked: false },
+      [{ index: 1, name: either, locked: false }]);
+    return Boolean(conflict && conflict.reason === 'duplicate');
+  })());
+
+  check('the plan knows which option it locked: Shaitan\'s Might would bar Attack Bonus, so it is never locked', (() => {
+    // Shaitan's Might is SINGLESTAT and UNIQUE, the tradeoff DUALSTAT: the
+    // two share no label, and a plan that only knew "the choice is locked"
+    // took Attack Bonus to be still possible after Shaitan's Might.
+    const mixed = engine.choiceGoal(data, ["Shaitan's Might", 'Attack -Defense Tradeoff']);
+    const options = { artifacts: [na] };
+    const plan = engine.planGoals(data, ring(), [mixed, 'Attack Bonus'], options);
+    const tradeoffOnly = engine.planGoals(data, ring(), ['Attack -Defense Tradeoff', 'Attack Bonus'], options);
+    const locksShaitan = plan.path.some(step => step.decisions.some(decision => decision.lock.includes("Shaitan's Might")));
+    return plan.feasible && !locksShaitan && Math.abs(plan.dust - tradeoffOnly.dust) / tradeoffOnly.dust < 1e-9;
+  })());
+
+  check('a choice plans with another goal, and never costs more than one of its members', (() => {
+    const goals = [either, some];
+    const plan = engine.planGoals(data, ring(), goals, { artifacts: [na] });
+    const narrower = engine.planGoals(data, ring(), ['Relative Attack Bonus', some], { artifacts: [na] });
+    return plan && plan.feasible && narrower && narrower.feasible && plan.dust <= narrower.dust;
+  })());
+}
+
 section('3. Incompatibility is directional: Labels(prior) ∩ Incompatible(candidate)');
 const jester = data.byName.get("Jester's Trick");
 const attackBonus = data.byName.get('Attack Bonus');

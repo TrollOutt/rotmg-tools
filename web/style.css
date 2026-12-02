@@ -873,6 +873,43 @@ select option { background: var(--panel); color: var(--text); }
 .toggle button[data-mode="wanted"].on { background: var(--wanted); color: var(--on-wanted); font-weight: 650; }
 .toggle button[data-mode="locked"].on { background: var(--locked); color: var(--on-locked); font-weight: 650; }
 
+/* Any one of several in a wanted slot: the accepted options, and adding one. */
+.slot-or { margin-top: 7px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.or-lead { font-size: 10px; text-transform: uppercase; letter-spacing: .8px; color: var(--dim); margin-right: 2px; }
+.or-chip {
+  display: inline-flex; align-items: center; gap: 2px;
+  font-size: 11.5px; padding: 1px 2px 1px 8px; border-radius: 999px;
+  background: var(--panel-2); border: 1px solid var(--line); white-space: nowrap;
+}
+.or-chip button {
+  background: transparent; border: 0; color: var(--dim); cursor: pointer;
+  font: inherit; font-size: 13px; line-height: 1; padding: 2px 5px; border-radius: 999px;
+}
+.or-chip button:hover { color: var(--bad); background: rgba(255, 128, 128, .1); }
+.or-add {
+  background: transparent; border: 1px dashed var(--line); color: var(--dim); cursor: pointer;
+  font: inherit; font-size: 11.5px; padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+}
+.or-add:hover { color: var(--accent); border-color: var(--accent); }
+/* On a phone the toggle column leaves the options a sliver, so a slot that
+   lists them puts its toggle underneath and gives the options the width. */
+@media (max-width: 560px) {
+  .slot-card:has(.slot-or) { grid-template-columns: 26px minmax(0, 1fr); }
+  .slot-card:has(.slot-or) .slot-actions {
+    grid-column: 2; flex-direction: row; align-items: center; justify-content: space-between;
+  }
+}
+
+/* Stats named in an enchantment, in the stat colours used across the site. */
+.tint-life { color: #58cfda; }
+.tint-mana { color: #f4d24c; }
+.tint-attack { color: #ca46dd; }
+.tint-defense { color: #8b9cb3; }
+.tint-speed { color: #58da6e; }
+.tint-dexterity { color: #ff5f2a; }
+.tint-vitality { color: #dd0c32; }
+.tint-wisdom { color: #4b9be7; }
+
 .tiers { margin: 14px 0 0; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 12px 10px; }
 .tiers legend { font-size: 11px; text-transform: uppercase; letter-spacing: .7px; color: var(--dim); padding: 0 6px; }
 .tiers label { display: inline-flex; align-items: center; gap: 5px; margin-right: 14px; font-size: 13px; }
@@ -1213,7 +1250,19 @@ table.mini td { padding: 3px 8px; border: 0; }
   padding: 14px 10px 6px; border-top: 1px solid var(--line-soft); margin-top: 8px;
 }
 .picker-empty { padding: 30px; text-align: center; color: var(--dim); font-size: 13px; }
-.picker > footer { padding: 9px 16px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--dim); flex: none; }
+.picker > footer {
+  padding: 9px 16px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--dim); flex: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.picker-done { padding: 5px 14px; }
+/* Ticking several for one slot. */
+.picker-tick {
+  width: 18px; height: 18px; flex: none; margin-top: 5px; border-radius: 5px;
+  border: 1px solid var(--line); display: grid; place-items: center;
+  font-size: 12px; font-weight: 700; color: var(--on-wanted);
+}
+.picker-row.is-chosen .picker-tick { background: var(--wanted); border-color: var(--wanted); }
+.picker-row.is-chosen { background: var(--wanted-soft); }
 
 /* Why an enchantment is absent, said in the picker rather than left to guess. */
 .picker-hint {
@@ -1523,8 +1572,11 @@ table.mini td { padding: 3px 8px; border: 0; }
 }
 
 /* The Awoken / Unique toggles above the enchantment list. */
-.picker-kinds { display: flex; gap: 6px; margin: 8px 0 2px; }
+.picker-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
 .picker-kinds .filter-chip { font-size: 12px; }
+/* The stats, after Awoken and Unique: each name in its stat colour. */
+.picker-kinds-gap { width: 1px; align-self: stretch; margin: 2px 4px; background: var(--line-soft); }
+.stat-chip b { color: var(--dim); }
 
 /* ------------------------------------------------------------------ *
  * The way in, and Fame Sweep                                          *
