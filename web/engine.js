@@ -23,6 +23,7 @@
  * @property {number[]} distribution
  * @property {Set<string>[]} [needs] Alternative item-label requirements for engravings.
  * @property {string[]} [members] Family goals, never actual pool entries.
+ * @property {boolean} [choice] A player's own "any one of these" goal; see choiceGoal.
  * @typedef {EnchantMod & {id: number}} Enchantment
  * @typedef {{keys: Set<string>, excludes: Set<string>}} EnchantWeightKeys
  * @typedef {EnchantWeightKeys & ({multiplier: number, increment?: never} | {increment: number, multiplier?: never})} EnchantWeightRule
@@ -275,6 +276,154 @@ var EnchantEngine = (function () {
   function membersOf(data, name) {
     const mod = data.byName.get(name);
     return mod && mod.members ? mod.members : [name];
+  }
+
+  /*
+   * Several enchantments, any one of which will do.
+   *
+   * A player after Attack in one slot may be as glad of Shaitan's Might as of
+   * a Relative Attack Bonus, or take an Attack tradeoff only when it costs
+   * Defense, Vitality or Wisdom. What they want to know is the chance of
+   * landing any one of them, which is exactly what a family already answers:
+   * a record with a `members` list that the walk counts as one goal. A choice
+   * is the same thing, made on demand from the player's own list.
+   *
+   * Its name is what is saved and read back, so it is spelled from its members
+   * alone: a whole family by the family's name, part of one as
+   * "Attack -Defense/Vitality/Wisdom Tradeoff", anything else by its own name,
+   * the parts joined by " or ". No enchantment the client ships has " or " or
+   * "/" in its name, which tests/engine.test.js keeps true.
+   *
+   * It lives in byName only, never in `enchants`: like a family it is a way of
+   * asking, not a thing the game rolls, so no pool and no list ever meets it.
+   */
+  const OR = ' or ';
+  const TRADEOFF_NAME = /^(.+?) -(.+) Tradeoff$/;
+
+  /** @type {WeakMap<EnchantDataset, Map<string, Enchantment>>} */
+  const familyIndex = new WeakMap();
+  /** @param {EnchantDataset} data @param {string} name @returns {Enchantment | null} */
+  function familyOf(data, name) {
+    let index = familyIndex.get(data);
+    if (!index) {
+      index = new Map();
+      for (const mod of data.enchants) {
+        if (mod.members && !mod.choice) for (const member of mod.members) index.set(member, mod);
+      }
+      familyIndex.set(data, index);
+    }
+    return index.get(name) || null;
+  }
+
+  /*
+   * The real enchantments a list of goals stands for, in the order given and
+   * each once. A part may be a plain name, a family, a choice already made, or
+   * the "Stat -A/B Tradeoff" spelling of part of a family. Null when any part
+   * names nothing the catalogue knows.
+   */
+  /** @param {EnchantDataset} data @param {string[]} names @returns {string[] | null} */
+  function choiceMembers(data, names) {
+    /** @type {string[]} */
+    const out = [];
+    for (const raw of names) {
+      const name = String(raw || '').trim();
+      if (!name) continue;
+      /** @type {string[]} */
+      let parts;
+      if (data.byName.has(name)) parts = membersOf(data, name);
+      else {
+        const match = TRADEOFF_NAME.exec(name);
+        if (!match || !match[2].includes('/')) return null;
+        parts = match[2].split('/').map(cost => `${match[1]} -${cost.trim()} Tradeoff`);
+        if (!parts.every(part => data.byName.has(part))) return null;
+      }
+      for (const part of parts) if (!out.includes(part)) out.push(part);
+    }
+    return out;
+  }
+
+  /** @param {EnchantDataset} data @param {string[]} members @returns {string} */
+  function choiceName(data, members) {
+    /** @type {string[]} */
+    const parts = [];
+    /** @type {Set<string>} */
+    const done = new Set();
+    for (const name of members) {
+      if (done.has(name)) continue;
+      const family = familyOf(data, name);
+      const familyMembers = family && family.members ? family.members : null;
+      if (!family || !familyMembers) { parts.push(name); done.add(name); continue; }
+      const taken = members.filter(member => familyMembers.includes(member));
+      for (const member of taken) done.add(member);
+      if (taken.length === 1) parts.push(name);
+      else if (taken.length === familyMembers.length) parts.push(family.name);
+      else {
+        const stat = /** @type {RegExpExecArray} */ (TRADEOFF_NAME.exec(name))[1];
+        // Costs in the family's own order, so one choice has one spelling.
+        const costs = familyMembers.filter(member => taken.includes(member))
+          .map(member => /** @type {RegExpExecArray} */ (TRADEOFF_NAME.exec(member))[2]);
+        parts.push(`${stat} -${costs.join('/')} Tradeoff`);
+      }
+    }
+    return parts.join(OR);
+  }
+
+  /*
+   * The goal for "any one of these": its name, registered if new. One
+   * enchantment, or a whole family, comes back as itself. Null for an empty
+   * list or a name the catalogue does not know.
+   */
+  /**
+   * @param {EnchantDataset} data
+   * @param {string[]} names
+   * @returns {string | null}
+   */
+  function choiceGoal(data, names) {
+    const members = choiceMembers(data, names);
+    if (!members || !members.length) return null;
+    const name = choiceName(data, members);
+    if (data.byName.has(name)) return name;
+    const mods = /** @type {Enchantment[]} */ (members.map(member => data.byName.get(member)));
+    /** @param {(mod: Enchantment) => Set<string>} of @returns {Set<string>} */
+    const shared = of => new Set([...of(mods[0])].filter(value => mods.every(mod => of(mod).has(value))));
+    const weight = mods.reduce((total, mod) => total + mod.weight, 0);
+    const width = Math.max(...mods.map(mod => mod.distribution.length));
+    const distribution = [];
+    for (let tier = 0; tier < width; tier++) {
+      let share = 0;
+      for (const mod of mods) share += mod.weight * (mod.distribution[tier] || 0);
+      distribution.push(weight ? share / weight : 0);
+    }
+    /*
+     * Labels: only what every member carries or refuses. The slot checks
+     * therefore pass a neighbour any one member could live with, and the walk,
+     * which sees the real members, settles the rest exactly.
+     */
+    data.byName.set(name, {
+      name,
+      description: `Any one of these ${members.length} counts.`,
+      weight,
+      tags: shared(mod => mod.tags),
+      excludes: shared(mod => mod.excludes),
+      itemTags: shared(mod => mod.itemTags),
+      special: shared(mod => mod.special),
+      distribution,
+      members,
+      choice: true,
+      id: data.enchants.length + data.byName.size
+    });
+    return name;
+  }
+
+  /*
+   * A goal name as saved: an enchantment, a family, or a choice, which is made
+   * again from its spelling. Null when it names nothing known.
+   */
+  /** @param {EnchantDataset} data @param {string} name @returns {string | null} */
+  function resolveGoal(data, name) {
+    if (!name) return null;
+    if (data.byName.has(name)) return name;
+    return choiceGoal(data, String(name).split(OR));
   }
 
   /*
@@ -646,6 +795,8 @@ var EnchantEngine = (function () {
    * @returns {boolean}
    */
   function itemAllows(data, cfg, mod) {
+    // A choice fits when every enchantment it offers does.
+    if (mod && mod.choice && mod.members) return mod.members.every(name => itemAllows(data, cfg, data.byName.get(name)));
     if (!mod || !cfg || !cfg.type || !mod.itemTags.has(cfg.type)) return false;
     if (mod.excludes.has('AWAKENED') && !(data.awakenings.get(cfg.item) || []).includes(mod.name)) return false;
     const subtypes = asSet(cfg.subtypes);
@@ -716,11 +867,14 @@ var EnchantEngine = (function () {
    * @returns {EnchantConflict | null}
    */
   function conflictWith(data, mod, slot, others) {
+    // One enchantment can answer one slot only: two goals sharing a member
+    // would both claim it, so a choice overlapping another slot is a duplicate.
+    const mine = membersOf(data, mod.name);
     for (const other of others) {
       if (other.index === slot.index || !other.name) continue;
       const otherMod = data.byName.get(other.name);
       if (!otherMod) continue;
-      if (otherMod.name === mod.name) return { other: otherMod, reason: 'duplicate' };
+      if (otherMod.name === mod.name || membersOf(data, otherMod.name).some(name => mine.includes(name))) return { other: otherMod, reason: 'duplicate' };
       if (other.locked && !follows(mod, otherMod)) return { other: otherMod, reason: 'after-lock' };
       if (!other.locked && slot.locked && !follows(otherMod, mod)) return { other: otherMod, reason: 'before-wanted' };
       if (!other.locked && !slot.locked && !follows(mod, otherMod) && !follows(otherMod, mod)) return { other: otherMod, reason: 'mutual' };
@@ -821,6 +975,7 @@ var EnchantEngine = (function () {
 
   /** @param {EnchantDataset} data @param {EnchantMod | null | undefined} mod @returns {boolean} */
   function isObtainable(data, mod) {
+    if (mod && mod.choice && mod.members) return mod.members.every(name => isObtainable(data, data.byName.get(name)));
     return isNaturallyRollable(mod) || engravingsFor(data, mod).length > 0;
   }
 
@@ -1754,8 +1909,15 @@ var EnchantEngine = (function () {
     const settings = options || {};
     const target = data.byName.get(cfg.desired);
     if (!target) return null;
-    const raw = oddsAny(data, cfg, artifact, [cfg.desired], settings);
-    const odds = raw.odds * tierMultiplier(target, artifact, cfg.tiers);
+    /*
+     * A choice may mix tiered and untiered members, each with its own tier
+     * split under the artifact, so the accepted tiers go into the walk, which
+     * applies them member by member, instead of one multiplier afterwards.
+     */
+    const raw = target.choice
+      ? oddsAny(data, cfg, artifact, [cfg.desired], Object.assign({}, settings, { acceptedTiers: cfg.tiers }))
+      : oddsAny(data, cfg, artifact, [cfg.desired], settings);
+    const odds = target.choice ? raw.odds : raw.odds * tierMultiplier(target, artifact, cfg.tiers);
     return Object.assign({ artifact, odds, rawOdds: raw.odds, exact: raw.exact, samples: raw.samples }, costFor(cfg, odds, artifact, cfg.dust));
   }
 
@@ -2183,7 +2345,7 @@ var EnchantEngine = (function () {
     readBracketGroups, splitSet, parseMods, parseClientMods, parseClientArtifacts, parseClientItems, parseAwakenings, buildDataset,
     lockCount, rollsRemaining, lockedLabels, subtypesForItem, itemAllows, eligibleForItem, missingBase, follows, conflictWith,
     eligiblePool, isNaturallyRollable, rollablePool, engravingsFor, isObtainable, obtainablePool, weightFor, weightedPool,
-    goalDistribution, distributionFor, oddsAny, oddsAll, tradeoffFamilies, membersOf, tierMultiplier, tierMass, tierRules,
+    goalDistribution, distributionFor, oddsAny, oddsAll, tradeoffFamilies, membersOf, choiceGoal, resolveGoal, tierMultiplier, tierMass, tierRules,
     BASE_COSTS, rerollCost, costFor, evaluate, evaluateAll,
     planGoals, planGoalsAsync, planSimultaneous,
     ITEM_SPRITE_ALIAS, NOTES

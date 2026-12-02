@@ -122,6 +122,8 @@ function budgetedYield(budgetMs) {
 // than a broken image.
 function enchantIcon(mod) {
   if (!mod) return null;
+  // A choice of several wears its first option's picture.
+  if (mod.choice) return enchantIcon(state.data.byName.get(mod.members[0]));
   if (mod.tags.has('AWAKENED')) return mod.name;
   if (mod.tags.has('UNIQUE')) return mod.weight === 750 ? 'UNIQUEFROZEN' : 'UNIQUE';
   for (const tag of ['NEO_ALIEN', 'ALIEN', 'SINGLESTAT', 'DUALSTAT', 'PROC', 'REWARDBONUS', 'DAMAGE', 'WEAPONRANGE', 'CASTING', 'MANAREGEN', 'LIFEREGEN', 'DAMAGERESISTANCE', 'DUALREWARDBONUS']) {
@@ -133,6 +135,20 @@ function enchantIconHtml(mod, className) {
   const icon = enchantIcon(mod);
   const src = icon ? asset('GUI Files', 'Enchantment Icons', `${icon}.png`) : '';
   return `<img class="${className}${src ? '' : ' missing'}" ${src ? `src="${src}"` : ''} alt="" loading="lazy" onerror="this.classList.add('missing');this.removeAttribute('src')">`;
+}
+/*
+ * An enchantment's name with each stat in it drawn in that stat's colour, as
+ * everywhere else on the site. Escapes the name.
+ */
+const STAT_WORD = /\b(Life|Mana|Attack|Defense|Speed|Dexterity|Vitality|Wisdom)\b/g;
+function tintedName(name) {
+  return html(name).replace(STAT_WORD, word => `<span class="tint-${word.toLowerCase()}">${word}</span>`);
+}
+// One accepted option on its chip: a tradeoff by the two stats it moves,
+// anything else by its name.
+function optionChipHtml(name) {
+  const match = /^(.+?) -(.+) Tradeoff$/.exec(name);
+  return match ? `${tintedName(match[1])} −${tintedName(match[2])}` : tintedName(name);
 }
 // Group artwork exists only for the names in the Qt file, not for the hundred
 // items the wiki mapping adds — those carry their own sprite. Guarding on that
@@ -1300,23 +1316,38 @@ function renderSlots() {
     card.dataset.slot = String(index);
 
     const stateLabel = !slot.name ? 'Empty' : slot.locked ? 'On the item' : 'Wanted';
+    /*
+     * Any one of several. A wanted slot may accept more than one enchantment,
+     * and the odds are then those of landing any of them; a tradeoff family
+     * lists its members here so the costs you will not pay can be taken out.
+     * Only a wanted slot: an item carries one enchantment per slot.
+     */
+    const members = mod && !slot.locked ? EnchantEngine.membersOf(state.data, mod.name) : [];
+    const many = members.length > 1;
+    const orRow = mod && !slot.locked ? `
+        <div class="slot-or" role="group" aria-label="Accepted in slot ${index}">
+          ${many ? `<span class="or-lead">Any of</span>${members.map(name => `<span class="or-chip" title="${html(name)}">${optionChipHtml(name)}<button type="button" data-drop-member="${index}" data-member="${html(name)}" aria-label="Stop accepting ${html(name)}">×</button></span>`).join('')}` : ''}
+          <button type="button" class="or-add" data-or="${index}" title="Accept other enchantments in this slot too. The odds become those of landing any one of them.">${many ? '+ Add' : '+ Accept another'}</button>
+        </div>` : '';
+    const isChoice = Boolean(mod && mod.choice);
     card.innerHTML = `
       <div class="slot-index">${index}</div>
       <div class="slot-body">
         <button class="slot-pick" type="button" data-pick="${index}">
           ${mod ? enchantIconHtml(mod, 'slot-icon') : '<span class="slot-icon empty">+</span>'}
           <span class="slot-text">
-            <b>${mod ? html(mod.name) : 'Choose an enchantment'}</b>
+            <b${isChoice ? ` title="${html(mod.name)}"` : ''}>${mod ? (isChoice ? tintedName(mod.name) : html(mod.name)) : 'Choose an enchantment'}</b>
             <small>${mod ? html(mod.description) : 'Click to browse everything this item can roll'}</small>
           </span>
         </button>
-        ${mod ? `<div class="slot-labels">${labelChips(mod)}</div>` : ''}
+        ${mod && !isChoice ? `<div class="slot-labels">${labelChips(mod)}</div>` : ''}
+        ${orRow}
       </div>
       <div class="slot-actions">
         <span class="slot-state">${stateLabel}</span>
         <div class="toggle" role="group" aria-label="Slot ${index} state">
           <button type="button" data-mode="wanted" data-slot="${index}" class="${slot.name && !slot.locked ? 'on' : ''}" ${slot.name ? '' : 'disabled'} title="This enchantment is not on the item yet — you want to roll it.">🎯 Wanted</button>
-          <button type="button" data-mode="locked" data-slot="${index}" class="${slot.locked ? 'on' : ''}" ${slot.name ? '' : 'disabled'} title="This enchantment is already on the item and you keep it. It removes candidates, costs a slot and doubles every reroll.">🔒 On item</button>
+          <button type="button" data-mode="locked" data-slot="${index}" class="${slot.locked ? 'on' : ''}" ${slot.name && !isChoice ? '' : 'disabled'} title="${isChoice ? 'An item carries one enchantment per slot: keep only the one it has to mark it On item.' : 'This enchantment is already on the item and you keep it. It removes candidates, costs a slot and doubles every reroll.'}">🔒 On item</button>
         </div>
         ${slot.name ? `<button type="button" class="ghost-x" data-remove="${index}" aria-label="Clear slot ${index}">×</button>` : ''}
       </div>`;
@@ -1486,6 +1517,24 @@ function refresh() {
       return Boolean(conflictWith(mod, slot, state.slots.filter(other => other.index !== slot.index)));
     });
     if (!broken) break;
+    /*
+     * A choice loses only the options that no longer fit, and stays as long
+     * as one does: changing the item should not throw away the whole list.
+     */
+    const choice = state.data.byName.get(broken.name);
+    if (choice && choice.choice && broken.index <= config.slots) {
+      const others = state.slots.filter(other => other.index !== broken.index);
+      const fits = name => {
+        const one = state.data.byName.get(name);
+        return Boolean(one && eligibleForItem(one, config) && !conflictWith(one, broken, others));
+      };
+      const keep = choice.members.filter(fits);
+      if (keep.length) {
+        dropped.push(...choice.members.filter(name => !keep.includes(name)));
+        broken.name = EnchantEngine.choiceGoal(state.data, keep);
+        continue;
+      }
+    }
     dropped.push(broken.name);
     broken.name = '';
     broken.locked = false;
@@ -1634,7 +1683,7 @@ function trapPickerTab(event) {
   }
 }
 
-function openPicker(index) {
+function openPicker(index, or) {
   rememberPickerOpener();
   const slot = state.slots[index - 1];
   const config = cfg();
@@ -1651,11 +1700,13 @@ function openPicker(index) {
 
   // Cleared on every open: a filter left on from the last slot would look like
   // an item that can suddenly roll almost nothing.
-  state.picker = { index, candidates, blocked, wrongBase, kinds: new Set() };
+  state.picker = { index, candidates, blocked, wrongBase, kinds: new Set(), or: Boolean(or) };
   renderPickerKinds();
-  $('pickerTitle').textContent = `Slot ${index}`;
-  $('pickerSub').textContent = `${candidates.length} available · ${blocked.length} removed by the other slots`
-    + (wrongBase.length ? ` · ${wrongBase.length} need another base` : '');
+  $('pickerTitle').textContent = or ? `Slot ${index} · any one of these` : `Slot ${index}`;
+  $('pickerSub').textContent = or
+    ? 'Tick every enchantment you would accept here'
+    : `${candidates.length} available · ${blocked.length} removed by the other slots`
+      + (wrongBase.length ? ` · ${wrongBase.length} need another base` : '');
   $('pickerSearch').value = '';
   $('pickerSearch').placeholder = 'Search by name, description or label…';
   $('pickerBackdrop').hidden = false;
@@ -1705,14 +1756,22 @@ function renderPickerList(query) {
     || entry.name.toLowerCase().includes(term)
     || entry.description.toLowerCase().includes(term)
     || [...entry.tags].some(tag => tag.toLowerCase().includes(term)));
+  const or = state.picker.or;
+  const accepted = or ? EnchantEngine.membersOf(state.data, state.slots[state.picker.index - 1].name || '').filter(Boolean) : [];
+  // A row is ticked when everything it stands for is accepted: one
+  // enchantment, or every member of a family.
+  const chosen = mod => Boolean(or) && EnchantEngine.membersOf(state.data, mod.name).every(name => accepted.includes(name));
   const shown = state.picker.candidates.filter(matches);
+  // What is already accepted comes first, so it can be seen and unticked.
+  if (or) shown.sort((a, b) => Number(chosen(b)) - Number(chosen(a)));
   const hidden = state.picker.blocked.filter(entry => matches(entry.mod));
   const offBase = (state.picker.wrongBase || []).filter(entry => matches(entry.mod));
 
   const row = mod => {
     const via = EnchantEngine.engravingsFor(state.data, mod)[0];
     return `
-    <button type="button" class="picker-row" data-name="${html(mod.name)}">
+    <button type="button" class="picker-row${chosen(mod) ? ' is-chosen' : ''}" data-name="${html(mod.name)}"${or ? ` aria-pressed="${chosen(mod)}"` : ''}>
+      ${or ? `<span class="picker-tick" aria-hidden="true">${chosen(mod) ? '✓' : ''}</span>` : ''}
       ${enchantIconHtml(mod, 'picker-icon')}
       <span class="picker-text">
         <b>${html(mod.name)}</b>
@@ -1753,7 +1812,12 @@ function renderPickerList(query) {
         </div>`).join('')
       : '') + offBaseHtml
     : '<div class="picker-empty">Nothing matches that search.</div>';
-  $('pickerFooter').textContent = `${shown.length} selectable`;
+  if (or) {
+    $('pickerFooter').innerHTML = `<span>${accepted.length} accepted · ${accepted.length > 1 ? 'any one of them counts' : 'tick more to accept any of them'}</span>`
+      + '<button type="button" class="secondary picker-done" data-picker-done>Done</button>';
+  } else {
+    $('pickerFooter').textContent = `${shown.length} selectable`;
+  }
 }
 
 function closePicker() {
@@ -2814,6 +2878,18 @@ function bind() {
   $('slotList').addEventListener('click', event => {
     const pick = event.target.closest('[data-pick]');
     if (pick) { openPicker(Number(pick.dataset.pick)); return; }
+    const or = event.target.closest('[data-or]');
+    if (or) { openPicker(Number(or.dataset.or), true); return; }
+    const drop = event.target.closest('[data-drop-member]');
+    if (drop) {
+      state.itemOptimizeSaid = '';
+      state.itemOptimizeBlocked = '';
+      const slot = state.slots[Number(drop.dataset.dropMember) - 1];
+      const keep = EnchantEngine.membersOf(state.data, slot.name).filter(name => name !== drop.dataset.member);
+      slot.name = keep.length ? EnchantEngine.choiceGoal(state.data, keep) || '' : '';
+      refresh();
+      return;
+    }
     const remove = event.target.closest('[data-remove]');
     if (remove) {
       state.itemOptimizeSaid = '';
@@ -2831,6 +2907,8 @@ function bind() {
       const slot = state.slots[Number(mode.dataset.slot) - 1];
       const wantLocked = mode.dataset.mode === 'locked';
       if (slot.locked === wantLocked) return;
+      const chosen = state.data.byName.get(slot.name);
+      if (wantLocked && chosen && chosen.choice) return;
       const previous = slot.locked;
       slot.locked = wantLocked;
       const mod = state.data.byName.get(slot.name);
@@ -2875,9 +2953,27 @@ function bind() {
     const slot = state.slots[state.picker.index - 1];
     state.itemOptimizeSaid = '';
     state.itemOptimizeBlocked = '';
+    if (state.picker.or) {
+      // Ticking adds what the row stands for, unticking takes it out; the
+      // dialogue stays open for the next one.
+      const accepted = EnchantEngine.membersOf(state.data, slot.name || '').filter(Boolean);
+      const rowMembers = EnchantEngine.membersOf(state.data, row.dataset.name);
+      const ticked = rowMembers.every(name => accepted.includes(name));
+      const next = ticked
+        ? accepted.filter(name => !rowMembers.includes(name))
+        : accepted.concat(rowMembers.filter(name => !accepted.includes(name)));
+      slot.name = next.length ? EnchantEngine.choiceGoal(state.data, next) || '' : '';
+      slot.locked = false;
+      refresh();
+      if (state.picker) renderPickerList($('pickerSearch').value);
+      return;
+    }
     slot.name = row.dataset.name;
     closePicker();
     refresh();
+  });
+  $('pickerFooter').addEventListener('click', event => {
+    if (event.target.closest('[data-picker-done]')) closePicker();
   });
   document.addEventListener('keydown', event => {
     if ($('pickerBackdrop').hidden) return;
@@ -3155,9 +3251,12 @@ function applySetup(saved) {
   state.slots.forEach(slot => { slot.name = ''; slot.locked = false; });
   if (Array.isArray(saved.slots)) {
     saved.slots.slice(0, 4).forEach((entry, index) => {
-      if (!entry || !state.data.byName.has(entry.name)) return;
-      state.slots[index].name = entry.name;
-      state.slots[index].locked = Boolean(entry.locked);
+      // A choice of several is saved by its spelling and made again from it.
+      const name = entry && EnchantEngine.resolveGoal(state.data, entry.name);
+      if (!name) return;
+      const mod = state.data.byName.get(name);
+      state.slots[index].name = name;
+      state.slots[index].locked = Boolean(entry.locked) && !(mod && mod.choice);
     });
   }
   state.lastCardItem = saved.item || '';
