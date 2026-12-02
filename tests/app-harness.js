@@ -30,6 +30,8 @@ module.exports.storage = function (initial = {}, options = {}) {
     data: { byName: new Map([['Known', {}]]) }, filters: { tarot: true, engraving: false },
     itemOptimizeGoal: 'dps' };
   const context = { state, module: { exports: {} },
+    // applySetup reads a saved choice of several back through the engine.
+    EnchantEngine: require('../web/engine.js'),
     SAVE_KEY: 'rotmg-enchant-calculator/v1', TABS_KEY: 'rotmg-enchant-calculator/tabs/v1',
     FILTER_KEY: 'rotmg-enchant-calculator/filters/2',
     ITEM_OPTIMIZER_GOALS: [{ id: 'dps' }, { id: 'stat:hp' }],
