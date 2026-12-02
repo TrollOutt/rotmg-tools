@@ -1572,8 +1572,11 @@ table.mini td { padding: 3px 8px; border: 0; }
 }
 
 /* The Awoken / Unique toggles above the enchantment list. */
-.picker-kinds { display: flex; gap: 6px; margin: 8px 0 2px; }
+.picker-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
 .picker-kinds .filter-chip { font-size: 12px; }
+/* The stats, after Awoken and Unique: each name in its stat colour. */
+.picker-kinds-gap { width: 1px; align-self: stretch; margin: 2px 4px; background: var(--line-soft); }
+.stat-chip b { color: var(--dim); }
 
 /* ------------------------------------------------------------------ *
  * The way in, and Fame Sweep                                          *

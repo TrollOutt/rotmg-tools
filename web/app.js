@@ -140,9 +140,22 @@ function enchantIconHtml(mod, className) {
  * An enchantment's name with each stat in it drawn in that stat's colour, as
  * everywhere else on the site. Escapes the name.
  */
-const STAT_WORD = /\b(Life|Mana|Attack|Defense|Speed|Dexterity|Vitality|Wisdom)\b/g;
+const STAT_SPELLINGS = {
+  life: ['Life', 'Health', 'HP'], mana: ['Mana', 'MP'], attack: ['Attack', 'Att'],
+  defense: ['Defense', 'Defence', 'Def'], speed: ['Speed'], dexterity: ['Dexterity', 'Dex'],
+  vitality: ['Vitality'], wisdom: ['Wisdom']
+};
+const STAT_OF_WORD = new Map(Object.entries(STAT_SPELLINGS)
+  .flatMap(([stat, words]) => words.map(word => [word.toLowerCase(), stat])));
+// Full words in any case ("+3 attack"); abbreviations only as the client
+// writes them, so a stray "def" is never taken for a stat.
+const STAT_WORD = new RegExp(`\\b(${Object.values(STAT_SPELLINGS).flat().join('|')})\\b`, 'gi');
+const STAT_ABBREVIATIONS = new Set(['HP', 'hp', 'MP', 'mp', 'Att', 'Def', 'Dex']);
 function tintedName(name) {
-  return html(name).replace(STAT_WORD, word => `<span class="tint-${word.toLowerCase()}">${word}</span>`);
+  return html(name).replace(STAT_WORD, word => {
+    if (word.length <= 3 && !STAT_ABBREVIATIONS.has(word)) return word;
+    return `<span class="tint-${STAT_OF_WORD.get(word.toLowerCase())}">${word}</span>`;
+  });
 }
 // One accepted option on its chip: a tradeoff by the two stats it moves,
 // anything else by its name.
@@ -1336,8 +1349,8 @@ function renderSlots() {
         <button class="slot-pick" type="button" data-pick="${index}">
           ${mod ? enchantIconHtml(mod, 'slot-icon') : '<span class="slot-icon empty">+</span>'}
           <span class="slot-text">
-            <b${isChoice ? ` title="${html(mod.name)}"` : ''}>${mod ? (isChoice ? tintedName(mod.name) : html(mod.name)) : 'Choose an enchantment'}</b>
-            <small>${mod ? html(mod.description) : 'Click to browse everything this item can roll'}</small>
+            <b${isChoice ? ` title="${html(mod.name)}"` : ''}>${mod ? tintedName(mod.name) : 'Choose an enchantment'}</b>
+            <small>${mod ? tintedName(mod.description) : 'Click to browse everything this item can roll'}</small>
           </span>
         </button>
         ${mod && !isChoice ? `<div class="slot-labels">${labelChips(mod)}</div>` : ''}
@@ -1700,7 +1713,7 @@ function openPicker(index, or) {
 
   // Cleared on every open: a filter left on from the last slot would look like
   // an item that can suddenly roll almost nothing.
-  state.picker = { index, candidates, blocked, wrongBase, kinds: new Set(), or: Boolean(or) };
+  state.picker = { index, candidates, blocked, wrongBase, kinds: new Set(), stats: new Set(), or: Boolean(or) };
   renderPickerKinds();
   $('pickerTitle').textContent = or ? `Slot ${index} · any one of these` : `Slot ${index}`;
   $('pickerSub').textContent = or
@@ -1723,8 +1736,40 @@ function openPicker(index, or) {
  * with, so the picker still opens on everything the item can roll, and turning
  * both on shows either kind rather than nothing.
  */
+/*
+ * And one per stat: Attack shows what gives or costs Attack. The client labels
+ * every one of them with the stat (ATTACK, DEXTERITY...), a tradeoff with both
+ * of its stats. A family only counts for the stat all its members share - the
+ * one it gains - since its own labels are copied from its first member.
+ */
+const PICKER_STATS = [
+  ['LIFE', 'Life'], ['MANA', 'Mana'], ['ATTACK', 'Attack'], ['DEFENSE', 'Defense'],
+  ['SPEED', 'Speed'], ['DEXTERITY', 'Dexterity'], ['VITALITY', 'Vitality'], ['WISDOM', 'Wisdom']
+];
+function hasStat(mod, stat) {
+  if (!mod.members) return mod.tags.has(stat);
+  return mod.members.every(name => {
+    const member = state.data.byName.get(name);
+    return Boolean(member && member.tags.has(stat));
+  });
+}
+
 function renderPickerKinds() {
   const bar = $('pickerKinds');
+  if (!bar.querySelector('[data-stat]')) {
+    bar.insertAdjacentHTML('beforeend', '<span class="picker-kinds-gap" aria-hidden="true"></span>'
+      + PICKER_STATS.map(([stat, word]) => `<button type="button" class="filter-chip stat-chip" data-stat="${stat}" aria-pressed="false"><span class="tint-${word.toLowerCase()}">${word}</span> <b></b></button>`).join(''));
+  }
+  const stats = state.picker.stats || (state.picker.stats = new Set());
+  for (const button of bar.querySelectorAll('[data-stat]')) {
+    const stat = button.dataset.stat;
+    const on = stats.has(stat);
+    const total = state.picker.candidates.filter(mod => hasStat(mod, stat)).length;
+    button.classList.toggle('on', on);
+    button.setAttribute('aria-pressed', String(on));
+    button.hidden = total === 0;
+    button.querySelector('b').textContent = String(total);
+  }
   const counts = { AWAKENED: 0, UNIQUE: 0 };
   for (const mod of state.picker.candidates) {
     for (const kind of Object.keys(counts)) if (mod.tags.has(kind)) counts[kind]++;
@@ -1740,6 +1785,15 @@ function renderPickerKinds() {
   bar.hidden = !bar.querySelector('[data-kind]:not([hidden])');
 }
 
+function togglePickerStat(stat) {
+  if (!state.picker) return;
+  const stats = state.picker.stats || (state.picker.stats = new Set());
+  if (stats.has(stat)) stats.delete(stat);
+  else stats.add(stat);
+  renderPickerKinds();
+  renderPickerList($('pickerSearch').value);
+}
+
 function togglePickerKind(kind) {
   if (!state.picker) return;
   if (state.picker.kinds.has(kind)) state.picker.kinds.delete(kind);
@@ -1751,7 +1805,11 @@ function togglePickerKind(kind) {
 function renderPickerList(query) {
   const term = RealmI18n.canonicalSearch(query);
   const kinds = state.picker.kinds;
-  const wanted = entry => !kinds.size || [...kinds].some(kind => entry.tags.has(kind));
+  const stats = state.picker.stats || new Set();
+  // Within Awoken/Unique, or within the stats, either one will do; a kind and
+  // a stat together narrow: Unique and Attack is a unique Attack enchantment.
+  const wanted = entry => (!kinds.size || [...kinds].some(kind => entry.tags.has(kind)))
+    && (!stats.size || [...stats].some(stat => hasStat(entry, stat)));
   const matches = entry => wanted(entry) && (!term
     || entry.name.toLowerCase().includes(term)
     || entry.description.toLowerCase().includes(term)
@@ -1774,8 +1832,8 @@ function renderPickerList(query) {
       ${or ? `<span class="picker-tick" aria-hidden="true">${chosen(mod) ? '✓' : ''}</span>` : ''}
       ${enchantIconHtml(mod, 'picker-icon')}
       <span class="picker-text">
-        <b>${html(mod.name)}</b>
-        <small>${html(mod.description)}</small>
+        <b>${tintedName(mod.name)}</b>
+        <small>${tintedName(mod.description)}</small>
         ${via ? `<small class="picker-via">Only through the ${html(via)}</small>` : ''}
         <span class="slot-labels">${labelChips(mod)}</span>
       </span>
@@ -1800,7 +1858,7 @@ function renderPickerList(query) {
     ` + offBase.map(entry => `
       <div class="picker-row disabled" title="${html(baseNames(entry.missing))} base required">
         ${enchantIconHtml(entry.mod, 'picker-icon')}
-        <span class="picker-text"><b>${html(entry.mod.name)}</b><small>${html(baseNames(entry.missing))} base required</small></span>
+        <span class="picker-text"><b>${tintedName(entry.mod.name)}</b><small>${html(baseNames(entry.missing))} base required</small></span>
       </div>`).join('') : '';
 
   $('pickerList').innerHTML = shown.length || hidden.length || offBase.length
@@ -1808,7 +1866,7 @@ function renderPickerList(query) {
       ? `<div class="picker-section">Removed by the other slots</div>` + hidden.map(entry => `
         <div class="picker-row disabled" title="${html(reason(entry.conflict))}">
           ${enchantIconHtml(entry.mod, 'picker-icon')}
-          <span class="picker-text"><b>${html(entry.mod.name)}</b><small>${html(reason(entry.conflict))}</small></span>
+          <span class="picker-text"><b>${tintedName(entry.mod.name)}</b><small>${html(reason(entry.conflict))}</small></span>
         </div>`).join('')
       : '') + offBaseHtml
     : '<div class="picker-empty">Nothing matches that search.</div>';
@@ -1845,6 +1903,7 @@ window.openEnchantPicker = function (options) {
     blocked: [],
     wrongBase: [],
     kinds: new Set(),
+    stats: new Set(),
     pick: options.onPick
   };
   renderPickerKinds();
@@ -2118,6 +2177,27 @@ const artifactIcon = name =>
   asset('GUI Files', 'Artifact Icons', `${ARTIFACT_ART_ALIAS[name] || name}-div2.png`);
 
 /*
+ * An artifact the folder has no drawing for yet - Weird Fungus came with the
+ * 1 December update and the wiki page the scrape reads had no picture of it -
+ * is still a client item, so the Index sheet has its sprite: that is drawn in
+ * the same box rather than leaving a hole beside the name.
+ */
+function artifactIconHtml(name, className) {
+  return `<img${className ? ` class="${className}"` : ''} src="${artifactIcon(name)}" alt="" loading="lazy"`
+    + ` data-artifact="${html(name)}" onerror="artifactArtFallback(this)">`;
+}
+window.artifactArtFallback = function (img) {
+  const name = img.dataset.artifact;
+  const side = Math.round(img.getBoundingClientRect().width) || 26;
+  img.removeAttribute('onerror');
+  img.style.visibility = 'hidden';
+  ensureItemArt().then(() => {
+    const rect = itemArtRect(name);
+    if (rect && img.isConnected) img.outerHTML = sheetArt(rect, side, `${img.className} artifact-sheet`.trim());
+  });
+};
+
+/*
  * Which rows the table lists.
  *
  * Ten is enough: past that the chances are an order of magnitude apart and the
@@ -2248,14 +2328,13 @@ function renderResults(allRows, config) {
       tr.title = `${KIND_LABEL[kind]} artifacts are not in your selection — click to add them.`;
     }
 
-    const icon = artifactIcon(row.artifact.name);
     const approx = row.exact === false ? '≈ ' : '';
     const badge = row === cheapest ? '<em class="tag">cheapest</em>'
       : row === cheapestMine ? '<em class="tag">cheapest of yours</em>' : '';
     const groupTag = isOff ? `<em class="tag locked-group">+ ${html(KIND_LABEL[kind])}</em>` : '';
 
     tr.innerHTML = `
-      <td class="artifact-cell"><img class="artifact-icon" src="${icon}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${html(row.artifact.name)}</span>${badge}${groupTag}</td>
+      <td class="artifact-cell">${artifactIconHtml(row.artifact.name, 'artifact-icon')}<span>${html(row.artifact.name)}</span>${badge}${groupTag}</td>
       <td class="num" title="${row.exact === false ? `Sampled estimate over ${count(row.samples)} runs — the exact tree exceeded its budget.` : 'Exact weighted-tree calculation.'}">${approx}${percent(row.odds)}</td>
       <td class="num">${row.odds ? count(row.rerolls) : '∞'}</td>
       <td class="num strong">${row.odds ? `${dustIcon(config.dust)}${count(row.dust)}` : '∞'}</td>
@@ -2558,7 +2637,6 @@ async function renderBuildPlan(config) {
   const dust = amount => `${dustIcon(config.dust)}${count(amount)}`;
 
   const steps = plan.path.map((step, index) => {
-    const icon = artifactIcon(step.artifact.name);
     const hasDirectHunt = step.hunt && step.hunt.length;
     const huntNames = hasDirectHunt ? step.hunt : (step.likelyGain || []);
 
@@ -2645,7 +2723,7 @@ async function renderBuildPlan(config) {
         <div class="plan-head">
           <div class="plan-goal">
             <div class="plan-target">
-              <img src="${icon}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+              ${artifactIconHtml(step.artifact.name, '')}
               <span>${html(step.artifact.name)}</span>
               ${artifactKind(step.artifact) !== 'none'
                 ? `<button type="button" class="plan-dismiss" data-blacklist-artifact="${html(step.artifact.name)}">I don't have this</button>`
@@ -2920,6 +2998,8 @@ function bind() {
   $('pickerBackdrop').addEventListener('click', event => { if (event.target === $('pickerBackdrop')) closePicker(); });
   $('pickerClose').addEventListener('click', closePicker);
   $('pickerKinds').addEventListener('click', event => {
+    const stat = event.target.closest('[data-stat]');
+    if (stat) { togglePickerStat(stat.dataset.stat); return; }
     const button = event.target.closest('[data-kind]');
     if (button) togglePickerKind(button.dataset.kind);
   });
