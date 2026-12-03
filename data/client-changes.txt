@@ -1,4 +1,7 @@
-## provenance: {"built":"2026-12-01T20:20:45.218Z","from":{"kind":"client","build":"2969be89f1434adea0e37bd5bd7f60da","date":"2026-12-01"},"tool":"tools/read-client.js"}
+## provenance: {"built":"2026-12-03T20:52:22.240Z","from":{"kind":"client","build":"5b1c026af44b4de78076d750c96fc06b","date":"2026-12-03"},"tool":"tools/read-client.js"}
+## 2026-12-03 — build 5b1c026af44b4de78076d750c96fc06b
+= nothing moved
+
 ## 2026-12-01 — build 2969be89f1434adea0e37bd5bd7f60da
 ~ pool: Fire Coral Branch Pool #4: rule ModifyEnchantmentWeight id=AWAKENED_CORAL_BOW mult=15 -> ModifyEnchantmentWeight id=CORAL_VOLLEY mult=15
 ~ item: 3RogueST0: dust greenDust -> purpleDust

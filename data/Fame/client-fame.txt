@@ -1,4 +1,4 @@
-## provenance: {"built":"2026-12-01T00:00:00.000Z","from":{"build":"2969be89f1434adea0e37bd5bd7f60da","date":"2026-12-01","kind":"client"},"tool":"tools/generate-fame.js"}
+## provenance: {"built":"2026-12-03T00:00:00.000Z","from":{"build":"5b1c026af44b4de78076d750c96fc06b","date":"2026-12-03","kind":"client"},"tool":"tools/generate-fame.js"}
 ## Every fame bonus an installed RotMG client defines.
 ##
 ## Written by tools/generate-fame.js. Do not edit by hand: run the
@@ -1439,13 +1439,13 @@ bonus|NeoKatalundConqueror|Dungeon Bonuses|Neo Katalund|Neo Katalund Conqueror|1
   needs|Neo Katalund|40
 bonus|NeoKatalundMaster|Dungeon Bonuses|Neo Katalund|Neo Katalund Master|4000|0|repeatable|Complete Neo Katalund 100 times
   needs|Neo Katalund|100
-bonus|PrimordialCavernScout|Dungeon Bonuses|Primordial Cavern|Primordial Cavern Scout|200|0||Complete Primordial Cavern 1 time
+bonus|PrimordialCavernScout|Dungeon Bonuses|Primordial Cavern|Primordial Cavern Scout|300|0||Complete Primordial Cavern 1 time
   needs|Primordial Cavern|1
-bonus|PrimordialCavernExplorer|Dungeon Bonuses|Primordial Cavern|Primordial Cavern Explorer|400|0||Complete Primordial Cavern 10 times
+bonus|PrimordialCavernExplorer|Dungeon Bonuses|Primordial Cavern|Primordial Cavern Explorer|600|0||Complete Primordial Cavern 10 times
   needs|Primordial Cavern|10
-bonus|PrimordialCavernAdventurer|Dungeon Bonuses|Primordial Cavern|Primordial Cavern Adventurer|800|0||Complete Primordial Cavern 20 times
+bonus|PrimordialCavernAdventurer|Dungeon Bonuses|Primordial Cavern|Primordial Cavern Adventurer|1200|0||Complete Primordial Cavern 20 times
   needs|Primordial Cavern|20
-bonus|PrimordialCavernConqueror|Dungeon Bonuses|Primordial Cavern|Primordial Cavern Conqueror|1600|0||Complete Primordial Cavern 40 times
+bonus|PrimordialCavernConqueror|Dungeon Bonuses|Primordial Cavern|Primordial Cavern Conqueror|2400|0||Complete Primordial Cavern 40 times
   needs|Primordial Cavern|40
-bonus|PrimordialCavernMaster|Dungeon Bonuses|Primordial Cavern|Primordial Cavern Master|4000|0|repeatable|Complete Primordial Cavern 100 times
+bonus|PrimordialCavernMaster|Dungeon Bonuses|Primordial Cavern|Primordial Cavern Master|6000|0|repeatable|Complete Primordial Cavern 100 times
   needs|Primordial Cavern|100
