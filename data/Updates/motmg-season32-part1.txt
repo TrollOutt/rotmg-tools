@@ -90,3 +90,9 @@ part|Quality of life and fixes
 blurb|What changes in the game's own screens, and what the release repaired.
 show|checks|An MP bar under your own character's HP bar (Video Settings, off by default);;Enchanted Aspirant's weapons play their firing sounds;;Some Hydroflow abilities roll stat enchantments again;;The Mystery Skin modifier drops its loot in the Cave of a Thousand Treasures;;The Nightmare Circlet's cooldown is 180 seconds, as its tooltip says, not 280;;A skin unlocks at once, even after switching characters;;Skin Hunter and Mercenary find the right special spawns;;A Bard ST ability's tooltip no longer says it taunts;;Repeated item-swap key presses all count;;A wrong username no longer says "Incorrect Password";;The server menu shows the right server;;High-rarity pet notices show above the feeding window;;Enchantments on ability use trigger only on the equipped ability, not on consumables
 point|Some of the release can be read in the client: the Fire Coral Branch's pool now names CORAL_VOLLEY, so its ×15 reaches the Coral Volley at last; the Shatters' A2000 rerolls cost 1, 2, 3 and 4 instead of 50 to 100; and the Rogue's ST pieces and the Frosted Great Katana take purple dust, not green.
+
+part|Early December fix release
+blurb|The fix release of 3 December (hub.realmofthemadgod.com/news0/updates0/decfix), read against the client of that day.
+point|The Primordial Cavern's Fame bonuses rise from 200 to 300 for the first completion, and 600, 1200, 2400 and 6000 for the next ones: confirmed in the client.
+point|The client adds a Desert Wind Druid skin with its unlocker, and Tiramisu's Gift, a skin dropper that the client places in the Nexus. The notes only say the Hostess Tiramisu NPC has new lines.
+point|The Shiny Divine Pirate King's Cutlass leaves the Forge list and can no longer be forged. The Jotunn gets HP scaling; summons' white outlines can be turned off in the settings. Neither shows in the client's data.
