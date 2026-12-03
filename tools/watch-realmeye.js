@@ -106,6 +106,7 @@ function parseArgs(argv) {
     sitemap: true,
     seeds: [],
     bundle: process.env.REALM_INDEX_BUNDLE || '',
+    fromDir: '',
     verbose: false
   };
 
@@ -128,6 +129,7 @@ function parseArgs(argv) {
       case '--watch': options.watchSeconds = parsePositiveInt(next(), '--watch'); break;
       case '--seed': options.seeds.push(next()); break;
       case '--bundle': options.bundle = path.resolve(next()); break;
+      case '--from-dir': options.fromDir = path.resolve(next()); break;
       case '--full': options.full = true; break;
       case '--no-robots': options.robots = false; break;
       case '--no-sitemap': options.sitemap = false; break;
@@ -163,6 +165,10 @@ function printHelp() {
 `  --full               Disable conditional GET and download every page body\n` +
 `  --seed URL           Add a crawl seed (repeatable)\n` +
 `  --bundle DIR         Existing RealmEye bundle used as an additional seed source\n` +
+`  --from-dir DIR       Offline: read <slug>.html files saved from a real browser instead of
+` +
+`                       fetching; only those pages are archived, nothing is requested
+` +
 `  --no-sitemap         Do not probe sitemap.xml / robots Sitemap entries\n` +
 `  --no-robots          Do not enforce robots.txt (use only if you have permission)\n` +
 `  --verbose            Print each fetched URL\n` +
@@ -493,6 +499,21 @@ async function fetchWithRetry(url, requestHeaders, options, limiter) {
     }
   }
   throw lastError || new Error(`Unable to fetch ${url}`);
+}
+
+// A page saved from a real browser (the Cloudflare check passes there, not for
+// scripts). Same shape as a fetched response, so the rest of the crawl is shared.
+function readSavedPage(dir, url) {
+  const slug = new URL(url).pathname.replace(/^\/wiki\//, '');
+  const file = ['.html', '.htm'].map(ext => path.join(dir, slug + ext)).find(f => fs.existsSync(f));
+  if (!file) throw new Error('no saved file for ' + slug);
+  return {
+    status: 200,
+    finalUrl: url,
+    redirects: [],
+    headers: { 'content-type': 'text/html' },
+    body: fs.readFileSync(file)
+  };
 }
 
 function wildcardPatternToRegExp(pattern) {
@@ -855,7 +876,8 @@ async function crawlOnce(options) {
   console.log(`  archive: ${options.out}`);
   console.log(`  previous: ${previous ? `${previous.pages.length} pages @ ${previous.generatedAt}` : 'none (baseline)'}`);
 
-  const robots = await loadRobots(options, limiter);
+  if (options.fromDir) { options.robots = false; options.sitemap = false; }
+  const robots = options.fromDir ? { allowed: () => true } : await loadRobots(options, limiter);
   if (options.robots && !robots.allowed(DEFAULT_SEEDS[0])) {
     throw new Error(`robots.txt disallows ${new URL(DEFAULT_SEEDS[0]).pathname} for this crawler`);
   }
@@ -869,14 +891,23 @@ async function crawlOnce(options) {
     seeds.add(canonical);
   }
 
-  for (const seed of DEFAULT_SEEDS) addSeed(seed, 'default');
-  for (const seed of options.seeds) addSeed(seed, 'cli');
-  for (const page of previousByUrl.values()) addSeed(page.url, 'previous');
+  if (options.fromDir) {
+    // Offline mode: the saved files are the only pages; no default seeds, no
+    // previous pages, no network (see readSavedPage).
+    for (const file of fs.readdirSync(options.fromDir)) {
+      const match = /^(.+)\.html?$/i.exec(file);
+      if (match) addSeed(HOST + '/wiki/' + match[1], 'file');
+    }
+  } else {
+    for (const seed of DEFAULT_SEEDS) addSeed(seed, 'default');
+    for (const seed of options.seeds) addSeed(seed, 'cli');
+    for (const page of previousByUrl.values()) addSeed(page.url, 'previous');
+  }
 
-  const bundleSeeds = seedFromBundle(options.bundle);
+  const bundleSeeds = options.fromDir ? [] : seedFromBundle(options.bundle);
   for (const seed of bundleSeeds) addSeed(seed, 'bundle');
 
-  const sitemapSeeds = await discoverSitemapSeeds(robots, options, limiter);
+  const sitemapSeeds = options.fromDir ? [] : await discoverSitemapSeeds(robots, options, limiter);
   for (const seed of sitemapSeeds) addSeed(seed, 'sitemap');
 
   console.log(`  seeds: ${seeds.size} (${bundleSeeds.length} bundle, ${sitemapSeeds.length} sitemap)`);
@@ -924,7 +955,9 @@ async function crawlOnce(options) {
 
     if (options.verbose) console.log(`  GET ${job.url}`);
     try {
-      let response = await fetchWithRetry(job.url, headers, options, limiter);
+      let response = options.fromDir
+        ? readSavedPage(options.fromDir, job.url)
+        : await fetchWithRetry(job.url, headers, options, limiter);
       if (response.status === 304 && old && old.rawHash && readHtmlObject(options.out, old.rawHash) == null) {
         // The manifest survived but its content object did not. A 304 has no
         // body, so retry unconditionally instead of manufacturing an empty page.
@@ -1007,11 +1040,11 @@ async function crawlOnce(options) {
       };
       records.set(job.url, record);
 
-      if (isHtml && response.status >= 200 && response.status < 300 && !goneHint) {
+      if (isHtml && response.status >= 200 && response.status < 300 && !goneHint && !options.fromDir) {
         for (const link of extractLinks(body)) {
           if (enqueue(link, 'link', job.url)) discovered++;
         }
-        if (canonical) enqueue(canonical, 'canonical', job.url);
+        if (canonical && !options.fromDir) enqueue(canonical, 'canonical', job.url);
       }
     } catch (error) {
       records.set(job.url, {
