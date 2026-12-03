@@ -88,6 +88,7 @@ const deployCritical = [
   'data-drift.test.js',
   'index-ids.test.js',
   'realmeye-crawl-guard.test.js',
+  'realmeye-from-dir.test.js',
   'realmeye-recent-gaps.test.js',
   'realmeye-sprite-guard.test.js'
 ];
