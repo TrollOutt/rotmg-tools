@@ -52,5 +52,9 @@ assert(page.includes('"tiles":"webp"'), 'web/assets/atlas/index.html was built b
 assert(page.includes('"packed":' + JSON.stringify(atlas.packed)), 'the page and the manifest disagree on the packed pictures');
 const viewer = fs.readFileSync(path.join(root, 'tools', 'atlas-viewer.html'), 'utf8');
 assert(viewer.includes("A.tiles === 'webp' ? '.webp' : '.png'"), 'the viewer still serves PNG from an atlas that has not been packed');
+// The Skin Viewer stands its character on the same ground: it reads the same pictures, by the same rule.
+const skinViewer = fs.readFileSync(path.join(root, 'web', 'skins', 'app.js'), 'utf8');
+assert(skinViewer.includes("realmAtlas.tiles==='webp'?'.webp':'.png'") && !/z\$\{z\}\/\$\{name\}\.png/.test(skinViewer),
+  'the Skin Viewer asks for PNG ground the packed Atlas no longer ships');
 
 console.log(`Atlas pack: ${chunks} chunks on ${atlas.levels.length} levels and ${(atlas.packed || []).length} pictures, each WebP made from the PNG beside it.`);

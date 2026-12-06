@@ -628,6 +628,11 @@ const lookCss = readWeb('ui-style.css');
 const lookSource = readWeb('ui-style.js');
 const lookStyleTag = '<link rel="stylesheet" href="ui-style.css" data-ui-style>';
 const lookScriptTag = '<script src="ui-style.js"></script>';
+// The themes it can switch to (web/themes): whole stylesheets, each under html[data-ui-theme]. They
+// keep the data-ui-theme-sheet mark, from which the script copies them into the Skin Viewer's shadow root.
+const themeNames = ['old-school', 'slate'];
+const themeStyleTag = name => `<link rel="stylesheet" href="themes/${name}.css" data-ui-theme-sheet>`;
+const themeCss = Object.fromEntries(themeNames.map(name => [name, readWeb(`themes/${name}.css`)]));
 let page = readWeb('index.html');
 
 const styleTag = '<link rel="stylesheet" href="style.css">';
@@ -861,6 +866,8 @@ const dress = (bundleSources, { skins = true } = {}) =>
   .replace(cardDataTag, () => `<script>\n${safe(cardDataSource)}\n</script>`)
   .replace(cardScriptTag, () => `<script>\n${safe(cardSource)}\n</script>`)
   .replace(lookStyleTag, () => `<style data-ui-style>\n${lookCss}\n</style>`)
+  .replace(themeStyleTag('old-school'), () => `<style data-ui-theme-sheet>\n${themeCss['old-school']}\n</style>`)
+  .replace(themeStyleTag('slate'), () => `<style data-ui-theme-sheet>\n${themeCss.slate}\n</style>`)
   .replace(lookScriptTag, () => `<script>\n${safe(lookSource)}\n</script>`)
   .replace(scriptTags, () => [
     `<script>window.ROTMG_BUNDLE=${jsonForScript({ built, changes, sources: bundleSources, assets, itemArt,
