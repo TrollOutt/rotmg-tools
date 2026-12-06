@@ -156,7 +156,25 @@
   build();
   apply(asked !== null && known(asked) ? asked : stored());
 
-  /* The Skin Viewer makes its shadow root when first opened. */
+  /*
+   * The Skin Viewer makes its shadow root when first opened, and attaching a
+   * shadow root is not a change the page can observe. So it is looked for on
+   * every change of the page, on every change of address, and for a few
+   * seconds after each of those - opened straight on the viewer, nothing else
+   * in the page moves once the root is there.
+   */
+  let looking = 0;
+  function lookForRoots() {
+    tellRoots(current);
+    host.clearInterval(looking);
+    let left = 20;
+    looking = host.setInterval(() => {
+      tellRoots(current);
+      if (--left <= 0) host.clearInterval(looking);
+    }, 250);
+  }
   new host.MutationObserver(() => tellRoots(current))
     .observe(document.body, { childList: true, subtree: true });
+  host.addEventListener('hashchange', lookForRoots);
+  lookForRoots();
 })();
