@@ -88,6 +88,7 @@ const deployCritical = [
   'data-drift.test.js',
   'index-ids.test.js',
   'realmeye-crawl-guard.test.js',
+  'realmeye-monitor.test.js',
   'realmeye-recent-gaps.test.js',
   'realmeye-sprite-guard.test.js'
 ];
@@ -96,9 +97,7 @@ const buildCritical = [
   'standalone.test.js'
 ];
 
-const special = {
-  'realmeye-monitor.test.js': 'wiki-monitor:test'
-};
+const special = {};
 
 const commandHas = (script, file) =>
   String(scripts[script] || '').includes(`node tests/${file}`);

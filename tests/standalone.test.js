@@ -243,6 +243,18 @@ const theory = read('data/TheoryCraft/theorycraft.json').replace(/\r\n/g, '\n');
 assert.equal(offline.data.sources.theoryText.trim(), theory.trim());
 assert.equal(read('docs/assets/theory/theorycraft.json').trim(), theory.trim());
 assert(offline.data.theorySheet.startsWith('data:image/png;base64,'));
+// The served page fetches the bench's sheet and the front page's name instead
+// of carrying them; the kept copy, with nothing beside it, still carries both.
+assert.equal(served.data.theorySheet, '', 'the served page leaves the theory sheet beside itself');
+assert(Buffer.from(offline.data.theorySheet.split(',')[1], 'base64').equals(fs.readFileSync(path.join(root, 'docs/assets/theory/sheet.png'))),
+  'the sheet beside the served page is the one the kept copy carries');
+assert(!served.data.whatsNew.art['realm-tools.png'], 'the served page leaves its name beside itself');
+assert(Buffer.from(offline.data.whatsNew.art['realm-tools.png'].split(',')[1], 'base64')
+  .equals(fs.readFileSync(path.join(root, 'docs/assets/ring/realm-tools.png'))), 'the name beside the served page is the kept copy\'s');
+assert(served.html.includes('<link rel="preload" as="image" href="assets/ring/realm-tools.png">'), 'the served page asks for its name early');
+assert(!offline.html.includes('rel="preload" as="image" href="assets/ring/'), 'the kept copy has nothing beside it to ask for');
+assert.equal(Object.keys(served.data.whatsNew.art).length + 1, Object.keys(offline.data.whatsNew.art).length,
+  'nothing else left the served page');
 assert(offline.data.indexSheet.startsWith('data:image/png;base64,'));
 assert(Buffer.byteLength(served.html) <= 5256587, 'Calculator startup exceeds the measured pre-migration size');
 

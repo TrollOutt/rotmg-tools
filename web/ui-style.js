@@ -126,6 +126,8 @@
     /* The first version had one background, called textured. */
     if (out.bg === 'textured') out.bg = DEFAULTS.bg;
     if (!BACKGROUNDS.some(one => one.key === out.bg)) out.bg = DEFAULTS.bg;
+    /* Written into the markup as it is: anything that is not #rrggbb is not kept. */
+    if (!/^#[0-9a-f]{6}$/i.test(String(out.custom))) out.custom = DEFAULTS.custom;
     out.tint = Math.max(0, Math.min(100, Number(out.tint) || 0));
     out.clear = Math.max(0, Math.min(60, Number(out.clear) || 0));
     return out;

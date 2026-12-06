@@ -62,7 +62,12 @@ let held = [];
 try {
   held = execFileSync('git', ['ls-tree', '-r', '--name-only', base, 'web/assets/whats-new/' + archive.ARCHIVE], { cwd: root, encoding: 'utf8' })
     .split('\n').filter(Boolean);
-} catch (error) { held = []; }
+} catch (error) {
+  // A base somebody named and git cannot read is a broken comparison: say so
+  // instead of passing without having looked at one frozen file.
+  assert(!process.env.ROTMG_COMPARE_BASE, 'cannot read the base ' + base + ' (ROTMG_COMPARE_BASE): ' + error.message);
+  held = [];
+}
 for (const file of held) {
   const now = path.join(root, file);
   assert(fs.existsSync(now), file + ' was frozen at ' + base + ' and must not be deleted');

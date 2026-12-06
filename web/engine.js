@@ -60,7 +60,7 @@
  * @property {Set<string>} awokenArt
  * @property {Set<string>} blockingLabels
  * @property {Record<string, string>} spriteAlias
- * @typedef {{slots: number, locks: string[]}} EnchantSlotCounts
+ * @typedef {{slots: number, locks: string[], costs?: number[] | null}} EnchantSlotCounts
  * @typedef {{item: string, type: string | null, subtypes?: Set<string> | string[] | null}} EnchantItemSelection
  * @typedef {EnchantSlotCounts & EnchantItemSelection} EnchantPoolConfig
  * @typedef {EnchantPoolConfig & {dust: string, tiers?: Set<number> | number[] | null}} EnchantPlanConfig
@@ -1850,7 +1850,13 @@ var EnchantEngine = (function () {
    * @param {EnchantSlotCounts} cfg
    * @returns {number}
    */
-  function rerollCost(cfg) { return BASE_COSTS[cfg.slots] * Math.pow(2, lockCount(cfg)); }
+  function rerollCost(cfg) {
+    // The client states the four costs per item; one item (Conqueror's Crown:
+    // 1, 2, 3, 4) does not share the usual ones, and a configuration that
+    // names its item's costs is priced with them.
+    const own = cfg.costs ? Number(cfg.costs[cfg.slots - 1]) : 0;
+    return (own > 0 ? own : BASE_COSTS[cfg.slots]) * Math.pow(2, lockCount(cfg));
+  }
 
   // A reroll has a 50 % chance of consuming the artifact rather than a certain
   // one, and that holds for all twenty-five — confirmed by the author of the

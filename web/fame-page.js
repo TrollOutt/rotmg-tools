@@ -66,7 +66,9 @@ var FamePage = (function () {
   const TILE_MIN = 54;
   function fitGrid() {
     const grid = $('fameGrid');
-    if (!grid.firstElementChild) return;
+    // Hidden (another tool is open), the box has no height but its cap still
+    // resolves, so every size would seem to fit: wait until it is shown.
+    if (!grid.firstElementChild || grid.offsetParent === null) return;
     // On a wide screen the grid is given the height left in its column, and
     // clientHeight is that height whatever is in it. Where it is capped
     // instead — a short window, a narrow one — the cap is the room there is.
@@ -316,6 +318,10 @@ var FamePage = (function () {
   /* ---------------------------------------------------------------- *
    * The collections, one of which you can be going for                *
    * ---------------------------------------------------------------- */
+  // One wording for a row's tooltip, whether the row is drawn or updated in place.
+  const collectionTitle = entry => `${entry.name} — ${entry.have} of ${entry.wanted.length} done, worth ${
+    count(entry.absolute)} plus ${entry.relative}% of your base fame`;
+
   function renderCollections(view) {
     const rows = view.collections.filter(reachable);
 
@@ -344,6 +350,7 @@ var FamePage = (function () {
         row.classList.toggle('is-focus', state.focus.has(entry.id));
         row.setAttribute('aria-pressed', String(state.focus.has(entry.id)));
         row.style.setProperty('--fill', Math.round(entry.have / entry.wanted.length * 100) + '%');
+        row.title = collectionTitle(entry);
         row.lastElementChild.textContent = entry.done ? '✓' : entry.missing.length;
       }
       return;
@@ -374,8 +381,7 @@ var FamePage = (function () {
         state.focus.has(entry.id) ? ' is-focus' : ''}" data-collection="${html(entry.id)}"
         aria-pressed="${state.focus.has(entry.id)}"
         style="--fill:${pct}%; --i:${index}"
-        title="${html(entry.name)} — ${entry.have} of ${entry.wanted.length} done, worth ${
-          count(entry.absolute)} plus ${entry.relative}% of your base fame">
+        title="${html(collectionTitle(entry))}">
         <span class="fame-coll-name">${html(entry.name)}</span>
         <span class="fame-coll-worth">${count(entry.absolute)}<small>+${entry.relative}%</small></span>
         <span class="fame-coll-left">${entry.done ? '✓' : entry.missing.length}</span>
@@ -514,6 +520,7 @@ var FamePage = (function () {
         tile.classList.toggle('is-dim', Boolean(wanted) && !needed && !on);
         tile.setAttribute('aria-pressed', String(on));
       }
+      fitGrid();
       return;
     }
 
@@ -602,6 +609,10 @@ var FamePage = (function () {
     clearTimeout(swapTimer);
     const arrive = () => {
       heading = null;
+      // Closed while the swap was on its way: there is nobody to arrive at,
+      // and wearing a character that is gone would bank its sweep over the
+      // first one's.
+      if (!state.characters.includes(target)) { render(); return; }
       wear(target);
       save();
       render();

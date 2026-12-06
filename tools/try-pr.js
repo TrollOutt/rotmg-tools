@@ -12,10 +12,12 @@
  * so what you see is what main would become. Your own checkout, its
  * uncommitted work and its preview server are left alone.
  *
- * The site is then served at http://127.0.0.1:5201/web/index.html and opened
- * in your browser (--no-open to skip that); Ctrl+C stops it. Its own address
- * means its own browser storage: ticks made while trying it do not reach the
- * site you use every day.
+ * The site is then served on a port of its own (5300 + the number, e.g.
+ * http://127.0.0.1:5318/web/index.html for #18) and opened in your browser
+ * (--no-open to skip that); Ctrl+C stops it. Its own address means its own
+ * browser storage and its own service workers: ticks made while trying it do
+ * not reach the site you use every day, and what one pull request leaves in
+ * the browser cannot follow you into the next one.
  *
  * Nothing here runs the pull request's Node code: the browser runs its page
  * scripts, inside the page. The tests run on GitHub (the "checks" job, read
@@ -28,7 +30,6 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const TREES = path.resolve(ROOT, '..', 'ROTMG-worktrees');
-const PORT = 5201;
 
 const show = (cmd, args, cwd = ROOT) => execFileSync(cmd, args, { cwd, stdio: 'inherit' });
 const read = (cmd, args, cwd = ROOT) => execFileSync(cmd, args, { cwd, encoding: 'utf8' }).trim();
@@ -52,6 +53,7 @@ if (!number) {
 }
 if (!/^\d+$/.test(number)) fail(`Not a pull request number: ${number}`);
 
+const PORT = 5300 + Number(number) % 600;
 const ref = `refs/pr/${number}`;
 const tree = path.join(TREES, `PR-${number}`);
 

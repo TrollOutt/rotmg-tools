@@ -131,7 +131,7 @@
          hand, carried as a picture because no font here can say it. The words
          stay as the picture's alt, which is what a reader hears and what
          shows if the file is ever missing. -->
-    <h1 class="home-mark"><img class="ring-drift" data-art="assets/ring/realm-tools.png" alt="Realm Tools"></h1>
+    <h1 class="home-mark"><img class="ring-drift" data-art="assets/ring/realm-tools.png" alt="Realm Tools" width="900" height="262"></h1>
     <p id="seen" class="seen" hidden>
       <span><b id="seenAll">&ndash;</b> visitors total</span>
       <span><b id="seenToday">&ndash;</b> today</span>
@@ -342,8 +342,8 @@
       <header><span class="step-badge">1</span><h2>Pets</h2><span class="header-aside" id="pfPetCount"></span></header>
       <div class="pf-body">
         <div class="gems" id="pfRarity" role="group" aria-label="Narrow the pets to a rarity"></div>
-        <input type="search" id="pfQ" placeholder="Search a pet…" autocomplete="off">
-        <select id="pfFam"><option value="">Every family</option></select>
+        <input type="search" id="pfQ" placeholder="Search a pet…" aria-label="Search a pet…" autocomplete="off">
+        <select id="pfFam" aria-label="Family"><option value="">Every family</option></select>
         <div class="pf-scroll" id="pfPetList" style="flex:1"></div>
       </div>
     </section>
@@ -731,7 +731,7 @@
           <span class="header-aside" id="fameTickedCount"></span>
         </header>
         <div class="fame-controls">
-          <input id="fameSearch" type="search" placeholder="Search a dungeon…" autocomplete="off">
+          <input id="fameSearch" type="search" placeholder="Search a dungeon…" aria-label="Search a dungeon…" autocomplete="off">
           <select id="fameSort" class="fame-sort" aria-label="Order the dungeons">
             <option value="fame" selected>By fame</option>
             <option value="hard">By difficulty</option>

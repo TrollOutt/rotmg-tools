@@ -2888,9 +2888,19 @@ const RealmIndex = (function () {
      * wants them drawn again - once it has stopped changing.
      */
     let settling = null;
+    let wasZoomed = zoomed();
     window.addEventListener('resize', () => {
       clearTimeout(settling);
       settling = setTimeout(() => {
+        /*
+         * Only the size the pictures are drawn at depends on the window. A
+         * resize that leaves it alone (a phone's toolbar sliding away, the
+         * window's height) must not redraw the card: that reopened what the
+         * reader had folded and reset the simulation they had slowed down.
+         */
+        const now = zoomed();
+        if (!classic() && now === wasZoomed) return;
+        wasZoomed = now;
         repaint();
         if (showing) drawCard(showing.id);
       }, 180);

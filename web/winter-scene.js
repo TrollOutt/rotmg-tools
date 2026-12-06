@@ -698,7 +698,9 @@
   }
 
   function start() {
-    host.addEventListener('resize', () => { if (started) size(); });
+    // Sizing a canvas empties it; with reduced motion no frame follows to
+    // repaint it, so the still picture is drawn again by sync().
+    host.addEventListener('resize', () => { if (started) { size(); sync(); } });
     host.addEventListener('pointermove', (/** @type {any} */ e) => { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
     host.addEventListener('pointerleave', () => { pointer.x = -1e4; });
     host.addEventListener('pointerdown', presentAt);

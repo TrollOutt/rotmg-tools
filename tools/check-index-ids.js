@@ -87,6 +87,16 @@ function fromHead() {
   }
 }
 
+// Whether git knows the commit at all (a shallow checkout may not hold it).
+function resolves(base) {
+  try {
+    execFileSync('git', ['rev-parse', '--verify', '--quiet', base + '^{commit}'], { cwd: root, stdio: 'ignore' });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 function main(argv) {
   let oldText;
   let newText;
@@ -96,6 +106,13 @@ function main(argv) {
   } else if (argv.length === 0) {
     oldText = fromHead();
     if (oldText == null) {
+      // A base somebody named and git cannot read is a broken comparison, not
+      // "nothing to compare": the gate would pass without having looked.
+      const base = process.env.ROTMG_COMPARE_BASE;
+      if (base && !resolves(base)) {
+        console.error('index ids: cannot read the base ' + base + ' (ROTMG_COMPARE_BASE); is the checkout deep enough?');
+        return 1;
+      }
       console.log('index ids: no committed Index to compare with, skipped');
       return 0;
     }

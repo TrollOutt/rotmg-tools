@@ -93,8 +93,11 @@ function serve(root) {
     '.json': 'application/json', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp',
     '.svg': 'image/svg+xml', '.txt': 'text/plain', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
   const server = http.createServer((request, response) => {
-    const file = path.join(root, decodeURIComponent(new URL(request.url, 'http://x').pathname));
-    if (!file.startsWith(path.resolve(root))) { response.writeHead(403); response.end(); return; }
+    const base = path.resolve(root);
+    let file;
+    try { file = path.resolve(base, '.' + decodeURIComponent(new URL(request.url, 'http://x').pathname)); }
+    catch (_) { response.writeHead(400); response.end(); return; }
+    if (file !== base && !file.startsWith(base + path.sep)) { response.writeHead(403); response.end(); return; }
     fs.readFile(file, (error, body) => {
       if (error) { response.writeHead(404); response.end(); return; }
       response.writeHead(200, { 'Content-Type': types[path.extname(file).toLowerCase()] || 'application/octet-stream' });

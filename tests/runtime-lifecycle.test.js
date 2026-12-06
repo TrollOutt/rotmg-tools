@@ -737,7 +737,7 @@ assert(
     && theory.includes('const resultCalculations = TheoryEngine.createResults({')
     && theory.includes('enchantFitsItem, optimiseSteps: (...args) => optimiseSteps(...args), scoreOf, sayGoal,')
     && theory.includes('await optimiseAsync(plain, aim, null, gather);')
-    && theory.includes('await optimiseAsync(build, aim, null, gather);')
+    && theory.includes('await optimiseAsync(mine, aim, null, gather);')
     && theory.includes('await alternativesOfAsync(got, gather, aim);'),
   'PERF: Theory optimizer must yield inside scored candidate work'
 );

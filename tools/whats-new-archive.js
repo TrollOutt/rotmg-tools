@@ -60,10 +60,25 @@ function freeze(doc, from, whatsNewDir) {
   const prefix = ARCHIVE + '/' + date;
   const missing = filesOf(doc).filter(file => !fs.existsSync(path.join(from, file)));
   if (missing.length) throw new Error('What\'s New: cannot freeze ' + date + ', pictures missing: ' + missing.slice(0, 5).join(', '));
-  fs.mkdirSync(to, { recursive: true });
-  for (const file of filesOf(doc)) fs.copyFileSync(path.join(from, file), path.join(to, file));
+  /*
+   * Built aside and renamed at the end: a copy that fails half-way must not
+   * leave a folder that looks frozen and has no index.json, which every later
+   * run would then refuse to write again and fail to list.
+   */
+  const partial = to + '.partial';
+  fs.rmSync(partial, { recursive: true, force: true });
+  fs.mkdirSync(partial, { recursive: true });
+  for (const file of filesOf(doc)) fs.copyFileSync(path.join(from, file), path.join(partial, file));
   const own = Object.fromEntries(OWN.filter(key => doc[key] !== undefined).map(key => [key, doc[key]]));
-  fs.writeFileSync(path.join(to, 'index.json'), JSON.stringify(relocate(own, prefix), null, 1) + '\n');
+  fs.writeFileSync(path.join(partial, 'index.json'), JSON.stringify(relocate(own, prefix), null, 1) + '\n');
+  for (let tries = 0; ; tries++) {
+    try { fs.renameSync(partial, to); break; }
+    catch (error) {
+      // Windows: a scanner still reading a picture just copied holds the folder.
+      if (tries >= 5 || !['EPERM', 'EBUSY', 'EACCES'].includes(error.code)) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+    }
+  }
   return to;
 }
 
