@@ -141,7 +141,11 @@
   }
 
   const fmt = n => Math.round(n).toLocaleString('en-US');
-  const short = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 2).replace(/\.?0+$/, '') + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : fmt(n);
+  // Ten million and over is a whole number of millions, and a whole number
+  // keeps its zeros: only the decimals of the smaller ones are trimmed.
+  const short = n => n >= 999500
+    ? (n >= 9.995e6 ? String(Math.round(n / 1e6)) : (n / 1e6).toFixed(2).replace(/\.?0+$/, '')) + 'M'
+    : n >= 1e4 ? Math.round(n / 1e3) + 'k' : fmt(n);
   const num = (v, d) => (d ? v.toFixed(d).replace(/\.?0+$/, '') : Math.round(v).toString());
 
   return { RARITY, CAP, UNLOCK, FEED, FUSE, YARD, COLOR, SLOT_COLOR, ABILITIES, EFFECT, step, rarityOfLevel, unlocked, effect, road, fpTo, levelAfter, cheapest, value, fmt, short, num };

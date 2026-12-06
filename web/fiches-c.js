@@ -2998,16 +2998,14 @@
       else if (root.querySelector('.fc-cols') && kindCard(root, r)) box.classList.add('pc-host');
     } catch (err) { console.error('index card', err); }
   }
-  // RealmEye's archive arrives after the first card: the card is drawn again with it.
-  document.addEventListener('realmindex:realmeye', () => {
-    dropsBy = null;
-    const box = document.getElementById('ixCard'), root = box && box.querySelector('.fc-root');
-    const love = root && root.querySelector('[data-love]');
-    if (!love) return;
-    const id = love.dataset.love;
-    RealmIndex.close();
-    setTimeout(() => RealmIndex.open(id), 0);
-  });
+  /*
+   * RealmEye's archive arrives after the first card. What was worked out
+   * without it is forgotten here; the card itself is drawn again by the Index
+   * page (refreshAfterRealmEye), which this module then dresses as it does any
+   * card. Shutting and reopening it here said "closed" then "open" to the
+   * address bar: two entries in the history for every link to a card.
+   */
+  document.addEventListener('realmindex:realmeye', () => { dropsBy = null; });
   /* The Index page, the Atlas drawer and What's New draw the same card: each host is laid out the same way. */
   const HOST_IDS = ['ixCard', 'atlasIndexCard', 'newsIndexCard'];
   const laidHosts = new WeakSet();

@@ -5116,7 +5116,7 @@ body.ring-near .ring-core b { opacity: 1; }
   transition: color .22s ease;
 }
 .ring-copy .s {
-  margin-top: 3px; font-size: 12.5px; line-height: 1.35; color: var(--dim);
+  margin-top: 3px; font-size: 12.5px; line-height: 1.35; color: color-mix(in srgb, var(--muted) 60%, var(--dim));
   transition: color .22s ease;
 }
 .ring-copy .d {

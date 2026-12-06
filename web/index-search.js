@@ -110,7 +110,7 @@ var IndexSearch = (function () {
       if (!t) return [];
       const words = t.split(/\s+/).filter(w => w && !STOP.has(w));
       const loose = plain(t).split(' ').filter(w => w && !STOP.has(w));
-      const meant = SHORT[t] && SHORT[t].toLowerCase();
+      const meant = Object.prototype.hasOwnProperty.call(SHORT, t) && String(SHORT[t]).toLowerCase();
       // Each typed word compiled once per search, not once per record (ROT-C-15).
       const starts = words.map(w => new RegExp('(^|[\\s\'(-])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
       /** @type {IndexSearchHit<R>[]} */

@@ -242,7 +242,9 @@ function v314AddRelationRow(card,label,entries){
   const key=document.createElement('span');key.textContent=label;row.append(key);
   const chips=document.createElement('div');chips.className='chosen-chips';row.append(chips);
   const unique=new Map();
-  for(const entry of clean){
+  for(const raw of clean){
+    /* The bridge hands sets over as Index ids ("set:2-Bit Mystic Set"), not records. */
+    const entry=typeof raw==='string'?{id:raw,name:raw.replace(/^[a-z-]+:/,'')}:raw;
     const name=v314Text(entry.name||entry.said||entry.pageTitle||entry.title||entry.id||entry.slug);
     const id=v314Text(entry.id);const href=entry.href||'';
     const token=(id?'id:'+id:(href?'href:'+href:'name:'+name));
@@ -1608,7 +1610,8 @@ function catalogueWindowState(box){
     new ResizeObserver(entries=>{
       const rect=entries?.[0]?.contentRect;
 
-      if(!rect)return;
+      /* An empty box is the page being hidden, not a new size: measuring then counts every card as a row. */
+      if(!rect||!rect.width||!rect.height)return;
 
       state.viewportHeight=rect.height;
 
@@ -1997,7 +2000,7 @@ function advance(){if(!S.seq?.frames.length)return;S.index=playback.nextIndex(S.
 function updateMovement(dt){let x=0,y=0;if(S.keys.has('ArrowLeft')||S.keys.has('KeyA'))x--;if(S.keys.has('ArrowRight')||S.keys.has('KeyD'))x++;if(S.keys.has('ArrowUp')||S.keys.has('KeyW'))y--;if(S.keys.has('ArrowDown')||S.keys.has('KeyS'))y++;if(!x&&!y)return;if(x&&y){x*=Math.SQRT1_2;y*=Math.SQRT1_2}const speed=6,a=S.playArea,b=realmAtlas.bounds||{},minX=(a?.x0??b.minX??-Infinity)+1,maxX=(a?.x1??b.maxX??Infinity)-1,minY=(a?.y0??b.minY??-Infinity)+1,maxY=(a?.y1??b.maxY??Infinity)-1;S.player.x=Math.max(minX,Math.min(maxX,S.player.x+x*speed*dt));S.player.y=Math.max(minY,Math.min(maxY,S.player.y+y*speed*dt));S.mapDirty=true;syncRenderScale()}
 /* A key typed into any field of the page - the Feedback box, a search - is that field's, not the viewer's: look at where the key was pressed, not only inside this shadow root. */
 function typingInto(e){const at=(e.composedPath&&e.composedPath()[0])||e.target;return Boolean(at&&(/^(INPUT|SELECT|TEXTAREA)$/.test(at.tagName||'')||at.isContentEditable))}
-function setKey(e,down){if(!active||host.closest('[hidden]'))return;if(typingInto(e)||/^(INPUT|SELECT|TEXTAREA)$/.test(root.activeElement?.tagName||''))return;const moving=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD'];if(!moving.includes(e.code))return;if(down&&e.repeat){e.preventDefault();return}if(down)S.keys.add(e.code);else S.keys.delete(e.code);if(!S.attackUntil){applyMovementFacing();syncActivity(performance.now(),true)}e.preventDefault()}
+function setKey(e,down){if(!active||host.closest('[hidden]'))return;/* A key let go inside a text field is still let go: without this the character walks on until the window loses focus. */if(!down&&typingInto(e)){if(S.keys.delete(e.code)&&!S.attackUntil){applyMovementFacing();syncActivity(performance.now(),true)}return}if(typingInto(e)||/^(INPUT|SELECT|TEXTAREA)$/.test(root.activeElement?.tagName||''))return;const moving=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD'];if(!moving.includes(e.code))return;if(down&&e.repeat){e.preventDefault();return}if(down)S.keys.add(e.code);else S.keys.delete(e.code);if(!S.attackUntil){applyMovementFacing();syncActivity(performance.now(),true)}e.preventDefault()}
 function zoomWheel(e){e.preventDefault();const factor=Math.exp(-e.deltaY*.0015);S.camera.scale=Math.max(minRealmScale(),Math.min(64,S.camera.scale*factor));syncRenderScale();S.mapDirty=true;renderZoom()}
 
 /*
@@ -2057,6 +2060,9 @@ function scheduleFitStage(){
 }
 const onStageResize=entries=>{
   const r=entries?.[0]?.contentRect;
+
+  /* Hidden with the page: keep the size the stage had, not a fallback one. */
+  if(r&&(!r.width||!r.height))return;
 
   if(r){
     pendingStageSize={

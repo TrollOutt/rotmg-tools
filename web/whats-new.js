@@ -844,6 +844,7 @@ var WhatsNew = (function () {
   }
   const go = k => { at = Math.max(0, Math.min(pages.length - 1, k)); why = 'all'; q = ''; sort = null; open = new Set(); pinned = null; fresh = true; draw(false); };
   /* Another update: the same page when it has one, else the overview. */
+  let picking = 0;
   const pick = i => {
     const here = page();
     const done = () => {
@@ -852,8 +853,15 @@ var WhatsNew = (function () {
     };
     // The latest update, and a frozen one already read, switch at once; another is read first.
     const u = updates[i];
-    if (!wanted(u) || frozen.has(u.from)) { switchTo(u, frozen.get(u.from) || null); done(); return null; }
-    return frozenOf(u.from).then(doc => { switchTo(u, doc); done(); });
+    if (!wanted(u) || frozen.has(u.from)) { picking++; switchTo(u, frozen.get(u.from) || null); done(); return null; }
+    const mine = ++picking;
+    return frozenOf(u.from).then(doc => {
+      if (mine !== picking) return;          // another update was picked while this one was read
+      // Unread (offline, a file that did not come): stay on the update shown,
+      // rather than show the latest one under this one's name.
+      if (!doc) { menuOpen = false; draw(true); return; }
+      switchTo(u, doc); done();
+    });
   };
   /* The document an update is told from: the latest one, or its frozen copy, read once. */
   async function frozenOf(date) {
@@ -1104,8 +1112,10 @@ var WhatsNew = (function () {
       }
       const field = document.activeElement && document.activeElement.tagName;
       if (/INPUT|TEXTAREA|SELECT/.test(field || '') || (drawer && !drawer.hidden)) return;
-      if (event.key === 'ArrowRight' || event.key === 'PageDown') { event.preventDefault(); go(at + 1); }
-      if (event.key === 'ArrowLeft' || event.key === 'PageUp') { event.preventDefault(); go(at - 1); }
+      // Alt+Left is the browser's Back, and Page Up/Down scroll: both stay theirs.
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === 'ArrowRight') { event.preventDefault(); go(at + 1); }
+      if (event.key === 'ArrowLeft') { event.preventDefault(); go(at - 1); }
       if (event.key === 'Home') go(0);
       if (event.key === 'End') go(pages.length - 1);
     });
