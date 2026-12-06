@@ -68,10 +68,19 @@
   /** @param {number} v @param {number} a @param {number} b */
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  function active() {
-    return document.body.dataset.page === 'home' && !document.hidden && !store.off()
-      && !document.body.classList.contains('ring-away') && !document.body.classList.contains('globe-wide');
-  }
+  /** The map opened out over the page: the bands leave, and the scene with them. */
+  const mapOpen = () => document.body.classList.contains('ring-away') || document.body.classList.contains('globe-wide');
+  const shown = () => document.body.dataset.page === 'home' && !document.hidden && !store.off();
+  function active() { return shown() && !mapOpen(); }
+  /*
+   * When the map opens the bands slide off the window, and what was lying on
+   * them does not go with them: it comes off as powder. So the scene is not
+   * put away the instant the map is asked for - it stays for LEAVE, fading,
+   * while the snow falls off everything that is leaving.
+   */
+  const LEAVE = 2000;
+  let leavingUntil = 0;
+  const leaving = () => leavingUntil > 0 && shown() && mapOpen() && clock() < leavingUntil;
 
   /* ---- drawing one of the game's pictures ---- */
   /**
@@ -216,15 +225,34 @@
     for (let c = 0; c < s.depth.length; c++) {
       const d = s.depth[c];
       if (d < 1 || Number.isNaN(s.top[c])) continue;
-      for (let k = 0; k < Math.min(3, d); k++) {
+      for (let k = 0; k < Math.min(2, d); k++) {
         crumbs.push({ x: s.x0 + s.ox + c * COL + rnd(0, COL), y: s.top[c] + s.oy - rnd(0, d), vx: rnd(-25, 25) + wind * .5, vy: rnd(-40, 5), life: 1 });
       }
     }
     s.depth.fill(0);
   }
+  /** Soft mounds, never even: what a surface gathers. @param {number} n */
+  function moundsFor(n) {
+    const a = rnd(0, 6), b = rnd(0, 6), mounds = new Float32Array(n);
+    for (let c = 0; c < n; c++) mounds[c] = clamp(3 + Math.sin(c * .09 + a) * 1.6 + Math.sin(c * .31 + b) * .9 + rnd(-.4, .4), 0, MAX);
+    return mounds;
+  }
+  /*
+   * How far a surface may travel between two looks and keep its snow. The
+   * bands float all the time, a pixel or so a step, and the snow rides along;
+   * a band stepping aside for its neighbour, standing off the world as it
+   * wakes or leaving the window covers many times that, and what is on it
+   * comes off. Every band that moves sheds, not only the one that changed
+   * shape.
+   */
+  const JOLT = 5;
+  let scrolledAt = 0;
   /** Look at what snow can rest on; cheap, run a few times a second. @param {number} now */
   function measure(now) {
     const live = new Set();
+    // The page scrolling moves everything at once and shakes nothing.
+    const scroll = host.scrollY || 0, scrolled = scroll !== scrolledAt;
+    scrolledAt = scroll;
     /** @param {any} el @param {any} r @param {boolean} curved */
     const visit = (el, r, curved) => {
       if (r.width < 24 || r.height < 10 || r.bottom < 0 || r.top > H || r.top < 4) return;
@@ -259,13 +287,20 @@
         // The first time, it has been snowing a while already: soft mounds, never
         // even. After a shake, the same mounds gather again over a few seconds.
         if (s.seed || s.regrow) {
-          const a = rnd(0, 6), b = rnd(0, 6), mounds = new Float32Array(n);
-          for (let c = 0; c < n; c++) mounds[c] = clamp(3 + Math.sin(c * .09 + a) * 1.6 + Math.sin(c * .31 + b) * .9 + rnd(-.4, .4), 0, MAX);
+          const mounds = moundsFor(n);
           if (s.seed) s.depth.set(mounds); else { s.target = mounds; s.regrowLeft = 6; }
           s.seed = false; s.regrow = false;
         }
       }
-      if (s.top) { s.ox = r.left - s.x0; s.oy = r.top - s.y0; } else { s.x0 = r.left; s.y0 = r.top; s.ox = 0; s.oy = 0; }
+      if (s.top) {
+        const ox = r.left - s.x0, oy = r.top - s.y0;
+        if (!scrolled && Math.abs(ox - s.ox) + Math.abs(oy - s.oy) > JOLT) {
+          shake(s);
+          // And it gathers again from where it comes to rest.
+          s.target = moundsFor(s.depth.length); s.regrowLeft = 6;
+        }
+        s.ox = ox; s.oy = oy;
+      } else { s.x0 = r.left; s.y0 = r.top; s.ox = 0; s.oy = 0; }
     };
     const bands = faces();
     for (const face of bands) visit(face, face.getBoundingClientRect(), true);
@@ -520,7 +555,9 @@
     for (const s of surfaces.values()) settle(s, dt);
     for (const c of crumbs) { c.life -= dt * .7; c.vy += 220 * dt; c.vx *= 1 - dt * 1.5; c.x += c.vx * dt; c.y += c.vy * dt; }
     crumbs = crumbs.filter(c => c.life > 0 && c.y < H);
-    if (crumbs.length > 600) crumbs.splice(0, crumbs.length - 600);
+    // Thinned evenly rather than from the oldest: when every band sheds at
+    // once, cutting the oldest left the powder of the last band alone.
+    while (crumbs.length > 2400) crumbs = crumbs.filter((_, i) => i % 3 !== 0);
   }
   /** @param {number} x @param {number} y @param {number} n @param {boolean} gold */
   function burst(x, y, n, gold) {
@@ -662,7 +699,7 @@
   let measuredAt = 0;
   /** @param {number} now */
   function tick(now) {
-    if (!active() || reduced.matches) { frame = 0; sync(); return; }
+    if (!(active() || leaving()) || reduced.matches) { frame = 0; sync(); return; }
     const dt = previous ? Math.min(.05, (now - previous) / 1000) : 0;
     previous = now;
     // Often enough to see a band open under the pointer as it happens.
@@ -670,8 +707,20 @@
     step(dt); paintSky(); paintFront();
     frame = host.requestAnimationFrame(tick);
   }
+  let wasActive = false;
   function sync() {
-    const on = active();
+    const live = active();
+    // The map has just been opened over a running scene: everything sheds its
+    // snow at once, and the scene stays to let it fall.
+    if (wasActive && !live && shown() && mapOpen() && frame && !reduced.matches) {
+      leavingUntil = clock() + LEAVE;
+      for (const s of surfaces.values()) shake(s);
+    }
+    if (live) leavingUntil = 0;
+    wasActive = live;
+    const on = live || leaving();
+    back.classList.toggle('winter-leaving', !live && on);
+    front.classList.toggle('winter-leaving', !live && on);
     back.hidden = !on; front.hidden = !on;
     if (toggle) {
       toggle.setAttribute('aria-pressed', String(!store.off()));
