@@ -38,6 +38,8 @@
   "home.skins.title": "Skin Viewer",
   "home.skins.line": "Client skins, dyes and real animations.",
   "home.atlas.title": "Realm Atlas",
+  "home.atlas.line": "The living realm, zone by zone.",
+  "home.atlas.detail": "Fly over the whole realm, come down to its creatures, and open a zone to see who lives there and what they drop.",
   "page.news.title": "What's New",
   "page.feedback": "Feedback",
   "page.animationsOn": "Animations on",

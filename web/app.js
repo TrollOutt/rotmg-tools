@@ -5706,7 +5706,7 @@ function setGlobe(open) {
    * because there is no page behind. The arrangement stands aside, the map
    * zooms where it already is, and the cross in the corner brings it back.
    */
-  if (typeof Ring !== 'undefined' && Ring.wheel()) {
+  if (typeof Ring !== 'undefined' && Ring.is()) {
     document.body.classList.toggle('globe-wide', open);
     if (back) back.hidden = true;
     Ring.aside(open);
@@ -6181,8 +6181,11 @@ function showPage(name) {
    * that holds it. Anything else that was open is put away.
    */
   if (page === 'home') {
-    if (window.requestIdleCallback) requestIdleCallback(pointAtAtlas, { timeout: 1500 });
-    else setTimeout(pointAtAtlas, 700);
+    /* Not in the column: the world is put away there, and the frame waits
+       until the atlas is opened (see where the ring is laid out). */
+    const whenIdle = () => { if (document.body.dataset.ring !== 'list' || globeWide()) pointAtAtlas(); };
+    if (window.requestIdleCallback) requestIdleCallback(whenIdle, { timeout: 1500 });
+    else setTimeout(whenIdle, 700);
   }
   /*
    * The ring is an arrangement of the home page rather than a page of its
@@ -6598,6 +6601,10 @@ const R_OF_H = .225, R_MOST = 280, R_LEAST = 140;
  */
 // The kept HTML omits the Skin Viewer. Its ring must offer the same pages
 // as its cards, without requesting artwork for a tool that is not present.
+/* What the atlas says of itself: under the world in the wide arrangement, on
+   its card in the column. */
+const ATLAS_LINE = 'The living realm, zone by zone.';
+const ATLAS_DETAIL = 'Fly over the whole realm, come down to its creatures, and open a zone to see who lives there and what they drop.';
 const MODULES = [
   { side: -1, row: 0, go: 'enchant', name: 'Enchant Calculator',
     line: 'What an enchantment really costs.',
@@ -7245,6 +7252,27 @@ function build() {
     item.addEventListener('focus', () => { if (!narrow()) want(true); });
     item.addEventListener('blur', () => { if (!narrow()) want(false); });
   }
+  /*
+   * And the atlas, as a card of its own, for the column.
+   *
+   * In the wide arrangement the atlas is the world in the middle and needs
+   * no card. The column has no middle: the world is put away with the wheel,
+   * and with it went the only way in to the atlas - on a phone it could not
+   * be reached at all. So the column gets the card the wheel does not need,
+   * first in the list, with the realm's own far level as its picture. It
+   * goes where the world goes when it is clicked: 'realm'.
+   */
+  const atlasCard = document.createElement('button');
+  atlasCard.type = 'button';
+  atlasCard.className = 'ring-item ring-atlas-card';
+  atlasCard.dataset.go = 'realm';
+  atlasCard.innerHTML = '<span class="ring-float"><span class="ring-art"><span class="ring-planet"></span></span>'
+    + '<span class="ring-copy"><span class="t"></span><span class="s"></span><span class="d"></span></span></span>';
+  atlasCard.querySelector('.t').textContent = 'Realm Atlas';
+  atlasCard.querySelector('.s').textContent = ATLAS_LINE;
+  atlasCard.querySelector('.d').textContent = ATLAS_DETAIL;
+  const firstCard = stage.querySelector('.ring-item');
+  if (firstCard) firstCard.before(atlasCard);
   return true;
 }
 
@@ -7399,7 +7427,11 @@ function fit() {
     wave.setAttribute('cy', geo.cy);
     wave.setAttribute('r', Math.round(geo.R * (1 + GROW)));
   }
-  pointAtAtlas();                        // there is a world to show again
+  /* There is a world to show again - in the wide arrangement. The column has
+     no world in it: the frame is there and measures nothing, and pointing it
+     at the atlas anyway had every phone fetch the map, its ground and its sky
+     and run a realm nobody could see. There it waits until it is opened. */
+  if (!narrow()) pointAtAtlas();
   for (const one of parts) { one.place(); one.draw(); }
   tellAtlasSize(true);
   paceAtlas();
@@ -7623,11 +7655,20 @@ function wide() { location.hash = 'realm'; routeFromHash(); }
  * it. What is left on the body instead is the ring's own framing, so the
  * world is where it already was and only the writing round it goes.
  *
- * The column has no world to open out, so there it really is the switch.
+ * The column has no world on show, but it has the same frame behind it: the
+ * atlas opens out of the column the way it does out of the wheel, into the
+ * whole window, and the column is put back when it is closed. (It used to be
+ * the switch here - the other front page, whose panel is wider than a phone -
+ * which did not matter while the column had no way in to the atlas at all.)
  */
 function aside(yes) {
   if (!on) return;
-  if (yes && narrow()) { set(false, false); return; }
+  /* Out of the column the frame takes the window as it does out of the wheel,
+     but there are no bands to send away: they were never placed, so they are
+     put out of sight rather than asked to leave. */
+  const flat = yes && narrow();
+  if (flat) document.body.dataset.ring = 'wheel';
+  document.body.classList.toggle('ring-flat', flat);
   /* Coming back only counts if it was actually away. Every arrival at the
      front page passes through here, and marking them all as returns from the
      map gave each of them the map's own length for a second and a half - so
