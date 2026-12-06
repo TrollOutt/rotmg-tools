@@ -1,0 +1,215 @@
+/*
+ * Look A - "Client": the game's own windows.
+ *
+ * Realm of the Mad God draws its interface in flat charcoal: a window is a
+ * grey rectangle with square corners, an item sits in a lighter grey slot,
+ * every word has a black shadow under it so it reads over anything, and what
+ * matters is white or gold. This look gives the tools the same furniture, so
+ * a page reads as a window of the game rather than a site about it.
+ *
+ *   charcoal  #1c1c1c   the page behind the windows
+ *   window    #363636   a panel
+ *   slot      #545454   what an item or a control sits in
+ *   rim       white 16% / black 40%   the light and dark sides of a bevel
+ *   ink       #f4f4f4   text       gold #ffd24a   what is chosen or earned
+ *
+ * Type is the system's Tahoma/Verdana, bold for anything that is a name.
+ * No rounded corners, no blur: a shadow is a hard offset, a frame is a bevel.
+ * Every rule is under html[data-look="a"] (or the Skin Viewer's own host).
+ */
+html[data-look="a"], [data-look="a"]#skinViewerRoot {
+  --bg: #1c1c1c;
+  --bg-2: #232323;
+  --panel: #363636;
+  --panel-2: #454545;
+  --line: #5c5c5c;
+  --line-soft: #474747;
+  --text: #f4f4f4;
+  --muted: #bdbdbd;
+  --dim: #8c8c8c;
+  --accent: #ffd24a;
+  --accent-deep: #c79a1e;
+  --title: #ffffff;
+  --text-strong: #ffffff;
+  --on-accent: #1a1400;
+  --th-bg: #2b2b2b;
+  --tag-bg: #2b2b2b;
+
+  --bg-rgb: 28 28 28;
+  --bg-2-rgb: 35 35 35;
+  --panel-rgb: 54 54 54;
+  --panel-2-rgb: 69 69 69;
+  --chip-rgb: 43 43 43;
+  --text-rgb: 244 244 244;
+  --well-rgb: 30 30 30;
+  --well-2-rgb: 36 36 36;
+  --tile-rgb: 69 69 69;
+  --on-accent-rgb: 26 20 0;
+
+  --radius: 0px;
+  --radius-sm: 0px;
+  --mono: Consolas, "Cascadia Mono", ui-monospace, monospace;
+
+  /* The look's own. */
+  --a-gold: #ffd24a;
+  --a-ink-shadow: 1px 1px 0 #000;
+  --a-drop: 4px 4px 0 rgb(0 0 0 / .5);
+  --a-face: Tahoma, Verdana, "Segoe UI", sans-serif;
+  --a-raised: inset 1px 1px 0 rgb(255 255 255 / .2), inset -1px -1px 0 rgb(0 0 0 / .45);
+  --a-sunk: inset 1px 1px 0 rgb(0 0 0 / .65), inset -1px -1px 0 rgb(255 255 255 / .12);
+}
+
+/* The accent everything else derives from: gold, not the site blue. */
+html[data-look="a"], html[data-look="a"] .ui-host {
+  --ui-hi: 255 210 74 !important; --ui-lo: 150 118 30 !important; --ui-glow: 255 210 74 !important;
+}
+html[data-look="a"] body {
+  --s-hi: 255 210 74; --s-lo: 17 17 17; --s-glow: 0 0 0;
+  font-family: var(--a-face);
+  background: #1c1c1c;
+}
+/* Fewer, dimmer stars: the windows are the page now. */
+html[data-look="a"] .starfield { opacity: .35; }
+
+/* ---- square, everywhere: the game has no rounded corner ---- */
+html[data-look="a"] body *:not(.looks-bar, .looks-bar *, .ring-core, .ring-planet, .globe-box, .globe-shut, .globe-sky, .globe-sky *),
+html[data-look="a"] body *::before, html[data-look="a"] body *::after {
+  border-radius: 0 !important;
+}
+
+/* ---- words: bold names, a black shadow under anything that is a label ---- */
+html[data-look="a"] :is(h1, h2, h3, h4, button, th, summary, .tab, .chip, .tag, .filter-chip, .masthead .back, .status,
+  .ring-copy .t, .home-card-title, .fame-tile, .step-badge) {
+  text-shadow: var(--a-ink-shadow);
+}
+html[data-look="a"] :is(h1, h2, h3) { font-weight: 700; letter-spacing: 0; }
+html[data-look="a"] .masthead h1 { color: #fff; text-shadow: 2px 2px 0 #000; }
+/* Column heads and small labels are said plainly, not tracked out in capitals. */
+html[data-look="a"] :is(thead th, .ui-style-label, .pn-kind, .voucher-old-k, .voucher-panel h3) {
+  text-transform: none; letter-spacing: 0; font-family: var(--a-face); font-weight: 700; color: var(--muted);
+}
+
+/* ---- a window ---- */
+html[data-look="a"] :is(.card, #tcWelcome, .ix-card, .ix-ways, .wn-part, .realm-details, #itemOptimizer,
+  .picker, .voucher-panel, .say-menu, .ui-style-menu, .lang-menu, .tab-group-menu, .pm-menu, .ixb-dd-menu, .home-card),
+html[data-look="a"] body[data-ring="list"] .ring-item {
+  background: #363636;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border: 1px solid #111;
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / .16), inset -1px -1px 0 rgb(0 0 0 / .4), var(--a-drop);
+}
+/* The band across the top of a window: its name, as the game heads a panel. */
+html[data-look="a"] .card > header {
+  margin: -16px -18px 14px; padding: 9px 14px;
+  background: #2b2b2b; border-bottom: 1px solid #111;
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / .1);
+}
+html[data-look="a"] .card > header h2 { color: #fff; }
+html[data-look="a"] .step-badge {
+  background: #545454; border: 1px solid #111; color: var(--a-gold);
+  box-shadow: var(--a-raised);
+}
+
+/* ---- a button: a raised grey key ---- */
+html[data-look="a"] :is(.secondary, .act-button, .browse, .corner-button, .masthead .back, .status, .filter-chip, .chip-toggle,
+  .tab, .tab-add, .tab-new, .toggle button, .tc-access-mode button, .tc-hands button, .fc-mode button, .pn-seg button,
+  .ixb-tog button, .ixb-bar button, .ixb-dd-btn, .say-kind, .pm-tabs button, .ui-style-look,
+  .ui-style-choice, .ui-style-reset) {
+  background: #545454;
+  border: 1px solid #111;
+  color: #fff; font-weight: 700;
+  box-shadow: var(--a-raised);
+  transition: none;
+}
+html[data-look="a"] :is(.secondary, .act-button, .browse, .corner-button, .masthead .back, .filter-chip, .chip-toggle,
+  .tab, .tab-add, .tab-new, .toggle button, .tc-access-mode button, .tc-hands button, .fc-mode button, .pn-seg button,
+  .ixb-tog button, .ixb-bar button, .ixb-dd-btn, .say-kind, .pm-tabs button, .ui-style-look,
+  .ui-style-choice, .ui-style-reset):hover {
+  background: #6a6a6a; border-color: #111; color: #fff;
+}
+/* Held down: the bevel turns over and the word goes gold. */
+html[data-look="a"] :is(.filter-chip.on, .chip-toggle.on, .toggle button.on,
+  .tc-access-mode button[aria-pressed="true"], .tc-hands button.is-on, .fc-mode button[aria-pressed="true"],
+  .pn-seg button.is-on, .ixb-tog button.is-on, .say-kind.is-on, .pm-tabs button.is-on, .ui-style-look.is-on,
+  .ui-style-choice.is-on, .filter-chip[aria-pressed="true"], .corner-button[aria-expanded="true"]),
+html[data-look="a"] .fame-avail .filter-chip.on {
+  background: #262626; color: var(--a-gold); border-color: #111;
+  box-shadow: var(--a-sunk);
+}
+/* The one that does the thing: the white button of the game. */
+html[data-look="a"] :is(.say-go, .ix-door, .tc-start, .primary) {
+  background: #f4f4f4; color: #1a1a1a; text-shadow: none; font-weight: 700;
+  border: 1px solid #111;
+  box-shadow: inset -1px -1px 0 rgb(0 0 0 / .3), 2px 2px 0 rgb(0 0 0 / .5);
+}
+html[data-look="a"] :is(.say-go, .ix-door, .tc-start, .primary):hover { background: var(--a-gold); color: #1a1a1a; }
+
+/* ---- tabs: a tab is a key; the chosen one joins its window ---- */
+html[data-look="a"] :is(.tab.active, .tab.is-active),
+html[data-look="a"] .tab-group .tab.active {
+  background: #363636; color: var(--a-gold); border-color: #111; border-bottom-color: #363636;
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / .16);
+}
+html[data-look="a"] :is(.tab-add, .tab-new) { color: var(--a-gold); }
+
+/* ---- somewhere to type: sunk into the window ---- */
+html[data-look="a"] :is(.field-control, #pickerSearch, #tcZoneSearch, #fameSearch, .ixb-find, .pn-find, .say-field,
+  .fame-sort, .ixb-tools select, input[type="search"], input[type="text"], input[type="number"], select, textarea),
+html[data-look="a"] .base-fame input,
+html[data-look="a"] #pagePets :is(input:not([type="range"]), select) {
+  background: #1e1e1e; color: #fff;
+  border: 1px solid #111;
+  box-shadow: var(--a-sunk);
+}
+html[data-look="a"] .field-control :is(input, select) { background: transparent; border: 0; box-shadow: none; }
+html[data-look="a"] :is(.field-control:focus-within, input:not([type="range"]):focus, select:focus, textarea:focus) {
+  border-color: var(--a-gold); outline: none;
+  box-shadow: inset 1px 1px 0 rgb(0 0 0 / .7), 0 0 0 1px var(--a-gold);
+}
+html[data-look="a"] .base-fame input { color: var(--a-gold); }
+
+/* ---- tables ---- */
+html[data-look="a"] thead th { background: #2b2b2b; border-bottom: 1px solid #111; }
+html[data-look="a"] tbody tr:hover td { background: rgb(255 255 255 / .05); }
+
+/* ---- slots: what an item, a dungeon or a pet sits in ---- */
+html[data-look="a"] :is(.fame-tile, .item-card, .item-empty, .slot-card, .tc-slot, .tc-dungeon-card, .tc-biome-rank, .tc-boss,
+  .ixb-tile, .ixb-cell, .ixb-famcard, .pn-tile, .st-card, .st-tile, .pc-block, .fc-dos, .picker-row),
+html[data-look="a"] #pagePets :is(.pet, .pf-tile, .it, .eff > div, .readout div) {
+  background: #454545;
+  border: 1px solid #111;
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / .14), inset -1px -1px 0 rgb(0 0 0 / .4);
+}
+html[data-look="a"] :is(.fame-tile, .tc-dungeon-card, .tc-biome-rank, .tc-boss, .ixb-tile, .ixb-famcard, .pn-tile,
+  .picker-row, .item-empty):hover,
+html[data-look="a"] #pagePets :is(.pet, .pf-tile, .it):hover {
+  background: #5a5a5a; border-color: #111;
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / .22), inset -1px -1px 0 rgb(0 0 0 / .4);
+}
+/* Chosen: the gold rim the game puts round what is selected. */
+html[data-look="a"] :is(.fame-tile.is-wanted, .tc-biome-rank[aria-pressed="true"], .tc-boss.is-on, .ixb-row.is-on,
+  .ixb-fam.is-on, .picker-row.is-chosen, .slot-card.is-locked),
+html[data-look="a"] #pagePets :is(.pet.on, .pf-tile.is-on, .it.on) {
+  background: #3a3524; border-color: var(--a-gold);
+  box-shadow: inset 0 0 0 1px rgb(255 210 74 / .5);
+}
+
+/* ---- the front page ---- */
+html[data-look="a"] .ring-stage { --ink: 0, 0%, 78%; --ring-lit: #ffd24a; }
+html[data-look="a"] .ring-seg .back { fill: #363636; }
+html[data-look="a"] .ring-seg.on .back { fill: #454545; }
+html[data-look="a"] .ring-seg .face { fill: none; }
+html[data-look="a"] .ring-seg :is(.lip, .end, .cap) { stroke: #111; stroke-width: 1.5; }
+html[data-look="a"] .ring-seg .lift { stroke: rgb(255 255 255 / .22); }
+html[data-look="a"] .ring-seg.on :is(.lip, .end) { stroke: var(--a-gold); }
+html[data-look="a"] .ring-copy .t { font-weight: 700; color: #fff; }
+html[data-look="a"] .ring-core b { letter-spacing: .08em; font-weight: 700; }
+
+/* ---- inside the Skin Viewer (its own shadow root, where this file is linked too) ---- */
+:host([data-look="a"]) *, :host([data-look="a"]) *::before, :host([data-look="a"]) *::after { border-radius: 0 !important; }
+:host([data-look="a"]) { font-family: Tahoma, Verdana, "Segoe UI", sans-serif; }
+:host([data-look="a"]) .panel {
+  background: #363636; border: 1px solid #111; -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / .16), inset -1px -1px 0 rgb(0 0 0 / .4), 4px 4px 0 rgb(0 0 0 / .5);
+}
+:host([data-look="a"]) :is(h2, h3, button, .panel-title) { text-shadow: 1px 1px 0 #000; }
