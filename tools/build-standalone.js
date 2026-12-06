@@ -52,16 +52,23 @@ function patiently(work) {
   }
 }
 
-function carryAcross(from, to) {
+/*
+ * `leave` names what stays behind. The atlas keeps a PNG of every chunk of
+ * ground for the tools and a lossless WebP of the same pixels for the page
+ * (tools/pack-atlas.py); the page asks only for the second, so the first is
+ * a hundred megabytes nobody would ever fetch and is not published.
+ */
+function carryAcross(from, to, leave) {
   if (!fs.existsSync(from)) return { copied: 0, dropped: 0 };
   fs.mkdirSync(to, { recursive: true });
   let copied = 0, dropped = 0;
   const mine = new Set();
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
-    mine.add(entry.name);
     const here = path.join(from, entry.name), there = path.join(to, entry.name);
+    if (leave && leave(here, entry)) continue;
+    mine.add(entry.name);
     if (entry.isDirectory()) {
-      const inner = carryAcross(here, there);
+      const inner = carryAcross(here, there, leave);
       copied += inner.copied; dropped += inner.dropped;
       continue;
     }
@@ -1008,7 +1015,9 @@ console.log(`  sprites ${kb(assetBytes)} raw -> ${kb(JSON.stringify(assets).leng
 console.log(`  realm   ${Object.keys(realmMonsterSprites).length} client sprites + ${Object.keys(realmCatalogSprites).length} imported sprites + ${Object.keys(realmMonsterAnimations).length} animated loops inlined`);
 console.log(`  total   ${kb(fs.statSync(outFile).size)}`);
 console.log('  every sprite the interface can request is embedded.');
-const carried = carryAcross(path.join(web, 'assets', 'atlas'), path.join(pagesDir, 'assets', 'atlas'));
+const carried = carryAcross(path.join(web, 'assets', 'atlas'), path.join(pagesDir, 'assets', 'atlas'),
+  (here, entry) => entry.isFile() && /^z\d+$/.test(path.basename(path.dirname(here)))
+    && entry.name.endsWith('.png') && fs.existsSync(here.replace(/\.png$/, '.webp')));
 /*
  * And the index, which the served page fetches rather than carries. It is the
  * one thing on the site that lives beside the page instead of inside it.

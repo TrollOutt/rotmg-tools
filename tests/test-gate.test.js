@@ -19,6 +19,7 @@ const deployCritical = [
   'app-storage.test.js',
   'source-slice.test.js',
   'atlas-combat.test.js',
+  'atlas-pack.test.js',
   'atlas-data.test.js',
   'atlas-geometry.test.js',
   'atlas-spatial.test.js',

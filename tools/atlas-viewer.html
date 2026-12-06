@@ -191,6 +191,21 @@
     width: 11px; height: 11px; image-rendering: pixelated; opacity: .95;
   }
   #hint { margin-left: auto; opacity: .5; }
+  /*
+   * In a frame too narrow for the bar's one line.
+   *
+   * Left to itself the row squeezed every part into a column a few words
+   * wide - the count on five lines, the hint on six - which is a third of a
+   * phone's height in grey type over the map. Here the parts take a line
+   * each instead: the switches and where the cursor is, then the count, then
+   * the hint, and the chat stands above the three of them.
+   */
+  @media (max-width: 620px) {
+    #bar { flex-wrap: wrap; gap: 2px 14px; padding: 18px 12px 9px; }
+    #count, #hint, #watching { flex-basis: 100%; margin-left: 0; }
+    body.watching #watching { margin-left: 0; }
+    #chat { bottom: 92px; max-width: calc(100% - 24px); }
+  }
   #watching { color: #cfd6e6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   /* Spectating, the line says who is being watched instead of how to drive. */
   body.watching #hint { display: none; }
@@ -415,6 +430,15 @@ const BASE = window.ATLAS_BASE || (() => {
  */
 const MARK = A.mark ? '?v=' + A.mark : '';
 const asset = name => BASE + name + MARK;
+/*
+ * The large pictures, in whichever form this atlas keeps them. The tools
+ * read and write PNG; tools/pack-atlas.py leaves a lossless WebP of the same
+ * pixels beside the ones it lists in the manifest, and those are asked for
+ * instead - about half the bytes for the picture of Oryx, the clouds and the
+ * chart of which tile is what.
+ */
+const PACKED = new Set(A.packed || []);
+const picture = name => asset(name + (PACKED.has(name) ? '.webp' : '.png'));
 
 /*
  * The live-capture combat corpus is deliberately beside atlas.json rather
@@ -884,6 +908,46 @@ const toTile = (px, py, box) => fromScreen(px, py, box);
 let arrived = 0;
 const KEEP = 96;
 const images = new Map();
+/*
+ * What a chunk of ground is kept as. The build writes PNG; tools/pack-atlas.py
+ * puts a lossless WebP of the same pixels beside each one, a little over half
+ * the size, and says so in the manifest. An atlas that has not been packed
+ * still serves its PNG.
+ */
+const CHUNK_FILE = A.tiles === 'webp' ? '.webp' : '.png';
+/*
+ * Ready is decoded, not merely fetched.
+ *
+ * `decoding = 'async'` is a hint for pictures laid out in a page. A canvas
+ * has no such luxury: the first drawImage of a picture that has arrived but
+ * not been decoded makes the browser decode it there and then, on the main
+ * thread, in the middle of the frame - a megapixel each, and coming in close
+ * a dozen of them land within a second. Those were the hitches in a zoom.
+ * decode() does the same work off to the side and says when it is done, so a
+ * chunk is only ever drawn once drawing it costs nothing; until then its
+ * place is held by the softer level underneath, as it already was while the
+ * file was on its way.
+ */
+function chunkReady(img) {
+  return img.ready === true;
+}
+/*
+ * Framed, and not yet told how big the world is to be.
+ *
+ * Nothing is shown until the page that framed this has spoken (see `unheard`
+ * at the foot of this file), but frames were still being drawn behind that,
+ * at a size that was only a guess - and drawing is what sends for ground. So
+ * the front page fetched the four megapixel pictures of a level it was never
+ * going to show, a megabyte and more, a moment before being told the planet
+ * was to be half that size and asking for the right one. Until it has heard,
+ * only the coarsest level - which is wanted whatever the answer - is sent
+ * for.
+ */
+let waitingToHear = window.parent !== window;
+function heard() {
+  waitingToHear = false;
+  document.body.classList.remove('unheard');
+}
 function chunkImage(z, name) {
   const key = z + '/' + name;
   let img = images.get(key);
@@ -897,8 +961,13 @@ function chunkImage(z, name) {
   img.decoding = 'async';
   // Something that was not there a moment ago now is, which anything
   // holding a finished picture of the ground needs to know about.
-  img.onload = () => { arrived++; };
-  img.src = asset('z' + z + '/' + name + '.png');
+  img.ready = false;
+  const landed = () => { if (img.naturalWidth) { img.ready = true; arrived++; } };
+  img.onload = () => {
+    if (typeof img.decode === 'function') img.decode().then(landed, landed);
+    else landed();
+  };
+  img.src = asset('z' + z + '/' + name + CHUNK_FILE);
   images.set(key, img);
   while (images.size > KEEP) {
     // The coarsest level is what a missing chunk falls back on, so it is
@@ -930,7 +999,7 @@ function levelFor(scale) {
  * Returns what it managed to draw and what it wanted and did not have, so
  * the caller can decide whether the picture needs propping up underneath.
  */
-function drawLevel(z, box, holes) {
+function drawLevel(z, box, holes, inHand) {
   const have = haveChunk.get(z);
   if (!have) return { drawn: 0, missing: 0 };
   const span = A.chunk * (1 << z);
@@ -945,9 +1014,18 @@ function drawLevel(z, box, holes) {
     for (let c = c0; c <= c1; c++) {
       const name = c + '_' + r;
       if (!have.has(name)) continue;
-      const img = chunkImage(z, name);
+      /*
+       * A stand-in is taken from what is already in hand and never sent
+       * for. Asking for it fetched every level between the one wanted and
+       * the coarsest whenever a chunk was late - megapixel pictures that
+       * were out of date before they arrived, since the chunk they stood
+       * in for was already on its way - and coming in close on a fresh
+       * page that was three levels of them.
+       */
+      const img = (inHand || (waitingToHear && z !== COARSEST))
+        ? images.get(z + '/' + name) : chunkImage(z, name);
       const at = toScreen(c * span, r * span, box);
-      if (!img.complete || !img.naturalWidth) {
+      if (!img || !chunkReady(img)) {
         missing++;
         // Where it should have been, for whatever is standing in for it.
         if (holes) holes.push([at.x, at.y, on + 1, on + 1]);
@@ -1026,7 +1104,7 @@ const COARSEST = A.levels.length - 1;
  */
 function warm(z, atX, atY, scale, box) {
   const have = haveChunk.get(z);
-  if (!have) return 0;
+  if (!have || (waitingToHear && z !== COARSEST)) return 0;
   const span = A.chunk * (1 << z);
   const half = { x: box.w / 2 / scale, y: box.h / 2 / scale };
   const c0 = Math.floor((atX - half.x) / span), c1 = Math.floor((atX + half.x) / span);
@@ -1051,8 +1129,10 @@ function warm(z, atX, atY, scale, box) {
     }
   }
   wanted.sort((a, b) => a[0] - b[0]);
-  for (const one of wanted) chunkImage(z, one[1]);
-  return wanted.length;
+  let waiting = 0;
+  for (const one of wanted) if (!chunkReady(chunkImage(z, one[1]))) waiting++;
+  // How many of them are still on their way.
+  return waiting;
 }
 
 /*
@@ -1068,7 +1148,7 @@ function warmAhead(box) {
     || Math.abs(want.x - view.x) > 0.5 || Math.abs(want.y - view.y) > 0.5;
   if (!moving) return;
   const going = levelFor(want.scale);
-  warm(going, want.x, want.y, want.scale, box);
+  const waiting = warm(going, want.x, want.y, want.scale, box);
   if (going === 0) {
     ensureWater();
     ensureThings();
@@ -1077,6 +1157,16 @@ function warmAhead(box) {
   // the level it is actually heading for. Neighbour levels are for wheel
   // zooming and otherwise add several megabytes to the Home cold start.
   if (bare) return;
+  /*
+   * And not before the level being looked at is whole.
+   *
+   * The neighbours were asked for in the same breath as the level wanted,
+   * and the closer one is always the heavier: opening the map sent for three
+   * megabytes of the next level in beside the one megabyte it was waiting to
+   * show, all of it sharing one connection. What is on screen comes first;
+   * the frames after it lands are soon enough for what may be wanted next.
+   */
+  if (waiting) return;
   if (going > 0) warm(going - 1, want.x, want.y, want.scale * 2, box);
   if (going < COARSEST) warm(going + 1, want.x, want.y, want.scale / 2, box);
 }
@@ -1147,7 +1237,7 @@ function drawGround(box) {
       ctx.clip();
       // The coarsest is the end of the ladder: nothing under it to ask.
       const next = under === COARSEST ? null : [];
-      drawLevel(under, box, next);
+      drawLevel(under, box, next, under !== COARSEST);
       gaps = next || [];
     }
     ctx.restore();
@@ -1161,7 +1251,7 @@ let mask = null;
 const maskImage = new Image();
 function ensureMask() {
   if (mask || maskImage.src) return;
-  maskImage.src = asset('mask.png');
+  maskImage.src = picture('mask');
 }
 maskImage.onload = () => {
   const off = document.createElement('canvas');
@@ -1224,7 +1314,7 @@ function ensureWater() {
         resolve(wet);
       };
       img.onerror = reject;
-      img.src = asset('water.png');
+      img.src = picture('water');
     });
   }).catch(() => {
     wet = null;
@@ -1692,7 +1782,7 @@ let skyArt = null;
 const skySheet = new Image();
 const oryxSheet = new Image();
 if (A.sky) {
-  skySheet.src = asset('sky.png');
+  skySheet.src = picture('sky');
   fetch(asset('sky.json')).then(r => r.json())
     .then(one => { skyArt = one; }).catch(() => { skyArt = null; });
 }
@@ -1720,7 +1810,7 @@ function callForOryx() {
    * it takes to reach him is a great deal of room.
    */
   oryxSheet.fetchPriority = 'low';
-  oryxSheet.src = asset('oryx.png');
+  oryxSheet.src = picture('oryx');
 }
 
 /*
@@ -2457,7 +2547,7 @@ const thingArt = new Image();
 
 function ensureThings() {
   if (!A.things || things || thingsLoading) return thingsLoading;
-  thingArt.src = asset('things.png');
+  thingArt.src = picture('things');
   thingsLoading = fetch(asset('things.json')).then(r => r.json()).then(index =>
     fetch(asset('things.bin')).then(r => r.arrayBuffer()).then(buffer => {
       things = { index, at: new Uint16Array(buffer), reach: reachOf(index) };
@@ -2683,7 +2773,7 @@ const seen = seenRange(box, 80);
 }
 
 const roads = new Image();
-roads.src = asset('roads.png');
+roads.src = picture('roads');
 
 /*
  * A zone lit up.
@@ -6369,6 +6459,134 @@ const SPHERE_LOOSE = 1;
 const globePlain = () => view.scale < SHOW_LIFE;
 
 /*
+ * The bend, done by the graphics card.
+ *
+ * Bending the chart onto the ball with a 2D canvas means cutting it into
+ * strips, each laid down straight: two to three thousand drawImage calls for
+ * every frame in which the view moved (2,705 at the opening view and 2,257 at
+ * six pixels a tile, on a 1400 x 1200 window). That is four to eight
+ * milliseconds of the main thread on a desktop and several times that on a
+ * laptop or a phone, with as many small textured quads again for the graphics
+ * process - and it is what dragging or zooming the planet cost.
+ *
+ * The same projection is one line of trigonometry per pixel, which is what a
+ * fragment shader is for. The chart goes up as one texture, one triangle is
+ * drawn over the whole canvas, and every pixel looks up its own place on the
+ * chart - exactly, rather than to within the half pixel or the pixel the
+ * strips were allowed to be out by. The finished picture is put on the kept
+ * disc with a single drawImage.
+ *
+ * It answers false whenever it cannot do the job - no WebGL, WebGL only in
+ * software, a chart larger than the card takes as a texture, a lost context -
+ * and the strips are still below for those. `?bands` in the address asks for
+ * the strips outright, to compare the two.
+ */
+const globeBend = (() => {
+  let glCanvas = null, gl = null, at = null, texture = null, most = 0, given = false;
+  const asked = !/[?&]bands\b/.test(location.search);
+  const VERT = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }';
+  /*
+   * Screen to chart, the way the strips did it: down the screen is the sine
+   * of the latitude, across it the sine of the longitude shrunk by the cosine
+   * of that latitude, and the chart is laid out in plain arc length.
+   */
+  const FRAG = [
+    'precision highp float;',
+    'uniform sampler2D chart;',
+    'uniform vec2 middle;',              // of the disc, in device pixels from the bottom left
+    'uniform float ball;',               // radius of the ball being projected, in device pixels
+    'uniform vec2 sheet;',               // the chart's own size, in device pixels
+    'void main() {',
+    '  vec2 d = vec2(gl_FragCoord.x - middle.x, middle.y - gl_FragCoord.y);',
+    '  float sy = d.y / ball;',
+    '  if (abs(sy) >= 1.0) { gl_FragColor = vec4(0.0); return; }',
+    '  float lat = asin(sy);',
+    '  float sx = d.x / (ball * cos(lat));',
+    '  if (abs(sx) >= 1.0) { gl_FragColor = vec4(0.0); return; }',
+    '  vec2 uv = (sheet * 0.5 + ball * vec2(asin(sx), lat)) / sheet;',
+    '  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { gl_FragColor = vec4(0.0); return; }',
+    '  gl_FragColor = texture2D(chart, uv);',
+    '}'
+  ].join('\n');
+
+  function piece(kind, source) {
+    const made = gl.createShader(kind);
+    gl.shaderSource(made, source);
+    gl.compileShader(made);
+    if (!gl.getShaderParameter(made, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(made) || 'shader');
+    return made;
+  }
+
+  function start() {
+    glCanvas = document.createElement('canvas');
+    /* Software WebGL is slower than the strips it would replace: refuse it. */
+    gl = glCanvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false,
+      depth: false, stencil: false, failIfMajorPerformanceCaveat: true });
+    if (!gl) throw new Error('no WebGL');
+    glCanvas.addEventListener('webglcontextlost', event => { event.preventDefault(); gl = null; });
+    glCanvas.addEventListener('webglcontextrestored', () => { glCanvas = null; });
+    const program = gl.createProgram();
+    gl.attachShader(program, piece(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(program, piece(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || 'program');
+    gl.useProgram(program);
+    // One triangle that covers the whole canvas.
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const p = gl.getAttribLocation(program, 'p');
+    gl.enableVertexAttribArray(p);
+    gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+    at = { middle: gl.getUniformLocation(program, 'middle'), ball: gl.getUniformLocation(program, 'ball'),
+      sheet: gl.getUniformLocation(program, 'sheet') };
+    texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    /* A canvas keeps its colours already multiplied by their alpha; taken up
+       the same way, the see-through edge of the chart blends without a dark
+       fringe and nothing has to be converted on the way. */
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.disable(gl.BLEND);
+    most = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 0;
+  }
+
+  /*
+   * `chart` bent onto `pen`, whose own transform is `grain` device pixels to
+   * a page pixel. `ball` is the projected radius in page pixels.
+   */
+  return function bend(pen, chart, box, ball, grain) {
+    if (!asked || given) return false;
+    try {
+      if (!gl) {
+        if (glCanvas) return false;      // lost, and not yet given back
+        start();
+      }
+      if (chart.width > most || chart.height > most) return false;
+      const wide = Math.round(box.w * grain), tall = Math.round(box.h * grain);
+      if (wide < 1 || tall < 1 || wide > most || tall > most) return false;
+      if (glCanvas.width !== wide || glCanvas.height !== tall) { glCanvas.width = wide; glCanvas.height = tall; }
+      gl.viewport(0, 0, wide, tall);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, chart);
+      gl.uniform2f(at.middle, box.w / 2 * grain, tall - box.h / 2 * grain);
+      gl.uniform1f(at.ball, ball * grain);
+      gl.uniform2f(at.sheet, chart.width, chart.height);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (gl.isContextLost()) return false;
+      pen.drawImage(glCanvas, 0, 0, box.w, box.h);
+      return true;
+    } catch (error) {
+      // Once is enough to know: the strips do the job from here on.
+      given = true;
+      console.warn('The Atlas is bending the globe without the graphics card.', error);
+      return false;
+    }
+  };
+})();
+
+/*
  * The warped world, kept until something about it changes.
  *
  * Laying a hemisphere down takes a couple of thousand small pieces, which
@@ -6947,7 +7165,8 @@ function groundGlobe(box, now) {
     const bySqueeze = tan * round > 1e-9 ? (2 * trueTo) / (tan * round) : STEP_MOST;
     return Math.max(1, Math.min(STEP_MOST, byBend, bySqueeze));
   };
-  for (let y = Math.floor(top); y < bottom; ) {
+  const bent = globeBend(ctx, globeMap, box, wide9, grain);
+  for (let y = Math.floor(top); !bent && y < bottom; ) {
     const guess = deepEnough(y);
     const step = Math.min(guess, deepEnough(y + guess));
     const y2 = Math.min(y + step, bottom);
@@ -7218,7 +7437,7 @@ function setClearSky(on) {
 function skyIcon() {
   const cut = skyArt && skyArt.clouds && (skyArt.clouds[5] || skyArt.clouds[0]);
   if (!cut || !skyArt.sheet) return null;
-  return { src: new URL(asset('sky.png'), location.href).href, cut, sheet: skyArt.sheet };
+  return { src: new URL(picture('sky'), location.href).href, cut, sheet: skyArt.sheet };
 }
 function dressCloud(node, icon, struck) {
   if (!node || !icon) return;
@@ -7564,7 +7783,7 @@ window.addEventListener('message', event => {
     bareOf = Number.isFinite(of) && of > 0 ? Math.max(0.05, Math.min(1.8, of)) : null;
   }
   document.body.classList.toggle('bare', bare);
-  document.body.classList.remove('unheard');   // it has spoken; this is the size
+  heard();                                     // it has spoken; this is the size
   fit();
   /* Taken as a journey of a given length rather than as somewhere to drift
      towards. Read after `fit`, so it starts from where the view is now and
@@ -8004,11 +8223,12 @@ document.body.classList.toggle('bare', bare);
  */
 document.body.classList.toggle('unheard', bare);
 document.body.classList.toggle('framed', framed);
+if (!bare) waitingToHear = false;
 if (bare) {
   try { window.parent.postMessage({ rotmg: 'hello' }, '*'); } catch (error) { }
   /* Unless nobody answers, in which case whoever framed this does not speak
      and a map they can see beats a black hole where one should be. */
-  setTimeout(() => document.body.classList.remove('unheard'), 2000);
+  setTimeout(heard, 2000);
 }
 view.scale = want.scale; view.x = want.x; view.y = want.y;
 /* ---------------- the bench, wired up ---------------- */
