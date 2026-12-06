@@ -297,7 +297,13 @@ var PetFame = (function () {
    */
   const turn = k => Math.floor(Y.t / 1.6) % (looks[k] || [S.pet]).length;
   const stage = { k: -1, i: 0, fam: '' };
-  const lookIndex = k => (curH && k === curH.k ? stage.i : turn(k));
+  /*
+   * The look the line froze is an index into a list that can be rebuilt under
+   * it (another family, a pet locked): held as it was, it pointed past the end
+   * of a shorter list, the yard drew nothing, threw, and stopped for good.
+   */
+  const lookIndex = k => (curH && k === curH.k
+    ? Math.max(0, Math.min(stage.i, (looks[k] || [S.pet]).length - 1)) : turn(k));
   const lookAt = k => (looks[k] || [S.pet])[lookIndex(k)];
   function settleStage(h) {
     if (stage.k === h.k && stage.fam === S.fam) { stage.i = Math.min(stage.i, (looks[h.k] || [S.pet]).length - 1); return; }
@@ -591,7 +597,14 @@ var PetFame = (function () {
   let running = false;
   function frame(now) {
     if (document.body.dataset.page !== 'pets') { running = false; return; }
-    const dt = Math.min(.05, (now - last) / 1000); last = now; Y.t += dt;
+    /*
+     * Never backwards. A frame's own time can be a little earlier than the
+     * clock read when the loop was started, and the first step then came out
+     * negative: on a yard opened for the first time the clock went below zero,
+     * "which look, which frame" became index -1, and the loop threw on its
+     * first frame and never ran again.
+     */
+    const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; Y.t += dt;
     for (let x = 0; x < AW; x += TILE) for (let yy = 0; yy < AH; yy += TILE) { ctx.fillStyle = ((x + yy) / TILE) % 2 ? '#1f3a1d' : '#24421f'; ctx.fillRect(x, yy, TILE, TILE); }
     const p = shownPet();
     if (petSheet.complete && petSheet.naturalWidth) {   // loaded, and not a picture that failed
