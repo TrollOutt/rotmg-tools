@@ -50,6 +50,8 @@ function simulation(source, moduleSource, markers, multiplier, seed, edge = fals
     reinforcementFor() { return null; },
     // Who answers a call to a set piece is outside the kernel; nobody does here.
     stepCalls() {},
+    // Nor are there set pieces here for anybody to be left alone at.
+    leftAlone: () => false,
     // Nor is there a roster here to say what a class is born holding.
     bornAs: kind => kind,
     nearTo: () => c.alive,

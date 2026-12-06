@@ -4719,7 +4719,7 @@ function newFolk(kind, beacon, level) {
      * would make dying free, and every gravestone would be the same one.
      */
     level, exp: 0, kills: 0,
-    target: null, fleeing: false,
+    target: null, fleeing: false, alone: 0,
     cool: Math.random() * 0.5,
     spell: 1 + Math.random(),
     down: 0,
@@ -4938,6 +4938,52 @@ const isBig = beast => beast.kind.role === 'hero' || beast.kind.role === 'encoun
 const roomOn = beast => isBig(beast) ? BIG_ROOM : 1;
 
 /*
+ * How long a fight would last.
+ *
+ * Danger was the only thing a character read off a creature, so a
+ * second-level Summoner would settle down in front of a Beach Bum that could
+ * not hurt it much and that it could not hurt at all: two hundredths of its
+ * life every five seconds, four minutes of a bar that did not move, which is
+ * the dullest thing the camera can be given to follow. Anybody can also read
+ * what their own hits take off a thing. So what they would need longer than
+ * FOLK_LONG to finish on their own they leave alone. A set piece is given
+ * BIG_LONG, and is nobody's to refuse once somebody is on it: those are
+ * fought by the six, not by the one. One big enough for the realm to be
+ * called to (see stepCalls) is started by whoever is there, but only while
+ * there is a call to be had - with three set pieces called already, a fourth
+ * was a character alone in front of sixty-five thousand life for as long as
+ * anybody cared to watch. And whoever has started one and seen nobody come
+ * in FOLK_WAITS lets go of it (see stepFolk), to come back when the realm
+ * has the time.
+ *
+ * Every shot is counted as landing, which they do not all do, so the fights
+ * that pass are a little longer than the figure says.
+ */
+const FOLK_LONG = 20;                    // mine: seconds a character will give one creature on its own
+const BIG_LONG = 40;                     // mine: seconds they will give a set piece nobody else is on
+function aloneFor(one, beast) {
+  const gun = one.kind.weapon && one.kind.weapon.shot;
+  if (!gun) return Infinity;
+  const swung = (gun.low + (gun.high || gun.low)) / 2 * (0.5 + (one.at.att || 50) / 50);
+  const hit = gun.pierce ? swung : Math.max(swung * 0.15, swung - (beast.kind.def || 0));
+  const aSecond = hit * SHOTS_AT(one.at.dex) * (gun.rate || 1) * Math.max(1, gun.many || 1);
+  return aSecond > 0 ? Math.max(0, beast.hp) / aSecond : Infinity;
+}
+/* Whether it is one they would be at for too long: never what the six will come to, or are already at. */
+function tooLongFor(one, beast) {
+  if (!isBig(beast)) return aloneFor(one, beast) > FOLK_LONG;
+  if (beast.onIt > 0 || beast.guards) return false;
+  if (beast.full >= CALL_WORTH && beast.hp >= beast.full * 0.5 && called.length < CALLS_AT_ONCE) return false;
+  return aloneFor(one, beast) > BIG_LONG;
+}
+/* Whether they are on their own at a set piece nobody is being called to, with minutes of it left. */
+function leftAlone(one) {
+  const beast = one.target;
+  return !!beast && isBig(beast) && !(beast.onIt > 1) && !called.includes(beast)
+    && aloneFor(one, beast) > BIG_LONG;
+}
+
+/*
  * The call.
  *
  * Eighty characters over a realm this size are seldom within a screen of one
@@ -5094,6 +5140,8 @@ function preyFor(one) {
     if (beast.foe !== one) {
       if (beast.reactor && !(beast.reactor.onIt > 0)) continue;
       if (worstOf(beast.kind) - (one.at.def || 0) > one.full * BIG_DARE) continue;
+      // Nor one they would be at for minutes (see aloneFor).
+      if (tooLongFor(one, beast)) continue;
     }
     // What has turned on this character is worth three of what has not.
     const worth = Math.sqrt(beast.full || 200) * (beast.foe === one ? 3 : 1);
@@ -5113,6 +5161,8 @@ function preyFor(one) {
     if (beast.guards && !(beast.onIt > 0)) continue;
     // Not one that would put them down in two hits: that much anybody can read off a boss.
     if (dangerOf(beast) - (one.at.def || 0) > one.full * BIG_DARE) continue;
+    // Nor one nobody is on that they could not finish, and that nobody will be called to.
+    if (tooLongFor(one, beast)) continue;
     const worth = Math.sqrt(beast.full || 200) * BIG_PULL;
     // The other way about: a set piece somebody is already on is the one to
     // go to, and one nobody has started is not much more than its size.
@@ -5423,6 +5473,7 @@ const FOLK_PRESSED = 1.5;                // mine: seconds after a hit in which n
 const POTION_HEALS = 100;                // mine: life a Health Potion gives back, as in the game
 const POTION_WAIT = 3;                   // mine: seconds between two of them
 const FOLK_LOST = 60;                    // mine: tiles past which a fight is let go
+const FOLK_WAITS = 6;                    // mine: seconds they wait alone at a set piece for the others to come
 const LOOT_NEAR = 9;                     // mine: tiles they step aside for a bag while hunting
 const FLEE_FROM = 7;                     // mine: tiles within which a hurt one keeps clear of everything
 let realmClock = 0;                      // seconds of realm stepped so far
@@ -5524,7 +5575,13 @@ function stepFolk(delta) {
     // by now so far off that it is no longer their fight.
     const killed = one.target
       && (one.target.down > 0 || one.target.dying > 0 || one.target.hp <= 0);
-    if (killed || (one.target && (Math.abs(one.target.x - one.x) > FOLK_LOST
+    // Or it is a set piece they are alone at, that nobody is being called to
+    // and that would take them minutes: they give the others FOLK_WAITS.
+    if (one.target && !killed && leftAlone(one)) one.alone = (one.alone || 0) + delta;
+    else one.alone = 0;
+    const stood = one.alone > FOLK_WAITS;
+    if (stood) one.alone = 0;
+    if (killed || stood || (one.target && (Math.abs(one.target.x - one.x) > FOLK_LOST
       || Math.abs(one.target.y - one.y) > FOLK_LOST))) {
       // They carry on where the last thing they killed lived.
       if (killed && !one.target.gone) one.roamZone = one.target.home || one.roamZone;
@@ -5593,7 +5650,8 @@ function stepFolk(delta) {
         // sent then is no more theirs to walk up to than what they refused.
         if (!one.target) {
           const sent = reinforcementFor(one, false);
-          if (sent && !(worstOf(sent.kind) - (one.at.def || 0) > one.full * BIG_DARE)) one.target = sent;
+          if (sent && !(worstOf(sent.kind) - (one.at.def || 0) > one.full * BIG_DARE)
+            && !tooLongFor(one, sent)) one.target = sent;
         }
         if (one.target) { one.target.onIt = (one.target.onIt || 0) + 1; claimed.push(one.target); }
       } else if (Math.hypot(one.target.x - one.x, one.target.y - one.y) > reach * 1.3) {
