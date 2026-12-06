@@ -116,7 +116,8 @@ for (const phrase of ['function equipLoot(', 'one.lootGoal = usefulLootFor(one)'
   'one.target.hp <= one.target.full * 0.22',
   'const sent = reinforcementFor(one, false);',
   // What is sent is read for danger like anything else; a bag is let go of by whoever dies on the way to it.
-  'if (sent && !(worstOf(sent.kind) - (one.at.def || 0) > one.full * BIG_DARE)) one.target = sent;',
+  'if (sent && !(worstOf(sent.kind) - (one.at.def || 0) > one.full * BIG_DARE)',
+  "&& !tooLongFor(one, sent)) one.target = sent;", 'if (tooLongFor(one, beast)) continue;',
   'if (one.lootGoal && one.lootGoal.claimedBy === one) one.lootGoal.claimedBy = null;',
   // A recorded fight runs clip after clip with no pause, and nothing is improvised between two.
   'one.watchIn = 0;', 'if (seen && seen.length) continue;',

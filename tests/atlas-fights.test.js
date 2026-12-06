@@ -54,6 +54,8 @@ function realm(seed = 7) {
     distributedRoam: one => ({ x: one.x, y: one.y }), beaconFor: () => ({ x: 0, y: 0 }),
     graveFor() {}, speak() {}, sparePreyNear: () => true, usefulLootFor: () => null,
     reinforcementFor: () => null, stepCalls() {}, bornAs: kind => kind, preyFor: () => null,
+    // Whether somebody is alone at a set piece is read elsewhere (tried below, with preyFor); here a test says so.
+    leftAlone: one => !!one.saidAlone,
     hurtOf: shot => shot.hurt,
     burst(beast) { beast.dying = 0; beast.down = 5; },
     dropFrom() {}, reward(one) { one.kills++; },
@@ -241,6 +243,26 @@ const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   assert.equal(a.hardest, 0, 'and how hard that fight hit is not held against the next');
 }
 
+/* ---- alone at a set piece nobody comes to, they give the others a few seconds ---- */
+{
+  const c = realm();
+  const giant = creature(4, 0, { hp: 1e6, full: 1e6 });
+  const lone = someone(0, 0, { target: giant, saidAlone: true });
+  giant.onIt = 1;
+  c.alive.push(giant); c.folk.push(lone);
+  const waits = c.the('FOLK_WAITS');
+  c.step(Math.floor((waits - 1) / STEP));
+  assert.equal(lone.target, giant, 'they wait for company first');
+  c.step(Math.ceil(2 / STEP));
+  assert.equal(lone.target, null, 'and with nobody come they let it go');
+  assert.equal(lone.alone, 0, 'the wait starts again at the next one');
+  // Somebody who is not alone is never counted as waiting.
+  const pair = someone(0, 5, { target: giant, saidAlone: false });
+  c.folk.push(pair);
+  c.step(Math.ceil((waits + 2) / STEP));
+  assert.equal(pair.target, giant, 'whoever has company stays');
+}
+
 /* ---- every creature is made with every field it will ever have ---- */
 {
   const c = { Math: seeded(1), alive: [] };
@@ -276,9 +298,10 @@ const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     // One square that holds everything: the search is not what is being tried here.
     squares: new Map(), gridW: 1, column: () => 0, rowOf: () => 0 };
   vm.createContext(c);
-  vm.runInContext(slice('const BIG_CALL = 44;', 'function sparePreyNear(')
-    + '\nthis.api={preyFor,stepCalls,bigOnes,called,BIG_ROOM,BIG_CALL,BIG_DARE,CALL_SAFE};', c);
-  const { preyFor, stepCalls, bigOnes, called, BIG_ROOM } = c.api;
+  vm.runInContext(slice('const SHOTS_AT = ', 'const PACE_AT = ')
+    + slice('const BIG_CALL = 44;', 'function sparePreyNear(')
+    + '\nthis.api={preyFor,stepCalls,bigOnes,called,aloneFor,BIG_ROOM,BIG_CALL,BIG_DARE,CALL_SAFE,FOLK_LONG,BIG_LONG,CALL_WORTH};', c);
+  const { preyFor, stepCalls, bigOnes, called, aloneFor, BIG_ROOM, FOLK_LONG, BIG_LONG, CALL_WORTH } = c.api;
   const world = [];
   c.squares.set(0, world);
   const put = (x, y, kind, more) => {
@@ -294,13 +317,44 @@ const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const clear = () => { world.length = 0; bigOnes.length = 0; called.length = 0; c.folk.length = 0; happened.length = 0; };
 
   // Not what would put them down in two hits - unless it has already turned on them.
-  const brute = put(5, 0, { hp: 3000, shots: [{ hurt: 200 }] });
+  // (Eight hundred life: a fight short enough that only its danger is being read.)
+  const brute = put(5, 0, { hp: 800, shots: [{ hurt: 200 }] });
   const slight = someone(0, 0, { full: 400 }), sturdy = someone(0, 0, { full: 600 });
   assert.equal(preyFor(slight), null, 'two hundred a hit is not for somebody with four hundred life');
   assert.equal(preyFor(sturdy), brute, 'it is for somebody with six hundred');
   brute.foe = slight;
   assert.equal(preyFor(slight), brute, 'and anybody fights what is already on them');
   clear();
+
+  // Nor what they would be at for minutes: a fight is read for its length as well as its danger.
+  {
+    const quick = put(5, 0, { hp: 800, def: 0, shots: [{ hurt: 10 }] });
+    const endless = put(4, 0, { hp: 60000, def: 0, shots: [{ hurt: 10 }] });
+    const novice = someone(0, 0, { full: 700 });
+    assert(aloneFor(novice, quick) < FOLK_LONG && aloneFor(novice, endless) > FOLK_LONG, 'the two the rule is tried on');
+    assert.equal(preyFor(novice), quick, 'the nearer one would take minutes: the other is theirs');
+    quick.hp = 0;
+    assert.equal(preyFor(novice), null, 'and alone with it they find something else to do');
+    endless.foe = novice;
+    assert.equal(preyFor(novice), endless, 'unless it has turned on them');
+    endless.foe = null;
+    // Armour counts: the same life behind a hide their hits barely mark is a longer fight.
+    assert(aloneFor(novice, { hp: 800, kind: { def: 1000 } }) > aloneFor(novice, { hp: 800, kind: { def: 0 } }) * 5,
+      'a hit keeps fifteen hundredths through any armour');
+    clear();
+    // A set piece too small for the realm to be called to, and too much for one.
+    const lump = put(6, 0, { hp: CALL_WORTH - 1, def: 0, role: 'encounter', name: 'Lump', shots: [{ hurt: 10 }] });
+    const lone = someone(0, 0, { full: 700 });
+    assert(aloneFor(lone, lump) > BIG_LONG, 'more than one of them can finish');
+    assert.equal(preyFor(lone), null, 'nobody settles down in front of it alone');
+    lump.onIt = 1;
+    assert.equal(preyFor(lone), lump, 'somebody being on it makes it a fight for several');
+    lump.onIt = 0; lump.full = CALL_WORTH;
+    assert.equal(preyFor(lone), lump, 'and one the realm is called to is started by whoever is there');
+    lump.full = CALL_WORTH - 1; lump.hp = 300;
+    assert.equal(preyFor(lone), lump, 'as is one with so little left that one of them will do');
+    clear();
+  }
 
   // A set piece somebody is on is the one to go to; one nobody has started is only its size.
   const rat = put(5, 0, { hp: 500, shots: [{ hurt: 10 }] });
