@@ -5068,6 +5068,12 @@ body.ring-near .ring-wave { animation-play-state: running; }
   position: absolute; left: 50%; transform: translateX(-50%);
   white-space: nowrap; text-shadow: 0 2px 12px #000, 0 0 30px #000;
   transition: opacity .3s ease, color .3s ease;
+  /* Writing, not a handle. It hangs below the world, and the world grows
+     under the cursor - so if the writing woke it, the world grew, carried the
+     writing out from under the cursor, went back to sleep, and brought it
+     back: in and out for as long as the cursor stayed. Only the world itself
+     answers. */
+  pointer-events: none;
 }
 .ring-core b {
   bottom: -30px;
