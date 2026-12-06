@@ -96,7 +96,7 @@ assert.strictEqual(summary.portalTables, Object.keys(combat.portals).length);
 // Guard the Git Atlas performance work that this merge is required to retain.
 for (const phrase of ['const GRID = 32', 'function nearTo(', 'const SIM_STEP = 1 / 30',
   'const SIM_IDLE = 0.5', 'if (watched()) ensureCombat()', 'function installAlienReactors()',
-  'reactor, leash: 15']) {
+  'child.reactor = reactor; child.leash = 15;']) {
   assert(viewer.includes(phrase), `Atlas optimization missing: ${phrase}`);
 }
 assert(viewer.includes("fetch(asset('combat.json'))"), 'combat corpus must remain lazy-loaded');
@@ -105,7 +105,7 @@ for (const phrase of ['function equipLoot(', 'one.lootGoal = usefulLootFor(one)'
   'formerOwnerLeft: 12', 'Every death with a resolved equipment table leaves one item',
   'const next = zone && pointBy(zone, null, 0, Infinity)', 'outlined: true',
   'if (one.down > 0 || one.dying > 0 || one.hp <= 0) continue;',
-  'function installLiveLandmarks()', 'landmarkAnchor: { x: mark.x, y: mark.y }',
+  'function installLiveLandmarks()', 'beast.landmarkAnchor = { x: mark.x, y: mark.y };',
   'function distributedRoam(', 'clearOfFolk(x, y, 7)',
   'const pull = worth / (crowd * (4 + far))',
   'if ((beast.onIt || 0) >= capacity) continue;',
@@ -114,7 +114,12 @@ for (const phrase of ['function equipLoot(', 'one.lootGoal = usefulLootFor(one)'
   'function balancePopulation(delta)', 'spawnWanderer(zone, anchor, true)',
   'function sparePreyNear(one, skip)', 'function reinforcementFor(one, forecast)',
   'one.target.hp <= one.target.full * 0.22',
-  'if (!one.target) one.target = reinforcementFor(one, false)',
+  'const sent = reinforcementFor(one, false);',
+  // What is sent is read for danger like anything else; a bag is let go of by whoever dies on the way to it.
+  'if (sent && !(worstOf(sent.kind) - (one.at.def || 0) > one.full * BIG_DARE)) one.target = sent;',
+  'if (one.lootGoal && one.lootGoal.claimedBy === one) one.lootGoal.claimedBy = null;',
+  // A recorded fight runs clip after clip with no pause, and nothing is improvised between two.
+  'one.watchIn = 0;', 'if (seen && seen.length) continue;',
   'const STARTING_SHARE = { Rookie: 0.20, Adept: 0.50, Veteran: 0.30 };',
   'const MAX_FOLK = 80;', 'const MAX_LOOT_BAGS = 100;', 'function leaveBag(bit)',
   'function usefulLootFor(one)', 'const populations = new Map();',

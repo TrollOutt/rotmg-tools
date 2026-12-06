@@ -476,6 +476,7 @@ function installCombat(data) {
   for (const [type, clips] of Object.entries(data.observed || {})) {
     if (clips && clips.length) observedCombat.set(Number(type), clips);
   }
+  for (const one of folk) outfit(one);
   installLiveLandmarks();
   installAlienReactors();
 }
@@ -2998,24 +2999,68 @@ function populationTarget(zone, manyFolk) {
   return Math.max(perZone(zone.tiles), manyFolk * MONSTERS_PER_FOLK);
 }
 
+/*
+ * A creature, with everything it will ever carry already on it.
+ *
+ * The realm is one list of nearly three thousand of these, read from end to
+ * end several times a step, and they used to be made in four places with
+ * four different sets of fields and then given a dozen more one at a time as
+ * things happened to them. To the engine that is a few hundred different
+ * kinds of object in one list, and reading a field off a list like that is
+ * several times slower than reading it off a list of one kind: measured, the
+ * walk down the list cost 0.32 ms a step before it had done anything. So
+ * they are all made here, the same fields in the same order, and what a
+ * creature does not have yet is nought or nothing rather than missing.
+ */
+function newBeast(kind, home, x, y, pace) {
+  const angle = Math.random() * Math.PI * 2;
+  const hp = kind.hp || 200;
+  return {
+    kind, home, x, y, hp, full: hp, down: 0, dying: 0,
+    vx: Math.cos(angle) * pace, vy: Math.sin(angle) * pace,
+    phase: Math.random() * 100,
+    // What sort of thing it is, set once by whoever makes it.
+    wanderer: false, crowdSpawn: false, forecastSpawn: false,
+    stationary: false, reactorCore: false, reactor: null, guards: null, tier: '',
+    landmarkAnchor: null, leash: 0, localLandmark: false,
+    // What it is doing: who is near, who it is after, what it is replaying.
+    near: false, foe: null, look: 0, calm: 0, noticedX: undefined, noticedY: undefined,
+    side: 0, keeps: 0, observed: null, observedCycle: 0, watchIn: 0,
+    cool: 0, which: 0, onIt: 0,
+    // What the drawing reads: the attack pose, and what it has just lost.
+    swing: 0, swingFor: 0, aim: 0, took: 0, tookAt: 0, gone: false
+  };
+}
+
 function spawnWanderer(zone, anchor, crowdSpawn) {
   const at = anchor
     ? (pointBy(zone, anchor, 8, 24) || pointBy(zone, null, 0, Infinity))
     : pointBy(zone, null, 0, Infinity);
   if (!at) return null;
   const kind = zone.lives[weighted(zone)];
-  const angle = Math.random() * Math.PI * 2;
-  const pace = Math.max(1.6, Math.min(5.2, 5.2 - Math.log10(Math.max(10, kind.hp || 200)) * 0.85));
-  const beast = {
-    kind, home: zone.id, x: at.x, y: at.y,
-    hp: kind.hp || 200, full: kind.hp || 200, down: 0,
-    vx: Math.cos(angle) * pace, vy: Math.sin(angle) * pace,
-    phase: Math.random() * 100,
-    wanderer: true,
-    crowdSpawn: !!crowdSpawn
-  };
+  const beast = newBeast(kind, zone.id, at.x, at.y, beastPace(kind));
+  beast.wanderer = true;
+  beast.crowdSpawn = !!crowdSpawn;
   alive.push(beast);
   return beast;
+}
+
+/*
+ * Taken off the map for good, and said so on the creature itself.
+ *
+ * A character holds on to what it is fighting, and nothing told it when that
+ * thing was removed rather than killed: it went on walking round an empty
+ * patch of ground and shooting at it, for ever, because a creature that is
+ * no longer stepped never dies. When the alien camps are stood up every alien
+ * already wandering is swept away at once, and that left half the realm
+ * fighting nothing. So a creature that goes is marked down as it goes, which
+ * is the one thing everybody who might be holding it already checks.
+ */
+function takeOff(index) {
+  const beast = alive[index];
+  beast.gone = true; beast.hp = 0; beast.down = 1;
+  beast.foe = null; beast.observed = null;
+  alive.splice(index, 1);
 }
 
 function populate() {
@@ -3090,7 +3135,7 @@ function balancePopulation(delta) {
         const beast = alive[i];
         if (!beast.crowdSpawn || beast.home !== zone.id || beast.onIt) continue;
         if (party.some(one => Math.hypot(one.x - beast.x, one.y - beast.y) < FOLK_SEEK)) continue;
-        alive.splice(i, 1);
+        takeOff(i);
         excess--;
       }
     }
@@ -3168,20 +3213,19 @@ function installLiveLandmarks() {
     const type = combatData.landmarkBindings && combatData.landmarkBindings[mark.name];
     const data = type && combatData.enemies[type];
     const kind = landmarkKind({ ...mark, type }, data);
-    const angle = Math.random() * Math.PI * 2;
     const pace = Math.max(1.4, Math.min(3.2,
       4.5 - Math.log10(Math.max(10, kind.hp || 200)) * 0.5));
     const zone = zoneById.get(mark.home);
     const start = clearOfFolk(mark.x, mark.y, 7) ? mark
       : pointBy(zone, mark, 7, 18);
     if (!start) continue;
-    alive.push({
-      kind, home: mark.home, x: start.x, y: start.y,
-      hp: kind.hp, full: kind.hp, down: 0, dying: 0,
-      vx: Math.cos(angle) * pace, vy: Math.sin(angle) * pace,
-      phase: Math.random() * 100, landmarkAnchor: { x: mark.x, y: mark.y },
-      leash: 42, localLandmark: true
-    });
+    const beast = newBeast(kind, mark.home, start.x, start.y, pace);
+    beast.landmarkAnchor = { x: mark.x, y: mark.y };
+    // An encounter is a place as much as a creature: it keeps to a dozen
+    // tiles of where it stands, so the fight round it stays where it is.
+    beast.leash = kind.role === 'encounter' ? 12 : 42;
+    beast.localLandmark = true;
+    alive.push(beast);
     landmarks.splice(i, 1);
   }
 }
@@ -3200,27 +3244,20 @@ function installAlienReactors() {
     const at = kind && pointBy(zone, null, 0, Infinity);
     if (!at) continue;
     for (let i = alive.length - 1; i >= 0; i--) {
-      if (alive[i].home === zone.id && isAlien(alive[i].kind)) alive.splice(i, 1);
+      if (alive[i].home === zone.id && isAlien(alive[i].kind)) takeOff(i);
     }
-    const reactor = {
-      kind, home: zone.id, x: at.x, y: at.y,
-      hp: kind.hp, full: kind.hp, down: 0, dying: 0,
-      vx: 0, vy: 0, phase: Math.random() * 100,
-      stationary: true, reactorCore: true, tier: veteran ? 'veteran' : 'adept'
-    };
+    const reactor = newBeast(kind, zone.id, at.x, at.y, 0);
+    reactor.stationary = true; reactor.reactorCore = true;
+    reactor.tier = veteran ? 'veteran' : 'adept';
+    // What stands round it, which is what anybody going for it has to live through.
+    reactor.guards = candidates.slice(0, 5);
     alive.push(reactor);
-    for (const childKind of candidates.slice(0, 5)) for (let copy = 0; copy < 2; copy++) {
+    for (const childKind of reactor.guards) for (let copy = 0; copy < 2; copy++) {
       const pos = pointBy(zone, reactor, 3, 11);
       if (!pos) continue;
-      const angle = Math.random() * Math.PI * 2;
-      const pace = Math.max(1.6, Math.min(5.2,
-        5.2 - Math.log10(Math.max(10, childKind.hp || 200)) * 0.85));
-      alive.push({
-        kind: childKind, home: zone.id, x: pos.x, y: pos.y,
-        hp: childKind.hp || 200, full: childKind.hp || 200, down: 0,
-        vx: Math.cos(angle) * pace, vy: Math.sin(angle) * pace,
-        phase: Math.random() * 100, reactor, leash: 15
-      });
+      const child = newBeast(childKind, zone.id, pos.x, pos.y, beastPace(childKind));
+      child.reactor = reactor; child.leash = 15;
+      alive.push(child);
     }
   }
   countAt.textContent = alive.length + ' creatures and ' + landmarks.length
@@ -3304,20 +3341,30 @@ function turnPoint(point, angle) {
  * capture supplies order, timing, fan and motion; target choice, rotation and
  * repetition remain explicit simulator policy.  Recorded HP is never used as
  * a phase trigger. */
+const OBSERVED_LOOK = 0.3;               // mine: seconds between a creature's looks for somebody to fight
 function stepObserved(one, delta) {
   const clips = observedCombat.get(one.kind.type);
   if (!clips || !clips.length) return false;
-  let target = null, nearest = 18 * 18;
-  for (const player of folkSpace.query(one.x, one.y, 18)) {
-    if (player.down > 0) continue;
-    if (one.reactor && Math.hypot(player.x - one.reactor.x, player.y - one.reactor.y)
-      > one.leash + 5) continue;
-    const dx = player.x - one.x, dy = player.y - one.y, far = dx * dx + dy * dy;
-    if (far < nearest) { nearest = far; target = player; }
-  }
-  if (!target) { one.observed = null; return false; }
   let state = one.observed;
   if (!state) {
+    /*
+     * Looking for somebody, a few times a second rather than on every step,
+     * and not at all once the fight is on: it used to find the nearest
+     * character afresh thirty times a second and then, unless it was only
+     * just starting, do nothing with the answer.
+     */
+    one.watchIn = (one.watchIn || 0) - delta;
+    if (one.watchIn > 0) return false;
+    one.watchIn = OBSERVED_LOOK;
+    let target = null, nearest = 18 * 18;
+    for (const player of folkSpace.query(one.x, one.y, 18)) {
+      if (player.down > 0) continue;
+      if (one.reactor && Math.hypot(player.x - one.reactor.x, player.y - one.reactor.y)
+        > one.leash + 5) continue;
+      const dx = player.x - one.x, dy = player.y - one.y, far = dx * dx + dy * dy;
+      if (far < nearest) { nearest = far; target = player; }
+    }
+    if (!target) return false;
     const clip = clips[(one.observedCycle || 0) % clips.length];
     const first = clip.attacks[0];
     const centre = first[3] + Math.max(0, first[2] - 1) * first[4] / 2;
@@ -3329,6 +3376,13 @@ function stepObserved(one, delta) {
       anchorX: one.reactor ? one.reactor.x : one.x,
       anchorY: one.reactor ? one.reactor.y : one.y, pending: []
     };
+    /*
+     * The wait is for the looks that find nobody. With somebody found, the
+     * next clip starts on the step the last one ends, as it always did: a
+     * pause there was a third of a second in which the creature fell back on
+     * the aimed volley of a creature nobody has watched.
+     */
+    one.watchIn = 0;
   }
   if (state.target.down > 0 || Math.hypot(state.target.x - one.x, state.target.y - one.y) > 24
     || (one.reactor && (one.reactor.down > 0 || one.reactor.dying > 0))) {
@@ -3370,6 +3424,64 @@ function stepObserved(one, delta) {
 const BEAST_SIGHT = 11;                  // mine: tiles at which a creature notices a character
 const BEAST_LEASH = 14;                  // mine: tiles it follows one from where it noticed them
 const BEAST_CALM = 3;                    // mine: seconds it ignores them after giving up
+const BEAST_HOLD = 6.5;                  // mine: the furthest off a creature stands to shoot, in tiles
+const BEAST_AIM = 15;                    // mine: tiles within which a creature opens fire at all
+
+/* ------------------------------------------------------------------ *
+ * Who has anybody near them                                           *
+ * ------------------------------------------------------------------ *
+ * Eighty characters walk a realm of nearly three thousand creatures, so at
+ * any moment all but a few dozen creatures have nobody within a screen of
+ * them - and every one of them was asking, on every step, who was near: the
+ * ones with a fight to replay looked eighteen tiles round themselves thirty
+ * times a second, which measured at eighteen hundred searches a step and was
+ * the larger half of what the realm cost.
+ *
+ * So the question is answered once for everybody. The ground is cut into
+ * squares thirteen tiles across, every living character marks its own square
+ * and the two rings round it, and a creature standing in an unmarked one has
+ * nobody within twenty-six tiles - which is as far as anything looks:
+ * eighteen tiles to start a replayed fight and twenty-four to keep it going,
+ * BEAST_SIGHT to notice, BEAST_AIM to shoot, and the twenty-six a character
+ * will cross for a fight (FOLK_SEEK), so it is not worth filing for them to
+ * search either. It does not look, it does not shoot, and nothing is lost by
+ * it not having asked.
+ */
+const NEAR_SQUARE = 13;
+const folkGround = new Set();
+const squareAt = (x, y) => (Math.floor(y / NEAR_SQUARE) + 4096) * 8192 + Math.floor(x / NEAR_SQUARE) + 4096;
+function markNear(one) {
+  const at = squareAt(one.x, one.y);
+  for (let r = -2; r <= 2; r++) {
+    for (let c = -2; c <= 2; c++) folkGround.add(at + r * 8192 + c);
+  }
+}
+function markFolkGround() {
+  folkGround.clear();
+  for (const one of folk) if (!(one.down > 0)) markNear(one);
+}
+
+/*
+ * What the window is showing, in tiles, as the frame last worked it out - or
+ * nothing at all when no creature is being drawn. A creature with nobody near
+ * it and nobody looking at it only drifts, and a drift that cannot be seen
+ * does not need thirty steps a second: it is walked one step in four, four
+ * times as far, each creature on its own beat so the work stays level. The
+ * moment either a character or the window reaches it, it is back on every
+ * step.
+ */
+const sight = { x0: 1, y0: 1, x1: 0, y1: 0 };
+let lifeBeat = 0;
+
+/*
+ * The creatures that are up and have somebody near them, in the order they
+ * stand in `alive`, as stepLife has just found them: one in six, usually.
+ * Everything after stepLife that is only about those - filing them for the
+ * characters to search, letting them shoot - walks this list rather than the
+ * whole realm, which was three more passes over three thousand creatures a
+ * step to pick out the same five hundred each time.
+ */
+const awake = [];
 
 function beastPace(kind) {
   return Math.max(1.6, Math.min(5.2, 5.2 - Math.log10(Math.max(10, kind.hp || 200)) * 0.85));
@@ -3378,6 +3490,8 @@ function beastPace(kind) {
 function foeOf(one, delta) {
   if (one.foe && (one.foe.down > 0 || one.foe.hp <= 0)) one.foe = null;
   if (one.calm > 0) { one.calm -= delta; one.foe = null; return null; }
+  // Nobody within twenty-six tiles: nothing to notice, and no need to look.
+  if (!one.near) { one.foe = null; return null; }
   one.look = (one.look || 0) - delta;
   if (one.look > 0) return one.foe;
   one.look = 0.4;
@@ -3397,13 +3511,32 @@ function engage(one, delta) {
   const foe = foeOf(one, delta);
   const pace = beastPace(one.kind);
   const grip = Math.min(1, delta * 4);
-  if (foe && Math.hypot(one.x - one.noticedX, one.y - one.noticedY) > BEAST_LEASH) {
+  /*
+   * The leash is on the character, not on the creature: it gives up when the
+   * one it is after has gone a leash's length from where it first saw them.
+   * Measured on itself, a creature circling somebody who had not moved at
+   * all walked off the end of its own leash on the far side of the circle,
+   * lost interest, and strolled home through the character it was fighting.
+   */
+  if (foe && Math.hypot(foe.x - one.noticedX, foe.y - one.noticedY) > BEAST_LEASH) {
     one.foe = null; one.calm = BEAST_CALM;
   } else if (foe) {
+    /*
+     * How far off it stands, which is its own shot's reach and no further
+     * than BEAST_HOLD. Most of what the client gives a creature carries
+     * thirteen tiles or more, and holding at seven tenths of that put it
+     * beyond its own sight of the character it was fighting - so it backed
+     * away from anybody who walked up, lost them at the end of its leash and
+     * strolled home through them. Nothing in that game retreats from a
+     * sword like that. It closes to its distance, each one a little nearer
+     * or further than the next so a pack is not a ring, and holds there
+     * circling; it gives ground to nobody.
+     */
     const shot = (one.kind.shots || [])[0];
-    const hold = Math.max(1.5, ((shot && shot.reach) || 5) * 0.7);
+    one.keeps = one.keeps || 0.7 + Math.random() * 0.4;
+    const hold = Math.max(1.5, Math.min(BEAST_HOLD, ((shot && shot.reach) || 5) * 0.7) * one.keeps);
     const dx = foe.x - one.x, dy = foe.y - one.y, far = Math.hypot(dx, dy) || 1;
-    const pull = far > hold ? 1 : (far < hold * 0.6 ? -0.6 : 0);
+    const pull = far > hold ? 1 : 0;
     one.side = one.side || (Math.random() < 0.5 ? -1 : 1);
     if (Math.random() < delta * 0.3) one.side = -one.side;
     const wx = (dx / far) * pull - (dy / far) * one.side * 0.5;
@@ -3421,9 +3554,14 @@ function engage(one, delta) {
   return true;
 }
 
-function stepLife(delta) {
+function stepLife(tick) {
   folkSpace.rebuild(folk);
-  for (const one of alive) {
+  markFolkGround();
+  lifeBeat++;
+  awake.length = 0;
+  for (let index = 0; index < alive.length; index++) {
+    const one = alive[index];
+    let delta = tick;
     /*
      * A creature that has been killed is gone for a few seconds and then
      * back. The realm restocks itself; a map that emptied out over an
@@ -3454,12 +3592,27 @@ function stepLife(delta) {
     }
     one.phase += delta;
     if (one.swing > 0) one.swing -= delta;
+    const near = one.near = folkGround.has(squareAt(one.x, one.y));
+    if (near) awake.push(one);
     if (one.stationary) { one.vx = 0; one.vy = 0; continue; }
     if (one.reactor && (one.reactor.down > 0 || one.reactor.dying > 0)) {
       one.observed = null; one.vx = 0; one.vy = 0; continue;
     }
-    if (stepObserved(one, delta)) continue;
-    if (!(one.wanderer && engage(one, delta))) {
+    if (!near) one.observed = null;
+    else if (stepObserved(one, delta)) continue;
+    // A Hero of Oryx goes for whoever comes close, as the wildlife does; an
+    // encounter keeps to its own ground and lets them come to it.
+    // One with a fight of its own to replay does what it was seen to do, and
+    // nothing else; it is looked after above.
+    const hunts = (one.wanderer || (one.localLandmark && one.kind.role === 'hero'))
+      && !observedCombat.has(one.kind.type);
+    const busy = near || one.noticedX !== undefined;
+    if (!busy && (one.x < sight.x0 || one.x > sight.x1 || one.y < sight.y0 || one.y > sight.y1)) {
+      // Unseen and alone: one step in four, four times as long.
+      if ((index + lifeBeat) & 3) continue;
+      delta = tick * 4;
+    }
+    if (!(hunts && busy && engage(one, delta))) {
       const turn = (Math.random() - 0.5) * 0.4 * delta;
       const cos = Math.cos(turn), sin = Math.sin(turn);
       const vx = one.vx * cos - one.vy * sin;
@@ -3745,7 +3898,12 @@ function bitsForChat() {
   const dungeons = new Set(), items = new Set(), bosses = new Set();
   for (const zone of A.zones || []) {
     for (const one of (zone.loot && zone.loot.dungeons) || []) if (one.name) dungeons.add(one.name);
-    for (const one of (zone.loot && zone.loot.items) || []) if (one.name) items.add(one.name);
+    // The gear a zone drops is a list of things with names; its other items are the names alone.
+    for (const one of (zone.loot && zone.loot.gear) || []) if (one.name) items.add(one.name);
+    for (const one of (zone.loot && zone.loot.items) || []) {
+      const name = typeof one === 'string' ? one : one.name;
+      if (name) items.add(name);
+    }
     for (const one of zone.heroes || []) if (one.name) bosses.add(one.name);
     for (const one of zone.encounters || []) if (one.name) bosses.add(one.name);
   }
@@ -3768,6 +3926,14 @@ function fillIn(text, who) {
       return anyOf(folk.filter(f => f !== who && f.name).map(f => f.name)) || madeName();
     }
     if (slot === 'number') return String(Math.floor(Math.random() * 6) + 2);
+    // Whoever is on a set piece talks about that one, and anybody says where they are.
+    if (slot === 'boss' && who && who.target && isBig(who.target) && who.target.kind.name) {
+      return String(who.target.kind.name).toLowerCase();
+    }
+    if (slot === 'location') {
+      const zone = who && zoneById.get(zoneOf(who.x, who.y) || who.roamZone);
+      if (zone && zone.name) return String(zone.name).toLowerCase();
+    }
     const got = anyOf(bits[slot]);
     return got === null ? whole : String(got).toLowerCase();
   });
@@ -3967,28 +4133,57 @@ function stepChat(delta) {
     anyOf(folk.filter(one => one.down <= 0)));
 }
 
+/*
+ * The feed, put on the page only when it has changed.
+ *
+ * Every line used to be built again on every frame - eight elements made,
+ * eight thrown away, the box emptied and filled sixty times a second for a
+ * feed that gains a line every few seconds. What is on the page is remembered
+ * now: the elements are made when a line comes or goes, and between those
+ * the only thing touched is the opacity of a line on its way out, and that
+ * only when it has moved by a fiftieth.
+ */
+const chatShown = [];                    // { line, node, faint } for each line on the page
+let chatBare = null;
 function drawChat() {
   const box = document.getElementById('chat');
   if (!box) return;
   if (!chat.length || view.scale < SHOW_LIFE || chatShy === 2) {
-    box.replaceChildren();
-    box.classList.toggle('bare', true);
+    if (chatShown.length || chatBare !== true) {
+      box.replaceChildren();
+      box.classList.toggle('bare', true);
+      chatShown.length = 0;
+      chatBare = true;
+    }
     return;
   }
-  box.classList.toggle('bare', chatShy === 1);
-  const out = [];
-  for (const one of chat) {
-    const line = document.createElement('div');
-    line.className = 'said';
-    line.style.opacity = String(Math.max(0.2, Math.min(1, one.left / 4)));
-    const who = document.createElement('span');
-    who.className = 'who';
-    who.textContent = one.who;
-    line.appendChild(who);
-    line.appendChild(document.createTextNode(' ' + one.said));
-    out.push(line);
+  const bareNow = chatShy === 1;
+  if (chatBare !== bareNow) { box.classList.toggle('bare', bareNow); chatBare = bareNow; }
+  let same = chatShown.length === chat.length;
+  for (let i = 0; same && i < chat.length; i++) same = chatShown[i].line === chat[i];
+  if (!same) {
+    const had = new Map(chatShown.map(shown => [shown.line, shown]));
+    chatShown.length = 0;
+    for (const one of chat) {
+      let shown = had.get(one);
+      if (!shown) {
+        const node = document.createElement('div');
+        node.className = 'said';
+        const who = document.createElement('span');
+        who.className = 'who';
+        who.textContent = one.who;
+        node.appendChild(who);
+        node.appendChild(document.createTextNode(' ' + one.said));
+        shown = { line: one, node, faint: -1 };
+      }
+      chatShown.push(shown);
+    }
+    box.replaceChildren(...chatShown.map(shown => shown.node));
   }
-  box.replaceChildren(...out);
+  for (const shown of chatShown) {
+    const faint = Math.round(Math.max(0.2, Math.min(1, shown.line.left / 4)) * 50) / 50;
+    if (faint !== shown.faint) { shown.node.style.opacity = String(faint); shown.faint = faint; }
+  }
 }
 
 /*
@@ -4060,7 +4255,7 @@ const sparks = [];
 // observed-target searches visit fewer empty buckets; exact tests still decide.
 const folkSpace = AtlasSpatial.createGrid(64);
 const hostileShotSpace = AtlasSpatial.createGrid(16);
-const hostileShot = shot => !shot.mine;
+const incoming = [];                     // the hostile shots near anybody, refilled each step
 
 /*
  * What a character is at a given level.
@@ -4147,6 +4342,24 @@ const GRAVE_LASTS = 240;
 const litter = [];
 let lootSequence = 0;
 const MAX_LOOT_BAGS = 100;
+
+/*
+ * Something lying on the ground - a bag, a stone, a way in - made with every
+ * field any of the three has, for the reason the creatures and the characters
+ * are (newBeast): each sort used to carry only its own, the drawing added two
+ * more to whichever it had drawn, and a list of six shapes of object is one
+ * the engine reads slowly, eighty characters to every bag, on every step.
+ */
+function lain(sprite, x, y, left, more) {
+  return Object.assign({
+    sprite, x, y, left, full: left,
+    // The two things a drawn thing needs (drawOneLife).
+    kind: { sprite }, phase: 0,
+    grave: false, portal: false, name: '',
+    tier: 0, item: null, id: 0,
+    formerOwner: null, formerOwnerLeft: 0, exchanged: false, claimedBy: null
+  }, more);
+}
 
 function leaveBag(bit) {
   litter.push(bit);
@@ -4266,13 +4479,9 @@ function dropFrom(beast) {
   const choices = combatData.portals && combatData.portals[beast.kind.type];
   if (choices && choices.length && (beast.kind.role === 'hero' || beast.reactorCore)) {
     const portal = choices[0];
-    litter.push({
-      sprite: { file: portal.sprite.file, combat: true, tile: portal.sprite.width,
-        height: portal.sprite.height, frames: portal.sprite.frames || 1, size: 100,
-        poses: { '0/0': [0] } },
-      x: beast.x, y: beast.y, left: 60, full: 60, portal: true,
-      name: portal.name
-    });
+    litter.push(lain({ file: portal.sprite.file, combat: true, tile: portal.sprite.width,
+      height: portal.sprite.height, frames: portal.sprite.frames || 1, size: 100,
+      poses: { '0/0': [0] } }, beast.x, beast.y, 60, { portal: true, name: portal.name }));
   }
   if (!bags.length) return;
   const table = combatData.loot && combatData.loot[beast.kind.type];
@@ -4283,13 +4492,49 @@ function dropFrom(beast) {
   if (!item) return;
   let tier = Number(item.bag) || 0;
   tier = Math.max(0, Math.min(bags.length - 1, tier));
-  leaveBag({
-    sprite: bags[tier].sprite, x: beast.x, y: beast.y,
-    left: Number(item.bag) === 6 ? 120 : BAG_LASTS,
-    full: Number(item.bag) === 6 ? 120 : BAG_LASTS,
-    tier, item, id: ++lootSequence
-  });
+  leaveBag(lain(bags[tier].sprite, beast.x, beast.y, Number(item.bag) === 6 ? 120 : BAG_LASTS,
+    { tier, item, id: ++lootSequence }));
 
+}
+
+/*
+ * A weapon that goes with the level.
+ *
+ * Every class is declared with the weapon it is born holding, and a
+ * character raised at level seventeen was sent into the godlands with that
+ * same starting bow: seven points a hit off a creature with three thousand,
+ * a fight that took minutes and showed nothing but a bar that did not move.
+ * Nobody arrives at that level carrying that. So a character holds a weapon
+ * of about the tier somebody of its level would have - one the client says
+ * its class can use, out of the same list the creatures drop from - unless
+ * what it has found for itself is already better. Which tier goes with
+ * which level is mine; the weapons and what they do are the client's.
+ */
+const FOLK_TIER = 0.6;                   // mine: weapon tiers to a level (twelve at the twentieth)
+function outfit(one) {
+  if (!lootItems.size) return;
+  const most = Math.min(12, Math.floor(one.level * FOLK_TIER));
+  let best = null;
+  for (const item of lootItems.values()) {
+    if (item.slot !== 'weapon' || !(item.tier <= most) || !item.shot || !canEquip(one, item)) continue;
+    if (!best || lootValue(item) > lootValue(best)) best = item;
+  }
+  const held = one.kind.weapon;
+  if (!best || (held && lootValue(best) <= lootValue(held))) return;
+  one.kind = { ...one.kind, weapon: best };
+  one.at = statsAt(one.kind, one.level);
+  one.full = one.at.hp; one.mpFull = one.at.mp;
+  one.hp = Math.min(one.hp, one.full); one.mp = Math.min(one.mp, one.mpFull);
+}
+
+/*
+ * The class as the client declares it, whatever one of them has since picked
+ * up or been handed. Somebody who dies comes back as this: the dead walk out
+ * of the beacon at the first level with nothing to show for it, and a twelfth
+ * tier bow is a good deal to show for it.
+ */
+function bornAs(kind) {
+  return (A.folk || []).find(declared => declared.name === kind.name) || kind;
 }
 
 function canEquip(one, item) {
@@ -4318,13 +4563,12 @@ function equipLoot(one, bit) {
   if (current) {
     const bags = (A.marks && A.marks.bags) || [];
     const oldTier = Math.max(0, Math.min(bags.length - 1, Number(current.bag) || 0));
-    if (bags[oldTier]) leaveBag({
-      sprite: bags[oldTier].sprite, x: one.x, y: one.y,
-      left: BAG_LASTS, full: BAG_LASTS, tier: oldTier,
+    if (bags[oldTier]) leaveBag(lain(bags[oldTier].sprite, one.x, one.y, BAG_LASTS, {
+      tier: oldTier,
       item: { ...current, slot: item.slot, classes: [one.kind.name] },
       id: ++lootSequence, formerOwner: one, formerOwnerLeft: 12,
       exchanged: true
-    });
+    }));
   }
   return true;
 }
@@ -4335,10 +4579,7 @@ function graveFor(one) {
   if (!graves.length) return;
   const level = one.level || 1;
   const tier = Math.min(graves.length - 1, Math.floor((level - 1) / 20 * graves.length));
-  litter.push({
-    sprite: graves[tier].sprite, x: one.x, y: one.y,
-    left: GRAVE_LASTS, full: GRAVE_LASTS, grave: true
-  });
+  litter.push(lain(graves[tier].sprite, one.x, one.y, GRAVE_LASTS, { grave: true }));
 }
 
 function stepLitter(delta) {
@@ -4456,6 +4697,7 @@ function raiseFolk() {
       const one = newFolk(A.folk[Math.floor(Math.random() * A.folk.length)], beacon, levelFor(rank));
       one.name = madeName();
       one.startingRank = rank;
+      outfit(one);
       folk.push(one);
     }
   }
@@ -4482,7 +4724,23 @@ function newFolk(kind, beacon, level) {
     spell: 1 + Math.random(),
     down: 0,
     roamZone: beacon.zone || zoneOf(beacon.x, beacon.y),
-    roam: null
+    roam: null,
+    /*
+     * And everything else a character is ever given, as nought or nothing
+     * rather than missing - for the reason the creatures are made whole
+     * (newBeast): eighty objects that each picked their fields up in the
+     * order things happened to them are eighty different shapes to the
+     * engine, and every loop over them read slowly for it. It also means
+     * somebody who walks back out of a beacon brings nothing of the last
+     * life with them: not the hit they were reeling from, not the potion
+     * they were waiting on.
+     */
+    name: '', startingRank: '',
+    seek: 0, forecastIn: 0, strafe: 0, roamBlocked: 0, lootGoal: null,
+    stung: 0, shaken: 0, potion: 0, hardest: 0,
+    took: 0, tookAt: 0, mended: 0, mendedAt: 0, rose: 0,
+    swing: 0, swingFor: 0, aim: 0,
+    chatPause: 0, pendingSpeech: null, speechQueue: null, bubble: null, bubbleLeft: 0
   };
   one.roam = distributedRoam(one, one.roamZone);
   // The simulated realm is already in progress when the Atlas is opened:
@@ -4534,6 +4792,7 @@ function reward(one, beast) {
     one.full = one.at.hp; one.mpFull = one.at.mp;
     // A level is a gift: it heals what it adds and no more.
     one.hp = Math.min(one.full, Math.max(one.hp, was * one.full));
+    outfit(one);
     shine(one);
     /*
      * And they move on. A character worth more can stand somewhere worse,
@@ -4547,6 +4806,15 @@ function reward(one, beast) {
     if (one.roamZone !== previousZone && one.roam) {
       one.x = one.roam.x; one.y = one.roam.y;
       one.vx = 0; one.vy = 0;
+      /*
+       * And what they were doing stays behind. The kill that raised them
+       * need not have been the thing they were fighting - a shot that
+       * carries through, a stray - and a character that kept its old fight
+       * set straight off to walk back across the realm to it.
+       */
+      one.target = null; one.seek = 0;
+      if (one.lootGoal && one.lootGoal.claimedBy === one) one.lootGoal.claimedBy = null;
+      one.lootGoal = null;
     }
     if (Math.random() < 0.4) speak('progression', one);
   }
@@ -4591,12 +4859,196 @@ const column = x => Math.min(gridW - 1, Math.max(0, Math.floor((x - B.minX) / GR
 const rowOf  = y => Math.min(gridH - 1, Math.max(0, Math.floor((y - B.minY) / GRID)));
 
 function refile() {
-  squares.clear();
-  for (const beast of alive) {
+  /*
+   * The lists are emptied, not thrown away. There are a few hundred of them
+   * and they are wanted again a thirtieth of a second later with nearly the
+   * same things in them; making them afresh on every step was a few hundred
+   * arrays of garbage a step for no reason.
+   */
+  for (const held of squares.values()) held.length = 0;
+  /*
+   * The set pieces are wanted wherever they are - they are heard of from
+   * further off than anybody is near - but there are a hundred or so of them
+   * and they do not come and go, so the realm is searched for them when its
+   * list has changed length, and once a second in case, rather than on every
+   * step.
+   */
+  if (alive.length !== piecesOf || ++piecesAge >= 30) {
+    setPieces.length = 0;
+    for (const beast of alive) if (isBig(beast)) setPieces.push(beast);
+    piecesOf = alive.length; piecesAge = 0;
+  }
+  bigOnes.length = 0;
+  for (const beast of setPieces) {
+    if (!(beast.down > 0 || beast.dying > 0 || beast.hp <= 0)) bigOnes.push(beast);
+  }
+  /*
+   * And only the ones with somebody within twenty-six tiles are filed
+   * (stepLife has just said which: see `awake`). The rest cannot be chosen,
+   * cannot be hit and are not looked for, and they are five in every six.
+   */
+  for (const beast of awake) {
     if (beast.down > 0 || beast.dying > 0 || beast.hp <= 0) continue;
     const key = rowOf(beast.y) * gridW + column(beast.x);
     const held = squares.get(key);
     if (held) held.push(beast); else squares.set(key, [beast]);
+  }
+}
+const setPieces = [];
+let piecesOf = -1, piecesAge = 0;
+
+/*
+ * The set pieces: the Heroes of Oryx, the encounters and the alien reactors.
+ *
+ * One of these is an event, and an event in that game is fought by whoever
+ * is about - it is called out, and people come. Each used to take three
+ * characters and to be chosen exactly as a bat is chosen, by whoever happened
+ * to be nearest, so the largest thing on the map was usually being fought by
+ * one person and often by nobody. They are kept in a short list of their own
+ * now, heard about from BIG_CALL tiles away rather than the twenty-six a
+ * character looks round for ordinary prey, wanted BIG_PULL times as much, and
+ * wanted more, not less, for each character already there - up to BIG_ROOM
+ * of them, past which the rest go and find something else.
+ */
+const BIG_CALL = 44;                     // mine: tiles from which a set piece draws characters
+const BIG_PULL = 6;                      // mine: how much more it is wanted than its size alone says
+const BIG_ROOM = 6;                      // mine: characters one set piece takes
+const BIG_DARE = 0.4;                    // mine: share of their life one of its shots may take
+const bigOnes = [];
+/* The hardest single shot a creature has, read off the client's list once and
+ * kept - and read again if the list is changed for the exact one (installCombat). */
+function worstOf(kind) {
+  if (kind.worst === undefined || kind.worstIn !== kind.shots) {
+    let worst = 0;
+    for (const shot of kind.shots || []) worst = Math.max(worst, Number(shot.hurt) || 0);
+    kind.worst = worst;
+    kind.worstIn = kind.shots;
+  }
+  return kind.worst;
+}
+/* And the hardest shot to be had from going for it: its own, or - for a
+ * reactor, which throws nothing and is ringed by ten things that do - theirs. */
+function dangerOf(beast) {
+  let worst = worstOf(beast.kind);
+  if (beast.guards) for (const kind of beast.guards) worst = Math.max(worst, worstOf(kind));
+  return worst;
+}
+const isBig = beast => beast.kind.role === 'hero' || beast.kind.role === 'encounter'
+  || !!beast.reactorCore;
+const roomOn = beast => isBig(beast) ? BIG_ROOM : 1;
+
+/*
+ * The call.
+ *
+ * Eighty characters over a realm this size are seldom within a screen of one
+ * another, so however much a set piece was wanted it was fought by the one
+ * character who happened on it: a hundred thousand life against one bow, a
+ * fight of minutes that ended, when it ended, with the character. That is not
+ * how one of those goes. Somebody finds it, says so, and the realm teleports
+ * to them - which is the one way anybody crosses that map in a hurry.
+ *
+ * So a set piece with CALL_WORTH of life that somebody has started on is
+ * called, a few of them at a time, and while it is, every second or two one
+ * more character who has nothing better in hand - not hurt, not being shot
+ * at, not already on a set piece, and able to take its worst shot - steps out
+ * of the air beside whoever is there and joins in, until it has BIG_ROOM on
+ * it. They trickle in rather than land together, as they do. When it is dead
+ * they are where it was, and carry on from there.
+ *
+ * A reactor is the one thing called before anybody has touched it. It throws
+ * little itself and stands in a ring of ten aliens that each hit as hard as a
+ * god, so the character who walked up to one alone - and at the top level any
+ * of them would - was dead in the time it took to get there. Somebody who
+ * could stand it and is within BIG_CALL of it calls it instead, sets off, and
+ * has company by the time they arrive.
+ */
+const CALL_WORTH = 10000;                // mine: life a set piece needs before anybody calls it
+const CALL_EVERY = 1.4;                  // mine: seconds, about, between two people answering
+const CALL_SAFE = 0.35;                  // mine: share of their life its worst shot may take from one who comes
+const CALLS_AT_ONCE = 3;                 // mine: set pieces the realm is being called to at one time
+const called = [];
+let callIn = 2;
+
+/* Somebody stepping out of the air: a small pale ring, so an arrival reads as one. */
+function arrive(one) {
+  for (let i = 0; i < 12; i++) {
+    const angle = (i / 12) * Math.PI * 2;
+    sparks.push({
+      x: one.x, y: one.y,
+      vx: Math.cos(angle) * 2.6, vy: Math.sin(angle) * 2.6 - 1,
+      left: 0.5, full: 0.5, wide: 0.7, tint: '#cfe8ff'
+    });
+  }
+}
+
+function answers(one, beast) {
+  if (one.down > 0 || one.hp <= 0 || one.fleeing || one.stung > 0 || one.chatPause > 0) return false;
+  if (one.hp < one.full * 0.8) return false;
+  if (one.target && isBig(one.target)) return false;
+  return dangerOf(beast) - (one.at.def || 0) <= one.full * CALL_SAFE;
+}
+
+function stepCalls(delta) {
+  callIn -= delta;
+  if (callIn > 0) return;
+  callIn = CALL_EVERY * (0.6 + Math.random() * 0.8);
+  for (let i = called.length - 1; i >= 0; i--) {
+    const beast = called[i];
+    if (beast.gone || beast.down > 0 || beast.dying > 0 || beast.hp <= 0 || !(beast.onIt > 0)) called.splice(i, 1);
+  }
+  if (called.length < CALLS_AT_ONCE) {
+    // One of the things somebody has just started on, while it is still
+    // mostly whole - or a reactor somebody is near enough to have seen.
+    let fresh = null, caller = null, many = 0;
+    for (const beast of bigOnes) {
+      if (beast.down > 0 || beast.dying > 0 || beast.hp <= 0) continue;
+      if (beast.full < CALL_WORTH || beast.hp < beast.full * 0.5 || called.includes(beast)) continue;
+      let by = null;
+      if (beast.onIt > 0) by = folk.find(one => one.target === beast && one.down <= 0);
+      else if (beast.guards) {
+        by = folk.find(one => answers(one, beast)
+          && Math.abs(one.x - beast.x) <= BIG_CALL && Math.abs(one.y - beast.y) <= BIG_CALL);
+      }
+      // Each as likely as the next, so it is not always the same few giants.
+      if (by && Math.random() * ++many < 1) { fresh = beast; caller = by; }
+    }
+    if (fresh) {
+      called.push(fresh);
+      if (caller.target !== fresh) {
+        if (caller.target) caller.target.onIt = Math.max(0, (caller.target.onIt || 1) - 1);
+        caller.target = fresh; fresh.onIt++; claimed.push(fresh);
+        caller.roam = null; caller.seek = 0.5;
+      }
+      happened('event_boss_spotted', caller);
+    }
+  }
+  if (!called.length) return;
+  const beast = called[Math.floor(Math.random() * called.length)];
+  if (beast.onIt >= BIG_ROOM) return;
+  const there = folk.find(one => one.target === beast && one.down <= 0);
+  if (!there) return;
+  const from = Math.floor(Math.random() * folk.length);
+  for (let n = 0; n < folk.length; n++) {
+    const one = folk[(from + n) % folk.length];
+    if (!answers(one, beast)) continue;
+    // Beside whoever is there, on ground that can be stood on.
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const angle = Math.random() * Math.PI * 2, off = 2.5 + Math.random() * 2.5;
+      const x = there.x + Math.cos(angle) * off, y = there.y + Math.sin(angle) * off;
+      if (!walkable(x, y)) continue;
+      if (one.target) one.target.onIt = Math.max(0, (one.target.onIt || 1) - 1);
+      if (one.lootGoal && one.lootGoal.claimedBy === one) one.lootGoal.claimedBy = null;
+      one.lootGoal = null;
+      one.x = x; one.y = y; one.vx = 0; one.vy = 0;
+      one.target = beast; beast.onIt++; claimed.push(beast);
+      one.roam = null; one.roamZone = beast.home || one.roamZone;
+      one.seek = 0.5;
+      folkSpace.update(one);
+      markNear(one);
+      arrive(one);
+      return;
+    }
+    return;
   }
 }
 
@@ -4626,16 +5078,45 @@ function preyFor(one) {
   let best = null, bestPull = 0;
   for (const beast of nearTo(one.x, one.y, FOLK_SEEK)) {
     if (beast.down > 0 || beast.dying > 0 || beast.hp <= 0) continue;
+    if (isBig(beast)) continue;          // weighed below, from further off
     const dx = beast.x - one.x, dy = beast.y - one.y;
     const far = dx * dx + dy * dy;
     if (far > FOLK_SEEK * FOLK_SEEK) continue;
-    const capacity = beast.kind.role === 'hero' || beast.kind.role === 'encounter'
-      || beast.reactorCore ? 3 : 1;
+    const capacity = roomOn(beast);
     if ((beast.onIt || 0) >= capacity) continue;
-    const worth = Math.sqrt(beast.full || 200);
+    /*
+     * What has not turned on them they may leave alone, and two sorts of
+     * thing they do: whatever would put them down in two hits, and the ring
+     * round a reactor nobody has started on. Both used to be walked up to
+     * like anything else, a fifth-level character at an alien with five
+     * thousand life, and were most of how characters died.
+     */
+    if (beast.foe !== one) {
+      if (beast.reactor && !(beast.reactor.onIt > 0)) continue;
+      if (worstOf(beast.kind) - (one.at.def || 0) > one.full * BIG_DARE) continue;
+    }
+    // What has turned on this character is worth three of what has not.
+    const worth = Math.sqrt(beast.full || 200) * (beast.foe === one ? 3 : 1);
     // An occupied target becomes less attractive, distributing adventurers
     // across the available fights instead of making one permanent pile.
     const crowd = 1 + (beast.onIt || 0) * 0.9;
+    const pull = worth / (crowd * (4 + far));
+    if (pull > bestPull) { bestPull = pull; best = beast; }
+  }
+  for (const beast of bigOnes) {
+    if (beast.down > 0 || beast.dying > 0 || beast.hp <= 0) continue;
+    const dx = beast.x - one.x, dy = beast.y - one.y;
+    const far = dx * dx + dy * dy;
+    if (far > BIG_CALL * BIG_CALL) continue;
+    if ((beast.onIt || 0) >= roomOn(beast)) continue;
+    // A reactor in its ring of ten is nobody's to start on alone (see stepCalls).
+    if (beast.guards && !(beast.onIt > 0)) continue;
+    // Not one that would put them down in two hits: that much anybody can read off a boss.
+    if (dangerOf(beast) - (one.at.def || 0) > one.full * BIG_DARE) continue;
+    const worth = Math.sqrt(beast.full || 200) * BIG_PULL;
+    // The other way about: a set piece somebody is already on is the one to
+    // go to, and one nobody has started is not much more than its size.
+    const crowd = beast.onIt > 0 ? 1 / (2 + 2 * beast.onIt) : BIG_PULL / 2;
     const pull = worth / (crowd * (4 + far));
     if (pull > bestPull) { bestPull = pull; best = beast; }
   }
@@ -4647,9 +5128,7 @@ function sparePreyNear(one, skip) {
     if (beast === skip || beast.down > 0 || beast.dying > 0 || beast.hp <= 0) continue;
     const dx = beast.x - one.x, dy = beast.y - one.y;
     if (dx * dx + dy * dy > FOLK_SEEK * FOLK_SEEK) continue;
-    const capacity = beast.kind.role === 'hero' || beast.kind.role === 'encounter'
-      || beast.reactorCore ? 3 : 1;
-    if ((beast.onIt || 0) < capacity) return true;
+    if ((beast.onIt || 0) < roomOn(beast)) return true;
   }
   return false;
 }
@@ -4694,11 +5173,14 @@ function reinforcementFor(one, forecast) {
 function usefulLootFor(one) {
   let best = null, nearest = Infinity;
   for (const bit of litter) {
-    if (!bit.item || (bit.claimedBy && bit.claimedBy !== one) || !canEquip(one, bit.item)) continue;
+    if (!bit.item || (bit.claimedBy && bit.claimedBy !== one)) continue;
+    // How far first: it is the cheap question, and it rules out nearly all of them.
+    const far = Math.hypot(one.x - bit.x, one.y - bit.y);
+    if (far > FOLK_SEEK || far >= nearest) continue;
+    if (!canEquip(one, bit.item)) continue;
     if (bit.formerOwner === one && bit.formerOwnerLeft > 0) continue;
     if (lootValue(bit.item) <= lootValue(one.kind[bit.item.slot])) continue;
-    const far = Math.hypot(one.x - bit.x, one.y - bit.y);
-    if (far <= FOLK_SEEK && far < nearest) { best = bit; nearest = far; }
+    best = bit; nearest = far;
   }
   return best;
 }
@@ -4708,15 +5190,27 @@ function fire(from, at, shot, hurt, mine, by, spread) {
   let angle = Math.atan2(dy, dx) + (spread || 0);
   const fast = Number.isFinite(shot.fast) ? shot.fast : 8;
   const duration = shot.life || (shot.reach || 6) / Math.max(0.001, fast);
+  /*
+   * Which of the client's flight paths it takes, settled as it leaves rather
+   * than asked of it thirty times a second for as long as it flies: the
+   * answer was being worked out by building a set of the projectile's flags
+   * on every step of every shot in the air.
+   */
+  const flags = shot.flags;
+  const path = !flags ? PATH_STRAIGHT
+    : flags.includes('Wavy') ? PATH_WAVY
+      : flags.includes('Parametric') ? PATH_PARAMETRIC
+        : flags.includes('Boomerang') ? PATH_BOOMERANG : PATH_STRAIGHT;
   shots.push({
     x: from.x, y: from.y,
     vx: Math.cos(angle) * fast, vy: Math.sin(angle) * fast,
     originX: from.x, originY: from.y, angle, age: 0, duration,
     left: duration, definition: shot, visual: shot.visual,
-    sequence: shots.length & 255,
-    hurt, mine, by, through: !!shot.through
+    sequence: shots.length & 255, path,
+    hurt, mine, by, through: !!shot.through, struck: null, spent: false
   });
 }
+const PATH_STRAIGHT = 0, PATH_WAVY = 1, PATH_PARAMETRIC = 2, PATH_BOOMERANG = 3;
 
 function projectileTravel(shot, time) {
   const motion = shot.motion || {}, speed = Number.isFinite(shot.fast) ? shot.fast : 8;
@@ -4731,31 +5225,37 @@ function projectileTravel(shot, time) {
   return speed * delay + speed * moving + 0.5 * acceleration * moving * moving
     + end * (elapsed - moving);
 }
-function projectilePosition(shot) {
-  const def = shot.definition || {}, motion = def.motion || {};
-  const flags = new Set(def.flags || []), life = shot.duration || 1;
+/* Where a shot is now. Written into `out`, which the caller owns and hands
+ * back in for the next one: one answer a shot a step is a lot of answers. */
+const NO_MOTION = {};
+function projectilePosition(shot, out) {
+  const def = shot.definition || NO_MOTION, motion = def.motion || NO_MOTION;
+  const life = shot.duration || 1, path = shot.path;
   const time = Math.min(life, Math.max(0, shot.age));
   const parity = shot.sequence % 2 ? Math.PI : 0;
   let angle = shot.angle, distance = projectileTravel(def, time), side = 0;
-  if (flags.has('Wavy')) angle += Math.PI / 64 * Math.sin(parity + 6 * Math.PI * time);
-  else if (flags.has('Parametric')) {
+  if (path === PATH_WAVY) angle += Math.PI / 64 * Math.sin(parity + 6 * Math.PI * time);
+  else if (path === PATH_PARAMETRIC) {
     const cycle = time / life * Math.PI * 2, magnitude = motion.magnitude || 0;
     distance = Math.sin(cycle) * (shot.sequence % 2 ? 1 : -1) * magnitude;
     side = Math.sin(2 * cycle) * (shot.sequence % 4 < 2 ? 1 : -1) * magnitude;
   } else {
-    if (flags.has('Boomerang')) distance = projectileTravel(def, time <= life / 2 ? time : life - time);
-    side = (motion.amplitude || 0) * Math.sin(parity + time / life * (motion.frequency || 0) * Math.PI * 2);
+    if (path === PATH_BOOMERANG) distance = projectileTravel(def, time <= life / 2 ? time : life - time);
+    const swing = motion.amplitude || 0;
+    if (swing) side = swing * Math.sin(parity + time / life * (motion.frequency || 0) * Math.PI * 2);
   }
-  return {
-    x: shot.originX + Math.cos(angle) * distance - Math.sin(angle) * side,
-    y: shot.originY + Math.sin(angle) * distance + Math.cos(angle) * side
-  };
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  out.x = shot.originX + cos * distance - sin * side;
+  out.y = shot.originY + sin * distance + cos * side;
+  return out;
 }
 
 function fireObserved(beast) {
   const state = beast.observed;
   if (!state) return false;
-  for (const event of state.pending.splice(0)) {
+  const pending = state.pending;
+  for (let p = 0; p < pending.length; p++) {
+    const event = pending[p];
     const shot = (beast.kind.shots || []).find(one => Number(one.slot) === event[1]
       && one.id === event[8]);
     if (!shot) continue;
@@ -4770,6 +5270,7 @@ function fireObserved(beast) {
       fire(from, at, shot, hurt, false, null, n * event[4]);
     }
   }
+  pending.length = 0;
   if (state.finished) {
     beast.observedCycle = (beast.observedCycle || 0) + 1;
     beast.observed = null;
@@ -4854,6 +5355,15 @@ const SIM_IDLE = 0.5;                    // seconds between steps when unwatched
 let simOwed = 0, simIdle = 0;
 const watched = () => view.scale >= SHOW_LIFE;
 
+/* What the window shows, noted once a frame for stepLife's sake (see `sight`). */
+function seeFrom(box) {
+  if (!watched()) { sight.x0 = 1; sight.y0 = 1; sight.x1 = 0; sight.y1 = 0; return; }
+  const seen = seenRange(box, 60);
+  // A few tiles over, so a creature is already walking properly as it comes in.
+  sight.x0 = seen.x0 - 6; sight.y0 = seen.y0 - 6;
+  sight.x1 = seen.x1 + 6; sight.y1 = seen.y1 + 6;
+}
+
 function stepWorld(delta) {
   if (watched()) ensureCombat();
   if (!watched()) {
@@ -4885,7 +5395,38 @@ function stepWorld(delta) {
  */
 const FOLK_FLEE = 0.25;                  // mine: share of life at which they back off
 const FOLK_BRAVE = 0.5;                  // mine: share of life at which they go back in
+const FOLK_WARY = 0.45;                  // mine: the most of their life they will back off at, whatever is hitting them
 const FOLK_LEAD = 0.8;                   // mine: how much of a target's movement they allow for
+/*
+ * And what else somebody who plays the game does without thinking about it.
+ *
+ * Hurt, they drink. Every class in the client starts with a Health Potion in
+ * its pack, and the roster says only that it heals; a hundred is what the
+ * game gives for one, and a few seconds is how long before the next can be
+ * swallowed. Without it a character under a quarter of its life could only
+ * walk away and wait on its vitality, which is half a minute of backing off
+ * across the map for most of them. With it the retreat is what it is in the
+ * game: out, a drink, and back in.
+ *
+ * They pick up what falls. A bag that holds something they could use and
+ * lies a few steps off is walked to before the next thing is hunted - it
+ * used to be fetched only by a character with nothing to fight, and there is
+ * always something to fight, so the bags lay where they fell until they
+ * faded.
+ *
+ * And nobody stops to type with shots coming in. A line still takes as long
+ * to write as it did, but whoever is within reach of what they are fighting,
+ * or has just been hit, goes on fighting while they write it.
+ */
+const FOLK_SHAKEN = 1.4;                 // mine: seconds a retreat lasts at the least
+const FOLK_PRESSED = 1.5;                // mine: seconds after a hit in which nobody stands and types
+const POTION_HEALS = 100;                // mine: life a Health Potion gives back, as in the game
+const POTION_WAIT = 3;                   // mine: seconds between two of them
+const FOLK_LOST = 60;                    // mine: tiles past which a fight is let go
+const LOOT_NEAR = 9;                     // mine: tiles they step aside for a bag while hunting
+const FLEE_FROM = 7;                     // mine: tiles within which a hurt one keeps clear of everything
+let realmClock = 0;                      // seconds of realm stepped so far
+const claimed = [];                      // everything given a count of who is on it, to be cleared next step
 
 function lead(from, target, shot) {
   const fast = Math.max(0.5, Number.isFinite(shot.fast) ? shot.fast : 8);
@@ -4895,10 +5436,17 @@ function lead(from, target, shot) {
 
 function stepFolk(delta) {
   if (!folk.length) return;
+  realmClock += delta;
   folkSpace.rebuild(folk);
   // Only hostile shots already in flight can affect this step's steering.
   // Character volleys appended below are friendly; enemy volleys follow it.
-  hostileShotSpace.rebuild(shots, hostileShot);
+  // And only those with somebody in the squares round them (folkGround) can
+  // be anybody's to step aside from, so only those are filed: the index was
+  // being rebuilt from every shot in the realm, most of them the characters'
+  // own, to answer eighty questions about the three tiles round each.
+  incoming.length = 0;
+  for (const s of shots) if (!s.mine && folkGround.has(squareAt(s.x, s.y))) incoming.push(s);
+  hostileShotSpace.rebuild(incoming);
 
   // Keep encounter supply correlated with the people currently standing in
   // each zone, including after a party crosses a zone boundary.
@@ -4908,9 +5456,20 @@ function stepFolk(delta) {
   // each go looking through the whole realm.
   refile();
 
-  // How many are already on each thing, so a fight draws a crowd.
-  for (const beast of alive) beast.onIt = 0;
-  for (const one of folk) if (one.target) one.target.onIt = (one.target.onIt || 0) + 1;
+  // How many are already on each thing, so a fight draws a crowd. Only what
+  // was counted a step ago has a count to clear (`claimed`), so that is what
+  // is cleared, not every creature in the realm.
+  for (const beast of claimed) beast.onIt = 0;
+  claimed.length = 0;
+  for (const one of folk) {
+    const beast = one.target;
+    if (!beast) continue;
+    if (!(beast.onIt > 0)) claimed.push(beast);
+    beast.onIt = (beast.onIt || 0) + 1;
+  }
+
+  // And whoever is answering a call to one of the set pieces arrives.
+  stepCalls(delta);
 
   for (const one of folk) {
     /*
@@ -4926,10 +5485,12 @@ function stepFolk(delta) {
       if (one.down <= 0) {
         // Back at the first level, and back at ground a first level survives.
         const name = one.name;
-        const fresh = newFolk(one.kind, beaconFor(1) || one.beacon, 1);
+        const fresh = newFolk(bornAs(one.kind), beaconFor(1) || one.beacon, 1);
         for (const k of Object.keys(fresh)) one[k] = fresh[k];
         one.name = name;
         folkSpace.update(one);
+        // Put down somewhere else: that ground has somebody on it from now.
+        markNear(one);
       }
       continue;
     }
@@ -4939,9 +5500,10 @@ function stepFolk(delta) {
     one.spell -= delta;
     if (one.rose > 0) one.rose -= delta;
     if (one.swing > 0) one.swing -= delta;
+    if (one.stung > 0) one.stung -= delta;
+    if (one.potion > 0) one.potion -= delta;
+    if (one.shaken > 0) one.shaken -= delta;
 
-    // A speaker cannot walk, fire a weapon or cast while writing. Existing
-    // targets and loot reservations are retained, so work resumes cleanly.
     if (one.hp <= 0) {
       one.pendingSpeech = null;
       one.speechQueue = [];
@@ -4949,13 +5511,43 @@ function stepFolk(delta) {
       graveFor(one);
       speak('death', one);
       one.down = FOLK_BACK; one.vx = 0; one.vy = 0; one.target = null;
+      one.fleeing = false; one.hardest = 0;
+      // The bag they were going for is anybody's again: they come back as a
+      // new character who knows nothing of it, and it would wait for a claim
+      // nobody holds until it faded.
+      if (one.lootGoal && one.lootGoal.claimedBy === one) one.lootGoal.claimedBy = null;
+      one.lootGoal = null;
       continue;
     }
+
+    // What they were fighting is dead, or has been taken off the map, or is
+    // by now so far off that it is no longer their fight.
+    const killed = one.target
+      && (one.target.down > 0 || one.target.dying > 0 || one.target.hp <= 0);
+    if (killed || (one.target && (Math.abs(one.target.x - one.x) > FOLK_LOST
+      || Math.abs(one.target.y - one.y) > FOLK_LOST))) {
+      // They carry on where the last thing they killed lived.
+      if (killed && !one.target.gone) one.roamZone = one.target.home || one.roamZone;
+      // Somewhere new to wander is found when they next have nothing to do,
+      // which after a kill is rare: the next fight is usually chosen at once.
+      one.roam = null;
+      one.target = null;
+      one.seek = 0;
+      // And how hard that fight hit is not what the next one will.
+      one.hardest = 0;
+    }
+    const gun = one.kind.weapon && one.kind.weapon.shot;
+    const reach = (gun && gun.reach) || 4;
+
+    // A speaker does not walk, fire a weapon or cast while writing - unless
+    // there is a fight on, in which case the line is written on the move.
+    // Targets and loot reservations are retained, so work resumes cleanly.
     if (one.chatPause > 0) {
       one.chatPause = Math.max(0, one.chatPause - delta);
-      one.vx = 0; one.vy = 0; one.swing = 0;
       if (one.chatPause <= 0) finishSpeech(one);
-      continue;
+      const pressed = one.stung > 0 || one.fleeing || (one.target
+        && Math.hypot(one.target.x - one.x, one.target.y - one.y) <= reach * 1.3);
+      if (!pressed) { one.vx = 0; one.vy = 0; one.swing = 0; continue; }
     }
 
     // A nearly finished fight consumes its reservation very soon. Prepare the
@@ -4986,28 +5578,68 @@ function stepFolk(delta) {
      * The spread on the wait is so that a beacon's worth of heroes who set
      * out together do not go on asking together for ever after.
      */
-    if (one.target && (one.target.down > 0 || one.target.dying > 0 || one.target.hp <= 0)) {
-      one.roamZone = one.target.home || one.roamZone;
-      one.roam = distributedRoam(one, one.roamZone);
-      one.target = null;
-    }
-    // Nought when it has never been set, so a new hero asks at once.
+    // Nought when it has never been set, so a new hero asks at once - and
+    // nought again the moment a fight ends, so the next is chosen without a
+    // pause in which they would set off for nowhere in particular.
     one.seek = (one.seek || 0) - delta;
-    if (!one.target && one.seek <= 0) {
-      one.target = preyFor(one);
-      // No target means the local supply is empty or fully claimed. Give this
-      // character its own reachable encounter immediately; do not make it
-      // wait for the slower zone-wide population pass.
-      if (!one.target) one.target = reinforcementFor(one, false);
-      if (one.target) one.target.onIt = (one.target.onIt || 0) + 1;
+    if (one.seek <= 0) {
+      if (!one.target) {
+        one.target = preyFor(one);
+        // No target means the local supply is empty or fully claimed. Give this
+        // character its own reachable encounter immediately; do not make it
+        // wait for the slower zone-wide population pass.
+        // And it is read like anything else: preyFor also comes back empty
+        // when all there is would put them down in two hits, and what is
+        // sent then is no more theirs to walk up to than what they refused.
+        if (!one.target) {
+          const sent = reinforcementFor(one, false);
+          if (sent && !(worstOf(sent.kind) - (one.at.def || 0) > one.full * BIG_DARE)) one.target = sent;
+        }
+        if (one.target) { one.target.onIt = (one.target.onIt || 0) + 1; claimed.push(one.target); }
+      } else if (Math.hypot(one.target.x - one.x, one.target.y - one.y) > reach * 1.3) {
+        /*
+         * Still on the way to it. Whatever has turned on them in the meantime
+         * and is already within reach is fought first: walking twenty tiles
+         * towards one creature with another shooting them in the back all the
+         * way there was the least convincing thing they did.
+         */
+        const nearer = preyFor(one);
+        if (nearer && nearer !== one.target && nearer.foe === one
+          && Math.hypot(nearer.x - one.x, nearer.y - one.y) <= reach) {
+          one.target.onIt = Math.max(0, (one.target.onIt || 1) - 1);
+          one.target = nearer;
+          nearer.onIt = (nearer.onIt || 0) + 1;
+          claimed.push(nearer);
+        }
+      }
       if (one.lootGoal && one.lootGoal.claimedBy === one) one.lootGoal.claimedBy = null;
       one.lootGoal = usefulLootFor(one);
       if (one.lootGoal) one.lootGoal.claimedBy = one;
       one.seek = 0.3 + Math.random() * 0.4;
     }
 
-    const gun = one.kind.weapon && one.kind.weapon.shot;
-    const reach = (gun && gun.reach) || 4;
+    /*
+     * Badly hurt (under FOLK_FLEE of their life) they back off, and they go
+     * in again once they are past FOLK_BRAVE and have had a moment -
+     * FOLK_SHAKEN - to get clear. All the while they are out they drink, as
+     * often as a potion can be got down, which is what brings them back in
+     * seconds rather than whenever their vitality gets round to it.
+     */
+    // Or sooner, against something that hits hard: nobody stays in for the
+    // one more shot, like the worst they have just taken, that would end it.
+    const edge = Math.max(one.full * FOLK_FLEE, Math.min(one.full * FOLK_WARY, (one.hardest || 0) * 1.1));
+    if (one.hp < edge) {
+      if (!one.fleeing) { one.fleeing = true; one.shaken = FOLK_SHAKEN; }
+    } else if (one.fleeing && one.hp >= one.full * FOLK_BRAVE && !(one.shaken > 0)) {
+      one.fleeing = false;
+    }
+    if (one.fleeing && one.hp < one.full * FOLK_BRAVE && !(one.potion > 0)) {
+      const had = one.hp;
+      one.hp = Math.min(one.full, one.hp + POTION_HEALS);
+      one.potion = POTION_WAIT;
+      if (!(one.mended > 0)) one.mendedAt = realmClock;
+      one.mended = (one.mended || 0) + one.hp - had;
+    }
     /*
      * Where they would like to be going, as a direction and no more. It used
      * to be shoved straight into the velocity and then damped once a frame,
@@ -5021,10 +5653,19 @@ function stepFolk(delta) {
     const ducked = dodge(one);
     if (ducked) { wx += ducked.x * 1.4; wy += ducked.y * 1.4; }
 
-    if (!one.target && one.lootGoal && one.lootGoal.left > 0) {
-      const dx = one.lootGoal.x - one.x, dy = one.lootGoal.y - one.y;
-      const far = Math.hypot(dx, dy) || 1;
-      wx += dx / far; wy += dy / far;
+    /*
+     * The bag first, when there is one worth having: any within their search
+     * when they have nothing to fight, and one within LOOT_NEAR even when
+     * they have, so long as that fight has not started. Never while hurt,
+     * and never out of a fight that is under way.
+     */
+    const bag = one.lootGoal && one.lootGoal.left > 0 && !one.fleeing ? one.lootGoal : null;
+    const bagX = bag ? bag.x - one.x : 0, bagY = bag ? bag.y - one.y : 0;
+    const bagFar = bag ? Math.hypot(bagX, bagY) || 1 : Infinity;
+    const begun = one.target
+      && Math.hypot(one.target.x - one.x, one.target.y - one.y) <= reach * 1.15;
+    if (bag && !begun && (!one.target || bagFar <= LOOT_NEAR)) {
+      wx += bagX / bagFar; wy += bagY / bagFar;
     } else if (!one.target) {
       if (!one.roam || Math.hypot(one.roam.x - one.x, one.roam.y - one.y) < 1.5) {
         one.roam = distributedRoam(one, one.roamZone);
@@ -5046,8 +5687,6 @@ function stepFolk(delta) {
       const far = Math.hypot(dx, dy) || 1;
       const hold = reach * FOLK_HOLD;
       // Badly hurt, they back off and keep shooting until they have healed.
-      if (one.hp < one.full * FOLK_FLEE) one.fleeing = true;
-      else if (one.fleeing && one.hp >= one.full * FOLK_BRAVE) one.fleeing = false;
       const pull = one.fleeing ? -1.2 : (far > hold ? 1 : (far < hold * 0.65 ? -0.9 : 0));
       wx += (dx / far) * pull;
       wy += (dy / far) * pull;
@@ -5089,6 +5728,23 @@ function stepFolk(delta) {
         // The client holds the attack pose for the whole gap between shots.
         SpriteAnimation.startAttack(one, Math.atan2(beast.y - one.y, beast.x - one.x), one.cool);
         volley(one, lead(one, beast, gun), gun, hurtOf(gun, one.at.att, beast.kind.def), one);
+      }
+    }
+
+    /*
+     * Backing off is from everything, not only from the one thing they were
+     * fighting: whatever else is close pushes them away too, or a retreat
+     * from one creature is a walk into the next.
+     */
+    if (one.fleeing) {
+      for (const beast of nearTo(one.x, one.y, FLEE_FROM)) {
+        if (beast === one.target || beast.down > 0 || beast.dying > 0 || beast.hp <= 0) continue;
+        const ox = one.x - beast.x, oy = one.y - beast.y;
+        const apart = Math.hypot(ox, oy);
+        if (apart > 0.01 && apart < FLEE_FROM) {
+          const push = (FLEE_FROM - apart) / FLEE_FROM;
+          wx += ox / apart * push; wy += oy / apart * push;
+        }
       }
     }
 
@@ -5143,10 +5799,18 @@ function stepFolk(delta) {
     }
   }
 
-  /* And the creatures shoot back, with what the client gave them. */
-  for (const beast of alive) {
+  /*
+   * And the creatures shoot back, with what the client gave them - the ones
+   * with somebody within twenty-six tiles (see folkGround, and `awake`); the
+   * rest have nothing to aim at.
+   */
+  for (const beast of awake) {
     if (beast.down > 0 || beast.dying > 0 || beast.hp <= 0) continue;
     if (fireObserved(beast)) continue;
+    // One whose fight was recorded does what it was seen to do, and nothing else:
+    // with no clip running it has nobody in sight, and does not improvise a volley.
+    const seen = observedCombat.get(beast.kind.type);
+    if (seen && seen.length) continue;
     /*
      * Everything it throws, not just the first thing.
      *
@@ -5165,7 +5829,14 @@ function stepFolk(delta) {
     beast.cool = (heavy ? 0.55 : 0.95) + Math.random() * 0.6;
     beast.which = ((beast.which || 0) + 1) % all.length;
     const shot = all[beast.which];
-    const reach = shot.reach || 5;
+    /*
+     * Within its shot's reach, and within BEAST_AIM whatever that reach is.
+     * Some of what the client gives them flies thirty tiles and one flies a
+     * hundred, and a creature that opens fire on somebody three screens away
+     * is not behaving like anything in that game: there they shoot at what
+     * has come close.
+     */
+    const reach = Math.min(shot.reach || 5, BEAST_AIM);
     let mark = null, near = reach * reach;
     // The one it is after, if it is in range; otherwise whoever is nearest.
     const foe = beast.foe;
@@ -5202,11 +5873,13 @@ function stepFolk(delta) {
  * frame - which at these speeds is a tile or so, so a plain distance test is
  * enough and there is no need for anything cleverer.
  */
+const landed = { x: 0, y: 0 };
 function stepShots(delta) {
+  let spent = 0;
   for (let i = shots.length - 1; i >= 0; i--) {
     const s = shots[i];
     s.age += delta;
-    const moved = projectilePosition(s);
+    const moved = projectilePosition(s, landed);
     s.vx = (moved.x - s.x) / delta; s.vy = (moved.y - s.y) / delta;
     s.x = moved.x; s.y = moved.y; s.left = s.duration - s.age;
     const floor = atTile(s.x, s.y);
@@ -5228,7 +5901,21 @@ function stepShots(delta) {
       for (const beast of nearTo(s.x, s.y, span)) {
         if (beast.down > 0 || beast.dying > 0) continue;
         if (Math.abs(beast.x - s.x) > span || Math.abs(beast.y - s.y) > span) continue;
+        /*
+         * A shot that carries through hurts each thing it passes once. It
+         * used to hurt it again on every step it was still over it - three
+         * times, for an arrow crossing something a tile wide - which made
+         * half the classes in the realm two or three times as deadly as
+         * their weapons say.
+         */
+        if (s.through) {
+          if (s.struck && s.struck.includes(beast)) continue;
+          if (s.struck) s.struck.push(beast); else s.struck = [beast];
+        }
         beast.hp -= s.hurt;
+        // What it has just lost, kept for the number drawn over it.
+        if (!(beast.took > 0)) beast.tookAt = realmClock;
+        beast.took = (beast.took || 0) + s.hurt;
         if (beast.hp <= 0 && !beast.dying) {
           beast.dying = DYING;
           burst(beast);
@@ -5237,21 +5924,40 @@ function stepShots(delta) {
             reward(s.by, beast);
             // Progression can teleport the owner before the next shot tests it.
             folkSpace.update(s.by);
+            markNear(s.by);
             if (Math.random() < 0.04) speak('loot', s.by);
           }
         }
         // A shot that carries through does not stop in what it hits.
         if (!s.through) { gone = true; break; }
       }
-    } else if (!gone) {
+    } else if (!gone && folkGround.has(squareAt(s.x, s.y))) {
+      // (Asked only of a shot with somebody in the squares round it.)
       for (const one of folkSpace.query(s.x, s.y, span)) {
         if (one.down > 0) continue;
         if (Math.abs(one.x - s.x) > span || Math.abs(one.y - s.y) > span) continue;
         one.hp -= s.hurt;
+        one.stung = FOLK_PRESSED;
+        if (!(one.hardest >= s.hurt)) one.hardest = s.hurt;
+        if (!(one.took > 0)) one.tookAt = realmClock;
+        one.took = (one.took || 0) + s.hurt;
         gone = true; break;
       }
     }
-    if (gone) shots.splice(i, 1);
+    if (gone) { s.spent = true; spent++; }
+  }
+  /*
+   * The spent ones are taken out together at the end, in one pass that keeps
+   * the rest in their order. Cutting each out of the middle of the list as
+   * it landed moved every shot behind it down one, a hundred times a step.
+   */
+  if (spent) {
+    let kept = 0;
+    for (let i = 0; i < shots.length; i++) {
+      const s = shots[i];
+      if (!s.spent) shots[kept++] = s;
+    }
+    shots.length = kept;
   }
 }
 
@@ -5275,16 +5981,32 @@ function drawFolk(box) {
   for (const bit of litter) {
     if (bit.x < seen.x0 || bit.x > seen.x1 || bit.y < seen.y0 || bit.y > seen.y1) continue;
     ctx.globalAlpha = Math.min(1, bit.left / 6);
-    drawn += drawOneLife({ kind: { sprite: bit.sprite }, x: bit.x, y: bit.y, phase: 0 }, box);
+    // Drawn as itself: it was made with the two things a drawn thing needs (lain).
+    drawn += drawOneLife(bit, box);
   }
   ctx.globalAlpha = 1;
+
+  /*
+   * Who the camera is on, and what they are fighting: both keep their thread
+   * of health up whether or not they have been touched, and the thing being
+   * fought stands in a ring of its own colour, so that in a field of
+   * creatures it is plain which one this fight is about.
+   */
+  const followed = watch.on ? watch.subject : chosenFolk;
+  const fought = followed && followed.down <= 0 && followed.target
+    && !(followed.target.down > 0) && followed.target.hp > 0 ? followed.target : null;
+  if (fought && !(fought.x < seen.x0 || fought.x > seen.x1 || fought.y < seen.y0 || fought.y > seen.y1)) {
+    drawRing(fought, box, 'rgba(212,104,95,.8)', Math.max(0.85, widthOf(fought) * 0.55));
+  }
 
   for (const one of folk) {
     if (one.down > 0) continue;
     if (one.x < seen.x0 || one.x > seen.x1 || one.y < seen.y0 || one.y > seen.y1) continue;
     drawn += drawOneLife(one, box);
-    if (one.hp < one.full * 0.97) drawThread(one, box, '#7fd08a');
+    if (one.hp < one.full * 0.97 || one === followed) drawThread(one, box, '#7fd08a');
     if (one === chosenFolk || (watch.on && one === watch.subject)) drawRing(one, box);
+    if (one.took > 0) sayHurt(one, HURT_INK);
+    if (one.mended > 0) sayMended(one);
   }
 
   /*
@@ -5358,8 +6080,11 @@ function drawFolk(box) {
     ctx.globalAlpha = 1;
   }
   for (const beast of alive) {
-    if (beast.down > 0 || beast.hp >= beast.full) continue;
+    if (!(beast.took > 0) && beast !== fought && (beast.down > 0 || beast.hp >= beast.full)) continue;
     if (beast.x < seen.x0 || beast.x > seen.x1 || beast.y < seen.y0 || beast.y > seen.y1) continue;
+    // The blow that killed it is said too: the number is how a kill reads.
+    if (beast.took > 0 && sayHurt(beast, HURT_INK)) fleck(beast);
+    if (beast.down > 0 || (beast.hp >= beast.full && beast !== fought)) continue;
     drawThread(beast, box, '#d4685f');
   }
 
@@ -5386,6 +6111,8 @@ function drawFolk(box) {
     ctx.fillRect(at.x - side / 2, at.y - side / 2, side, side);
   }
   ctx.globalAlpha = 1;
+
+  drawFloats(box);
 
   /*
    * The shots, as a streak of where each has just been rather than a dot.
@@ -5441,27 +6168,146 @@ function round(pen, x, y, w, h, r) {
   pen.closePath();
 }
 
-/* The one you are watching, marked without hiding them. */
-function drawRing(one, box) {
+/* The one you are watching, marked without hiding them - and, in another
+ * colour and as wide as it stands, the thing they are fighting. */
+function drawRing(one, box, colour, tiles) {
   const at = place(one.x, one.y, box);
   if (!at) return;
-  ctx.strokeStyle = 'rgba(255,233,168,.85)';
+  ctx.strokeStyle = colour || 'rgba(255,233,168,.85)';
   ctx.lineWidth = Math.max(1, view.scale * 0.1);
   ctx.beginPath();
-  ctx.arc(at.x, at.y, Math.max(4, view.scale * 0.85) * at.k, 0, Math.PI * 2);
+  ctx.arc(at.x, at.y, Math.max(4, view.scale * (tiles || 0.85)) * at.k, 0, Math.PI * 2);
   ctx.stroke();
 }
 
-/* A thread of health over anybody who is losing, and only then. */
+/*
+ * How big a thing stands, in tiles, by the same arithmetic drawOneLife draws
+ * it with - so that what is put over its head is over its head whether it is
+ * a bat or a god seven tiles tall, and a thread of health is as wide as the
+ * thing whose health it is. Worked out once for a picture and kept on it.
+ */
+const STOOD = { tall: 1.875, wide: 1.875 };
+function standingOf(one) {
+  const cls = classPicOf(one.kind);
+  const sprite = cls ? cls.pic : one.kind.sprite;
+  if (!sprite) return STOOD;
+  if (!sprite.stood) {
+    const k = 1.5 * ((sprite.size || 100) / 100);
+    const tall = cls ? sprite.h : sprite.height;
+    const wide = cls ? Math.min(sprite.w, sprite.h) : (sprite.body || sprite.tile);
+    const per = A.px * (cls ? 1 : SS);
+    // The Theory sheet's frames have no room over the head (see drawOneLife), so a class stands a little taller than its frame.
+    const lift = cls ? 0.19 : 0;
+    // A picture that does not say how big it is (a set piece's own art) is taken as ordinary.
+    sprite.stood = (tall && wide) ? { tall: tall * k / per + lift, wide: wide * k / per } : STOOD;
+  }
+  return sprite.stood;
+}
+const heightOf = one => standingOf(one).tall;
+const widthOf = one => standingOf(one).wide;
+
+/*
+ * A thread of health over anybody who is losing, and over the two the camera
+ * is on.
+ *
+ * It was two pixels deep at every zoom, which close in - where a fight is
+ * actually watched - is a hairline over a figure sixty pixels tall. It grows
+ * with the zoom now, sits just clear of the top of whatever it belongs to,
+ * and is as wide as that thing, so a god's is long enough to read a tenth
+ * of.
+ */
 function drawThread(one, box, colour) {
   const at = place(one.x, one.y, box);
   if (!at) return;
-  const wide = Math.max(6, view.scale * 1.4);
-  const y = at.y - Math.max(7, view.scale * 1.6);
+  const wide = Math.max(6, view.scale * Math.max(1.4, Math.min(6, widthOf(one) * 0.8))) * at.k;
+  const deep = Math.max(2, Math.round(view.scale * 0.13 * at.k));
+  const y = Math.round(at.y - Math.max(7, view.scale * (heightOf(one) - 0.26)) * at.k - deep);
+  const x = Math.round(at.x - wide / 2);
   ctx.fillStyle = 'rgba(6,9,14,.72)';
-  ctx.fillRect(at.x - wide / 2, y, wide, 2);
+  if (deep > 2) ctx.fillRect(x - 1, y - 1, wide + 2, deep + 2);
+  else ctx.fillRect(x, y, wide, deep);
   ctx.fillStyle = colour;
-  ctx.fillRect(at.x - wide / 2, y, wide * Math.max(0, one.hp / one.full), 2);
+  ctx.fillRect(x, y, wide * Math.max(0, Math.min(1, one.hp / one.full)), deep);
+}
+
+/*
+ * What a hit took, said over whoever it hit.
+ *
+ * In the game every hit throws its number up, and that number is most of how
+ * a fight is read: who is being hurt, how badly, and by how much more than
+ * the last one. The simulation only adds up what each thing has just lost
+ * (`took`, and when the adding started); it is turned into a number here, by
+ * the drawing, and only for what is on the screen and close enough to read -
+ * a realm's worth of numbers nobody is looking at would be a realm's worth of
+ * work. Hits landing within a quarter of a second are said as one number, or
+ * a staff throwing eight shots a second would be a column of them.
+ */
+const SHOW_HURT = 14;                    // zoom at which the numbers are worth reading
+const HURT_GATHERS = 0.25;               // seconds of hits said as one number
+const FLOAT_LASTS = 0.9;                 // seconds a number stays up
+const HURT_INK = '#ff6a5c';
+const MENDED_INK = '#58cfda';            // life given back: the colour life wears everywhere on the site
+const floats = [];
+let floatSide = 1;
+
+function sayHurt(one, ink) {
+  const since = realmClock - one.tookAt;
+  if (since < HURT_GATHERS) return false;
+  const lost = Math.round(one.took);
+  one.took = 0;
+  // Old news - it happened off the screen and has only now come into view.
+  if (since > 1 || lost < 1 || view.scale < SHOW_HURT || floats.length >= 90) return false;
+  // To one side and then the other, so two in a row are not printed on top of each other.
+  floatSide = -floatSide;
+  floats.push({ x: one.x + floatSide * (0.35 + Math.random() * 0.3), y: one.y, rise: heightOf(one),
+    text: '-' + lost, ink, born: realmClock });
+  return true;
+}
+function sayMended(one) {
+  const since = realmClock - one.mendedAt;
+  const back = Math.round(one.mended);
+  one.mended = 0;
+  if (since > 1 || back < 1 || view.scale < SHOW_HURT) return;
+  floats.push({ x: one.x, y: one.y, rise: heightOf(one), text: '+' + back, ink: MENDED_INK, born: realmClock });
+}
+
+/* A few flecks of the thing's own colours where the hit landed. */
+function fleck(beast) {
+  const colours = coloursFor(beast.kind.sprite);
+  for (let i = 0; i < 3; i++) {
+    const angle = Math.random() * Math.PI * 2, fast = 2 + Math.random() * 3;
+    sparks.push({
+      x: beast.x, y: beast.y - heightOf(beast) * 0.3,
+      vx: Math.cos(angle) * fast, vy: Math.sin(angle) * fast,
+      left: 0.28, full: 0.28, wide: 0.5, tint: colours[i % colours.length], outlined: true
+    });
+  }
+}
+
+function drawFloats(box) {
+  if (!floats.length) return;
+  let kept = 0;
+  ctx.textAlign = 'center';
+  ctx.font = 'bold ' + Math.max(10, Math.round(view.scale * 0.5)) + 'px ui-monospace, monospace';
+  for (let i = 0; i < floats.length; i++) {
+    const f = floats[i];
+    const age = realmClock - f.born;
+    if (age > FLOAT_LASTS || age < 0) continue;
+    floats[kept++] = f;
+    const at = place(f.x, f.y, box);
+    if (!at) continue;
+    // Up quickly and then slowing, the way the game's own numbers go.
+    const up = f.rise + 0.15 + (1 - Math.pow(1 - age / FLOAT_LASTS, 2)) * 1.1;
+    const y = at.y - up * view.scale * at.k;
+    ctx.globalAlpha = Math.min(1, (FLOAT_LASTS - age) / 0.3);
+    ctx.fillStyle = 'rgba(6,9,14,.85)';
+    ctx.fillText(f.text, at.x + 1, y + 1);
+    ctx.fillStyle = f.ink;
+    ctx.fillText(f.text, at.x, y);
+  }
+  floats.length = kept;
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'left';
 }
 
 /*
@@ -6821,20 +7667,39 @@ function turnBy(by) { turnTo(TUNE.turn + by); }
  *
  * The camera follows a fight the way a spectator does in the game: it picks
  * the fight most worth watching, frames the character and what it is
- * fighting, and moves on when that fight is over or a better one has been
- * going for a while. Worth is reckoned from what is there to see - how big
- * the thing being fought is, a hero of Oryx or an encounter above all, how
- * close the character is to dying, how many are on it - and a fight is kept
- * for at least WATCH_LEAST seconds, so the camera does not flit.
+ * fighting, and stays with that character until the fighting round them is
+ * over. Worth is reckoned from what is there to see - how big the thing being
+ * fought is, a hero of Oryx or an encounter above all, how many are on it,
+ * how close the character is to dying.
+ *
+ * It used to be free to leave after eight seconds for anything it liked two
+ * fifths better, in the middle of a fight, and since the liking moved with
+ * every hit it left about that often - a fight was something the camera
+ * visited. And it aimed at a point between the character and whatever that
+ * character was fighting at that instant, at a zoom worked out from how far
+ * apart the two were, so every kill swung the picture round to the next
+ * target and every step in or out breathed the zoom. Now:
+ *
+ *   - it leaves a character only when they are dead, when they have had
+ *     nothing in reach for WATCH_AFTER seconds and it has been with them
+ *     WATCH_LEAST, or when it has been with them WATCH_MOST and something
+ *     clearly better is going on - a fight is never left half way otherwise;
+ *   - a death is looked at for a moment before it goes;
+ *   - what it aims at is eased, so a change of target is a pan and not a cut;
+ *   - the zoom is set by the reach of the character's weapon, which is the
+ *     size of the fight and does not change while they fight it.
  *
  * On from its knob or the f key. The wheel still zooms, closer or further
- * than the framing; clicking a character watches that one instead; a drag,
- * a double-click or Escape gives the camera back.
+ * than the framing; clicking a character watches that one, and keeps to them
+ * until they fall; a drag, a double-click or Escape gives the camera back.
  * ------------------------------------------------------------------ */
-const WATCH_LEAST = 8;                   // seconds a fight keeps the camera before another may take it
-const WATCH_AFTER = 1.6;                 // seconds the camera stays on a fight that has ended
+const WATCH_LEAST = 8;                   // seconds a character keeps the camera once idle before another may take it
+const WATCH_MOST = 50;                   // seconds after which a better fight may take it even from one under way
+const WATCH_AFTER = 1.6;                 // seconds with nothing in reach before it looks elsewhere
 const WATCH_LOOK = 0.5;                  // seconds between looks for a better fight
-const watch = { on: false, subject: null, held: 0, idle: 0, look: 0, zoom: 1 };
+const WATCH_NEAR = 70;                   // tiles within which the next fight is preferred to one across the realm
+const watch = { on: false, subject: null, held: 0, idle: 0, look: 0, zoom: 1,
+  pinned: false, x: 0, y: 0, placed: false };
 const watchKnob = document.getElementById('watchKnob');
 const watchSaid = document.getElementById('watching');
 
@@ -6845,19 +7710,22 @@ function fightWorth(one) {
   const far = Math.hypot(beast.x - one.x, beast.y - one.y);
   if (far > ((gun && gun.reach) || 4) * 1.6) return 0.2;      // still walking up to it
   let worth = 1 + Math.log10(Math.max(10, beast.full || 200));
-  if (beast.kind.role === 'hero' || beast.kind.role === 'encounter' || beast.reactorCore) worth += 4;
-  worth += (1 - Math.max(0, one.hp) / one.full) * 3;
-  worth += Math.min(3, (beast.onIt || 1) - 1);
+  if (isBig(beast)) worth += 4;
+  worth += (1 - Math.max(0, one.hp) / one.full) * 2;
+  // A set piece with a crowd on it is the best thing the realm has to show.
+  worth += Math.min(5, (beast.onIt || 1) - 1) * 1.5;
   return worth;
 }
 
-function watchSubject(one) {
-  if (!one || one === watch.subject) return;
-  const far = watch.subject
-    ? Math.hypot(one.x - watch.subject.x, one.y - watch.subject.y) : Infinity;
+function watchSubject(one, pinned) {
+  if (!one) return;
+  watch.pinned = !!pinned;
+  if (one === watch.subject) return;
+  const far = watch.placed ? Math.hypot(one.x - watch.x, one.y - watch.y) : Infinity;
   watch.subject = one; watch.held = 0; watch.idle = 0;
   // Across the realm it travels there; next door it simply swings round.
   if (far > 30) {
+    watch.placed = false;
     tripAt = { x: view.x, y: view.y, scale: view.scale };
     tripFrom = performance.now(); tripFor = 1100;
   }
@@ -6867,6 +7735,7 @@ function setWatch(on) {
   if (on === watch.on || (on && bare)) return;
   watch.on = on;
   watch.subject = null; watch.zoom = 1; watch.look = 0;
+  watch.pinned = false; watch.placed = false;
   watchKnob.setAttribute('aria-pressed', on ? 'true' : 'false');
   watchKnob.textContent = on ? 'spectating' : 'spectate';
   watchSaid.hidden = !on;
@@ -6880,31 +7749,64 @@ function stepWatch(box, delta) {
   watch.look -= delta;
   const was = watch.subject;
   const standing = was && was.down <= 0 && folk.includes(was);
-  const fighting = standing && fightWorth(was) > 0.2;
+  const worthNow = standing ? fightWorth(was) : 0;
+  const fighting = worthNow > 0.2;
   watch.idle = fighting ? 0 : watch.idle + delta;
   if (watch.look <= 0) {
     watch.look = WATCH_LOOK;
-    if (!standing || watch.idle > WATCH_AFTER || watch.held > WATCH_LEAST) {
+    // Somebody who has fallen is left once they have been seen to fall.
+    const fallen = !standing && (!was || watch.idle > WATCH_AFTER);
+    const idle = standing && !watch.pinned && watch.idle > WATCH_AFTER && watch.held > WATCH_LEAST;
+    const long = standing && !watch.pinned && watch.held > WATCH_MOST;
+    if (fallen || idle || long) {
       let best = null, bestWorth = 0;
       for (const one of folk) {
-        const worth = fightWorth(one);
+        let worth = fightWorth(one);
+        // Next door rather than across the realm, other things being equal.
+        if (watch.placed && Math.abs(one.x - watch.x) < WATCH_NEAR
+          && Math.abs(one.y - watch.y) < WATCH_NEAR) worth *= 1.3;
         if (worth > bestWorth) { bestWorth = worth; best = one; }
       }
-      const now = fighting ? fightWorth(was) : 0;
-      if (best && (!standing || !fighting || bestWorth > now * 1.4)) watchSubject(best);
+      if (best && (!fighting || bestWorth > worthNow * 1.4)) watchSubject(best, false);
     }
   }
   const one = watch.subject;
   if (!one) return;
   const beast = one.target && !(one.target.down > 0) && !(one.target.dying > 0) ? one.target : null;
-  // The character a little off the middle, towards what it is fighting, and both in the frame.
-  const span = beast ? Math.hypot(beast.x - one.x, beast.y - one.y) : 0;
-  want.x = beast ? one.x + (beast.x - one.x) * 0.35 : one.x;
-  want.y = beast ? one.y + (beast.y - one.y) * 0.35 : one.y;
-  want.scale = holdZoom(Math.max(14, Math.min(40, Math.min(box.w, box.h) / (span + 16))) * watch.zoom, box);
+  const gun = one.kind.weapon && one.kind.weapon.shot;
+  const reach = (gun && gun.reach) || 4;
+  const engaged = beast && Math.hypot(beast.x - one.x, beast.y - one.y) <= reach * 1.6;
+  /*
+   * The character a little off the middle, towards what it is fighting -
+   * once it is fighting it, not while it is still a walk away. The fallen
+   * are not followed anywhere: the camera rests where it last had them.
+   */
+  if (one.down <= 0) {
+    const aimX = engaged ? one.x + (beast.x - one.x) * 0.35 : one.x;
+    const aimY = engaged ? one.y + (beast.y - one.y) * 0.35 : one.y;
+    if (!watch.placed || Math.hypot(aimX - watch.x, aimY - watch.y) > 30) {
+      // A first sight of them, or they have gone somewhere else entirely (a level does that).
+      if (watch.placed) {
+        tripAt = { x: view.x, y: view.y, scale: view.scale };
+        tripFrom = performance.now(); tripFor = 1100;
+      }
+      watch.x = aimX; watch.y = aimY; watch.placed = true;
+    } else {
+      const ease = Math.min(1, delta * 3.5);
+      watch.x += (aimX - watch.x) * ease;
+      watch.y += (aimY - watch.y) * ease;
+    }
+  }
+  if (!watch.placed) return;
+  want.x = watch.x; want.y = watch.y;
+  // Room for the whole of the fight: the weapon's reach either side, and what stands at the end of it.
+  const across = reach * 2.3 + 12 + (engaged && isBig(beast) ? 6 : 0);
+  want.scale = holdZoom(Math.max(14, Math.min(40, Math.min(box.w, box.h) / across)) * watch.zoom, box);
   walkingHome = false; resting = 0;
   const said = one.name + ', ' + one.kind.name + ' lv ' + one.level
-    + (beast ? ' · ' + (beast.kind.displayName || beast.kind.name) : '');
+    + (beast ? ' \u00b7 ' + (beast.kind.displayName || beast.kind.name) + ' '
+      + Math.max(1, Math.round(100 * beast.hp / beast.full)) + '%'
+      + (beast.onIt > 1 ? ' \u00b7 ' + beast.onIt + ' on it' : '') : '');
   if (watchSaid.textContent !== said) watchSaid.textContent = said;
 }
 
@@ -7669,6 +8571,7 @@ function frame(now) {
   const glass = frontResting && !tilting();
   const key = glass ? [Math.round(view.x * 8), Math.round(view.y * 8), Math.round(view.scale * 4096),
     box.w, box.h, screenDpr(), hovered, chosen, hoveredBeacon ? 1 : 0, TUNE.turn, tripFor > 0 ? 1 : 0, settleFor].join() : '';
+  seeFrom(box);
   if (glass && key === baseKey && now - baseAt < 1000 && baseKept) {
     stepWorld(delta);
     stepChat(delta);
@@ -8085,7 +8988,7 @@ function letGo(event, lifted) {
    * once they are drawn large enough to be aimed at.
    */
   const who = folkUnder(event.offsetX, event.offsetY, box);
-  if (who) { if (watch.on) watchSubject(who); openFolk(who); return; }
+  if (who) { if (watch.on) watchSubject(who, true); openFolk(who); return; }
   const near = beaconUnder(event.offsetX, event.offsetY, box);
   if (near) { openBeacon(near); return; }
   const zone = zoneOf(t.x, t.y);
