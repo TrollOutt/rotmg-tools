@@ -142,7 +142,7 @@
  *   accessible: (name: string) => boolean}} TheoryItemSearchDependencies
  */
 /**
- * @typedef {TheoryStatEnchantment & {id: string, name: string,
+ * @typedef {TheoryStatEnchantment & {id: string, name: string, fits?: string, notFits?: string,
  *   heal?: {flatHP?: number, partHP?: number, flatMP?: number, partMP?: number,
  *     soak?: number}}} TheoryCharm
  * @typedef {import('./engine').Enchantment} TheoryEnchantment
@@ -151,7 +151,7 @@
  * @typedef {TheoryEnchantment[]} TheoryEnchantPool
  * @typedef {Pick<typeof import('./engine'), 'obtainablePool' | 'subtypesForItem'>} TheoryEnchantEngine
  * @typedef {{enchants: TheoryCharm[], byEnch: Record<string, TheoryCharm | undefined>,
- *   byItem: Record<string, {hand: string} | undefined>}} TheoryEnchantCatalogue
+ *   byItem: Record<string, {hand: string, labels?: string} | undefined>}} TheoryEnchantCatalogue
  * @typedef {(string | null | undefined)[]} TheoryEnchantSlots
  * @typedef {TheoryCharm & {roll: number}} TheoryEnchantChoice
  * @typedef {Object} TheoryEnchantDependencies
@@ -943,11 +943,16 @@ var TheoryEngine = (function () {
 
     /** @param {TheoryGoalState} state @param {TheoryGoal[]} list @returns {TheoryGoalBest} */
     function bestAlone(state, list) {
-      const key = JSON.stringify([state.klass, state.level, state.boss, state.against,
-        state.gear, state.locked, state.exalt, getBanned() || null,
-        (state.searchOwned && state.owned) || null,
-        state.range, state.damage,
-        list.map(one => one.id)]);
+      /*
+       * Everything on the build but the one thing this is remembered for: how
+       * much of each goal is asked for. Listing the fields by hand left out
+       * whatever was added to a build after the list was written - maxed
+       * statistics, the party's effects, which shelves the search may open -
+       * and the page went on measuring against the best of another question.
+       */
+      const rest = /** @type {Record<string, unknown>} */ (Object.assign({}, state));
+      delete rest.share; delete rest.pinned; delete rest.name;
+      const key = JSON.stringify([rest, getBanned() || null, list.map(one => one.id)]);
       if (ideals.key === key) return ideals.best;
       /** @type {TheoryGoalBest} */
       const best = {};
@@ -1066,12 +1071,32 @@ var TheoryEngine = (function () {
       }
 
       /* Gear, within one hand and one slot, on its statistics and its shot. */
-      /** @param {TheoryBeatenItem} one @returns {number} */
-      const hurt = one => (one.shots && one.shots[0])
-        ? (one.shots[0].low + (one.shots[0].high === undefined
-          ? one.shots[0].low : one.shots[0].high)) / 2 : 0;
-      /** @param {TheoryBeatenItem} one @returns {number} */
-      const far = one => (one.shots && one.shots[0] && one.shots[0].reach) || 0;
+      for (const kin of shelves().values()) {
+        for (const one of kin) {
+          if (deeper(one)) continue;
+          if (kin.some(other => beatsGear(other, one))) {
+            beaten.gear.add(one.name);
+          }
+        }
+      }
+      return beaten;
+    }
+
+    /** @param {TheoryBeatenItem} one @returns {number} */
+    const hurt = one => (one.shots && one.shots[0])
+      ? (one.shots[0].low + (one.shots[0].high === undefined
+        ? one.shots[0].low : one.shots[0].high)) / 2 : 0;
+    /** @param {TheoryBeatenItem} one @returns {number} */
+    const far = one => (one.shots && one.shots[0] && one.shots[0].reach) || 0;
+    /** @param {TheoryBeatenItem} other @param {TheoryBeatenItem} one @returns {boolean} */
+    const beatsGear = (other, one) => other !== one && !deeper(other)
+      && COUNTS.every(key => stat(other, key) >= stat(one, key))
+      && hurt(other) >= hurt(one) && far(other) >= far(one)
+      && (other.mp || 0) <= (one.mp || 0)
+      && (COUNTS.some(key => stat(other, key) > stat(one, key))
+        || hurt(other) > hurt(one));
+    /** @returns {Map<string, TheoryBeatenItem[]>} */
+    function shelves() {
       /** @type {Map<string, TheoryBeatenItem[]>} */
       const shelf = new Map();
       for (const one of getData().items) {
@@ -1079,22 +1104,35 @@ var TheoryEngine = (function () {
         if (!shelf.has(key)) shelf.set(key, []);
         shelf.get(key)?.push(one);
       }
-      for (const kin of shelf.values()) {
-        for (const one of kin) {
-          if (deeper(one)) continue;
-          if (kin.some(other => other !== one && !deeper(other)
-            && COUNTS.every(key => stat(other, key) >= stat(one, key))
-            && hurt(other) >= hurt(one) && far(other) >= far(one)
-            && (other.mp || 0) <= (one.mp || 0)
-            && (COUNTS.some(key => stat(other, key) > stat(one, key))
-              || hurt(other) > hurt(one)))) {
-            beaten.gear.add(one.name);
+      return shelf;
+    }
+
+    /*
+     * And who beats it.
+     *
+     * "Beaten" is said of the whole catalogue, and a search does not always
+     * have the whole catalogue: the reader can rule an item out by name, or
+     * close the shelf it is on. An item beaten only by things that search may
+     * not use is the best there is left, and must not be dropped on the word
+     * of something that is not there. So the search can ask by whom.
+     */
+    /** @type {Map<string, string[]> | null} */
+    let beaters = null;
+    /** @param {string} name @returns {string[]} */
+    function beatersOf(name) {
+      if (!beaters) {
+        beaters = new Map();
+        for (const kin of shelves().values()) {
+          for (const one of kin) {
+            if (deeper(one)) continue;
+            const by = kin.filter(other => beatsGear(other, one)).map(other => other.name);
+            if (by.length) beaters.set(one.name, by);
           }
         }
       }
-      return beaten;
+      return beaters.get(name) || [];
     }
-    return { beatenOnes, invalidate() { beaten = null; } };
+    return { beatenOnes, beatersOf, invalidate() { beaten = null; beaters = null; } };
   }
 
   /**
@@ -1191,6 +1229,57 @@ var TheoryEngine = (function () {
     }
 
     /*
+     * One name, several enchantments.
+     *
+     * The client files "Path of the Magus" eight times: one for each weapon
+     * type, one for armour, one for the ring, each doing something else, and
+     * says which items each goes on by their labels. Asked by name alone, the
+     * strongest of the eight answered for all of them - so a robe was given
+     * the sword's extra shots, and an Acidic Slasher its Neo twin's. The item
+     * decides: the one whose labels it carries, all of them, and none of the
+     * ones it refuses. Where the labels cannot tell two apart (or tell none),
+     * the answer is the one the name alone gave before.
+     */
+    /** @type {Map<string, TheoryCharm[]> | null} */
+    let variants = null;
+    /** @type {Map<string, TheoryCharm | null> | null} the one the labels single out, if they do */
+    let charmByItem = null;
+    /** @param {string | undefined} text @returns {string[]} */
+    const tokens = text => String(text || '').split(',').filter(Boolean);
+    /**
+     * @param {string} name @param {string | null | undefined} itemName
+     * @param {TheoryCharm | null} [held] the one of that name already on the
+     *   item: it stays when the labels do not single another out
+     * @returns {TheoryCharm | undefined}
+     */
+    function charmFor(name, itemName, held) {
+      const any = charmNamed(name);
+      const fallback = (held && any && held.name === any.name) ? held : any;
+      const item = any && itemName ? getData().byItem[itemName] : undefined;
+      if (!any || !item || !item.labels) return fallback;
+      if (!variants || !charmByItem) {
+        variants = new Map();
+        charmByItem = new Map();
+        for (const one of getData().enchants) {
+          const list = variants.get(one.name);
+          if (list) list.push(one); else variants.set(one.name, [one]);
+        }
+      }
+      const kin = variants.get(any.name);
+      if (!kin || kin.length < 2) return fallback;
+      const key = any.name + '\n' + itemName;
+      let found = charmByItem.get(key);
+      if (found === undefined) {
+        const labels = new Set(tokens(item.labels));
+        const mine = kin.filter(one => tokens(one.fits).every(label => labels.has(label))
+          && !tokens(one.notFits).some(label => labels.has(label)));
+        found = mine.length === 1 ? mine[0] : null;
+        charmByItem.set(key, found);
+      }
+      return found || fallback;
+    }
+
+    /*
      * What is already on the item, in names the calculator recognises.
      *
      * It files "Wisdom -Defense Tradeoff", the thing you ask for; the client
@@ -1269,7 +1358,7 @@ var TheoryEngine = (function () {
          */
         if (seen.has(mod.name)) continue;
         seen.add(mod.name);
-        const mine = charmNamed(mod.name);
+        const mine = charmFor(mod.name, itemName);
         // How likely it is to come out, kept for the slot that has nothing
         // countable left to put in it.
         out.push(Object.assign(
@@ -1285,12 +1374,13 @@ var TheoryEngine = (function () {
      * @returns {boolean} */
     function enchantFitsItem(itemName, already, at) {
       const wanted = already[at];
+      const held = wanted ? getData().byEnch[wanted] : undefined;
       return rollableEnchantsFor(itemName, already, at).some(mod => {
-        const mine = charmNamed(mod.name);
+        const mine = charmFor(mod.name, itemName, held);
         return (mine ? mine.id : 'n:' + mod.name) === wanted;
       });
     }
-    return { charmNamed, locksOn, rollableEnchantsFor, enchantsFor, enchantFitsItem };
+    return { charmNamed, charmFor, locksOn, rollableEnchantsFor, enchantsFor, enchantFitsItem };
   }
 
   /**
@@ -1515,7 +1605,17 @@ var TheoryEngine = (function () {
             work.gear[hand].ench = kept;
           }
           work.gear[hand].name = best;
-          if (best !== was) moved = true;
+          if (best !== was) {
+            /*
+             * Each candidate was scored with only the enchantments it can
+             * wear; the one that won has to be left wearing exactly those.
+             * Putting the old item's enchantments back on it kept ones the
+             * new item cannot roll - counted in the answer, and shown on it.
+             */
+            work.gear[hand].ench = carried(work, hand, /** @type {string} */ (best), work.gear[hand].ench)
+              || work.gear[hand].ench;
+            moved = true;
+          }
         }
         /*
          * And whole sets, which no single swap can ever reach.
