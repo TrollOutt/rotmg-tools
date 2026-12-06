@@ -96,7 +96,7 @@ assert.strictEqual(summary.portalTables, Object.keys(combat.portals).length);
 // Guard the Git Atlas performance work that this merge is required to retain.
 for (const phrase of ['const GRID = 32', 'function nearTo(', 'const SIM_STEP = 1 / 30',
   'const SIM_IDLE = 0.5', 'if (watched()) ensureCombat()', 'function installAlienReactors()',
-  'reactor, leash: 15']) {
+  'child.reactor = reactor; child.leash = 15;']) {
   assert(viewer.includes(phrase), `Atlas optimization missing: ${phrase}`);
 }
 assert(viewer.includes("fetch(asset('combat.json'))"), 'combat corpus must remain lazy-loaded');
@@ -105,7 +105,7 @@ for (const phrase of ['function equipLoot(', 'one.lootGoal = usefulLootFor(one)'
   'formerOwnerLeft: 12', 'Every death with a resolved equipment table leaves one item',
   'const next = zone && pointBy(zone, null, 0, Infinity)', 'outlined: true',
   'if (one.down > 0 || one.dying > 0 || one.hp <= 0) continue;',
-  'function installLiveLandmarks()', 'landmarkAnchor: { x: mark.x, y: mark.y }',
+  'function installLiveLandmarks()', 'beast.landmarkAnchor = { x: mark.x, y: mark.y };',
   'function distributedRoam(', 'clearOfFolk(x, y, 7)',
   'const pull = worth / (crowd * (4 + far))',
   'if ((beast.onIt || 0) >= capacity) continue;',

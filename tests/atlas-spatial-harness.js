@@ -48,6 +48,10 @@ function simulation(source, moduleSource, markers, multiplier, seed, edge = fals
     speak(tag, one) { events.push(['speak', tag, one && one.id]); },
     sparePreyNear: () => true, usefulLootFor: () => null,
     reinforcementFor() { return null; },
+    // Who answers a call to a set piece is outside the kernel; nobody does here.
+    stepCalls() {},
+    // Nor is there a roster here to say what a class is born holding.
+    bornAs: kind => kind,
     nearTo: () => c.alive,
     preyFor(one) {
       return c.alive.find(beast => beast.hp > 0 && !(beast.down > 0)
