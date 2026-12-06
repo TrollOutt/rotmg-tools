@@ -114,7 +114,12 @@ for (const phrase of ['function equipLoot(', 'one.lootGoal = usefulLootFor(one)'
   'function balancePopulation(delta)', 'spawnWanderer(zone, anchor, true)',
   'function sparePreyNear(one, skip)', 'function reinforcementFor(one, forecast)',
   'one.target.hp <= one.target.full * 0.22',
-  'if (!one.target) one.target = reinforcementFor(one, false)',
+  'const sent = reinforcementFor(one, false);',
+  // What is sent is read for danger like anything else; a bag is let go of by whoever dies on the way to it.
+  'if (sent && !(worstOf(sent.kind) - (one.at.def || 0) > one.full * BIG_DARE)) one.target = sent;',
+  'if (one.lootGoal && one.lootGoal.claimedBy === one) one.lootGoal.claimedBy = null;',
+  // A recorded fight runs clip after clip with no pause, and nothing is improvised between two.
+  'one.watchIn = 0;', 'if (seen && seen.length) continue;',
   'const STARTING_SHARE = { Rookie: 0.20, Adept: 0.50, Veteran: 0.30 };',
   'const MAX_FOLK = 80;', 'const MAX_LOOT_BAGS = 100;', 'function leaveBag(bit)',
   'function usefulLootFor(one)', 'const populations = new Map();',

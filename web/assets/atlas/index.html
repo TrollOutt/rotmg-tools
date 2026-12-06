@@ -3991,6 +3991,13 @@ function stepObserved(one, delta) {
       anchorX: one.reactor ? one.reactor.x : one.x,
       anchorY: one.reactor ? one.reactor.y : one.y, pending: []
     };
+    /*
+     * The wait is for the looks that find nobody. With somebody found, the
+     * next clip starts on the step the last one ends, as it always did: a
+     * pause there was a third of a second in which the creature fell back on
+     * the aimed volley of a creature nobody has watched.
+     */
+    one.watchIn = 0;
   }
   if (state.target.down > 0 || Math.hypot(state.target.x - one.x, state.target.y - one.y) > 24
     || (one.reactor && (one.reactor.down > 0 || one.reactor.dying > 0))) {
@@ -6120,6 +6127,11 @@ function stepFolk(delta) {
       speak('death', one);
       one.down = FOLK_BACK; one.vx = 0; one.vy = 0; one.target = null;
       one.fleeing = false; one.hardest = 0;
+      // The bag they were going for is anybody's again: they come back as a
+      // new character who knows nothing of it, and it would wait for a claim
+      // nobody holds until it faded.
+      if (one.lootGoal && one.lootGoal.claimedBy === one) one.lootGoal.claimedBy = null;
+      one.lootGoal = null;
       continue;
     }
 
@@ -6191,7 +6203,13 @@ function stepFolk(delta) {
         // No target means the local supply is empty or fully claimed. Give this
         // character its own reachable encounter immediately; do not make it
         // wait for the slower zone-wide population pass.
-        if (!one.target) one.target = reinforcementFor(one, false);
+        // And it is read like anything else: preyFor also comes back empty
+        // when all there is would put them down in two hits, and what is
+        // sent then is no more theirs to walk up to than what they refused.
+        if (!one.target) {
+          const sent = reinforcementFor(one, false);
+          if (sent && !(worstOf(sent.kind) - (one.at.def || 0) > one.full * BIG_DARE)) one.target = sent;
+        }
         if (one.target) { one.target.onIt = (one.target.onIt || 0) + 1; claimed.push(one.target); }
       } else if (Math.hypot(one.target.x - one.x, one.target.y - one.y) > reach * 1.3) {
         /*
@@ -6404,6 +6422,10 @@ function stepFolk(delta) {
   for (const beast of awake) {
     if (beast.down > 0 || beast.dying > 0 || beast.hp <= 0) continue;
     if (fireObserved(beast)) continue;
+    // One whose fight was recorded does what it was seen to do, and nothing else:
+    // with no clip running it has nobody in sight, and does not improvise a volley.
+    const seen = observedCombat.get(beast.kind.type);
+    if (seen && seen.length) continue;
     /*
      * Everything it throws, not just the first thing.
      *
