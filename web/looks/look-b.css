@@ -140,13 +140,12 @@ html[data-look="b"] a { color: var(--b-blue); text-underline-offset: 3px; }
 html[data-look="b"] a:hover { color: var(--b-blue-hi); }
 
 /* ---- type: a large light title, a clear panel title, plain labels ---- */
-html[data-look="b"] .masthead { margin-bottom: 28px; }
 html[data-look="b"] .masthead h1 {
   font-family: var(--b-display) !important;
-  font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -.02em !important;
+  font-size: 24px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em !important;
   color: var(--title);
 }
-html[data-look="b"] .masthead p { font-size: 15px; color: var(--muted); margin-top: 6px; }
+html[data-look="b"] .masthead p { color: var(--muted); }
 html[data-look="b"] :is(h2, h3, h4) { font-weight: 600; }
 /* Bold is one step, not two: 600 everywhere the site says 650, 700 or 800. */
 html[data-look="b"] body :is(b, strong, th, summary) { font-weight: 600; }
@@ -154,27 +153,19 @@ html[data-look="b"] body :is(b, strong, th, summary) { font-weight: 600; }
    stylesheet; said plainly they still start with a capital. */
 html[data-look="b"] :is(.tc-take, .tc-index-open, .tc-hold, .pn-why, .slot-state, .or-lead)::first-letter,
 html[data-look="b"] #pagePets .node .tagx::first-letter { text-transform: uppercase; }
-html[data-look="b"] .card > header { margin-bottom: 18px; gap: 12px; }
-html[data-look="b"] .card > header h2 { font-size: 17.5px; font-weight: 600; color: var(--title); }
+html[data-look="b"] .card > header h2 { font-weight: 600; color: var(--title); }
 html[data-look="b"] :is(.field-label, .slot-state, .or-lead, .filter-caption, .ui-style-label),
 html[data-look="b"] thead th,
 html[data-look="b"] .tiers legend {
-  font-size: 12.5px; font-weight: 600; color: var(--muted);
+  font-weight: 600; color: var(--muted);
 }
 
-/* ---- a panel: a quiet fill, a hairline, room inside ---- */
+/* ---- a panel: a quiet fill and a hairline, as tight as the site makes it ---- */
 html[data-look="b"] :is(.card, .ix-card, .ix-ways, .wn-part, .realm-details, .voucher-panel, .home-card) {
   background: var(--b-panel);
   border: 1px solid var(--line-soft);
-  border-radius: 16px;
+  border-radius: 12px;
 }
-html[data-look="b"] .card { padding: 20px 22px 22px; }
-/* On a telephone the air is given back to what the panel holds. */
-@media (max-width: 640px) {
-  html[data-look="b"] .card { padding: 16px 16px 18px; }
-}
-html[data-look="b"] .layout { gap: 24px; }
-html[data-look="b"] .column { gap: 20px; }
 html[data-look="b"] .step-badge {
   width: 24px; height: 24px; background: var(--b-raised); border: 0; color: var(--muted); font-weight: 600;
 }
@@ -220,14 +211,14 @@ html[data-look="b"] .tc-gear-foot .tc-take:hover:not(:disabled) {
   background: var(--b-hover); border-color: var(--b-line-2); color: var(--text-strong); filter: none;
 }
 html[data-look="b"] :is(.secondary, .act-button, .browse, .tc-undo) { border-radius: 10px; }
-html[data-look="b"] .secondary { padding: 8px 16px; font-size: 14px; }
+
 html[data-look="b"] :is(.filter-chip, .chip-toggle, .ixb-chip, .ix-chip, .say-kind, .ui-style-look, .or-add, .or-chip,
   .ixb-dd-btn, .status, .corner-button, .fact, .pm-upd, .tc-goal, .tc-take, .tc-index-open, .tc-edit-progress, .tc-search-filter),
 html[data-look="b"] .masthead .back,
 html[data-look="b"] .pm-tabs button,
 html[data-look="b"] .ixb-tools select { border-radius: 999px; }
 html[data-look="b"] .status { color: var(--muted); }
-html[data-look="b"] .corner-button { background: var(--b-page); padding: 8px 15px; }
+html[data-look="b"] .corner-button { background: var(--b-page); }
 html[data-look="b"] :is(.say-open, .ui-style-open, .tc-take, .tc-index-open, .tc-hold) { color: var(--muted); }
 html[data-look="b"] .link-button { color: var(--muted); }
 html[data-look="b"] .link-button:hover { color: var(--text-strong); }
@@ -254,7 +245,7 @@ html[data-look="b"] :is(.say-go, .ix-door, .tc-start, .tc-run, .primary) {
 html[data-look="b"] :is(.say-go, .ix-door, .tc-start, .tc-run, .primary):hover:not(:disabled) {
   background: var(--b-blue-hi); border-color: var(--b-blue-hi); color: var(--b-on-blue); filter: none;
 }
-html[data-look="b"] .tc-run { padding: 9px 22px; }
+
 
 /* ---- a segmented control: a pill track, the chosen segment a light pill ---- */
 html[data-look="b"] :is(.toggle, .tc-access-mode, .tc-hands, .fc-mode, .pn-seg, .ixb-tog) {
@@ -274,10 +265,10 @@ html[data-look="b"] .toggle button[data-mode="wanted"].on { background: var(--wa
 html[data-look="b"] .toggle button[data-mode="locked"].on { background: var(--locked); color: var(--on-locked); }
 
 /* ---- tabs: pills in a row; the open one is a lighter fill, never a bar ---- */
-html[data-look="b"] .tab-bar { align-items: center; gap: 6px; margin-bottom: 16px; }
+html[data-look="b"] .tab-bar { align-items: center; gap: 6px; }
 html[data-look="b"] .tab-bar .tab {
   background: transparent; border: 1px solid var(--b-line); border-radius: 999px;
-  color: var(--muted); padding: 7px 14px; font-size: 13.5px;
+  color: var(--muted);
 }
 html[data-look="b"] .tab-bar .tab:hover { background: var(--b-hover); border-color: var(--b-line-2); color: var(--text-strong); }
 html[data-look="b"] .tab-bar .tab:is(.active, .is-active) {
@@ -302,7 +293,7 @@ html[data-look="b"] #pagePets :is(input:not([type="range"], [type="checkbox"], [
 /* The site leaves a search box no room at its sides, having drawn it without a box; a box needs it. */
 html[data-look="b"] input[type="search"] { padding-inline: 12px; }
 html[data-look="b"] .field-control input { padding-inline: 0; }
-html[data-look="b"] .field-control { min-height: 42px; padding: 0 12px; }
+
 html[data-look="b"] .field-control :is(input, select),
 html[data-look="b"] .field-control :is(input, select):focus { background: transparent; border: 0; border-radius: 0; outline: none !important; }
 html[data-look="b"] :is(.field-control:focus-within, input:not([type="range"], [type="checkbox"], [type="radio"]):focus, select:focus, textarea:focus) {
@@ -317,9 +308,8 @@ html[data-look="b"] ::placeholder { color: var(--dim); opacity: 1; }
 html[data-look="b"] thead th,
 html[data-look="b"] thead th:is(:first-child, :last-child) {
   background: transparent; border: 0; border-bottom: 1px solid var(--b-line); border-radius: 0;
-  padding-top: 10px; padding-bottom: 10px;
 }
-html[data-look="b"] tbody td { border-bottom-color: var(--line-soft); padding-top: 11px; padding-bottom: 11px; }
+html[data-look="b"] tbody td { border-bottom-color: var(--line-soft); }
 html[data-look="b"] tbody tr:hover td { background: var(--b-raised); }
 
 /* ---- tiles: what an item, a dungeon or a pet sits in ---- */
@@ -346,12 +336,12 @@ html[data-look="b"] #pagePets :is(.pet.on, .pf-tile.is-on) {
 }
 html[data-look="b"] :is(.ixb-row, .ixb-fam, .picker-row):hover { background: var(--b-raised); }
 html[data-look="b"] .ixb-cell { background: var(--b-raised); border-radius: 8px; }
-html[data-look="b"] .item-empty { border: 1px dashed var(--b-line-2); border-radius: 10px; background: transparent; padding: 22px; }
+html[data-look="b"] .item-empty { border: 1px dashed var(--b-line-2); border-radius: 10px; background: transparent; }
 html[data-look="b"] .item-empty:hover { background: var(--b-raised); border-color: var(--muted); }
 html[data-look="b"] .item-empty-icon { background: var(--b-raised); color: var(--muted); border-radius: 10px; }
 html[data-look="b"] .item-art { background: var(--b-panel); border: 0; border-radius: 10px; }
-html[data-look="b"] .item-card { padding: 12px 14px; }
-html[data-look="b"] .slot-card { padding: 12px 14px; }
+
+
 html[data-look="b"] .slot-card.is-empty { background: transparent; border: 1px dashed var(--b-line); }
 /* Kept (gold) and wanted (green) are the game's meaning: a thin whole edge in that colour, on the same flat tile. */
 html[data-look="b"] .slot-card.is-locked { background: var(--b-raised); border-color: color-mix(in srgb, var(--locked) 55%, transparent); }
@@ -453,8 +443,8 @@ html[data-look="b"] :is(.pg-fig, .pd-rest, .pg-src, .pd-door, .pd-tile, .pc-slot
 html[data-look="b"] .pg-stage { border-radius: 16px; }
 html[data-look="b"] .pc-slot { border: 1px dashed var(--b-line-2); background: transparent; }
 html[data-look="b"] .pg-shot { border-color: var(--b-line-2); }
-html[data-look="b"] .ixb-head h2 { font-family: var(--b-display) !important; font-size: 28px; font-weight: 600; letter-spacing: -.02em !important; }
-html[data-look="b"] .ixb-t b { font-size: 18px; font-weight: 600; }
+html[data-look="b"] .ixb-head h2 { font-family: var(--b-display) !important; font-weight: 600; letter-spacing: -.02em !important; }
+html[data-look="b"] .ixb-t b { font-weight: 600; }
 html[data-look="b"] .ixb-fam { border-radius: 10px; }
 html[data-look="b"] .ixb-glyph { background: var(--b-lit); }
 html[data-look="b"] .ixb-famcard .ixb-t { border-bottom-color: var(--b-line); }
@@ -602,9 +592,9 @@ html[data-look="b"] body[data-home="ring"] #pageHome .home-head h1.home-mark img
 
 /* A panel: the same quiet fill as a card on any other page. */
 :host([data-look="b"]) .panel { background: #181b1f; border: 1px solid #23282e; border-radius: 16px; }
-:host([data-look="b"]) .panel-title { padding: 16px 18px 12px; border-bottom-color: #23282e; }
-:host([data-look="b"]) .panel-title b { font-size: 17.5px; font-weight: 600; color: #f4f5f7; }
-:host([data-look="b"]) .panel-body { padding: 0 14px 14px; }
+:host([data-look="b"]) .panel-title { border-bottom-color: #23282e; }
+:host([data-look="b"]) .panel-title b { font-weight: 600; color: #f4f5f7; }
+
 :host([data-look="b"]) :is(.section-label, .chosen-head, .chosen-kind, .list-head),
 :host([data-look="b"]) .filter-box-head > span { font-size: 12.5px; font-weight: 600; color: #9ba3ad; }
 :host([data-look="b"]) .chosen-kind { font-size: 11.5px; }

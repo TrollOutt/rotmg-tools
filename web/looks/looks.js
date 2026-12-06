@@ -24,9 +24,8 @@
   /** @type {{ key: string, say: string, about: string }[]} */
   const LOOKS = [
     { key: '', say: 'Actuel', about: 'Le site tel qu’il est en ligne.' },
-    { key: 'a', say: 'A · Client', about: 'Les fenêtres du jeu : gris anthracite, angles droits, biseaux, texte ombré.' },
-    { key: 'b', say: 'B · Ardoise', about: 'Sobre et aéré : aplats sans cadres, grands titres, une seule couleur d’accent.' },
-    { key: 'c', say: 'C · Marbre', about: 'Clair, comme le Nexus de jour : pierre pâle, bleu roi et or, titres à empattements.' }
+    { key: 'a', say: 'A · Old school', about: 'Les fenêtres du jeu : gris anthracite, angles droits, biseaux, texte ombré.' },
+    { key: 'b', say: 'B \u00b7 Ardoise', about: 'Sobre : aplats gris ardoise sans cadres ni textures, une seule couleur d\u2019accent.' }
   ];
   /** @param {string} key */
   const known = key => LOOKS.some(one => one.key === key);
