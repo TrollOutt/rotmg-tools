@@ -46,6 +46,12 @@ assert.equal(new Date(Date.UTC(+end[1], +end[2], +end[3])).toISOString().slice(0
 
 // A fractional display scale (125%) must not reach the canvases: it combs the snow with seams.
 assert(/Math\.floor\(host\.devicePixelRatio/.test(source), 'the canvases use a whole pixel ratio');
+// Snow comes off whatever moves, not only what changes shape: a band stepping aside sheds too,
+// and when the map opens the scene stays long enough for all of it to fall.
+assert(/Math\.abs\(ox - s\.ox\) \+ Math\.abs\(oy - s\.oy\) > JOLT/.test(source), 'a band that travels sheds its snow');
+assert(/leavingUntil = clock\(\) \+ LEAVE/.test(source) && /active\(\) \|\| leaving\(\)/.test(source),
+  'the snow is still falling while the map opens');
+assert(!/crumbs\.splice\(0,/.test(source), 'the powder is thinned evenly, not cut from the oldest band');
 
 /* ---- the page ---- */
 const page = read('web/index.html');
