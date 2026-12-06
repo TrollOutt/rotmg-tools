@@ -4942,6 +4942,9 @@ body.ring-coming .corner {
 body.ring-away .ring-shade { fill: rgba(4, 6, 12, 0); }
 /* Nothing in the arrangement answers the cursor while the map has it. */
 body.ring-away .ring-stage { pointer-events: none; }
+/* Opened out of the column, where no band was ever placed: there is nothing
+   to glide away, so the arrangement is simply not drawn until the map shuts. */
+body.ring-flat .ring-stage { display: none; }
 body.ring-away .ring-core { opacity: 0; }
 
 /* And the world stops answering the cursor while a band is standing over it,
@@ -5051,13 +5054,44 @@ body.ring-near .ring-wave { animation-play-state: running; }
   transition: width .45s cubic-bezier(.22, .7, .3, 1),
               height .45s cubic-bezier(.22, .7, .3, 1);
 }
+/*
+ * The world says what it is.
+ *
+ * Its name used to come up only while the cursor was on it, which is the one
+ * moment it is not needed: every module round it wears its name and a line,
+ * and the thing in the middle - the largest thing on the page - was a picture
+ * of a planet with nothing to say it could be opened. So the name and a line
+ * stand under it all the time, quieter than a module's, and come up to full
+ * strength when the cursor arrives.
+ */
+.ring-core b, .ring-core i {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  white-space: nowrap; text-shadow: 0 2px 12px #000, 0 0 30px #000;
+  transition: opacity .3s ease, color .3s ease;
+}
 .ring-core b {
-  position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%);
+  bottom: -30px;
   font-size: 12px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase;
-  white-space: nowrap; color: var(--ring-lit); opacity: 0;
-  transition: opacity .3s ease; text-shadow: 0 2px 12px #000, 0 0 30px #000;
+  color: var(--ring-lit); opacity: .82;
+}
+.ring-core i {
+  bottom: -50px;
+  font-style: normal; font-size: 12.5px; color: var(--muted); opacity: .9;
 }
 body.ring-near .ring-core b { opacity: 1; }
+body.ring-near .ring-core i { opacity: 1; color: var(--text); }
+
+/* The atlas's own card: the column's way in, and only the column's. */
+body[data-ring="wheel"] .ring-atlas-card { display: none; }
+.ring-planet {
+  width: 100%; height: 100%; border-radius: 50%;
+  /* The realm's furthest level: the whole island in the first quarter of one
+     small picture, laid over the sea it is drawn on in the atlas. */
+  background: url("assets/atlas/z6/0_0.webp") 4% 3% / 420% no-repeat, #3e66b2;
+  image-rendering: pixelated;
+  border: 1px solid rgb(150 190 255 / .45);
+  box-shadow: 0 0 18px rgb(96 150 220 / .35);
+}
 
 /* ---- what a module says, in either arrangement ---- */
 
@@ -5307,7 +5341,10 @@ body[data-ring="list"] .ring-stage {
   position: relative; inset: auto;
   display: flex; flex-direction: column; align-items: center;
   gap: 12px;
-  padding: 4px max(14px, 4vw) 36px;
+  /* Room under the last card for what stands along the foot of the window
+     (the season's village): the card scrolls clear of it instead of ending
+     underneath. */
+  padding: 4px max(14px, 4vw) 104px;
   overflow: visible;
 }
 body[data-ring="list"] .ring-wheel,
