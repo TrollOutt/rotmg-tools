@@ -1,5 +1,5 @@
 {
- "made": "2026-12-01",
+ "made": "2026-12-03",
  "notes": {
   "parts": [
    {
@@ -399,6 +399,15 @@
       "point": "Some of the release can be read in the client: the Fire Coral Branch's pool now names CORAL_VOLLEY, so its ×15 reaches the Coral Volley at last; the Shatters' A2000 rerolls cost 1, 2, 3 and 4 instead of 50 to 100; and the Rogue's ST pieces and the Frosted Great Katana take purple dust, not green."
      }
     ]
+   },
+   {
+    "title": "Early December fix release",
+    "points": [
+     "The Primordial Cavern's Fame bonuses rise from 200 to 300 for the first completion, and 600, 1200, 2400 and 6000 for the next ones: confirmed in the client.",
+     "The client adds a Desert Wind Druid skin with its unlocker, and Tiramisu's Gift, a skin dropper that the client places in the Nexus. The notes only say the Hostess Tiramisu NPC has new lines.",
+     "The Shiny Divine Pirate King's Cutlass leaves the Forge list and can no longer be forged. The Jotunn gets HP scaling; summons' white outlines can be turned off in the settings. Neither shows in the client's data."
+    ],
+    "blurb": "The fix release of 3 December (hub.realmofthemadgod.com/news0/updates0/decfix), read against the client of that day."
    }
   ],
   "title": "The Frozen Winter",
@@ -427,13 +436,13 @@
  "upcoming": [],
  "before": "730b86d6dab64c41a24f1be50ef46862",
  "counts": {
-  "added": 346,
+  "added": 351,
   "changed": 20,
   "gone": 6
  },
  "tally": {
   "creatures": {
-   "added": 111,
+   "added": 113,
    "changed": 2,
    "gone": 3
   },
@@ -448,12 +457,12 @@
    "gone": 0
   },
   "skins": {
-   "added": 8,
+   "added": 10,
    "changed": 0,
    "gone": 0
   },
   "backstage": {
-   "added": 139,
+   "added": 140,
    "changed": 0,
    "gone": 0
   },
@@ -1527,6 +1536,45 @@
      }
     },
     {
+     "id": "Desert Wind Druid",
+     "type": "0xFD5F",
+     "art": {
+      "kind": "moving",
+      "atlas": "playerskins",
+      "index": 1041
+     },
+     "description": null,
+     "labels": [],
+     "facts": {
+      "class": "Skin",
+      "tier": 3,
+      "for": "Druid"
+     },
+     "sprite": {
+      "moving": true,
+      "clips": {
+       "stand": {
+        "file": "desert-wind-druid-stand.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       },
+       "walk": {
+        "file": "desert-wind-druid-walk.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 2
+       },
+       "attack": {
+        "file": "desert-wind-druid-attack.png",
+        "tile": 16,
+        "height": 8,
+        "frames": 2
+       }
+      }
+     }
+    },
+    {
      "id": "Grove Keeper Druid Skin",
      "type": "0x8ef3",
      "art": {
@@ -1693,6 +1741,49 @@
         "tile": 16,
         "height": 8,
         "frames": 4
+       }
+      }
+     }
+    },
+    {
+     "id": "Desert Wind Druid Skin",
+     "type": "0xFD60",
+     "art": {
+      "kind": "moving",
+      "atlas": "playerskins",
+      "index": 1041
+     },
+     "description": "This Druid is properly dressed and ready to traverse into the desert in search for treasure!\\n\\nSkin Class: Druid",
+     "labels": [],
+     "facts": {
+      "class": "Equipment",
+      "slot": 10,
+      "tier": 3,
+      "feed power": 1000,
+      "bag": 7,
+      "soulbound": true,
+      "consumable": true
+     },
+     "sprite": {
+      "moving": true,
+      "clips": {
+       "stand": {
+        "file": "desert-wind-druid-skin-stand.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       },
+       "walk": {
+        "file": "desert-wind-druid-skin-walk.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 2
+       },
+       "attack": {
+        "file": "desert-wind-druid-skin-attack.png",
+        "tile": 16,
+        "height": 8,
+        "frames": 2
        }
       }
      }
