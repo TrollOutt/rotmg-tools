@@ -1043,8 +1043,10 @@ function legacyShares(goalsOf) {
   assert.deepEqual(calls, ['banned', 'optimise:dps', 'score:dps', 'optimise:kill', 'score:kill']);
   assert.equal(searches, 2); calls.length = 0;
   assert.strictEqual(probe.bestAlone(atState, pair), first); assert.deepEqual(calls, ['banned']);
-  atState.share = { dps: 99 }; atState.exalts.hp++; atState.maxed = !atState.maxed;
-  assert.strictEqual(probe.bestAlone(atState, pair), first, 'shares, maxed and exalts remain outside the original key');
+  // How much of each goal is asked for (and what the tab is called) is all the
+  // key leaves out: it is what the ideals are remembered for.
+  atState.share = { dps: 99 }; atState.pinned = { dps: true }; atState.name = 'another name';
+  assert.strictEqual(probe.bestAlone(atState, pair), first, 'shares, pins and the name stay outside the key');
   bans = { excluded: true };
   assert.notStrictEqual(probe.bestAlone(atState, pair), first);
   const second = probe.bestAlone(atState, pair);
@@ -1053,7 +1055,12 @@ function legacyShares(goalsOf) {
   for (const change of [() => atState.klass += '!', () => atState.level++, () => atState.boss += '!',
     () => atState.against++, () => atState.gear.weapon.name += '!', () => atState.locked.weapon = false,
     () => atState.range = 'long', () => atState.damage = 'ability',
-    () => atState.exalt = !atState.exalt, () => pair.reverse()]) {
+    () => atState.exalt = !atState.exalt, () => pair.reverse(),
+    // Everything else on the build changes the answer too, and used to be forgotten.
+    () => atState.maxed = !atState.maxed, () => atState.exalts.hp++,
+    () => atState.assume = { Berserk: true }, () => atState.scope = atState.scope === 'gear' ? 'all' : 'gear',
+    () => atState.using = atState.using === 'weapon' ? 'both' : 'weapon',
+    () => atState.searchSets = atState.searchSets === false]) {
     const before = searches; change(); probe.bestAlone(atState, pair);
     assert.equal(searches - before, pair.length, 'each serialized field invalidates');
   }
@@ -1471,7 +1478,7 @@ const samples = [
          */
         if (seen.has(mod.name)) continue;
         seen.add(mod.name);
-        const mine = charmNamed(mod.name);
+        const mine = charmFor(mod.name, itemName);
         // How likely it is to come out, kept for the slot that has nothing
         // countable left to put in it.
         out.push(Object.assign(
@@ -1483,14 +1490,34 @@ const samples = [
       return out;
     }
 
+    /*
+     * The one change since the page's own copy: a name the client files
+     * several times is answered by the one whose labels the item carries,
+     * when exactly one does; otherwise by the one already worn, and otherwise
+     * as the name alone always was.
+     */
+    function charmFor(name, itemName, held) {
+      const any = charmNamed(name);
+      const fallback = held && any && held.name === any.name ? held : any;
+      const item = any && itemName ? getData().byItem[itemName] : undefined;
+      if (!any || !item || !item.labels) return fallback;
+      const labels = String(item.labels).split(',').filter(Boolean);
+      const list = text => String(text || '').split(',').filter(Boolean);
+      const kin = getData().enchants.filter(one => one.name === any.name);
+      const mine = kin.filter(one => list(one.fits).every(label => labels.includes(label))
+        && !list(one.notFits).some(label => labels.includes(label)));
+      return kin.length > 1 && mine.length === 1 ? mine[0] : fallback;
+    }
+
     function enchantFitsItem(itemName, already, at) {
       const wanted = already[at];
+      const held = wanted ? getData().byEnch[wanted] : undefined;
       return rollableEnchantsFor(itemName, already, at).some(mod => {
-        const mine = charmNamed(mod.name);
+        const mine = charmFor(mod.name, itemName, held);
         return (mine ? mine.id : 'n:' + mod.name) === wanted;
       });
     }
-    return { charmNamed, locksOn, rollableEnchantsFor, enchantsFor, enchantFitsItem };
+    return { charmNamed, charmFor, locksOn, rollableEnchantsFor, enchantsFor, enchantFitsItem };
   }
   const { createEnchants } = require('../web/theory-engine');
   const api = harness(sources, raw);
@@ -1561,7 +1588,8 @@ const samples = [
     const next = factory.enchantsFor(itemName, [], 0);
     first.forEach((one, i) => {
       assert.notEqual(one, next[i], 'each choice is a new object');
-      const mine = factory.charmNamed(one.name);
+      const mine = factory.charmFor(one.name, itemName);
+      assert.ok(Object.is(mine, old.charmFor(one.name, itemName)), 'the same variant as the plain rule: ' + one.name);
       if (mine) {
         assert.notEqual(one, mine, 'the charm is copied');
         for (const key of Object.keys(mine).filter(key => key !== 'name' && key !== 'roll')) {
@@ -1571,6 +1599,37 @@ const samples = [
     });
   }
   assert.ok(fits > 0 && misses > 0, 'both fit outcomes are exercised');
+  // One name, several enchantments: the item's labels say which one it wears.
+  {
+    const twin = [
+      { id: 'PATH_SWORD', name: 'Path', fits: 'WEAPON,SWORD', notFits: 'ARMOR', worn: { ATT: 9 } },
+      { id: 'PATH_ARMOR', name: 'Path', fits: 'ARMOR', notFits: 'WEAPON', worn: { DEF: 1 } },
+      { id: 'GLORY_A', name: 'Glory', fits: 'ARMOR', worn: { ATT: 4 } },
+      { id: 'GLORY_B', name: 'Glory', fits: 'ARMOR', worn: { MAXHP: 5 } },
+      { id: 'ALONE', name: 'Alone', fits: 'RING', worn: { SPD: 1 } }];
+    const things = { Robe: { hand: 'armor', labels: 'EQUIPMENT,ARMOR,ROBE' },
+      Blade: { hand: 'weapon', labels: 'EQUIPMENT,WEAPON,SWORD' }, Bare: { hand: 'armor' } };
+    const made = createEnchants({ ...dependencies,
+      getData: () => ({ enchants: twin, byEnch: Object.fromEntries(twin.map(one => [one.id, one])), byItem: things }),
+      rulesFor: () => ({}),
+      getEngine: () => ({ obtainablePool: () => twin.map(one => ({ name: one.name, weight: 1 })),
+        subtypesForItem: () => [] }) });
+    assert.equal(made.charmFor('Path', 'Robe').id, 'PATH_ARMOR', 'a robe does not get the sword\'s');
+    assert.equal(made.charmFor('Path', 'Blade').id, 'PATH_SWORD');
+    assert.equal(made.charmFor('Path', 'Robe').id, 'PATH_ARMOR', 'and the same when asked again');
+    assert.strictEqual(made.charmFor('Path', 'Bare'), made.charmNamed('Path'), 'no labels: the name alone');
+    assert.strictEqual(made.charmFor('Path', 'no such item'), made.charmNamed('Path'));
+    assert.strictEqual(made.charmFor('Glory', 'Robe'), made.charmNamed('Glory'), 'labels that cannot tell: the name alone');
+    assert.equal(made.charmFor('Glory', 'Robe', twin[3]).id, 'GLORY_B', 'what is already worn stays');
+    assert.equal(made.charmFor('Path', 'Robe', twin[0]).id, 'PATH_ARMOR', 'but never against the labels');
+    assert.equal(made.charmFor('Alone', 'Robe').id, 'ALONE', 'a name filed once is that one');
+    assert.strictEqual(made.charmFor('no such name', 'Robe'), undefined);
+    assert.equal(made.enchantsFor('Robe', [], 0).find(one => one.name === 'Path').id, 'PATH_ARMOR');
+    assert.equal(made.enchantFitsItem('Robe', ['PATH_SWORD'], 0), false, 'the sword\'s does not fit a robe');
+    assert.equal(made.enchantFitsItem('Robe', ['PATH_ARMOR'], 0), true);
+    assert.equal(made.enchantFitsItem('Robe', ['GLORY_A'], 0), true);
+    assert.equal(made.enchantFitsItem('Robe', ['GLORY_B'], 0), true, 'either twin the labels allow may stay');
+  }
   // Each translation branch, first-match ordering, ignored ids and excluded slot.
   for (const one of raw.enchants) {
     const bare = one.name.replace(api.NUMERAL, '').trim();
@@ -2443,6 +2502,10 @@ async function optimiserParity() {
     assert.deepStrictEqual(Object.keys(got), Object.keys(expected));
     for (const key of Object.keys(expected)) exact(got[key], expected[key]);
   }
+  // Re-recorded 2026-12-06 (the Wizard's damage search, its trace only): an item the pass settles on
+  // is now left wearing only the enchantments it can roll, as it was scored, instead of the previous
+  // item's. Same answer, same score, same number of builds tried, same alternatives; the steps between
+  // differ. The other nine cases did not move.
   // Re-recorded 2026-12-01: the Season 32 Part 1 client (build 2969be89) adds the Primordial Cavern,
   // Jotunn and Ice Sculptor gear to the pools. Every search keeps its answer except the Warrior's
   // max-HP build, which takes the new Wormface (+60 HP) over the Helm of the Tribune (+40 HP).
@@ -2455,7 +2518,7 @@ async function optimiserParity() {
       spec: {"klass":"Wizard","goal":"dps","gather":true,"report":true},
       final: {"state":{"name":"Wizard build","klass":"Wizard","level":20,"maxed":true,"exalt":true,"exalts":{"hp":25,"mp":25,"att":5,"def":5,"spd":5,"dex":5,"vit":5,"wis":5},"gear":{"weapon":{"name":"Ferryman's Scythe","slots":4,"ench":["VALENTINES_APHRODITE_SHOT_DAGGER","Attack_Mana_Tradeoff_4","Attack_To_Dexterity_Bonus_4","OnShoot_Attack_Bonus_1"]},"ability":{"name":"Cobra Serpentis Scroll","slots":4,"ench":["Attack_Mana_Tradeoff_4","SHAITANS_MIGHT","Flat_Mana_Regen_4","MP_Cost_Reduction_1"]},"armor":{"name":"Diplomatic Robe","slots":4,"ench":["Attack_To_Dexterity_Bonus_4","Attack_Mana_Tradeoff_4","Damage_Resistance_4","Flat_Life_Regen_4"]},"ring":{"name":"Overclocking Amulet","slots":4,"ench":["Attack_Mana_Tradeoff_4","Attack_To_Dexterity_Bonus_4","Flat_Life_Regen_4","KOGBOLD_SPIRIT"]}},"goals":["dps"],"share":{},"pinned":{},"scope":"all","using":"both","against":null,"assume":{},"boss":"Marble Colossus","locked":{}},"score":20784.10752,"looked":3444},
       yielded: 3445,
-      traceDigest: "27c56f7bd2f3b5e76e9e466b35cb1a6043f62eea29c1f6e4964b1e32605bbc43",
+      traceDigest: "3cb1074cba3c23428e8e34da695789930e91d7417144a5492ece016a7fa78134",
       gather: [["Ferryman's Scythe␟Cobra Serpentis Scroll␟Diplomatic Robe␟Overclocking Amulet",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟Diplomatic Robe␟Overclocking Amulet","score":20784.10752,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"Diplomatic Robe","ring":"Overclocking Amulet"}}],["Ferryman's Scythe␟Cobra Serpentis Scroll␟Diplomatic Robe␟Rusted Mechanism",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟Diplomatic Robe␟Rusted Mechanism","score":20784.10752,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"Diplomatic Robe","ring":"Rusted Mechanism"}}],["Ferryman's Scythe␟Recurring Terror Spell␟Diplomatic Robe␟Overclocking Amulet",{"key":"Ferryman's Scythe␟Recurring Terror Spell␟Diplomatic Robe␟Overclocking Amulet","score":20784.10752,"gear":{"weapon":"Ferryman's Scythe","ability":"Recurring Terror Spell","armor":"Diplomatic Robe","ring":"Overclocking Amulet"}}],["Ferryman's Scythe␟Cobra Serpentis Scroll␟Diplomatic Robe␟Chrysalis of Eternity",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟Diplomatic Robe␟Chrysalis of Eternity","score":20399.057448000003,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"Diplomatic Robe","ring":"Chrysalis of Eternity"}}],["Ferryman's Scythe␟Esben's Vows␟Diplomatic Robe␟Overclocking Amulet",{"key":"Ferryman's Scythe␟Esben's Vows␟Diplomatic Robe␟Overclocking Amulet","score":20200.716597600003,"gear":{"weapon":"Ferryman's Scythe","ability":"Esben's Vows","armor":"Diplomatic Robe","ring":"Overclocking Amulet"}}],["Ferryman's Scythe␟Cobra Serpentis Scroll␟Diplomatic Robe␟Amulet of Transcendent Attack",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟Diplomatic Robe␟Amulet of Transcendent Attack","score":20198.811599999997,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"Diplomatic Robe","ring":"Amulet of Transcendent Attack"}}],["Ferryman's Scythe␟Cobra Serpentis Scroll␟Diplomatic Robe␟Ring of Transcendent Attack",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟Diplomatic Robe␟Ring of Transcendent Attack","score":20198.811599999997,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"Diplomatic Robe","ring":"Ring of Transcendent Attack"}}],["Ferryman's Scythe␟Unstable Firework␟Diplomatic Robe␟Overclocking Amulet",{"key":"Ferryman's Scythe␟Unstable Firework␟Diplomatic Robe␟Overclocking Amulet","score":20170.369296000004,"gear":{"weapon":"Ferryman's Scythe","ability":"Unstable Firework","armor":"Diplomatic Robe","ring":"Overclocking Amulet"}}],["Ferryman's Scythe␟Cobra Serpentis Scroll␟Executioner's Garb␟Overclocking Amulet",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟Executioner's Garb␟Overclocking Amulet","score":20163.25872,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"Executioner's Garb","ring":"Overclocking Amulet"}}],["Ferryman's Scythe␟Cobra Serpentis Scroll␟Toga Picta␟Overclocking Amulet",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟Toga Picta␟Overclocking Amulet","score":20163.25872,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"Toga Picta","ring":"Overclocking Amulet"}}],["Ferryman's Scythe␟Penetrating Blast Spell␟Diplomatic Robe␟Overclocking Amulet",{"key":"Ferryman's Scythe␟Penetrating Blast Spell␟Diplomatic Robe␟Overclocking Amulet","score":20163.25872,"gear":{"weapon":"Ferryman's Scythe","ability":"Penetrating Blast Spell","armor":"Diplomatic Robe","ring":"Overclocking Amulet"}}],["Ferryman's Scythe␟Cobra Serpentis Scroll␟1-Bit Robe␟Overclocking Amulet",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟1-Bit Robe␟Overclocking Amulet","score":20109.770208,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"1-Bit Robe","ring":"Overclocking Amulet"}}],["Ferryman's Scythe␟Cobra Serpentis Scroll␟Astronomer's Gown␟Overclocking Amulet",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟Astronomer's Gown␟Overclocking Amulet","score":20109.770208,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"Astronomer's Gown","ring":"Overclocking Amulet"}}],["Ferryman's Scythe␟Cobra Serpentis Scroll␟Diplomatic Robe␟Magical Lodestone",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟Diplomatic Robe␟Magical Lodestone","score":20017.456536,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"Diplomatic Robe","ring":"Magical Lodestone"}}],["Ferryman's Scythe␟Cobra Serpentis Scroll␟Diplomatic Robe␟Esben's Wedding Ring",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟Diplomatic Robe␟Esben's Wedding Ring","score":19989.438744,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"Diplomatic Robe","ring":"Esben's Wedding Ring"}}],["Ferryman's Scythe␟Cobra Serpentis Scroll␟Boudoir Robe␟Overclocking Amulet",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟Boudoir Robe␟Overclocking Amulet","score":19941.875712000005,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"Boudoir Robe","ring":"Overclocking Amulet"}}],["Ferryman's Scythe␟Cobra Serpentis Scroll␟Devilish Robes␟Devil Horn Headband",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟Devilish Robes␟Devil Horn Headband","score":17394.11388,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"Devilish Robes","ring":"Devil Horn Headband"}}],["Ferryman's Scythe␟Cobra Serpentis Scroll␟Thunderstorm Tunic␟Bolt in a Bottle",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟Thunderstorm Tunic␟Bolt in a Bottle","score":16790.900016000003,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"Thunderstorm Tunic","ring":"Bolt in a Bottle"}}],["Cursed Harpoon␟Depth Charge␟Phosphorescent Rags␟Diving Weights",{"key":"Cursed Harpoon␟Depth Charge␟Phosphorescent Rags␟Diving Weights","score":5451.495,"gear":{"weapon":"Cursed Harpoon","ability":"Depth Charge","armor":"Phosphorescent Rags","ring":"Diving Weights"}}],["Nebular Rod␟Cobra Serpentis Scroll␟Astronomer's Gown␟Eye of Divination",{"key":"Nebular Rod␟Cobra Serpentis Scroll␟Astronomer's Gown␟Eye of Divination","score":5469.457229999999,"gear":{"weapon":"Nebular Rod","ability":"Cobra Serpentis Scroll","armor":"Astronomer's Gown","ring":"Eye of Divination"}}],["Monochrome Staff␟Cobra Serpentis Scroll␟1-Bit Robe␟Strange Ring",{"key":"Monochrome Staff␟Cobra Serpentis Scroll␟1-Bit Robe␟Strange Ring","score":5469.457229999999,"gear":{"weapon":"Monochrome Staff","ability":"Cobra Serpentis Scroll","armor":"1-Bit Robe","ring":"Strange Ring"}}],["Ferryman's Scythe␟Cobra Serpentis Scroll␟Wings of the Fallen␟Pointy Tail",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟Wings of the Fallen␟Pointy Tail","score":16856.04492,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"Wings of the Fallen","ring":"Pointy Tail"}}],["Ferryman's Scythe␟Cobra Serpentis Scroll␟Chocolate Glazed Robe␟Chocolate Bunny Ears",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟Chocolate Glazed Robe␟Chocolate Bunny Ears","score":15488.700612,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"Chocolate Glazed Robe","ring":"Chocolate Bunny Ears"}}],["Ferryman's Scythe␟Cobra Serpentis Scroll␟Darkness Overcoat␟Void Mask",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟Darkness Overcoat␟Void Mask","score":18335.734559999997,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"Darkness Overcoat","ring":"Void Mask"}}],["Bloody Pitch Fork Staff␟Cobra Serpentis Scroll␟Curse Binding Robes␟Spike Headband",{"key":"Bloody Pitch Fork Staff␟Cobra Serpentis Scroll␟Curse Binding Robes␟Spike Headband","score":4915.872,"gear":{"weapon":"Bloody Pitch Fork Staff","ability":"Cobra Serpentis Scroll","armor":"Curse Binding Robes","ring":"Spike Headband"}}],["Ferryman's Scythe␟Cobra Serpentis Scroll␟Ritualistic Pa'u␟Tiki Pendant",{"key":"Ferryman's Scythe␟Cobra Serpentis Scroll␟Ritualistic Pa'u␟Tiki Pendant","score":19289.630712000002,"gear":{"weapon":"Ferryman's Scythe","ability":"Cobra Serpentis Scroll","armor":"Ritualistic Pa'u","ring":"Tiki Pendant"}}],["Gloves of Love␟Cobra Serpentis Scroll␟Boudoir Robe␟Essence of Enlightened Love",{"key":"Gloves of Love␟Cobra Serpentis Scroll␟Boudoir Robe␟Essence of Enlightened Love","score":5930.971119999999,"gear":{"weapon":"Gloves of Love","ability":"Cobra Serpentis Scroll","armor":"Boudoir Robe","ring":"Essence of Enlightened Love"}}],["Spring Rose␟Cobra Serpentis Scroll␟Floral Corset␟Rose Brooch",{"key":"Spring Rose␟Cobra Serpentis Scroll␟Floral Corset␟Rose Brooch","score":4551,"gear":{"weapon":"Spring Rose","ability":"Cobra Serpentis Scroll","armor":"Floral Corset","ring":"Rose Brooch"}}],["Staff of Rich History␟Cobra Serpentis Scroll␟Traditional Blouse␟Bronze Pocketwatch",{"key":"Staff of Rich History␟Cobra Serpentis Scroll␟Traditional Blouse␟Bronze Pocketwatch","score":7297.92,"gear":{"weapon":"Staff of Rich History","ability":"Cobra Serpentis Scroll","armor":"Traditional Blouse","ring":"Bronze Pocketwatch"}}],["Sweettreats Staff␟Cobra Serpentis Scroll␟Red Riding Dress␟Sweettreats Ring",{"key":"Sweettreats Staff␟Cobra Serpentis Scroll␟Red Riding Dress␟Sweettreats Ring","score":5416.618666666667,"gear":{"weapon":"Sweettreats Staff","ability":"Cobra Serpentis Scroll","armor":"Red Riding Dress","ring":"Sweettreats Ring"}}]],
       prunes: 38,
       reports: [{"at":1983,"args":[1,1982,20784.10752],"gear":"d8f29d5a3ef39fd6e2a9882bc89d137a8eff8958f1c1a347b114fb321ff8a6ec","gatherDigest":"d00948b0f3c12bb91b85e2dfa4d11027da5a55a60a00a4694ce248512075436f"},{"at":3445,"args":[2,3444,20784.10752],"gear":"d8f29d5a3ef39fd6e2a9882bc89d137a8eff8958f1c1a347b114fb321ff8a6ec","gatherDigest":"b268e231bd99fdb29bafd1ffe05b8f6f3601d321db14329578530bd606ba5ea2"}],

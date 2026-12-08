@@ -19,9 +19,11 @@ const deployCritical = [
   'app-storage.test.js',
   'source-slice.test.js',
   'atlas-combat.test.js',
+  'atlas-pack.test.js',
   'atlas-data.test.js',
   'atlas-geometry.test.js',
   'atlas-spatial.test.js',
+  'atlas-fights.test.js',
   'atlas-smoothness.test.js',
   'build-handover.test.js',
   'engine.test.js',
@@ -42,6 +44,7 @@ const deployCritical = [
   'home-navigation.test.js',
   'home-snake.test.js',
   'winter-scene.test.js',
+  'ui-themes.test.js',
   'index-quality.test.js',
   'index-stat-boosts.test.js',
   'index-search.test.js',
@@ -88,6 +91,7 @@ const deployCritical = [
   'data-drift.test.js',
   'index-ids.test.js',
   'realmeye-crawl-guard.test.js',
+  'realmeye-monitor.test.js',
   'realmeye-recent-gaps.test.js',
   'realmeye-sprite-guard.test.js'
 ];
@@ -96,9 +100,7 @@ const buildCritical = [
   'standalone.test.js'
 ];
 
-const special = {
-  'realmeye-monitor.test.js': 'wiki-monitor:test'
-};
+const special = {};
 
 const commandHas = (script, file) =>
   String(scripts[script] || '').includes(`node tests/${file}`);

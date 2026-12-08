@@ -1424,7 +1424,7 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     return n;
   };
 
-  const { charmNamed, locksOn, rollableEnchantsFor, enchantsFor, enchantFitsItem } =
+  const { charmNamed, charmFor, locksOn, rollableEnchantsFor, enchantsFor, enchantFitsItem } =
     TheoryEngine.createEnchants({
       getData: () => data, plainly, enchantKey, worth, numeral: NUMERAL,
       getEngine: () => EnchantEngine, rulesFor, ofHand: OF_HAND
@@ -1553,7 +1553,19 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
         // Raw-stat dominance cannot compare combat penalties. Retain the full
         // eligible shelf for regeneration, including combined objectives.
         || (goal && goal.id.split('+').some(id => id.startsWith('regen:')))
-        || !beatenOnes().gear.has(one.name)));
+        || !beatenOnes().gear.has(one.name)
+        // Nor may an item the reader has ruled out - by name, or by closing
+        // the shelf it is on - prune the one that is left once it is gone.
+        || !stillBeaten(one, state)));
+
+  function stillBeaten(one, state) {
+    const out = (state && state.banned) || {};
+    const narrowed = state && (state.searchUntiered === false || state.searchLimited === false
+      || Object.keys(out).length > 0);
+    if (!narrowed) return true;
+    return beatenSearch.beatersOf(one.name).some(name =>
+      !out[name] && searchAllowsItem(data.byItem[name], state));
+  }
 
   /*
    * A candidate being excluded also means an unlocked copy already worn
@@ -3889,6 +3901,7 @@ const TINT = {
     const held = rulesFor();
     if (held && typeof window.openEnchantPicker === 'function') {
       const item = data.byItem[worn.name];
+      if (!item) return;
       const locks = locksOn(held, worn.ench, at);
       const pool = EnchantEngine.obtainablePool(held, {
         item: worn.name,
@@ -3903,7 +3916,7 @@ const TINT = {
           + (locks.length ? ' · ' + locks.length + ' removed by the other slots' : ''),
         candidates: pool,
         onPick: name => {
-          const mine = charmNamed(name);
+          const mine = charmFor(name, worn.name);
           build.gear[hand].ench[at] = mine ? mine.id : null;
           picking = null;
           keep();
@@ -4067,21 +4080,24 @@ const TINT = {
         String(token).replace(/-/g, '+').replace(/_/g, '/'))));
       said = JSON.parse(raw);
     } catch (e) { return null; }
-    if (!said || said.v !== SHARE_V || !data.byClass[said.k]) return null;
+    if (!said || typeof said !== 'object' || said.v !== SHARE_V || !known(data.byClass, said.k)) return null;
     const start = fresh(said.k);
     start.range = normaliseDistance(said.r);
     start.maxed = said.m !== 0;
     start.exalt = said.e !== 0;
-    if (data.byBoss[said.t]) start.boss = said.t;
+    if (known(data.byBoss, said.t)) start.boss = said.t;
+    const gear = Array.isArray(said.g) ? said.g : [];
     HANDS.forEach(([hand], i) => {
-      const one = (said.g || [])[i];
-      if (!one || !data.byItem[one[0]]) return;
+      const one = gear[i];
+      if (!Array.isArray(one) || !known(data.byItem, one[0]) || data.byItem[one[0]].hand !== hand) return;
       start.gear[hand] = {
         name: one[0],
         slots: 4,
         ench: [0, 1, 2, 3].map(at => {
-          const name = renamedEnch((one[1] || [])[at]);
-          const found = name && data.enchants.find(e => e.name === name);
+          const name = renamedEnch((Array.isArray(one[1]) ? one[1] : [])[at]);
+          if (typeof name !== 'string' || !data.enchants.some(e => e.name === name)) return null;
+          // The name alone can be several enchantments; the item says which.
+          const found = charmFor(name, one[0]);
           return found ? found.id : null;
         })
       };
@@ -4114,17 +4130,63 @@ const TINT = {
     try {
       const was = JSON.parse(localStorage.getItem(STORE) || 'null');
       if (was && Array.isArray(was.tabs) && was.tabs.length) {
-        tabs = was.tabs.map(one => ({ ...one, range: distanceOf(one) }));
-        for (const one of tabs) {
-          for (const worn of Object.values(one.gear || {})) {
-            if (worn && Array.isArray(worn.ench)) worn.ench = worn.ench.map(renamedEnch);
+        // One tab that is not a build (a half-written save) used to throw
+        // here, and every other tab was lost with it.
+        const kept = was.tabs.filter(one => one && typeof one === 'object' && !Array.isArray(one))
+          .map(one => ({ ...one, range: distanceOf(one) }));
+        if (!kept.length) return false;
+        for (const one of kept) {
+          for (const worn of Object.values((one.gear && typeof one.gear === 'object') ? one.gear : {})) {
+            if (worn && Array.isArray(worn.ench)) {
+              worn.ench = worn.ench.map(id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(RENAMED_ENCH, id)
+                ? RENAMED_ENCH[id] : id);
+            }
           }
         }
-        onTab = Math.min(was.onTab || 0, tabs.length - 1);
+        tabs = kept;
+        onTab = Math.max(0, Math.min(Math.floor(Number(was.onTab)) || 0, tabs.length - 1));
         return true;
       }
     } catch (e) { /* nothing remembered */ }
     return false;
+  }
+
+  /* Their own, not inherited: "constructor" is not a class. */
+  const known = (table, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(table, key);
+
+  function mended(one) {
+    if (!one || typeof one !== 'object' || !known(data.byClass, one.klass)) {
+      return fresh(data.classes[0].name);
+    }
+    const start = fresh(one.klass);
+    if (!one.gear || typeof one.gear !== 'object') one.gear = start.gear;
+    for (const [hand] of HANDS) {
+      const worn = one.gear[hand];
+      if (!worn || typeof worn !== 'object') { one.gear[hand] = start.gear[hand]; continue; }
+      if (!known(data.byItem, worn.name)) worn.name = null;
+      worn.slots = worn.slots >= 0 && worn.slots <= 4 ? Math.floor(worn.slots) : 4;
+      const kept = Array.isArray(worn.ench) ? worn.ench : [];
+      worn.ench = [0, 1, 2, 3].map(at => {
+        const id = kept[at];
+        if (!worn.name || typeof id !== 'string') return null;
+        // "n:" ids name an enchantment the page shows without counting it.
+        if (id.startsWith('n:')) return id;
+        if (!known(data.byEnch, id)) return null;
+        // The same name on another item can be another enchantment.
+        const fit = charmFor(data.byEnch[id].name, worn.name, data.byEnch[id]);
+        return fit ? fit.id : id;
+      });
+    }
+    if (one.boss != null && !known(data.byBoss, one.boss)) one.boss = start.boss;
+    for (const field of ['locked', 'banned', 'owned', 'share', 'pinned', 'assume', 'exalts']) {
+      if (one[field] != null && typeof one[field] !== 'object') delete one[field];
+    }
+    if (!Array.isArray(one.goals) || !one.goals.length) one.goals = start.goals;
+    // And whatever a build has today that this one was saved without.
+    for (const key of Object.keys(start)) {
+      if (one[key] == null && start[key] != null) one[key] = start[key];
+    }
+    return one;
   }
 
   function drawTabs() {
@@ -4493,6 +4555,10 @@ const TINT = {
       build.klass = event.target.value;
       const start = fresh(build.klass);
       build.gear = start.gear;
+      // The padlocks were on the gear that has just gone, and so was what a
+      // search had replaced: neither means anything on the new class's.
+      build.locked = {};
+      before = null;
       if (was) build.name = start.name;
       keep(); paint();
     });
@@ -4829,6 +4895,10 @@ const TINT = {
         const i = Number(shut.dataset.shut);
         tabs.splice(i, 1);
         if (!tabs.length) tabs = [fresh(data.classes[0].name)];
+        // Shutting a tab before this one moves this one down a place; shutting
+        // this one leaves nothing for "Put it back" to put back.
+        if (i < onTab) onTab -= 1;
+        else if (i === onTab) before = null;
         onTab = Math.min(onTab, tabs.length - 1);
         build = tabs[onTab];
         keep(); paint();
@@ -4847,7 +4917,10 @@ const TINT = {
         onTab += 1;
         before = null;
       } else {
-        onTab = Number(tab.dataset.tab);
+        const to = Number(tab.dataset.tab);
+        // What a search replaced was on the tab it ran on, not on this one.
+        if (to !== onTab) before = null;
+        onTab = to;
       }
       build = tabs[onTab];
       keep(); paint();
@@ -4865,6 +4938,12 @@ const TINT = {
       if (!profile || profileDraft || (profile.mode === 'personal' && !access)) { editProfile(); return; }
       const wanted = goalsOf(build);
       const said = el('tcSaid');
+      /*
+       * The tab and the build this search is for. It takes a while, and the
+       * answer used to be written to whichever tab was showing when it came
+       * back: open another one meanwhile and the search replaced that one.
+       */
+      const at = onTab, mine = build;
       before = JSON.parse(JSON.stringify(build));
       el('tcRun').disabled = true;
       said.textContent = 'trying things...';
@@ -4872,10 +4951,12 @@ const TINT = {
       setTimeout(async () => {
         const busy =
           el('tcBody');
+        const strip = el('tcTabs');
 
         if (busy) {
           busy.inert = true;
         }
+        if (strip) strip.inert = true;
 
         try {
         /*
@@ -4886,21 +4967,30 @@ const TINT = {
          * build, not off whatever the last search left behind - so pressing
          * the button twice cannot wander.
          */
-        const plain = prepareAccessible(bareOf(build));
+        const plain = prepareAccessible(bareOf(mine));
         const aim = aimOf(plain, wanted);
-        const was = wanted.map(one => scoreOf(build, one));
+        const was = wanted.map(one => scoreOf(mine, one));
         /* Both searches note the gear sets they score in one table, and the
            best of the others are then enchanted and ranked behind the answer. */
         const gather = new Map();
         const fromPlain = await optimiseAsync(plain, aim, null, gather);
-        const fromHere = await optimiseAsync(build, aim, null, gather);
+        const fromHere = await optimiseAsync(mine, aim, null, gather);
         const got = fromPlain.score >= fromHere.score ? fromPlain : fromHere;
         const ranked = await alternativesOfAsync(got, gather, aim);
         got.looked = fromPlain.looked + fromHere.looked + ranked.looked;
-        const name = build.name;
+        // Another tool can still hand a build over while this runs: the tab is
+        // answered only if it is still the one that asked.
+        if (tabs[at] !== mine) { before = null; said.textContent = ''; return; }
+        const name = mine.name;
         for (const one of ranked.list) one.state.name = name;
-        tabs[onTab] = build = ranked.list[0].state;
-        alternatives = rememberAlternatives(ranked, build, aim);
+        const found = ranked.list[0].state;
+        tabs[at] = found;
+        if (onTab === at) {
+          build = found;
+          alternatives = rememberAlternatives(ranked, build, aim);
+        } else {
+          before = null;
+        }
         keep(); paint();
         /*
          * Where each thing asked for started and where it got to. Measured as
@@ -4914,7 +5004,7 @@ const TINT = {
          * price.
          */
         said.innerHTML = wanted.map((one, i) => {
-          const { now, moved } = resultCalculations.goalChange(build, one, was[i]);
+          const { now, moved } = resultCalculations.goalChange(found, one, was[i]);
           // A goal the search left where it was says so once.
           const same = sayGoal(one, was[i]) === sayGoal(one, now);
           return '<span class="figure' + (same ? ' is-same' : '') + '"><b style="color:' + esc(one.tint) + '">'
@@ -4929,6 +5019,7 @@ const TINT = {
           if (busy) {
             busy.inert = false;
           }
+          if (strip) strip.inert = false;
 
           el('tcRun').disabled =
             false;
@@ -5029,9 +5120,16 @@ const TINT = {
     }
     fillPickers();
     if (!recall()) tabs = [fresh('Wizard')];
-    build = tabs[onTab] || (tabs[0] = fresh('Wizard'));
-    // A build kept from an older visit may name a class or item since renamed.
-    if (!data.byClass[build.klass]) build = tabs[onTab] = fresh(data.classes[0].name);
+    /*
+     * A build kept from an older visit may name a class, an item, an
+     * enchantment or an enemy the game has since renamed or taken away, on any
+     * tab and not only the one showing. Each is checked against today's
+     * catalogue here, once, so nothing further down meets a name it cannot
+     * look up: an unknown class starts again, an unknown item leaves its slot
+     * empty, an unknown enchantment or enemy is dropped.
+     */
+    tabs = tabs.map(one => mended(one));
+    build = tabs[onTab] || (tabs[onTab = 0] = fresh('Wizard'));
     /*
      * A build kept from before knows the old exaltation numbers, which were
      * wrong for life and magic. They are not a choice anybody made, so they
@@ -5050,11 +5148,19 @@ const TINT = {
      * one they were working on. It arrives as a new tab so it cannot take
      * anybody's work away from them.
      */
-    const shared = buildFromAddress();
+    let shared = null;
+    try { shared = buildFromAddress(); } catch (e) { shared = null; }
     if (shared) {
-      tabs.push(shared);
-      onTab = tabs.length - 1;
-      build = shared;
+      /*
+       * Reloading the page reads the same address again. The build it carries
+       * is already here from the first time unless the reader changed it, so
+       * that tab is shown rather than a second copy added on every reload.
+       */
+      const token = packBuild(shared);
+      const had = tabs.findIndex(one => { try { return packBuild(one) === token; } catch (e) { return false; } });
+      if (had >= 0) onTab = had;
+      else { tabs.push(shared); onTab = tabs.length - 1; }
+      build = tabs[onTab];
       keep();
     }
     paint();
@@ -5113,7 +5219,7 @@ const TINT = {
   function put(said) {
     if (!data || !build || !said) return false;
     let moved = false;
-    if (said.klass && data.byClass[said.klass] && said.klass !== build.klass) {
+    if (known(data.byClass, said.klass) && said.klass !== build.klass) {
       const start = fresh(said.klass);
       start.name = start.klass + ' build';
       tabs.push(start);
@@ -5121,15 +5227,18 @@ const TINT = {
       build = start;
       moved = true;
     }
-    if (said.item && data.byItem[said.item]) {
+    if (known(data.byItem, said.item)) {
       const item = data.byItem[said.item];
       const hand = item.hand;
-      if (hand && build.gear[hand]) {
+      // The index holds every class's gear; a staff is not put on a Knight.
+      const kind = data.byClass[build.klass];
+      const takes = kind && (kind.slots || [])[HANDS.findIndex(one => one[0] === hand)];
+      if (hand && build.gear[hand] && (takes === undefined || takes === item.slot)) {
         build.gear[hand] = { name: item.name, slots: 4, ench: [null, null, null, null] };
         moved = true;
       }
     }
-    if (said.target && data.byBoss[said.target]) { build.boss = said.target; moved = true; }
+    if (known(data.byBoss, said.target)) { build.boss = said.target; moved = true; }
     if (moved) { keep(); paint(); }
     return moved;
   }

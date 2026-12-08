@@ -103,14 +103,14 @@ var PetFame = (function () {
     const c = document.createElement('canvas'); c.width = c.height = px;
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     const go = () => { const i = framesOf(p, 0)[0] ?? framesOf(p, 1)[0] ?? 0; drawPet(g, p, i, px / 2, px - 2, Math.max(1, Math.floor((px - 4) / spriteSize(p))), false); };
-    petSheet.complete ? go() : petSheet.addEventListener('load', go);
+    petSheet.complete ? (petSheet.naturalWidth && go()) : petSheet.addEventListener('load', go);
     return c;
   }
   function foodIcon(f, px) {
     const c = document.createElement('canvas'); c.width = c.height = px;
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     const go = () => g.drawImage(foodSheet, (f.i % F.cols) * F.cell, Math.floor(f.i / F.cols) * F.cell, F.cell, F.cell, 0, 0, px, px);
-    foodSheet.complete ? go() : foodSheet.addEventListener('load', go);
+    foodSheet.complete ? (foodSheet.naturalWidth && go()) : foodSheet.addEventListener('load', go);
     return c;
   }
 
@@ -172,8 +172,8 @@ var PetFame = (function () {
   }
   function renderPets() {
     const q = $('pfQ').value.trim().toLowerCase(), fam = $('pfFam').value, list = $('pfPetList');
-    list.innerHTML = '';
     const keep = list.scrollTop;               // a rebuilt list must stay where the reader had it
+    list.innerHTML = '';
     const matches = A.pets.filter(p => (!fam || (p.f || '?') === fam) && (!q || p.n.toLowerCase().includes(q)) && wanted(p));
     let n = 0;
     fams.forEach(f => {
@@ -297,7 +297,13 @@ var PetFame = (function () {
    */
   const turn = k => Math.floor(Y.t / 1.6) % (looks[k] || [S.pet]).length;
   const stage = { k: -1, i: 0, fam: '' };
-  const lookIndex = k => (curH && k === curH.k ? stage.i : turn(k));
+  /*
+   * The look the line froze is an index into a list that can be rebuilt under
+   * it (another family, a pet locked): held as it was, it pointed past the end
+   * of a shorter list, the yard drew nothing, threw, and stopped for good.
+   */
+  const lookIndex = k => (curH && k === curH.k
+    ? Math.max(0, Math.min(stage.i, (looks[k] || [S.pet]).length - 1)) : turn(k));
   const lookAt = k => (looks[k] || [S.pet])[lookIndex(k)];
   function settleStage(h) {
     if (stage.k === h.k && stage.fam === S.fam) { stage.i = Math.min(stage.i, (looks[h.k] || [S.pet]).length - 1); return; }
@@ -591,10 +597,17 @@ var PetFame = (function () {
   let running = false;
   function frame(now) {
     if (document.body.dataset.page !== 'pets') { running = false; return; }
-    const dt = Math.min(.05, (now - last) / 1000); last = now; Y.t += dt;
+    /*
+     * Never backwards. A frame's own time can be a little earlier than the
+     * clock read when the loop was started, and the first step then came out
+     * negative: on a yard opened for the first time the clock went below zero,
+     * "which look, which frame" became index -1, and the loop threw on its
+     * first frame and never ran again.
+     */
+    const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; Y.t += dt;
     for (let x = 0; x < AW; x += TILE) for (let yy = 0; yy < AH; yy += TILE) { ctx.fillStyle = ((x + yy) / TILE) % 2 ? '#1f3a1d' : '#24421f'; ctx.fillRect(x, yy, TILE, TILE); }
     const p = shownPet();
-    if (petSheet.complete) {
+    if (petSheet.complete && petSheet.naturalWidth) {   // loaded, and not a picture that failed
       if (S.mode !== 'action') {
         const act = S.mode === 'walk' ? 1 : 2;
         let fr = framesOf(p, act); if (!fr.length) fr = framesOf(p, 1).length ? framesOf(p, 1) : [0];

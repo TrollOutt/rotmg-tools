@@ -588,7 +588,7 @@
     const box = $('ixbRail');
     const searching = Boolean(S.q.trim());
     const fav = [...loved()].filter(id => IX.records.has(id));
-    box.innerHTML = '<input class="ixb-find" id="ixbSearch" type="search" placeholder="Search everything…  ( / )" value="' + esc(S.q) + '" autocomplete="off">'
+    box.innerHTML = '<input class="ixb-find" id="ixbSearch" type="search" aria-label="Search" aria-keyshortcuts="/" placeholder="Search everything…  ( / )" value="' + esc(S.q) + '" autocomplete="off">'
       + '<div class="ixb-fams"><button type="button" class="ixb-fam is-home' + (!S.f && !searching ? ' is-on' : '') + '" data-home title="Every family at a glance">'
       + '<span class="ixb-homeglyph">⌂</span><b>Overview</b><small></small></button>'
       + ORDER.map(id => IX.domain(id)).map(d => {
@@ -912,7 +912,13 @@
       wide.textContent = S.wide ? '⤡' : '⤢';
     }
     const want = S.open && IX.records.get(S.open) ? S.open : '';
-    if (!want) { RealmIndex.close(); return; }
+    /*
+     * A record that is not there (yet: RealmEye's own arrive with the archive;
+     * or ever: an old link) leaves the box empty, and that is all. Said as "the
+     * reader shut the card" it wiped the link from the address before the
+     * archive could answer it, and pushed an entry Back could never get past.
+     */
+    if (!want) { closing = true; try { RealmIndex.close(); } finally { closing = false; } return; }
     // open() leaves a card already on screen as it is: no redraw, no scroll lost.
     RealmIndex.open(want);
   }
@@ -953,8 +959,9 @@
     card(); writeHash();
   }
   // A link followed inside the card, or the card shut there: the list and the address follow it.
+  let closing = false;
   function followCard(id) {
-    if (id === S.open) return;
+    if (closing || id === S.open) return;
     // Back, Forward or a link from another tool: the address already says it, and is read whole on hashchange.
     const hash = location.hash, at = hash.indexOf('?');
     if (/^#\/?index\b/.test(hash) && (new URLSearchParams(at < 0 ? '' : hash.slice(at + 1)).get('open') || '') === id) return;
@@ -1027,7 +1034,7 @@
       if (!onIndex()) return;
       const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
       if (e.key === '/' && !typing) { e.preventDefault(); $('ixbSearch').focus(); $('ixbSearch').select(); return; }
-      if (e.target.id === 'ixbSearch' && e.key === 'Enter' && searchFirst) { openCard(searchFirst); return; }
+      if (e.target.id === 'ixbSearch' && e.key === 'Enter' && S.q.trim() && searchFirst) { openCard(searchFirst); return; }
       if (e.key === 'Escape') {
         hideTip();
         const open = document.querySelector('#ixbMid .ixb-dd.is-open');
@@ -1045,7 +1052,7 @@
     document.addEventListener('realmindex:realmeye', () => {
       readRecords(); buildDomains();
       const typing = document.activeElement && document.activeElement.id === 'ixbSearch', top = $('ixbMid').scrollTop;
-      rail(); mid();
+      rail(); mid(); card();   // card(): a link to one of RealmEye's own records can be answered now
       $('ixbMid').scrollTop = top;
       if (typing) { const q = $('ixbSearch'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
     });
@@ -1071,25 +1078,29 @@
   }
 
   /* ---------------- start ---------------- */
-  let mounted = null;
+  let mounted = null, wired = false;
   function mount() {
     if (mounted) return mounted;
     mounted = (async () => {
-      if (!$('ixbRail') || typeof RealmIndex === 'undefined') return false;
-      if (!await RealmIndex.start()) { mounted = null; return false; }
+      if (typeof RealmIndex === 'undefined') return false;
+      // start() puts the page's own markup back after a load that failed, so
+      // the rail is looked for after it, not before.
+      if (!await RealmIndex.start() || !$('ixbRail')) return false;
       D = RealmIndex.data();
       await readExtras();
       readRecords();
       buildDomains();
       readHash();
       $('ixbClose').title = 'Close (Esc)';
-      wire();
+      if (!wired) { wire(); wired = true; }
       lastStep = null;
       all();
       reveal();
       sizeCard();
       return true;
-    })().catch(err => { console.error(err); mounted = null; return false; });
+    })().catch(err => { console.error(err); return false; })
+      // Nothing that failed is kept: the next visit to the Index tries again.
+      .then(ok => { if (!ok) mounted = null; return ok; });
     return mounted;
   }
   window.RealmIndexBrowse = { mount };

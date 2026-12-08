@@ -52,16 +52,23 @@ function patiently(work) {
   }
 }
 
-function carryAcross(from, to) {
+/*
+ * `leave` names what stays behind. The atlas keeps a PNG of every chunk of
+ * ground for the tools and a lossless WebP of the same pixels for the page
+ * (tools/pack-atlas.py); the page asks only for the second, so the first is
+ * a hundred megabytes nobody would ever fetch and is not published.
+ */
+function carryAcross(from, to, leave) {
   if (!fs.existsSync(from)) return { copied: 0, dropped: 0 };
   fs.mkdirSync(to, { recursive: true });
   let copied = 0, dropped = 0;
   const mine = new Set();
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
-    mine.add(entry.name);
     const here = path.join(from, entry.name), there = path.join(to, entry.name);
+    if (leave && leave(here, entry)) continue;
+    mine.add(entry.name);
     if (entry.isDirectory()) {
-      const inner = carryAcross(here, there);
+      const inner = carryAcross(here, there, leave);
       copied += inner.copied; dropped += inner.dropped;
       continue;
     }
@@ -388,13 +395,29 @@ if (fs.existsSync(newsIndex)) {
  * depend on there being a disk to read it from.
  */
 const ringDir = path.join(web, 'assets', 'ring');
+/** The front page's own pictures, by file name: only the kept copy carries them inside. */
+const ringArt = {};
 if (fs.existsSync(ringDir)) {
   for (const file of fs.readdirSync(ringDir).sort()) {
     if (!file.endsWith('.png')) continue;
-    whatsNew.art[file] = 'data:image/png;base64,'
+    ringArt[file] = 'data:image/png;base64,'
       + fs.readFileSync(path.join(ringDir, file)).toString('base64');
   }
 }
+/*
+ * Two pictures the served page no longer carries inside itself.
+ *
+ * The name at the top of the front page and the theory bench's sheet were
+ * seven hundred kilobytes of base64 in a page everybody downloads whole - a
+ * sixth of it for the name alone, which could not be drawn until the last
+ * byte of the page had arrived, and a tenth for a sheet only the bench reads.
+ * A file beside the page is fetched on its own, in parallel, and kept by the
+ * browser between visits. The page already asks for both by their path when
+ * the bundle does not hold them (dressArt in web/app.js, theorySheetUrl in
+ * web/theorycraft.js), so the served page leaves them out and the kept copy,
+ * which has nothing beside it, carries them as before.
+ */
+const keptNews = Object.assign({}, whatsNew, { art: Object.assign({}, whatsNew.art, ringArt) });
 
 const realmMonuments = path.join(realmTileDir, 'monuments.json');
 if (fs.existsSync(realmMonuments)) {
@@ -605,6 +628,11 @@ const lookCss = readWeb('ui-style.css');
 const lookSource = readWeb('ui-style.js');
 const lookStyleTag = '<link rel="stylesheet" href="ui-style.css" data-ui-style>';
 const lookScriptTag = '<script src="ui-style.js"></script>';
+// The themes it can switch to (web/themes): whole stylesheets, each under html[data-ui-theme]. They
+// keep the data-ui-theme-sheet mark, from which the script copies them into the Skin Viewer's shadow root.
+const themeNames = ['old-school', 'slate'];
+const themeStyleTag = name => `<link rel="stylesheet" href="themes/${name}.css" data-ui-theme-sheet>`;
+const themeCss = Object.fromEntries(themeNames.map(name => [name, readWeb(`themes/${name}.css`)]));
 let page = readWeb('index.html');
 
 const styleTag = '<link rel="stylesheet" href="style.css">';
@@ -769,6 +797,39 @@ if (!sheetOrigin) {
   process.exit(1);
 }
 remoteOrigins.push(sheetOrigin[1]);
+/*
+ * The local preview has no policy, so a remote call added to any other script
+ * works there, in every test and in the pull request's pictures, and is then
+ * refused online with its error swallowed by a .catch. Every page script is
+ * read for one here: a fetch of an https address, or of a constant holding
+ * one, that connect-src does not open stops the build.
+ */
+{
+  const scripts = [];
+  for (const dir of ['', 'skins', 'training']) {
+    const folder = path.join(root, 'web', dir);
+    if (!fs.existsSync(folder)) continue;
+    for (const name of fs.readdirSync(folder)) {
+      if (/\.(js|mjs)$/.test(name) && name !== 'locales.js' && name !== 'realm-data.js') scripts.push(path.join(folder, name));
+    }
+  }
+  const unlisted = [];
+  for (const file of scripts) {
+    const source = fs.readFileSync(file, 'utf8');
+    const reached = [...source.matchAll(/\bfetch\(\s*['"`](https:\/\/[^/'"`]+)/g)].map(match => match[1]);
+    for (const held of source.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*['"`](https:\/\/[^/'"`]+)/g)) {
+      if (new RegExp('\\b(?:fetch|sendBeacon|WebSocket|EventSource)\\(\\s*' + held[1].replace(/\$/g, '\\$') + '\\b').test(source)) reached.push(held[2]);
+    }
+    for (const origin of new Set(reached)) {
+      if (!remoteOrigins.includes(origin)) unlisted.push(path.relative(root, file) + ' -> ' + origin);
+    }
+  }
+  if (unlisted.length) {
+    console.error('Build failed: the served page\'s Content-Security-Policy would block these calls (open the origin in connect-src here, and count it in tests/standalone.test.js):\n  '
+      + unlisted.join('\n  '));
+    process.exit(1);
+  }
+}
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
@@ -790,8 +851,10 @@ const dress = (bundleSources, { skins = true } = {}) =>
   .replace('<meta charset="utf-8">', whole => skins ? `${whole}\n  ${cspTag}` : whole)
   .replace('<!--TRAINING_ENTRY-->', () => skins
     ? `<style>${readWeb('training/entry.css')}</style>\n${readWeb('training/entry.html')}` : '')
-  .replace('</title>', `</title>\n  ${faviconTag}`)
-  .replace(styleTag, `<style>\n${css}\n</style>`)
+  .replace('</title>', () => `</title>\n  ${faviconTag}`
+    + (skins ? Object.keys(ringArt).map(file =>
+      `\n  <link rel="preload" as="image" href="assets/ring/${encodeURI(file)}">`).join('') : ''))
+  .replace(styleTag, () => `<style>\n${css}\n</style>`)
   .replace(cardStyleTag, () => `<style>\n${bundleSources.indexText
     ? cardCss.replace(/url\(([^)]+)\)/g, (whole, file) => cardImages[file] ? 'url(' + cardImages[file] + ')' : whole)
     : cardCss}\n</style>`)
@@ -803,10 +866,13 @@ const dress = (bundleSources, { skins = true } = {}) =>
   .replace(cardDataTag, () => `<script>\n${safe(cardDataSource)}\n</script>`)
   .replace(cardScriptTag, () => `<script>\n${safe(cardSource)}\n</script>`)
   .replace(lookStyleTag, () => `<style data-ui-style>\n${lookCss}\n</style>`)
+  .replace(themeStyleTag('old-school'), () => `<style data-ui-theme-sheet>\n${themeCss['old-school']}\n</style>`)
+  .replace(themeStyleTag('slate'), () => `<style data-ui-theme-sheet>\n${themeCss.slate}\n</style>`)
   .replace(lookScriptTag, () => `<script>\n${safe(lookSource)}\n</script>`)
   .replace(scriptTags, () => [
-    `<script>window.ROTMG_BUNDLE=${jsonForScript({ built, changes, sources: bundleSources, assets, itemArt, whatsNew,
-      theorySheet, indexSheet: bundleSources.indexText ? indexSheet : '',
+    `<script>window.ROTMG_BUNDLE=${jsonForScript({ built, changes, sources: bundleSources, assets, itemArt,
+      whatsNew: skins ? whatsNew : keptNews,
+      theorySheet: skins ? '' : theorySheet, indexSheet: bundleSources.indexText ? indexSheet : '',
       statusSheet: bundleSources.statusText ? statusSheet : '',
       homeSnake: bundleSources.indexText ? homeSnakeImage : '',
       winter: winterBundle,
@@ -837,7 +903,7 @@ const dress = (bundleSources, { skins = true } = {}) =>
     `<script>\n${safe(appSource)}\n</script>`,
     `<script>\n${safe(homeSnakeSource)}\n</script>`
   ].join('\n'))
-  .replace('</head>', `  <meta name="generator" content="rotmg-enchant-calculator standalone build ${built}">\n</head>`);
+  .replace('</head>', () => `  <meta name="generator" content="rotmg-enchant-calculator standalone build ${built}">\n</head>`);
 
 page = dress(served);
 const kept = dress(sources, { skins: false });
@@ -923,7 +989,7 @@ fs.writeFileSync(path.join(pagesDir, '404.html'), `<!doctype html>
   var mended = here.replace(/\\/docs(\\/|$)/, '/');
   var tried = false;
   try { tried = sessionStorage.getItem('mended') === '1'; } catch (e) { /* private mode */ }
-  if (mended !== here && !tried) {
+  if (mended !== here && !tried && mended.slice(0, 2) !== '//') {
     try { sessionStorage.setItem('mended', '1'); } catch (e) { /* no matter */ }
     location.replace(mended + location.search + location.hash);
     return;
@@ -956,7 +1022,9 @@ console.log(`  sprites ${kb(assetBytes)} raw -> ${kb(JSON.stringify(assets).leng
 console.log(`  realm   ${Object.keys(realmMonsterSprites).length} client sprites + ${Object.keys(realmCatalogSprites).length} imported sprites + ${Object.keys(realmMonsterAnimations).length} animated loops inlined`);
 console.log(`  total   ${kb(fs.statSync(outFile).size)}`);
 console.log('  every sprite the interface can request is embedded.');
-const carried = carryAcross(path.join(web, 'assets', 'atlas'), path.join(pagesDir, 'assets', 'atlas'));
+const carried = carryAcross(path.join(web, 'assets', 'atlas'), path.join(pagesDir, 'assets', 'atlas'),
+  (here, entry) => entry.isFile() && /^z\d+$/.test(path.basename(path.dirname(here)))
+    && entry.name.endsWith('.png') && fs.existsSync(here.replace(/\.png$/, '.webp')));
 /*
  * And the index, which the served page fetches rather than carries. It is the
  * one thing on the site that lives beside the page instead of inside it.
@@ -1005,6 +1073,16 @@ fs.writeFileSync(path.join(pagesDir, 'realmeye-data.json'), sources.realmLootTex
 
 fs.copyFileSync(path.join(root, 'data', 'TheoryCraft', 'theorycraft.json'),
   path.join(pagesDir, 'assets', 'theory', 'theorycraft.json'));
+// The bench's sheet and the front page's name, beside the served page that no
+// longer carries them inside (see keptNews above). One file each, copied by
+// name: the rest of web/assets/theory is the development catalogue.
+if (theorySheet) {
+  fs.copyFileSync(path.join(web, 'assets', 'theory', 'sheet.png'), path.join(pagesDir, 'assets', 'theory', 'sheet.png'));
+}
+fs.mkdirSync(path.join(pagesDir, 'assets', 'ring'), { recursive: true });
+for (const file of Object.keys(ringArt)) {
+  fs.copyFileSync(path.join(ringDir, file), path.join(pagesDir, 'assets', 'ring', file));
+}
 /*
  * Reported whether or not anything moved: the point is what the page will
  * find beside it, not what this run happened to copy.

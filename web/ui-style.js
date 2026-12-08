@@ -4,6 +4,8 @@
  *
  * Kept in this browser, each choice independent of the others:
  *
+ *   theme        Classic (the site, dressed by the choices below), or a whole
+ *                other style drawn by a stylesheet of its own in themes/
  *   background   one of the grey backgrounds in assets/ui/backgrounds, or simple
  *   frame        ornate (a fine rail with a glow) or simple (the plain border)
  *   colour       one colour for everything: the frame, and a tint over the background
@@ -41,7 +43,22 @@
 
   /* v2: the defaults changed, so everybody starts again from them. */
   const STORE = 'rotmg-ui-style-v2';
-  const DEFAULTS = { bg: 'facets', frame: 'ornate', color: 'ember', custom: '#c98947', tint: 10, clear: 15 };
+  const DEFAULTS = { theme: '', bg: 'facets', frame: 'ornate', color: 'ember', custom: '#c98947', tint: 10, clear: 15 };
+
+  /*
+   * A theme is a whole style: one stylesheet (themes/<key>.css) whose every
+   * rule is under html[data-ui-theme="<key>"], laid over the site's own. It
+   * draws every box itself, so under a theme the dressing below is the plain
+   * one - a picture or an ornate frame laid over its boxes is something it
+   * could only fight. What the reader had chosen is kept, and worn again with
+   * Classic.
+   */
+  const THEMES = [
+    { key: '', say: 'Classic' },
+    { key: 'old-school', say: 'Old school' },
+    { key: 'slate', say: 'Slate' }
+  ];
+  const PLAIN = { bg: 'simple', frame: 'simple', color: 'current' };
 
   /* Every background is one picture; its size is what a box is cut from. */
   const BACKGROUNDS = [
@@ -115,6 +132,8 @@
   const SOLID = '#atlasIndex, #panel';
 
   let chosen = load();
+  /* What is worn: the reader's choices, or the plain dressing under a theme. */
+  const worn = () => chosen.theme ? { ...chosen, ...PLAIN } : chosen;
   const hosts = new Set();
   const dressedRoots = new WeakSet();
   const sizes = new WeakMap();
@@ -126,6 +145,9 @@
     /* The first version had one background, called textured. */
     if (out.bg === 'textured') out.bg = DEFAULTS.bg;
     if (!BACKGROUNDS.some(one => one.key === out.bg)) out.bg = DEFAULTS.bg;
+    if (!THEMES.some(one => one.key === out.theme)) out.theme = DEFAULTS.theme;
+    /* Written into the markup as it is: anything that is not #rrggbb is not kept. */
+    if (!/^#[0-9a-f]{6}$/i.test(String(out.custom))) out.custom = DEFAULTS.custom;
     out.tint = Math.max(0, Math.min(100, Number(out.tint) || 0));
     out.clear = Math.max(0, Math.min(60, Number(out.clear) || 0));
     return out;
@@ -138,26 +160,43 @@
   function styleInto(root) {
     if (root === document || dressedRoots.has(root)) return;
     dressedRoots.add(root);
-    const source = document.querySelector('[data-ui-style]');
-    if (!source) return;
     const owner = root.nodeType === 9 ? root : root.ownerDocument;
-    let copy;
-    if (source.tagName === 'LINK') {
-      copy = owner.createElement('link');
-      copy.rel = 'stylesheet';
-      copy.href = source.href;
-    } else {
-      copy = owner.createElement('style');
-      copy.textContent = source.textContent;
+    const copyOf = source => {
+      let copy;
+      if (source.tagName === 'LINK') {
+        copy = owner.createElement('link');
+        copy.rel = 'stylesheet';
+        copy.href = source.href;
+      } else {
+        copy = owner.createElement('style');
+        copy.textContent = source.textContent;
+      }
+      return copy;
+    };
+    const source = document.querySelector('[data-ui-style]');
+    if (source) {
+      const copy = copyOf(source);
+      copy.dataset.uiStyle = '';
+      if (root.nodeType === 9) (root.head || root.documentElement).appendChild(copy);
+      else root.prepend(copy);
     }
-    copy.dataset.uiStyle = '';
-    if (root.nodeType === 9) (root.head || root.documentElement).appendChild(copy);
-    else root.prepend(copy);
+    /*
+     * The themes go into a shadow root too, after its own styles: their rules
+     * for it are written under :host([data-ui-theme]), and its host is told
+     * which theme is on. The atlas, a document of its own, keeps its own look.
+     */
+    if (root.nodeType !== 9) {
+      for (const sheet of document.querySelectorAll('[data-ui-theme-sheet]')) {
+        const copy = copyOf(sheet);
+        copy.dataset.uiThemeSheet = '';
+        root.appendChild(copy);
+      }
+    }
   }
 
   /* ---------------- the variables a surface is drawn with ---------------- */
   function variables() {
-    const color = colorOf(chosen.color, chosen.custom), picture = backgroundOf(chosen.bg);
+    const now = worn(), color = colorOf(now.color, now.custom), picture = backgroundOf(now.bg);
     return {
       '--ui-hi': color.hi, '--ui-lo': color.lo, '--ui-glow': color.glow,
       '--ui-tint-a': String(chosen.tint / 100), '--ui-opacity': String(1 - chosen.clear / 100), '--ui-clear': chosen.clear + '%',
@@ -171,11 +210,11 @@
   /* ---------------- one surface ---------------- */
   function paint(host, values) {
     host.classList.add('ui-host');
-    const colored = chosen.color !== 'current';
-    host.classList.toggle('ui-textured', chosen.bg !== 'simple');
-    host.classList.toggle('ui-washed', chosen.bg === 'simple' && colored);
-    host.classList.toggle('ui-ornate', chosen.frame === 'ornate');
-    host.classList.toggle('ui-tinted', chosen.frame === 'simple' && colored);
+    const now = worn(), colored = now.color !== 'current';
+    host.classList.toggle('ui-textured', now.bg !== 'simple');
+    host.classList.toggle('ui-washed', now.bg === 'simple' && colored);
+    host.classList.toggle('ui-ornate', now.frame === 'ornate');
+    host.classList.toggle('ui-tinted', now.frame === 'simple' && colored);
     host.classList.toggle('ui-solid', host.matches(SOLID));
     setAll(host, values || variables());
     fit(host);
@@ -195,7 +234,7 @@
       host.classList.toggle('ui-scrolls', /auto|scroll/.test(style.overflowY + style.overflowX));
       host.style.setProperty('--ui-bw', style.borderTopWidth);
     }
-    const picture = backgroundOf(chosen.bg);
+    const picture = backgroundOf(worn().bg);
     if (!picture.w) return;
     const k = Math.max(1, box.width / picture.w, box.height / picture.h);
     const size = Math.ceil(picture.w * k) + 'px ' + Math.ceil(picture.h * k) + 'px';
@@ -243,8 +282,11 @@
   }
   /* The Skin Viewer draws into a shadow root it makes when first opened. */
   function skins() {
-    const shadow = document.getElementById('skinViewerRoot')?.shadowRoot;
-    if (shadow) watch(shadow, 'skins');
+    const viewer = document.getElementById('skinViewerRoot');
+    if (!viewer) return;
+    /* Its shadow root cannot see the page's root: the host says which theme is on. */
+    if (chosen.theme) viewer.dataset.uiTheme = chosen.theme; else delete viewer.dataset.uiTheme;
+    if (viewer.shadowRoot) watch(viewer.shadowRoot, 'skins');
   }
   /* The atlas is a document of its own, inside a frame. */
   function atlas() {
@@ -294,7 +336,7 @@
     if (!pattern || !wheel) return;
     const view = wheel.viewBox && wheel.viewBox.baseVal;
     const W = view && view.width || 1600, H = view && view.height || 900;
-    const picture = backgroundOf(chosen.bg);
+    const now = worn(), picture = backgroundOf(now.bg);
     pattern.setAttribute('width', W);
     pattern.setAttribute('height', H);
     if (!picture.w) { image.removeAttribute('href'); return; }
@@ -302,7 +344,7 @@
     for (const [name, value] of Object.entries({ href: pictureUrl(picture.key), x: (W - w) / 2, y: (H - h) / 2, width: w, height: h })) {
       image.setAttribute(name, value);
     }
-    const color = colorOf(chosen.color, chosen.custom);
+    const color = colorOf(now.color, now.custom);
     tint.setAttribute('fill', 'rgb(' + color.hi + ')');
     tint.setAttribute('fill-opacity', String(chosen.tint / 100));
     tint.style.mixBlendMode = 'color';
@@ -352,11 +394,13 @@
 
   /* ---------------- applying a choice ---------------- */
   function apply() {
-    const root = document.documentElement, values = variables();
-    root.dataset.uiBg = chosen.bg;
-    root.dataset.uiFrame = chosen.frame;
-    root.dataset.uiColor = chosen.color;
+    const root = document.documentElement, values = variables(), now = worn();
+    if (chosen.theme) root.dataset.uiTheme = chosen.theme; else delete root.dataset.uiTheme;
+    root.dataset.uiBg = now.bg;
+    root.dataset.uiFrame = now.frame;
+    root.dataset.uiColor = now.color;
     setAll(root, values);
+    skins();
     for (const host of [...hosts]) {
       if (!host.isConnected) { hosts.delete(host); continue; }
       delete host.dataset.uiSize;
@@ -381,7 +425,19 @@
     if (!menu) return;
     const lookOn = look => Object.entries(look.set).every(([k, v]) => chosen[k] === v);
     const color = colorOf(chosen.color, chosen.custom);
-    menu.innerHTML = ''
+    const theme = '<div class="ui-style-row"><span class="ui-style-label">Theme</span>'
+      + '<div class="ui-style-looks" role="radiogroup" aria-label="Theme">'
+      + THEMES.map(one => '<button type="button"' + radio(chosen.theme === one.key, 'ui-style-look') + ' data-ui-theme-pick="' + one.key + '">' + one.say + '</button>').join('')
+      + '</div></div>';
+    const reset = '<button type="button" class="ui-style-reset" data-ui-reset>Back to the default look</button>';
+    /* Under a theme the dressing changes nothing, so it is not offered. */
+    if (chosen.theme) {
+      menu.innerHTML = theme
+        + '<p class="ui-style-note">This theme draws its own boxes. Your background, frame and colour are kept, and come back with Classic.</p>'
+        + reset;
+      return;
+    }
+    menu.innerHTML = theme
       + '<div class="ui-style-row"><span class="ui-style-label">Looks</span>'
       + '<div class="ui-style-looks" role="radiogroup" aria-label="Looks">'
       + LOOKS.map(look => '<button type="button"' + radio(lookOn(look), 'ui-style-look') + ' data-ui-look="' + look.key + '">' + look.say + '</button>').join('')
@@ -408,7 +464,7 @@
       /* Off where they change nothing: no colour on the site's own simple look, no see-through simple box. */
       + slider('tint', 'Colour on the background', 0, 100, chosen.tint, chosen.bg === 'simple' && chosen.color === 'current')
       + slider('clear', 'Transparency', 0, 60, chosen.clear, chosen.bg === 'simple')
-      + '<button type="button" class="ui-style-reset" data-ui-reset>Back to the default look</button>';
+      + reset;
   }
   function wireMenu() {
     const open = document.getElementById('styleOpen'), menu = document.getElementById('styleMenu');
@@ -420,7 +476,8 @@
       const pick = event.target.closest('button');
       if (!pick) return;
       const d = pick.dataset;
-      if (d.uiLook) set(LOOKS.find(look => look.key === d.uiLook).set);
+      if ('uiThemePick' in d) set({ theme: d.uiThemePick });
+      else if (d.uiLook) set(LOOKS.find(look => look.key === d.uiLook).set);
       else if (d.uiBg) set({ bg: d.uiBg });
       else if (d.uiFrame) set({ frame: d.uiFrame });
       else if (d.uiColor) set({ color: d.uiColor });
@@ -479,6 +536,7 @@
     get: () => ({ ...chosen }),
     set,
     reset: () => set({ ...DEFAULTS }),
+    themes: THEMES.map(one => one.key),
     backgrounds: BACKGROUNDS.map(one => one.key),
     colors: COLORS.map(one => one.key)
   };

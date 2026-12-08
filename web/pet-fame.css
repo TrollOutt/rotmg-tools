@@ -107,7 +107,7 @@ body.pets-dragging, body.pets-dragging * { user-select: none !important; -webkit
 #pagePets .readout span { color: var(--muted); font-size: calc(var(--u) * .82); }
 /* effects */
 #pagePets .eff { display: grid; gap: 5px; }
-#pagePets .eff > div { border: 1px solid var(--line-soft); border-left: 3px solid var(--c); border-radius: 8px; padding: 3px 9px 4px; background: rgb(var(--well-rgb) / .45); }
+#pagePets .eff > div { border: 1px solid color-mix(in srgb, var(--c) 55%, var(--line-soft)); border-radius: 8px; padding: 3px 9px 4px; background: rgb(var(--well-rgb) / .45); }
 #pagePets .eff > div.off { opacity: .4; }
 #pagePets .eff h3 { margin: 0 0 2px; font-size: var(--u); display: flex; gap: 6px; }
 #pagePets .eff h3 em { font-style: normal; color: var(--muted); font-weight: 500; margin-left: auto; }

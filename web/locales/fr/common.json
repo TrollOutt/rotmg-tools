@@ -38,6 +38,8 @@
   "home.skins.title": "Visionneuse de skins",
   "home.skins.line": "Skins du client, teintures et animations réelles.",
   "home.atlas.title": "Atlas du Realm",
+  "home.atlas.line": "Le royaume vivant, zone par zone.",
+  "home.atlas.detail": "Survolez tout le royaume, descendez jusqu’à ses créatures et ouvrez une zone pour voir qui y vit et ce qui y tombe.",
   "page.news.title": "Nouveautés",
   "page.feedback": "Retour",
   "page.animationsOn": "Animations activées",

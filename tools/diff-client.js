@@ -568,6 +568,23 @@ function main() {
     fs.cpSync(OUT, previous, { recursive: true });
     fs.rmSync(OUT, { recursive: true, force: true });
   }
+  /*
+   * Whatever stops this run before its last line - a missing picture, a file
+   * the virus scanner holds - the published update is put back as it was,
+   * rather than left as a folder with no index.json.
+   */
+  let written = false;
+  process.on('exit', () => {
+    if (written || !previous || !fs.existsSync(previous)) return;
+    try {
+      fs.rmSync(OUT, { recursive: true, force: true });
+      fs.cpSync(previous, OUT, { recursive: true });
+      fs.rmSync(previous, { recursive: true, force: true });
+      console.error('  What\'s New: the run did not finish; the previous update was put back.');
+    } catch (error) {
+      console.error('  What\'s New: the run did not finish and the previous update is still in ' + previous);
+    }
+  });
   fs.mkdirSync(OUT, { recursive: true });
   if (previous && fs.existsSync(path.join(previous, archive.ARCHIVE))) {
     fs.cpSync(path.join(previous, archive.ARCHIVE), path.join(OUT, archive.ARCHIVE), { recursive: true });
@@ -741,8 +758,6 @@ function main() {
     && !fs.existsSync(path.join(OUT, archive.ARCHIVE, beforeDate))) {
     console.log('  froze the update of ' + beforeDate + ' into ' + path.relative(root, archive.freeze(replaced, previous, OUT)));
   }
-  if (previous) fs.rmSync(previous, { recursive: true, force: true });
-
   const index = {
     made: new Date().toISOString().slice(0, 10),
     notes,
@@ -756,6 +771,8 @@ function main() {
     ritual: Object.keys(ritual).length ? ritual : null
   };
   fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(index, null, 1) + '\n');
+  written = true;
+  if (previous) fs.rmSync(previous, { recursive: true, force: true });
 
   console.log('  ' + drew + ' pictures cut, ' + animated + ' of them moving');
   for (const [name, drawer] of Object.entries(drawers).sort((a, b) =>

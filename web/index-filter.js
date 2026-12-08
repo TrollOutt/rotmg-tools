@@ -72,7 +72,8 @@ var IndexFilter = (function () {
       if (S.home) rows = rows.filter(r => { const p = deps.placeOf(r); return p && p.id === S.home; });
       if (d.id === 'dungeons' && (S.dcls || S.dh)) rows = rows.filter(r => deps.gaveTo(r, S.dcls, S.dh).length);
       for (const t of S.tags) {
-        const tag = deps.getTags()[t];
+        const tags = deps.getTags();
+        const tag = Object.prototype.hasOwnProperty.call(tags, t) && tags[t];
         if (tag) rows = rows.filter(tag.test);
       }
       return { all, rows };

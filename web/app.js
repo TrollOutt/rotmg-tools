@@ -71,7 +71,13 @@ const state = {
   // Which run is the current one, and the timer that coalesces the next.
   runId: 0,
   calcTimer: 0,
-  tabTimer: 0
+  tabTimer: 0,
+  // Between the click on a tab and its setup arriving on screen (see switchTab).
+  tabPending: false,
+  // A calculation asked for while another tool was on screen, owed on return.
+  calcStale: false,
+  // Which run of the item optimiser is the current one.
+  optimizeRun: 0
 };
 
 /* ------------------------------------------------------------------ *
@@ -242,6 +248,13 @@ function knownItemNames() { return appData.knownItemNames(); }
 
 function filledSlots() { return state.slots.filter(slot => slot.name); }
 
+/* What one reroll costs at one to four slots, when the client states it for
+   this item (all but a handful share the usual 50, 65, 80, 100). */
+function rerollCostsOf(name) {
+  const item = name && state.data && state.data.itemsByName && state.data.itemsByName.get(name);
+  return item && Array.isArray(item.costs) && item.costs.length === 4 ? item.costs : null;
+}
+
 function cfg() {
   const filled = filledSlots();
   const wanted = filled.filter(slot => !slot.locked).map(slot => slot.name);
@@ -250,6 +263,7 @@ function cfg() {
     type: $('itemType').value,
     dust: $('dustType').value,
     item: $('awakenedItem').value.trim(),
+    costs: rerollCostsOf($('awakenedItem').value.trim()),
     subtypes: new Set([...document.querySelectorAll('#subtypePanel input:checked')].map(box => box.value)),
     tiers: new Set([...document.querySelectorAll('#tiers input:checked')].map(box => Number(box.value))),
     locks: filled.filter(slot => slot.locked).map(slot => slot.name),
@@ -962,7 +976,29 @@ function itemOptimizerGoal() {
   ) || ITEM_OPTIMIZER_GOALS[0];
 }
 
+/*
+ * A run takes up to a second and yields on the way. Its answer is for the tab
+ * and the item it was started on: written into whatever was on screen when it
+ * finished, it replaced another tab's enchantments. And whatever stops it, the
+ * button is given back.
+ */
 async function optimizeCurrentItem() {
+  const box = $('awakenedItem');
+  const tab = state.activeTab, item = box.value.trim(), run = ++state.optimizeRun;
+  // Asked at every step of the search: it reads one box, not the whole setup.
+  const stale = () => run !== state.optimizeRun || state.activeTab !== tab || box.value.trim() !== item;
+  try {
+    await optimizeItemRun(stale);
+  } finally {
+    if (run === state.optimizeRun && state.itemOptimizeRunning) {
+      state.itemOptimizeRunning = false;
+      state.itemOptimizeSaid = '';
+      renderItemOptimizer(cfg());
+    }
+  }
+}
+
+async function optimizeItemRun(stale) {
   const config = cfg();
   const run = $('itemOptimizeRun');
 
@@ -982,6 +1018,7 @@ async function optimizeCurrentItem() {
 
     const theory = await ensureItemOptimizerTheory();
 
+    if (stale()) return;
     state.itemOptimizeRunning = false;
 
     if (!theory) {
@@ -1058,6 +1095,7 @@ async function optimizeCurrentItem() {
   renderItemOptimizer(config);
 
   await yieldToUi();
+  if (stale()) return;
 
   const score = picked =>
     itemOptimizerScore(
@@ -1101,6 +1139,7 @@ async function optimizeCurrentItem() {
         at++
       ) {
         await optimizerBreathe();
+        if (stale()) return;
         const mod = candidates[at];
 
         if (
@@ -1153,6 +1192,7 @@ async function optimizeCurrentItem() {
       expanded.slice(0, LIMIT);
 
     await yieldToUi();
+    if (stale()) return;
   }
 
   /*
@@ -1311,6 +1351,12 @@ function labelChips(mod) {
 }
 
 function renderSlots() {
+  const focus = focusMark();
+  drawSlots();
+  focusBack(focus);
+}
+
+function drawSlots() {
   const config = cfg();
   const list = $('slotList');
   const visible = config.slots;
@@ -1581,6 +1627,9 @@ function refresh() {
  */
 function scheduleCalculation() {
   clearTimeout(state.calcTimer);
+  // With another tool on screen the run is owed, not made: a saved setup used
+  // to cost half a second of work behind the home page on every visit.
+  if (document.body.dataset.page !== 'enchant') { state.calcStale = true; return; }
   state.calcTimer = setTimeout(() => { runCalculation(); }, 90);
 }
 
@@ -1589,10 +1638,13 @@ function renderTiers(config) {
   // Looking only at the first target hid this constraint whenever a later
   // wanted enchantment was tiered.
   const goals = [config.desired, ...config.goals].filter(Boolean);
-  const tiered = goals.some(name => {
-    const target = state.data.byName.get(name);
+  // A choice of several is tiered as soon as one of its options is: the
+  // engine applies the ticked tiers option by option, so hiding the control
+  // for a mixed choice left a restriction at work that nobody could see.
+  const tiered = goals.some(name => EnchantEngine.membersOf(state.data, name).some(member => {
+    const target = state.data.byName.get(member);
     return Boolean(target && target.tags.has('TIERED'));
-  });
+  }));
   $('tiers').hidden = !tiered;
   $('tiers').disabled = !tiered;
 }
@@ -1645,6 +1697,21 @@ let pickerOpener = null;
 
 function cssEscape(value) {
   return (window.CSS && CSS.escape) ? CSS.escape(value) : String(value).replace(/["\\]/g, '\\$&');
+}
+
+/*
+ * The tab strip and the slot list are rebuilt whole on every change, and the
+ * control that had the focus goes with the old markup: a keyboard was dropped
+ * back to the top of the page after almost every action. What stands in the
+ * same place afterwards gets the focus back.
+ */
+function focusMark() {
+  const el = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+    ? document.activeElement : null;
+  return el ? { el, locator: pickerOpenerLocator(el) } : null;
+}
+function focusBack(saved) {
+  if (saved && !isFocusable(saved.el)) restorePickerFocus(saved);
 }
 
 function pickerOpenerLocator(el) {
@@ -1965,6 +2032,7 @@ function handoverEnchantName(name) { return appData.handoverEnchantName(name); }
  */
 window.enchantThis = function (said) {
   if (!said || !said.item || !state.data) return false;
+  finishTabSwap();
   const setup = handoverSetup(said).setup;
   const current = state.tabs.find(tab => tab.id === state.activeTab);
   const blank = !current || (!(current.setup && current.setup.item) && !$('awakenedItem').value);
@@ -2023,6 +2091,7 @@ window.enchantCan = name => (state.data ? Boolean(name && resolveItem(name)) : n
 
 window.enchantBuild = function (list, options) {
   if (!state.data) return null;
+  finishTabSwap();
   const label = String((options && options.label) || 'Build').slice(0, 60);
   let groupId;
   do groupId = 'g' + Math.random().toString(36).slice(2, 9);
@@ -2459,10 +2528,20 @@ function showAudit() {
   }
 
   const rolls = EnchantEngine.rollsRemaining(config);
-  const exact = EnchantEngine.oddsAny(state.data, config, artifact, [config.desired]);
+  /*
+   * The same figure the table shows (EnchantEngine.evaluate): a choice of
+   * several takes the accepted tiers inside the walk, a single enchantment
+   * afterwards as the share of its tiers you would settle for. Leaving that
+   * out, the explanation promised odds several times the table's.
+   */
+  const exact = target && target.choice
+    ? EnchantEngine.oddsAny(state.data, config, artifact, [config.desired], { acceptedTiers: config.tiers })
+    : EnchantEngine.oddsAny(state.data, config, artifact, [config.desired]);
+  const tierShare = target && !target.choice ? EnchantEngine.tierMultiplier(target, artifact, config.tiers) : 1;
+  const wantedOdds = exact.odds * tierShare;
   const perSlot = targetWeight / pool.total * 100;
   const naive = 100 * (1 - Math.pow(1 - perSlot / 100, rolls));
-  const cost = EnchantEngine.costFor(config, exact.odds, artifact, config.dust);
+  const cost = EnchantEngine.costFor(config, wantedOdds, artifact, config.dust);
 
   // What the locks removed, so the pool size is verifiable by hand.
   const unlocked = Object.assign({}, config, { locks: [] });
@@ -2511,14 +2590,15 @@ function showAudit() {
           <dt>Exact chance over ${plural(rolls, 'slot')}</dt><dd><b>${percent(exact.odds)}</b>${exact.exact === false ? ' <span class="muted">(sampled)</span>' : ''}</dd>
           <dt>Naive 1 − (1 − p)<sup>${rolls}</sup></dt><dd class="muted">${percent(naive)} — ${naive > exact.odds ? 'too optimistic' : 'too pessimistic'}, because the pool shrinks between slots</dd>
           <dt>Tree size</dt><dd class="muted">${count(exact.nodes)} states enumerated</dd>
+          ${tierShare !== 1 ? `<dt>In a tier you accept</dt><dd>× ${RealmI18n.number(tierShare, { maximumSignificantDigits: 4 })} = <b>${percent(wantedOdds)}</b></dd>` : ''}
         </dl>
       </li>
 
       <li>
         <h3>Turn It Into Dust</h3>
         <p class="formula">
-          one reroll = ${count(EnchantEngine.BASE_COSTS[config.slots])} base × 2<sup>${config.locks.length}</sup> = <b>${count(cost.perReroll)}</b> ${html(config.dust)}<br>
-          mean rerolls = 100 ÷ ${RealmI18n.number(exact.odds, { maximumSignificantDigits: 4 })} = <b>${count(cost.rerolls)}</b><br>
+          one reroll = ${count((config.costs && config.costs[config.slots - 1]) || EnchantEngine.BASE_COSTS[config.slots])} base × 2<sup>${config.locks.length}</sup> = <b>${count(cost.perReroll)}</b> ${html(config.dust)}<br>
+          mean rerolls = 100 ÷ ${RealmI18n.number(wantedOdds, { maximumSignificantDigits: 4 })} = <b>${count(cost.rerolls)}</b><br>
           expected total = ${count(cost.perReroll)} × ${count(cost.rerolls)}${artifact.cost.dust === config.dust ? ` + ${count(artifact.cost.value * Math.pow(2, config.locks.length))} × ${count(cost.rerolls)}` : ''} = <b>${count(cost.dust)}</b> ${html(config.dust)}
         </p>
         <p class="note">Half of all players finish within ${count(cost.medianRerolls)} rerolls; the mean is higher than the median because the tail is long.${artifact.cost.dust !== 'na' && artifact.cost.dust !== config.dust ? ` This artifact also costs about ${count(cost.artifactDust)} ${html(artifact.cost.dust)} dust, billed separately.` : ''}</p>
@@ -2563,6 +2643,8 @@ async function renderBuildPlan(config) {
     document.body.dataset.page !== 'enchant'
     || state.runId !== planGeneration
   ) {
+    // Left mid-way: the plan on screen is the previous one, and is owed again.
+    if (document.body.dataset.page !== 'enchant') state.calcStale = true;
     return;
   }
 
@@ -2639,6 +2721,7 @@ async function renderBuildPlan(config) {
     );
 
   if (!plan) {
+    if (document.body.dataset.page !== 'enchant') state.calcStale = true;
     return;
   }
 
@@ -2939,7 +3022,8 @@ async function runCalculation() {
  * ------------------------------------------------------------------ */
 
 function bind() {
-  document.querySelectorAll('select, input[list]').forEach(element => {
+  // Its own fields only: bound to every select of the site, sorting Fame Sweep reran the calculator.
+  document.querySelectorAll('#pageEnchant select, #pageEnchant input[list]').forEach(element => {
     element.addEventListener('change', () => onFieldChange(element));
     // While typing, only react once the value is a complete item we recognise —
     // that is what makes picking from the suggestion list apply straight away.
@@ -2953,7 +3037,7 @@ function bind() {
     }
     refresh();
   });
-  $('tiers').addEventListener('change', () => { if (state.lastResults) runCalculation(); });
+  $('tiers').addEventListener('change', () => { saveSetup(); if (state.lastResults) runCalculation(); });
 
   $('itemOptimizeGoals').addEventListener('click', event => {
     const goal = event.target.closest('[data-item-goal]');
@@ -3062,7 +3146,12 @@ function bind() {
       slot.name = next.length ? EnchantEngine.choiceGoal(state.data, next) || '' : '';
       slot.locked = false;
       refresh();
-      if (state.picker) renderPickerList($('pickerSearch').value);
+      if (state.picker) {
+        renderPickerList($('pickerSearch').value);
+        // The list was redrawn under the keyboard: back onto the row just ticked.
+        const again = [...$('pickerList').querySelectorAll('[data-name]')].find(one => one.dataset.name === row.dataset.name);
+        if (again && typeof again.focus === 'function') again.focus();
+      }
       return;
     }
     slot.name = row.dataset.name;
@@ -3117,6 +3206,16 @@ function bind() {
     if (label) updateGroup(field.dataset.groupName, { label });
   });
   $('tabBar').addEventListener('keydown', event => {
+    // The close cross sits inside the tab's own button and takes no focus:
+    // Delete on the tab is how a keyboard closes it.
+    const onTab = event.key === 'Delete' && event.target.closest('[data-tab]');
+    if (onTab && state.tabs.length > 1) {
+      event.preventDefault();
+      closeTab(onTab.dataset.tab);
+      const now = $('tabBar').querySelector('[data-tab="' + CSS.escape(state.activeTab) + '"]');
+      if (now) now.focus();
+      return;
+    }
     const field = event.target.closest('[data-group-name]');
     if (!field || (event.key !== 'Enter' && event.key !== 'Escape')) return;
     event.preventDefault();
@@ -3325,7 +3424,9 @@ function captureSetup() {
 // Called on every edit: keep the active tab in step with the editor, then
 // write the whole set of tabs out.
 function saveSetup() {
-  if (!state.ready || state.loadingTab) return;
+  // During a swap the editor still shows the tab being left, already banked:
+  // saving now would write it into the tab being arrived at.
+  if (!state.ready || state.loadingTab || state.tabPending) return;
   const tab = state.tabs.find(entry => entry.id === state.activeTab);
   if (!tab) return;
   tab.setup = captureSetup();
@@ -3343,7 +3444,7 @@ function applySetup(saved) {
   renderSubtypes();
   const subtypes = saved.subtypes || [];
   for (const box of document.querySelectorAll('#subtypePanel input')) box.checked = typeof subtypes.includes === 'function' && subtypes.includes(box.value);
-  for (const box of document.querySelectorAll('#tiers input')) box.checked = !saved.tiers || saved.tiers.includes(box.value);
+  for (const box of document.querySelectorAll('#tiers input')) box.checked = !Array.isArray(saved.tiers) || saved.tiers.includes(box.value);
   state.artifactBlacklist = new Set(Array.isArray(saved.artifactBlacklist) ? saved.artifactBlacklist : []);
   state.slots.forEach(slot => { slot.name = ''; slot.locked = false; });
   if (Array.isArray(saved.slots)) {
@@ -3378,7 +3479,7 @@ function applySetup(saved) {
  */
 function labelForSetup(setup) {
   if (setup && setup.item) return setup.item;
-  const wanted = (setup && setup.slots || []).filter(slot => slot && slot.name);
+  const wanted = (setup && Array.isArray(setup.slots) ? setup.slots : []).filter(slot => slot && slot.name);
   if (wanted.length) return wanted[0].name;
   return 'Empty setup';
 }
@@ -3449,6 +3550,12 @@ function resumeTabSaving() {
 }
 
 function renderTabs() {
+  const focus = focusMark();
+  drawTabs();
+  focusBack(focus);
+}
+
+function drawTabs() {
   const bar = $('tabBar');
   let notice = $('tabRecovery');
   if (rejectedTabs === null) {
@@ -3517,8 +3624,9 @@ function renderTabs() {
     button.dataset.tab = tab.id;
     button.setAttribute('role', 'tab');
     button.setAttribute('aria-selected', String(tab.id === state.activeTab));
+    if (state.tabs.length > 1) button.setAttribute('aria-keyshortcuts', 'Delete');
     button.title = tab.label;
-    button.innerHTML = `<span class="tab-label">${html(tab.label)}</span>${state.tabs.length > 1 ? `<span class="tab-close" data-close="${tab.id}" role="button" aria-label="Close ${html(tab.label)}">×</span>` : ''}`;
+    button.innerHTML = `<span class="tab-label">${html(tab.label)}</span>${state.tabs.length > 1 ? `<span class="tab-close" data-close="${html(tab.id)}" role="button" aria-label="Close ${html(tab.label)}">×</span>` : ''}`;
     into.append(button);
   }
   const add = document.createElement('button');
@@ -3543,6 +3651,20 @@ function renderTabs() {
  */
 const TAB_SWAP_MS = 190;
 
+/*
+ * The arrival a tab click has promised and not yet delivered. Until it runs
+ * the strip says one tab and the editor shows another, so nothing may be
+ * saved (saveSetup) and anything that opens, closes or resets tabs delivers
+ * it first: a second click inside the 190 ms used to write the first tab's
+ * setup into the second.
+ */
+let pendingSwap = null;
+function finishTabSwap() {
+  if (!pendingSwap) return;
+  clearTimeout(state.tabTimer);
+  pendingSwap();
+}
+
 function switchTab(id) {
   if (id === state.activeTab) return;
   const target = state.tabs.find(tab => tab.id === id);
@@ -3565,7 +3687,10 @@ function switchTab(id) {
   clearTimeout(state.tabTimer);
   layout.classList.remove('tab-entering');
   layout.classList.add('tab-leaving');
-  state.tabTimer = setTimeout(() => {
+  state.tabPending = true;
+  pendingSwap = () => {
+    pendingSwap = null;
+    state.tabPending = false;
     state.loadingTab = true;   // stop applySetup's edits from writing back
     applySetup(target.setup);
     state.loadingTab = false;
@@ -3574,10 +3699,12 @@ function switchTab(id) {
     layout.classList.remove('tab-leaving');
     layout.classList.add('tab-entering');
     state.tabTimer = setTimeout(() => layout.classList.remove('tab-entering'), 30);
-  }, TAB_SWAP_MS);
+  };
+  state.tabTimer = setTimeout(pendingSwap, TAB_SWAP_MS);
 }
 
 function addTab() {
+  finishTabSwap();
   saveSetup();
   const tab = newTab({});
   state.tabs.push(tab);
@@ -3588,10 +3715,13 @@ function addTab() {
   clearResults();
   refresh();
   persistTabs();
-  $('awakenedItem').focus();
+  // The field itself is hidden; the button that opens the catalogue is what a keyboard lands on.
+  const choose = $('itemEmpty');
+  if (choose && !choose.hidden) choose.focus();
 }
 
 function closeTab(id) {
+  finishTabSwap();
   const index = state.tabs.findIndex(tab => tab.id === id);
   if (index < 0 || state.tabs.length < 2) return;
   const wasActive = state.tabs[index].id === state.activeTab;
@@ -3679,6 +3809,7 @@ function toggleGroup(id) {
 /* Every tab of one sent build at once. The strip is never left empty: if the
    group was all there was, an empty setup takes its place. */
 function closeGroup(id) {
+  finishTabSwap();
   const leaving = state.tabs.filter(tab => tab.group && tab.group.id === id);
   if (!leaving.length) return;
   const wasActive = leaving.some(tab => tab.id === state.activeTab);
@@ -3730,6 +3861,7 @@ function clearResults() {
 
 // Wipes every tab, unless rejected storage is still awaiting recovery.
 function resetSetup() {
+  finishTabSwap();
   state.tabs = [newTab({})];
   state.activeTab = state.tabs[0].id;
   state.loadingTab = true;
@@ -5574,7 +5706,7 @@ function setGlobe(open) {
    * because there is no page behind. The arrangement stands aside, the map
    * zooms where it already is, and the cross in the corner brings it back.
    */
-  if (typeof Ring !== 'undefined' && Ring.wheel()) {
+  if (typeof Ring !== 'undefined' && Ring.is()) {
     document.body.classList.toggle('globe-wide', open);
     if (back) back.hidden = true;
     Ring.aside(open);
@@ -5695,7 +5827,8 @@ function openFamePage() {
     } catch (error) {
       console.error(error);
       famePageReady = false;
-      $('fameSummary').innerHTML = '<p class="note warn">Could not read the fame bonuses.</p>';
+      const box = $('fameGrid');
+      if (box) box.innerHTML = '<p class="note warn">Could not read the fame bonuses. Check your connection and open this page again.</p>';
       return false;
     } finally {
       famePageLoading = null;
@@ -5909,11 +6042,13 @@ function ensureEnchantPage() {
   enchantPageLoading = Promise.resolve(appLoading)
     .then(() => {
       if (!state.ready) return false;
-      if (state.itemArt) return true;
-      return ensureItemArt().then(() => {
-        if (document.body.dataset.page === 'enchant') refresh();
-        return true;
-      });
+      const owed = () => {
+        if (document.body.dataset.page !== 'enchant') return;
+        state.calcStale = false;
+        refresh();
+      };
+      if (state.itemArt) { if (state.calcStale) owed(); return true; }
+      return ensureItemArt().then(() => { owed(); return true; });
     })
     .finally(() => {
       enchantPageLoading = null;
@@ -5973,6 +6108,7 @@ function ensureSkinPage() {
 }
 
 function showPage(name) {
+  if (state.picker) closePicker();
   const wideOpen = name === 'realm';
   const here = key => Boolean(PAGES[key]) && Boolean($(PAGES[key]));
   const page = wideOpen ? 'home' : (here(name) ? name : 'home');
@@ -5993,7 +6129,13 @@ function showPage(name) {
     });
   }
   if (page === 'fame') {
-    pageLoading = openFamePage().catch(error => {
+    pageLoading = openFamePage().then(ok => {
+      // The tiles are fitted to the room, which a window resized while another
+      // tool was open may have changed.
+      // render() ends by fitting them again, and redraws nothing that has not changed.
+      if (ok) requestAnimationFrame(() => { if (document.body.dataset.page === 'fame') FamePage.render(); });
+      return ok;
+    }).catch(error => {
       console.error(error);
       return false;
     });
@@ -6039,8 +6181,11 @@ function showPage(name) {
    * that holds it. Anything else that was open is put away.
    */
   if (page === 'home') {
-    if (window.requestIdleCallback) requestIdleCallback(pointAtAtlas, { timeout: 1500 });
-    else setTimeout(pointAtAtlas, 700);
+    /* Not in the column: the world is put away there, and the frame waits
+       until the atlas is opened (see where the ring is laid out). */
+    const whenIdle = () => { if (document.body.dataset.ring !== 'list' || globeWide()) pointAtAtlas(); };
+    if (window.requestIdleCallback) requestIdleCallback(whenIdle, { timeout: 1500 });
+    else setTimeout(whenIdle, 700);
   }
   /*
    * The ring is an arrangement of the home page rather than a page of its
@@ -6456,6 +6601,10 @@ const R_OF_H = .225, R_MOST = 280, R_LEAST = 140;
  */
 // The kept HTML omits the Skin Viewer. Its ring must offer the same pages
 // as its cards, without requesting artwork for a tool that is not present.
+/* What the atlas says of itself: under the world in the wide arrangement, on
+   its card in the column. */
+const ATLAS_LINE = 'The living realm, zone by zone.';
+const ATLAS_DETAIL = 'Fly over the whole realm, come down to its creatures, and open a zone to see who lives there and what they drop.';
 const MODULES = [
   { side: -1, row: 0, go: 'enchant', name: 'Enchant Calculator',
     line: 'What an enchantment really costs.',
@@ -7103,6 +7252,27 @@ function build() {
     item.addEventListener('focus', () => { if (!narrow()) want(true); });
     item.addEventListener('blur', () => { if (!narrow()) want(false); });
   }
+  /*
+   * And the atlas, as a card of its own, for the column.
+   *
+   * In the wide arrangement the atlas is the world in the middle and needs
+   * no card. The column has no middle: the world is put away with the wheel,
+   * and with it went the only way in to the atlas - on a phone it could not
+   * be reached at all. So the column gets the card the wheel does not need,
+   * first in the list, with the realm's own far level as its picture. It
+   * goes where the world goes when it is clicked: 'realm'.
+   */
+  const atlasCard = document.createElement('button');
+  atlasCard.type = 'button';
+  atlasCard.className = 'ring-item ring-atlas-card';
+  atlasCard.dataset.go = 'realm';
+  atlasCard.innerHTML = '<span class="ring-float"><span class="ring-art"><span class="ring-planet"></span></span>'
+    + '<span class="ring-copy"><span class="t"></span><span class="s"></span><span class="d"></span></span></span>';
+  atlasCard.querySelector('.t').textContent = 'Realm Atlas';
+  atlasCard.querySelector('.s').textContent = ATLAS_LINE;
+  atlasCard.querySelector('.d').textContent = ATLAS_DETAIL;
+  const firstCard = stage.querySelector('.ring-item');
+  if (firstCard) firstCard.before(atlasCard);
   return true;
 }
 
@@ -7257,7 +7427,11 @@ function fit() {
     wave.setAttribute('cy', geo.cy);
     wave.setAttribute('r', Math.round(geo.R * (1 + GROW)));
   }
-  pointAtAtlas();                        // there is a world to show again
+  /* There is a world to show again - in the wide arrangement. The column has
+     no world in it: the frame is there and measures nothing, and pointing it
+     at the atlas anyway had every phone fetch the map, its ground and its sky
+     and run a realm nobody could see. There it waits until it is opened. */
+  if (!narrow()) pointAtAtlas();
   for (const one of parts) { one.place(); one.draw(); }
   tellAtlasSize(true);
   paceAtlas();
@@ -7481,11 +7655,20 @@ function wide() { location.hash = 'realm'; routeFromHash(); }
  * it. What is left on the body instead is the ring's own framing, so the
  * world is where it already was and only the writing round it goes.
  *
- * The column has no world to open out, so there it really is the switch.
+ * The column has no world on show, but it has the same frame behind it: the
+ * atlas opens out of the column the way it does out of the wheel, into the
+ * whole window, and the column is put back when it is closed. (It used to be
+ * the switch here - the other front page, whose panel is wider than a phone -
+ * which did not matter while the column had no way in to the atlas at all.)
  */
 function aside(yes) {
   if (!on) return;
-  if (yes && narrow()) { set(false, false); return; }
+  /* Out of the column the frame takes the window as it does out of the wheel,
+     but there are no bands to send away: they were never placed, so they are
+     put out of sight rather than asked to leave. */
+  const flat = yes && narrow();
+  if (flat) document.body.dataset.ring = 'wheel';
+  document.body.classList.toggle('ring-flat', flat);
   /* Coming back only counts if it was actually away. Every arrival at the
      front page passes through here, and marking them all as returns from the
      map gave each of them the map's own length for a second and a half - so

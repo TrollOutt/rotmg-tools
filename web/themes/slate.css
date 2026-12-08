@@ -1,0 +1,664 @@
+/*
+ * The Slate theme: a calm, flat tool, as tight as the site.
+ *
+ * The opposite pole from the game's chunky windows (Old school) and from the
+ * site's night sky, ember frames and textures. A page here is a sheet of
+ * neutral dark slate; a panel is a quiet fill a shade lighter, set apart by
+ * space and at most one hairline; nothing glows, nothing casts a shadow,
+ * nothing is a gradient. Words are the system's own interface face, in
+ * sentence case, with plain labels.
+ *
+ *   slate     #101214   the page
+ *   panel     #181b1f   a panel
+ *   raised    #20242a   a control, a tile, a field
+ *   hairline  #2b3037   the only line there is
+ *   ink       #e9ebee   text      muted #9ba3ad    dim #848d99
+ *   chosen    #e9ebee   what is selected: a light pill with dark words
+ *   sea blue  #6aa5ff   the ONE accent: the main action, focus, links
+ *
+ * Why the tokens are turned the way they are: the site says "accent" for two
+ * different things - what is chosen (a pressed chip, a lit border) and what
+ * acts (the button that does the thing). Here what is chosen is monochrome,
+ * so the site's --accent and its --ui-hi/--s-hi become the light ink, and
+ * every selected state falls into place as a light fill with dark words. The
+ * blue is then given by name, only to the few things that earn it, so it
+ * keeps its meaning.
+ *
+ * The game's own colours are not touched: rarity, the gold of fame and of
+ * what is locked, good and bad, and every stat colour.
+ *
+ * How the rules are written: a family is a list inside :is(), and :is() takes
+ * the weight of its heaviest member - so only single classes go inside, and a
+ * selector of two parts (.masthead .back) is written out beside it. That
+ * keeps every family at one known weight, and a later single rule can still
+ * correct one member of it.
+ *
+ * Every rule is under html[data-ui-theme="slate"], or :host([data-ui-theme="slate"]) for the
+ * Skin Viewer, which draws in a shadow root and loads this same file there.
+ */
+html[data-ui-theme="slate"], [data-ui-theme="slate"]#skinViewerRoot {
+  --bg: #101214;
+  --bg-2: #14171a;
+  --panel: #181b1f;
+  --panel-2: #20242a;
+  --line: #2b3037;
+  --line-soft: #23282e;
+  --text: #e9ebee;
+  --muted: #9ba3ad;
+  --dim: #848d99;          /* the brief's #6b7480 lifted until it reads at 4.5:1 on a control */
+  --accent: #e9ebee;       /* "chosen", not "blue": see the note above */
+  --accent-deep: #c9ced5;
+  --title: #f4f5f7;
+  --text-strong: #ffffff;
+  --on-accent: #101214;
+  --th-bg: #181b1f;
+  --tag-bg: #20242a;
+
+  --bg-rgb: 16 18 20;
+  --bg-2-rgb: 20 23 26;
+  --panel-rgb: 24 27 31;
+  --panel-2-rgb: 32 36 42;
+  --chip-rgb: 32 36 42;
+  --wn-rgb: 24 27 31;
+  --wn-2-rgb: 20 23 26;
+  --text-rgb: 233 235 238;
+  --hi-rgb: 255 255 255;
+  --shade: 0 0 0;
+  --shade-k: 0;            /* every shadow written with the tokens is switched off here */
+  --well-rgb: 16 18 20;
+  --well-2-rgb: 20 23 26;
+  --tile-rgb: 32 36 42;
+  --wn-hover-rgb: 39 44 51;
+  --on-accent-rgb: 16 18 20;
+
+  --radius: 16px;
+  --radius-sm: 10px;
+  --mono: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --ixb-pixel: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+
+  /* The look's own. */
+  --b-face: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --b-display: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --b-code: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --b-page: #101214;
+  --b-panel: #181b1f;
+  --b-raised: #20242a;
+  --b-hover: #282d34;
+  --b-lit: #30353d;        /* a clearly lighter panel: the other way to say "chosen" */
+  --b-line: #2b3037;
+  --b-line-2: #3b414a;     /* a hairline that has to be seen over a raised fill */
+  --b-ink: #e9ebee;
+  --b-blue: #6aa5ff;
+  --b-blue-hi: #8bbaff;
+  --b-on-blue: #07111f;
+}
+
+/* What the site's "look colour" derives from: the light ink, and a hairline grey. */
+html[data-ui-theme="slate"], html[data-ui-theme="slate"] .ui-host {
+  --ui-hi: 233 235 238 !important; --ui-lo: 60 66 76 !important; --ui-glow: 0 0 0 !important;
+}
+html[data-ui-theme="slate"] body {
+  --s-hi: 233 235 238; --s-lo: 60 66 76; --s-glow: 0 0 0;
+  background: var(--b-page);
+  color: var(--b-ink);
+  font: 15px/1.5 var(--b-face);
+  font-variant-numeric: tabular-nums;
+}
+/* A tool page is a flat sheet of slate: the stars stay with the planet on the way in. */
+html[data-ui-theme="slate"] .starfield { opacity: 0 !important; }
+
+/* ---- one face, said plainly ----
+ * The site sets small labels in a tracked-out monospace in capitals, and a few
+ * headings in a pixel face. Here everything is the interface face, in the case
+ * it was written in; only real code keeps a fixed width. */
+html[data-ui-theme="slate"] body *:not(:where(code, pre, kbd, samp, .formula)),
+html[data-ui-theme="slate"] body *::before, html[data-ui-theme="slate"] body *::after {
+  font-family: var(--b-face) !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+html[data-ui-theme="slate"] :is(code, pre, kbd, samp, .formula) { font-family: var(--b-code) !important; letter-spacing: 0 !important; }
+
+/* ---- flat ----
+ * No shadow, no glow, no blur, anywhere: the planet and its sky are the one
+ * picture on the site and are left alone. */
+html[data-ui-theme="slate"] body *:not(:where(.ring-core, .ring-planet, .globe-box, .globe-box *, .globe-sky, .globe-sky *)),
+html[data-ui-theme="slate"] body *::before, html[data-ui-theme="slate"] body *::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html[data-ui-theme="slate"] ::selection { background: rgb(106 165 255 / .35); color: #fff; }
+
+/* ---- focus: the accent, as a ring, on everything that can be reached ---- */
+html[data-ui-theme="slate"] :is(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role="button"]):focus-visible {
+  outline: 2px solid var(--b-blue) !important; outline-offset: 2px !important;
+}
+/* A scrollbar is a thin grey thumb on nothing. */
+html[data-ui-theme="slate"] body, html[data-ui-theme="slate"] body * { scrollbar-color: var(--b-line-2) transparent; }
+html[data-ui-theme="slate"] a { color: var(--b-blue); text-underline-offset: 3px; }
+html[data-ui-theme="slate"] a:hover { color: var(--b-blue-hi); }
+
+/* ---- type: a large light title, a clear panel title, plain labels ---- */
+html[data-ui-theme="slate"] .masthead h1 {
+  font-family: var(--b-display) !important;
+  font-size: 24px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em !important;
+  color: var(--title);
+}
+html[data-ui-theme="slate"] .masthead p { color: var(--muted); }
+html[data-ui-theme="slate"] :is(h2, h3, h4) { font-weight: 600; }
+/* Bold is one step, not two: 600 everywhere the site says 650, 700 or 800. */
+html[data-ui-theme="slate"] body :is(b, strong, th, summary) { font-weight: 600; }
+/* A few small labels were written in lower case and put in capitals by the
+   stylesheet; said plainly they still start with a capital. */
+html[data-ui-theme="slate"] :is(.tc-take, .tc-index-open, .tc-hold, .pn-why, .slot-state, .or-lead)::first-letter,
+html[data-ui-theme="slate"] #pagePets .node .tagx::first-letter { text-transform: uppercase; }
+html[data-ui-theme="slate"] .card > header h2 { font-weight: 600; color: var(--title); }
+html[data-ui-theme="slate"] :is(.field-label, .slot-state, .or-lead, .filter-caption, .ui-style-label),
+html[data-ui-theme="slate"] thead th,
+html[data-ui-theme="slate"] .tiers legend {
+  font-weight: 600; color: var(--muted);
+}
+
+/* ---- a panel: a quiet fill and a hairline, as tight as the site makes it ---- */
+html[data-ui-theme="slate"] :is(.card, .ix-card, .ix-ways, .wn-part, .realm-details, .voucher-panel, .home-card) {
+  background: var(--b-panel);
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+}
+html[data-ui-theme="slate"] .step-badge {
+  width: 24px; height: 24px; background: var(--b-raised); border: 0; color: var(--muted); font-weight: 600;
+}
+
+/* What floats over the page - a menu, a dialog, a tooltip - is the panel fill
+   with the stronger hairline: with no shadow, the line is what lifts it. */
+html[data-ui-theme="slate"] :is(.say-menu, .say-done, .ui-style-menu, .lang-menu, .tab-group-menu, .pm-menu, .ixb-dd-menu, .ixb-tip,
+  .picker, .pm-drawer, .voucher-tip, .tt),
+html[data-ui-theme="slate"] dialog {
+  background: var(--b-panel);
+  border: 1px solid var(--b-line-2);
+  border-radius: 16px;
+}
+html[data-ui-theme="slate"] :is(.say-menu, .say-done, .ui-style-menu, .lang-menu, .tab-group-menu, .pm-menu, .ixb-dd-menu, .ixb-tip) { border-radius: 12px; }
+html[data-ui-theme="slate"] dialog::backdrop,
+html[data-ui-theme="slate"] .picker-backdrop { background: rgb(8 9 11 / .72); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ---- a button: ghost - the hairline and nothing else, until the cursor is on it ---- */
+html[data-ui-theme="slate"] :is(.secondary, .act-button, .browse, .corner-button, .status, .filter-chip, .chip-toggle,
+  .tab-add, .tab-new, .ixb-dd-btn, .ixb-chip, .ix-chip, .say-kind, .pm-upd, .ui-style-look, .ui-style-choice, .or-add,
+  .tc-fx, .tc-goal, .tc-undo, .tc-take, .tc-index-open, .tc-hold, .tc-edit-progress, .tc-search-filter),
+html[data-ui-theme="slate"] .masthead .back,
+html[data-ui-theme="slate"] .ixb-bar button,
+html[data-ui-theme="slate"] .pm-tabs button,
+html[data-ui-theme="slate"] .ixb-tools select,
+html[data-ui-theme="slate"] .fame-avail .filter-chip,
+html[data-ui-theme="slate"] .tc-gear-foot .tc-take {
+  background: transparent;
+  border: 1px solid var(--b-line);
+  color: var(--text);
+  font-weight: 500;
+  transition: background .12s ease, border-color .12s ease, color .12s ease;
+}
+html[data-ui-theme="slate"] :is(.secondary, .act-button, .browse, .corner-button, .filter-chip, .chip-toggle,
+  .tab-add, .tab-new, .ixb-dd-btn, .ixb-chip, .ix-chip, .say-kind, .pm-upd, .ui-style-look, .ui-style-choice, .or-add,
+  .tc-fx, .tc-goal, .tc-undo, .tc-take, .tc-index-open, .tc-hold, .tc-edit-progress, .tc-search-filter):hover:not(:disabled),
+html[data-ui-theme="slate"] .masthead .back:hover,
+html[data-ui-theme="slate"] .ixb-bar button:hover,
+html[data-ui-theme="slate"] .pm-tabs button:hover,
+html[data-ui-theme="slate"] .ixb-tools select:hover,
+html[data-ui-theme="slate"] .fame-avail .filter-chip:hover,
+html[data-ui-theme="slate"] .tc-gear-foot .tc-take:hover:not(:disabled) {
+  background: var(--b-hover); border-color: var(--b-line-2); color: var(--text-strong); filter: none;
+}
+html[data-ui-theme="slate"] :is(.secondary, .act-button, .browse, .tc-undo) { border-radius: 10px; }
+
+html[data-ui-theme="slate"] :is(.filter-chip, .chip-toggle, .ixb-chip, .ix-chip, .say-kind, .ui-style-look, .or-add, .or-chip,
+  .ixb-dd-btn, .status, .corner-button, .fact, .pm-upd, .tc-goal, .tc-take, .tc-index-open, .tc-edit-progress, .tc-search-filter),
+html[data-ui-theme="slate"] .masthead .back,
+html[data-ui-theme="slate"] .pm-tabs button,
+html[data-ui-theme="slate"] .ixb-tools select { border-radius: 999px; }
+html[data-ui-theme="slate"] .status { color: var(--muted); }
+html[data-ui-theme="slate"] .corner-button { background: var(--b-page); }
+html[data-ui-theme="slate"] :is(.say-open, .ui-style-open, .tc-take, .tc-index-open, .tc-hold) { color: var(--muted); }
+html[data-ui-theme="slate"] .link-button { color: var(--muted); }
+html[data-ui-theme="slate"] .link-button:hover { color: var(--text-strong); }
+
+/* Chosen: the light pill. One fill, dark words, no colour. */
+html[data-ui-theme="slate"] :is(.filter-chip, .chip-toggle).on,
+html[data-ui-theme="slate"] :is(.filter-chip, .tc-fx, .tc-goal)[aria-pressed="true"],
+html[data-ui-theme="slate"] :is(.ixb-chip, .ix-chip, .say-kind, .ui-style-look, .ui-style-choice, .tc-goal, .tc-search-filter).is-on,
+html[data-ui-theme="slate"] .corner-button[aria-expanded="true"],
+html[data-ui-theme="slate"] .ixb-bar button.is-on,
+html[data-ui-theme="slate"] .pm-tabs button.is-on,
+html[data-ui-theme="slate"] .fame-avail .filter-chip.on,
+html[data-ui-theme="slate"] :is(.tc-slot, .tc-ench, .tc-mix-one).is-held .tc-hold {
+  background: var(--b-ink) !important; border-color: var(--b-ink) !important; color: #101214 !important; font-weight: 600;
+}
+html[data-ui-theme="slate"] :is(.filter-chip.on, .ixb-chip.is-on, .ix-chip.is-on, .tc-fx[aria-pressed="true"], .tc-search-filter.is-on) :is(b, small, i, em),
+html[data-ui-theme="slate"] .pm-tabs button.is-on :is(b, small, i, em) { color: #3b414a; opacity: 1; }
+
+/* The one that does the thing: the only solid colour on the page. */
+html[data-ui-theme="slate"] :is(.say-go, .ix-door, .tc-start, .tc-run, .primary) {
+  background: var(--b-blue); border: 1px solid var(--b-blue); color: var(--b-on-blue);
+  font-weight: 600; border-radius: 10px;
+}
+html[data-ui-theme="slate"] :is(.say-go, .ix-door, .tc-start, .tc-run, .primary):hover:not(:disabled) {
+  background: var(--b-blue-hi); border-color: var(--b-blue-hi); color: var(--b-on-blue); filter: none;
+}
+
+
+/* ---- a segmented control: a pill track, the chosen segment a light pill ---- */
+html[data-ui-theme="slate"] :is(.toggle, .tc-access-mode, .tc-hands, .fc-mode, .pn-seg, .ixb-tog) {
+  background: var(--b-raised); border: 1px solid var(--b-line); border-radius: 999px; padding: 2px; gap: 2px; overflow: visible;
+}
+html[data-ui-theme="slate"] :is(.toggle, .tc-access-mode, .tc-hands, .fc-mode, .pn-seg, .ixb-tog) button {
+  background: transparent; border: 0; border-radius: 999px; color: var(--muted); font-weight: 500;
+}
+html[data-ui-theme="slate"] :is(.toggle, .tc-access-mode, .tc-hands, .fc-mode, .pn-seg, .ixb-tog) button:hover:not(:disabled) {
+  background: transparent; color: var(--text-strong);
+}
+html[data-ui-theme="slate"] :is(.toggle, .tc-access-mode, .tc-hands, .fc-mode, .pn-seg, .ixb-tog) button:is(.on, .is-on, [aria-pressed="true"]) {
+  background: var(--b-ink); color: #101214; font-weight: 600;
+}
+/* Kept and wanted are the game's own two colours: the pill takes them. */
+html[data-ui-theme="slate"] .toggle button[data-mode="wanted"].on { background: var(--wanted); color: var(--on-wanted); }
+html[data-ui-theme="slate"] .toggle button[data-mode="locked"].on { background: var(--locked); color: var(--on-locked); }
+
+/* ---- tabs: pills in a row; the open one is a lighter fill, never a bar ---- */
+html[data-ui-theme="slate"] .tab-bar { align-items: center; gap: 6px; }
+html[data-ui-theme="slate"] .tab-bar .tab {
+  background: transparent; border: 1px solid var(--b-line); border-radius: 999px;
+  color: var(--muted);
+}
+html[data-ui-theme="slate"] .tab-bar .tab:hover { background: var(--b-hover); border-color: var(--b-line-2); color: var(--text-strong); }
+html[data-ui-theme="slate"] .tab-bar .tab:is(.active, .is-active) {
+  background: var(--b-lit); border-color: var(--b-lit); color: var(--text-strong); font-weight: 600;
+}
+html[data-ui-theme="slate"] .tab-bar :is(.tab-add, .tab-new) { border-style: dashed; border-radius: 999px; color: var(--muted); margin-left: 2px; }
+html[data-ui-theme="slate"] .tab-group {
+  background: transparent; border: 1px solid color-mix(in srgb, var(--g) 35%, var(--b-line)); border-radius: 999px;
+  padding: 3px; align-items: center;
+}
+html[data-ui-theme="slate"] .tab-group.is-collapsed { border-radius: 999px; }
+
+/* ---- somewhere to type: the raised fill, a hairline, a ring when it has the cursor ---- */
+html[data-ui-theme="slate"] :is(.field-control, .ixb-find, .pn-find, .fame-sort),
+html[data-ui-theme="slate"] :is(input[type="search"], input[type="text"], input[type="number"], input:not([type]), textarea),
+html[data-ui-theme="slate"] .base-fame input,
+html[data-ui-theme="slate"] #pagePets :is(input:not([type="range"], [type="checkbox"], [type="radio"]), select) {
+  background: var(--b-raised); color: var(--text);
+  border: 1px solid var(--b-line);
+  border-radius: 10px;
+}
+/* The site leaves a search box no room at its sides, having drawn it without a box; a box needs it. */
+html[data-ui-theme="slate"] input[type="search"] { padding-inline: 12px; }
+html[data-ui-theme="slate"] .field-control input { padding-inline: 0; }
+
+html[data-ui-theme="slate"] .field-control :is(input, select),
+html[data-ui-theme="slate"] .field-control :is(input, select):focus { background: transparent; border: 0; border-radius: 0; outline: none !important; }
+html[data-ui-theme="slate"] :is(.field-control:focus-within, input:not([type="range"], [type="checkbox"], [type="radio"]):focus, select:focus, textarea:focus) {
+  border-color: var(--b-blue); outline: 2px solid rgb(106 165 255 / .35); outline-offset: 0;
+}
+html[data-ui-theme="slate"] select option { background: var(--b-raised); color: var(--text); }
+html[data-ui-theme="slate"] :is(input[type="checkbox"], input[type="radio"], input[type="range"], progress) { accent-color: var(--b-blue); }
+html[data-ui-theme="slate"] .base-fame input { color: var(--locked); }
+html[data-ui-theme="slate"] ::placeholder { color: var(--dim); opacity: 1; }
+
+/* ---- tables: no band, no box; a quiet head and hairlines between rows ---- */
+html[data-ui-theme="slate"] thead th,
+html[data-ui-theme="slate"] thead th:is(:first-child, :last-child) {
+  background: transparent; border: 0; border-bottom: 1px solid var(--b-line); border-radius: 0;
+}
+html[data-ui-theme="slate"] tbody td { border-bottom-color: var(--line-soft); }
+html[data-ui-theme="slate"] tbody tr:hover td { background: var(--b-raised); }
+
+/* ---- tiles: what an item, a dungeon or a pet sits in ---- */
+html[data-ui-theme="slate"] :is(.fame-tile, .item-card, .slot-card, .tc-slot, .tc-dungeon-card, .tc-biome-rank, .tc-boss,
+  .ixb-tile, .ixb-famcard, .pn-tile, .st-card, .st-tile, .pc-block, .fc-dos, .stat),
+html[data-ui-theme="slate"] .ix-folds li,
+html[data-ui-theme="slate"] #pagePets :is(.pet, .pf-tile, .it, .eff > div, .readout div) {
+  background: var(--b-raised);
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+html[data-ui-theme="slate"] :is(.fame-tile, .tc-dungeon-card, .tc-biome-rank, .tc-boss, .ixb-tile, .ixb-famcard, .pn-tile):hover,
+html[data-ui-theme="slate"] .st-tile[data-n]:hover,
+html[data-ui-theme="slate"] #pagePets :is(.pet, .pf-tile, .it):hover {
+  background: var(--b-hover); border-color: var(--b-line-2);
+}
+/* Chosen: a clearly lighter tile inside a ring of ink - the whole edge, never one side. */
+html[data-ui-theme="slate"] :is(.fame-tile.is-wanted, .tc-boss.is-on, .ixb-tile.is-on, .pn-tile.is-on, .ixb-row.is-on, .ixb-fam.is-on),
+html[data-ui-theme="slate"] .tc-biome-rank[aria-pressed="true"],
+html[data-ui-theme="slate"] .pm-menu button.is-on,
+html[data-ui-theme="slate"] .ixb-dd-menu > button.is-on,
+html[data-ui-theme="slate"] #pagePets :is(.pet.on, .pf-tile.is-on) {
+  background: var(--b-lit); border-color: var(--b-ink); color: var(--text-strong);
+}
+html[data-ui-theme="slate"] :is(.ixb-row, .ixb-fam, .picker-row):hover { background: var(--b-raised); }
+html[data-ui-theme="slate"] .ixb-cell { background: var(--b-raised); border-radius: 8px; }
+html[data-ui-theme="slate"] .item-empty { border: 1px dashed var(--b-line-2); border-radius: 10px; background: transparent; }
+html[data-ui-theme="slate"] .item-empty:hover { background: var(--b-raised); border-color: var(--muted); }
+html[data-ui-theme="slate"] .item-empty-icon { background: var(--b-raised); color: var(--muted); border-radius: 10px; }
+html[data-ui-theme="slate"] .item-art { background: var(--b-panel); border: 0; border-radius: 10px; }
+
+
+html[data-ui-theme="slate"] .slot-card.is-empty { background: transparent; border: 1px dashed var(--b-line); }
+/* Kept (gold) and wanted (green) are the game's meaning: a thin whole edge in that colour, on the same flat tile. */
+html[data-ui-theme="slate"] .slot-card.is-locked { background: var(--b-raised); border-color: color-mix(in srgb, var(--locked) 55%, transparent); }
+html[data-ui-theme="slate"] .slot-card.is-wanted { background: var(--b-raised); border-color: color-mix(in srgb, var(--wanted) 55%, transparent); }
+html[data-ui-theme="slate"] .slot-index { background: var(--b-panel); border-radius: 8px; color: var(--muted); }
+html[data-ui-theme="slate"] .picker-row.is-chosen { background: var(--b-lit); }
+
+/* Small labels on a thing: quiet pills. The colour of a dust or a rarity stays on the words. */
+html[data-ui-theme="slate"] .fact { background: transparent; border-color: var(--b-line); font-size: 12px; font-weight: 500; padding: 3px 10px; }
+html[data-ui-theme="slate"] .chip { font-size: 11px; font-weight: 600; border-radius: 6px; padding: 2px 7px; }
+html[data-ui-theme="slate"] .or-chip { background: var(--b-panel); border-color: var(--b-line); }
+html[data-ui-theme="slate"] .progress > div { background: var(--b-blue); }
+
+/* The site's blue written by hand (rgba 121 197 232) in the handful of places
+   a token could not reach: brought back to the hairline and the ink. */
+html[data-ui-theme="slate"] .chip.give { background: var(--b-panel); color: var(--text); border-color: var(--b-line-2); }
+html[data-ui-theme="slate"] .fact.type { color: var(--text); border-color: var(--b-line); }
+html[data-ui-theme="slate"] .stat.highlight { background: var(--b-raised); border-color: var(--b-line-2); }
+html[data-ui-theme="slate"] .ixb-row.is-on { background: var(--b-lit); }
+html[data-ui-theme="slate"] .fame-tab-name:focus { outline: 2px solid var(--b-blue); }
+
+/* ---- Theory Crafting: the same furniture, at the page's own tight measure ---- */
+html[data-ui-theme="slate"] .tc-goal { color: var(--muted); }
+html[data-ui-theme="slate"] .tc-dot { opacity: 1; }
+html[data-ui-theme="slate"] .tc-face { background: var(--b-raised); border: 0; }
+html[data-ui-theme="slate"] .tc-bar { background: var(--b-line); }
+/* An item's well keeps its edge: that edge is the item's tier, which is the game's to say. */
+html[data-ui-theme="slate"] .tc-icon-big { background: var(--b-panel); border-radius: 10px; }
+html[data-ui-theme="slate"] .tc-ench { background: var(--b-panel); border: 1px solid transparent; border-radius: 8px; }
+/*
+ * The four pieces of gear. The site rules them off as columns, the first and
+ * last flush with the panel; here each is a tile, so each needs its own room
+ * on every side and a gap from its neighbour, at whatever width they stack.
+ */
+html[data-ui-theme="slate"] .tc-gear-card .tc-gear { gap: 6px; }
+html[data-ui-theme="slate"] .tc-gear-card .tc-gear .tc-slot { padding: 8px 10px; border-color: transparent; }
+html[data-ui-theme="slate"] .tc-slot:hover,
+html[data-ui-theme="slate"] .tc-gear-card .tc-gear .tc-slot:hover { border-color: var(--b-line-2); }
+html[data-ui-theme="slate"] .tc-slot.is-held,
+html[data-ui-theme="slate"] .tc-gear-card .tc-gear .tc-slot.is-held { border-color: var(--b-ink); }
+html[data-ui-theme="slate"] .tc-boss { border-radius: 8px; }
+html[data-ui-theme="slate"] .tc-target-group > summary { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+html[data-ui-theme="slate"] .tc-target-group.has-on:not([open]) > summary { color: var(--text-strong); }
+html[data-ui-theme="slate"] .tc-duel { border: 0; border-radius: 10px; }
+html[data-ui-theme="slate"] .tc-search-pool { border-left-color: var(--b-line); }
+/* 8/8 and Exalted are two switches, not one control with two ends: two chips. */
+html[data-ui-theme="slate"] .tc-switches { gap: 6px; }
+html[data-ui-theme="slate"] .tc-switches .tc-switch {
+  flex: none; background: transparent; border: 1px solid var(--b-line); border-radius: 999px;
+  color: var(--muted); font-weight: 500; padding: 7px 14px;
+}
+html[data-ui-theme="slate"] .tc-switches .tc-switch:hover { background: var(--b-hover); border-color: var(--b-line-2); color: var(--text-strong); }
+html[data-ui-theme="slate"] .tc-switches .tc-switch.is-on { background: var(--b-ink); border-color: var(--b-ink); color: #101214; font-weight: 600; }
+html[data-ui-theme="slate"] .tc-slider-value { color: var(--muted); }
+/* A slider is something to act on: its filled length and its thumb are the accent. */
+html[data-ui-theme="slate"] .tc-difficulty-slider::-webkit-slider-runnable-track {
+  border: 0; background: linear-gradient(90deg, var(--b-blue) 0 var(--difficulty-progress), var(--b-line) var(--difficulty-progress) 100%);
+}
+html[data-ui-theme="slate"] .tc-distance input::-webkit-slider-runnable-track {
+  background: linear-gradient(90deg, var(--b-blue) 0 var(--distance-progress, 0%), var(--b-line) var(--distance-progress, 0%) 100%);
+}
+html[data-ui-theme="slate"] .tc-difficulty-slider::-webkit-slider-thumb,
+html[data-ui-theme="slate"] .tc-distance input::-webkit-slider-thumb { background: #fff; border: 2px solid var(--b-blue); border-radius: 50%; box-shadow: none; }
+html[data-ui-theme="slate"] .tc-difficulty-slider::-moz-range-thumb,
+html[data-ui-theme="slate"] .tc-distance input::-moz-range-thumb { background: #fff; border: 2px solid var(--b-blue); border-radius: 50%; box-shadow: none; }
+html[data-ui-theme="slate"] :is(.tc-difficulty-slider, .tc-distance input)::-moz-range-progress { background: var(--b-blue); }
+html[data-ui-theme="slate"] :is(.tc-difficulty-slider, .tc-distance input)::-moz-range-track { background: var(--b-line); border: 0; }
+
+/* ---- Fame Sweep ---- */
+/* A collection's progress is the row's own ground filled from the left: a flat grey, where it was a blue wash. */
+html[data-ui-theme="slate"] .fame-coll {
+  border-radius: 8px; padding: 7px 10px;
+  background: linear-gradient(to right, var(--b-line) var(--fill, 0%), transparent var(--fill, 0%)), var(--b-raised);
+}
+html[data-ui-theme="slate"] .fame-coll:hover { border-color: var(--b-line-2); }
+html[data-ui-theme="slate"] .fame-coll.is-focus {
+  border-color: var(--b-ink); color: var(--text-strong);
+  background: linear-gradient(to right, #474e58 var(--fill, 0%), transparent var(--fill, 0%)), var(--b-lit);
+}
+html[data-ui-theme="slate"] .fame-collections { gap: 4px; }
+html[data-ui-theme="slate"] .fame-avail .filter-chip { border-width: 1px; color: var(--muted); }
+html[data-ui-theme="slate"] .base-fame input { border-width: 1px; border-color: var(--b-line); }
+html[data-ui-theme="slate"] .base-fame input:focus { border-color: var(--b-blue); }
+html[data-ui-theme="slate"] .fame-tally :is(.is-total th, .is-total .fame-num) { border-top-width: 1px; }
+html[data-ui-theme="slate"] .fame-tally th { font-size: inherit; font-weight: 400; }
+html[data-ui-theme="slate"] .fame-bar span { background: var(--b-ink); }
+
+/* ---- the Index and its cards ----
+ * The cards were built on wells - a black veil sunk into the panel. Here a
+ * thing inside a panel is raised, like every other tile on the site. */
+html[data-ui-theme="slate"] :is(.pg-fig, .pd-door, .pg-ico, .pd-tile, .pd-rest, .pd-chip, .pc-mat, .pc-thing-pic, .pc-slot, .pg-chip, .pg-src,
+  .pg-stage, .pd-portal, .pg-shot, .pd-node),
+html[data-ui-theme="slate"] .pd-crowdline .ix-jump,
+html[data-ui-theme="slate"] .pd-run .pd-node {
+  background: var(--b-raised); border-color: transparent;
+}
+html[data-ui-theme="slate"] :is(.pd-tile, .pg-src, .pd-door, .pd-chip):hover { background: var(--b-hover); border-color: var(--b-line-2); }
+html[data-ui-theme="slate"] :is(.pg-fig, .pd-rest, .pg-src, .pd-door, .pd-tile, .pc-slot, .pc-thing-pic, .pg-ico) { border-radius: 10px; }
+html[data-ui-theme="slate"] .pg-stage { border-radius: 16px; }
+html[data-ui-theme="slate"] .pc-slot { border: 1px dashed var(--b-line-2); background: transparent; }
+html[data-ui-theme="slate"] .pg-shot { border-color: var(--b-line-2); }
+html[data-ui-theme="slate"] .ixb-head h2 { font-family: var(--b-display) !important; font-weight: 600; letter-spacing: -.02em !important; }
+html[data-ui-theme="slate"] .ixb-t b { font-weight: 600; }
+html[data-ui-theme="slate"] .ixb-fam { border-radius: 10px; }
+html[data-ui-theme="slate"] .ixb-glyph { background: var(--b-lit); }
+html[data-ui-theme="slate"] .ixb-famcard .ixb-t { border-bottom-color: var(--b-line); }
+html[data-ui-theme="slate"] .ixb-famcard .ixb-secs { border-top-color: var(--b-line); }
+html[data-ui-theme="slate"] .ixb-famcard .ixb-tpic { background: var(--b-panel); border-color: transparent; }
+html[data-ui-theme="slate"] .ixb-famcard .ixb-strip button { background: var(--b-panel); }
+html[data-ui-theme="slate"] .ixb-chip.is-on small { color: #3b414a; }
+html[data-ui-theme="slate"] .ixb-tools select.is-set,
+html[data-ui-theme="slate"] .ixb-dd.is-set .ixb-dd-btn { border-color: var(--b-ink); color: var(--text-strong); }
+html[data-ui-theme="slate"] .ixb-bar button { border-radius: 8px; }
+
+/* ---- the ember gold of What's New ----
+ * #ffcb70 was the page's second accent: its big figures, its kickers, its
+ * steps. There is one accent here and these are not actions, so they are ink.
+ * The gold of fame, of what is kept and of Divine is another gold and stays. */
+html[data-ui-theme="slate"] :is(.pn-numbers b, .pm-count b, .pc-fig b, .rc-say.is-dmg, .pg-ico),
+html[data-ui-theme="slate"] .st-card em,
+html[data-ui-theme="slate"] .st-steps li::before,
+html[data-ui-theme="slate"] .st-pair > i,
+html[data-ui-theme="slate"] .pl-story nav em,
+html[data-ui-theme="slate"] .ixb-evlines b,
+html[data-ui-theme="slate"] .voucher-tip .k,
+html[data-ui-theme="slate"] .pd-stop.is-boss .pd-stop-h b,
+html[data-ui-theme="slate"] .pd-run .pd-stop.is-boss .pd-who { color: var(--text-strong); }
+html[data-ui-theme="slate"] :is(.news-bell-kick, .pd-eyebrow),
+html[data-ui-theme="slate"] .st-week h4,
+html[data-ui-theme="slate"] .voucher-panel h3,
+html[data-ui-theme="slate"] .st-place .st-pays { color: var(--muted); }
+html[data-ui-theme="slate"] :is(.pn-numbers b, .pm-count b, .pc-fig b),
+html[data-ui-theme="slate"] .st-card em { font-weight: 600; }
+html[data-ui-theme="slate"] .pn-why.is-changed { background: var(--b-lit); color: var(--text); }
+html[data-ui-theme="slate"] :is(.st-track, .fc2-track) i { background: var(--b-ink); }
+html[data-ui-theme="slate"] .st-track { background: var(--b-line); }
+html[data-ui-theme="slate"] .pd-stop.is-boss .pd-node,
+html[data-ui-theme="slate"] .pd-run .pd-stop.is-boss .pd-node { border-color: var(--b-ink); }
+html[data-ui-theme="slate"] .pd-run .pd-stop.is-boss .pd-stop-body { background: var(--b-raised); border-color: transparent; }
+html[data-ui-theme="slate"] .tc-alts-cell.is-top { border-color: var(--b-line-2); }
+html[data-ui-theme="slate"] .news-bell-dot { background: var(--b-blue); }
+html[data-ui-theme="slate"] .news-bell-dot::after { background: rgb(106 165 255 / .5); }
+html[data-ui-theme="slate"] .voucher-note.is-new { border-color: var(--b-blue); }
+html[data-ui-theme="slate"] .voucher-new { background: var(--b-blue); color: var(--b-on-blue); }
+html[data-ui-theme="slate"] .voucher-copy { background: var(--b-raised); color: var(--text); }
+html[data-ui-theme="slate"] .voucher-copy:hover { background: var(--b-hover); }
+html[data-ui-theme="slate"] :is(.voucher-panel, .voucher-tip, .wn-tip) { background: var(--b-panel); border: 1px solid var(--b-line-2); color: var(--text); }
+html[data-ui-theme="slate"] .voucher-reward.has-card:hover { background: var(--b-hover); border-color: var(--b-line-2); }
+
+/*
+ * Wells. The site sinks some boxes into a panel by painting them the page's
+ * colour or a veil of black; here a box inside a panel is always one step
+ * lighter than the panel, never darker.
+ */
+html[data-ui-theme="slate"] .audit-steps > li,
+html[data-ui-theme="slate"] :is(.tc-alts-pick, .voucher-code, .voucher-reward, .pn-pill, .pn-fx) {
+  background: var(--b-raised); border-color: transparent;
+}
+html[data-ui-theme="slate"] .tc-alts-pick:hover { background: var(--b-hover); border-color: var(--b-line-2); }
+html[data-ui-theme="slate"] .pm-nav .arrow { background: transparent; border-color: var(--b-line); }
+html[data-ui-theme="slate"] .pm-nav .arrow:hover:not(:disabled) { background: var(--b-hover); border-color: var(--b-line-2); }
+
+/* ---- What's New ---- */
+html[data-ui-theme="slate"] .pm-title { font-family: var(--b-display) !important; font-weight: 600; letter-spacing: -.025em !important; line-height: 1.02; }
+html[data-ui-theme="slate"] .pm-kick { color: var(--muted); font-size: .86em; }
+html[data-ui-theme="slate"] .pm-tabs { gap: 6px; }
+html[data-ui-theme="slate"] .pl-table th { background: var(--b-panel); border-bottom: 1px solid var(--b-line); font-size: 12.5px; color: var(--muted); }
+html[data-ui-theme="slate"] .pl-story > nav { border-right-color: var(--b-line); }
+html[data-ui-theme="slate"] .pl-story nav button { background: var(--b-raised); border-color: transparent; border-radius: 10px; }
+html[data-ui-theme="slate"] .pl-story nav button:hover { background: var(--b-hover); border-color: var(--b-line-2); }
+html[data-ui-theme="slate"] .pl-story nav button.is-on { background: var(--b-lit); border-color: var(--b-ink); }
+html[data-ui-theme="slate"] .pl-story nav .sp .pn-stage { background: var(--b-panel); }
+html[data-ui-theme="slate"] .pm-mosaic .pn-stage { background: var(--b-raised); border-radius: 10px; }
+/* The one being looked at: a ring of ink all the way round (an outline, since nothing here casts a shadow). */
+html[data-ui-theme="slate"] .pm-mosaic [data-n]:hover,
+html[data-ui-theme="slate"] .pc-gearrow .pn-stage:hover { outline: 1px solid var(--b-line-2); background: var(--b-hover); }
+html[data-ui-theme="slate"] .pm-mosaic [data-n].is-on,
+html[data-ui-theme="slate"] .pc-gearrow .pn-stage.is-on { outline: 2px solid var(--b-ink); background: var(--b-lit); }
+html[data-ui-theme="slate"] .pl-read .pl-text::-webkit-scrollbar-thumb { background: var(--b-line-2); }
+
+/* ---- the Pet Fame Calculator: one window high, so its own tight measure is kept ---- */
+html[data-ui-theme="slate"] #pagePets .fam { background: var(--b-panel); color: var(--muted); border-bottom-color: var(--b-line); font-weight: 600; }
+html[data-ui-theme="slate"] #pagePets .fam.cur { color: var(--text-strong); }
+html[data-ui-theme="slate"] #pagePets .ab { background: var(--b-raised); border-color: transparent; border-radius: 10px; }
+html[data-ui-theme="slate"] #pagePets .ab input[type=number] { background: var(--b-panel); }
+html[data-ui-theme="slate"] #pagePets :is(.pet canvas, .who canvas) { background: var(--b-raised); border: 0; }
+html[data-ui-theme="slate"] #pagePets .pet { border-radius: 8px; background: transparent; }
+html[data-ui-theme="slate"] #pagePets .pet:hover { background: var(--b-raised); border-color: transparent; }
+html[data-ui-theme="slate"] #pagePets .pet.on { background: var(--b-lit); border-color: var(--b-ink); }
+html[data-ui-theme="slate"] #pagePets .eff > div { border-color: transparent; }
+html[data-ui-theme="slate"] #pagePets .arena { border: 0; border-radius: 10px; }
+html[data-ui-theme="slate"] #pagePets .who .lockbtn { background: transparent; border-color: var(--b-line); border-radius: 999px; }
+/* The food every number is priced with: the ring of ink, where it was a gold glow. Its tick and its price stay gold - that is fame. */
+html[data-ui-theme="slate"] #pagePets .it.on { background: var(--b-lit); border-color: var(--b-ink); outline: 1px solid var(--b-ink); }
+html[data-ui-theme="slate"] #pagePets .used { background: var(--b-raised); border-color: transparent; border-radius: 10px; }
+html[data-ui-theme="slate"] #pagePets .used small { color: var(--muted); }
+html[data-ui-theme="slate"] #pagePets .node .pad { background: var(--b-raised); }
+html[data-ui-theme="slate"] #pagePets .node.here .pad { outline: 2px solid var(--c); outline-offset: 3px; }
+html[data-ui-theme="slate"] #pagePets :is(.detail, .lc-best > div, .lc-steps .st) { background: var(--b-raised); border-color: transparent; border-radius: 10px; }
+html[data-ui-theme="slate"] #pagePets .lc-table tbody tr.on { background: var(--b-lit); }
+html[data-ui-theme="slate"] #pagePets .tip { background: var(--b-panel); border-color: var(--b-line-2); border-radius: 10px; }
+
+/* ---- the way in: the planet and its sky are kept; the six bands go flat ---- */
+html[data-ui-theme="slate"] .ring-stage { --ink: 212, 9%, 62%; --ring-lit: #ffffff; }
+html[data-ui-theme="slate"] .ring-seg .back { fill: #181b1f; }
+html[data-ui-theme="slate"] .ring-seg.on .back { fill: #20242a; }
+html[data-ui-theme="slate"] .ring-seg .face { fill: none; }
+html[data-ui-theme="slate"] .ring-seg .lift { stroke: none; }
+html[data-ui-theme="slate"] .ring-seg :is(.lip, .end, .cap) { stroke: #2b3037; stroke-width: 1; }
+html[data-ui-theme="slate"] .ring-seg.on :is(.lip, .end, .cap) { stroke: #3b414a; stroke-width: 1; }
+html[data-ui-theme="slate"] .ring-copy .t { font-weight: 600; color: var(--text-strong); }
+html[data-ui-theme="slate"] .ring-copy :is(.s, .d) { color: var(--muted); }
+html[data-ui-theme="slate"] .ring-core b { font-weight: 600; }
+html[data-ui-theme="slate"] body[data-ring="list"] .ring-item { background: var(--b-panel); border: 1px solid var(--line-soft); border-radius: 16px; }
+html[data-ui-theme="slate"] .news-bell { background: var(--b-panel); border: 1px solid var(--b-line); border-radius: 999px; }
+html[data-ui-theme="slate"] .news-bell:hover { background: var(--b-hover); border-color: var(--b-line-2); transform: none; }
+html[data-ui-theme="slate"] .news-bell-kick { font-size: 11.5px; }
+/* The name over the world loses its gold halo; the picture itself is the game's and stays. */
+html[data-ui-theme="slate"] body[data-home="ring"] #pageHome .home-head .home-mark img,
+html[data-ui-theme="slate"] body[data-home="ring"] #pageHome .home-head h1.home-mark img { filter: none; }
+
+/* ====================================================================== *
+ * The Skin Viewer. It draws in a shadow root and links this file there;  *
+ * the page's rules above cannot see inside it, and these cannot see out. *
+ * The colours already reach it through the tokens; what follows is what  *
+ * is more than a colour: the face, the case, the flatness, the shapes.   *
+ * ====================================================================== */
+:host([data-ui-theme="slate"]) {
+  --sk-line: #2b3037;
+  --sk-line-soft: #23282e;
+  --sk-accent: #e9ebee;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: #101214;
+}
+:host([data-ui-theme="slate"]) .ui-host { --ui-hi: 233 235 238 !important; --ui-lo: 60 66 76 !important; --ui-glow: 0 0 0 !important; }
+:host([data-ui-theme="slate"]) *,
+:host([data-ui-theme="slate"]) *::before, :host([data-ui-theme="slate"]) *::after {
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+:host([data-ui-theme="slate"][data-integrated="true"]) { border-top: 0; }
+:host([data-ui-theme="slate"]) :is(button, input, a, [tabindex]):focus-visible { outline: 2px solid #6aa5ff !important; outline-offset: 2px; }
+
+/* A panel: the same quiet fill as a card on any other page. */
+:host([data-ui-theme="slate"]) .panel { background: #181b1f; border: 1px solid #23282e; border-radius: 16px; }
+:host([data-ui-theme="slate"]) .panel-title { border-bottom-color: #23282e; }
+:host([data-ui-theme="slate"]) .panel-title b { font-weight: 600; color: #f4f5f7; }
+
+:host([data-ui-theme="slate"]) :is(.section-label, .chosen-head, .chosen-kind, .list-head),
+:host([data-ui-theme="slate"]) .filter-box-head > span { font-size: 12.5px; font-weight: 600; color: #9ba3ad; }
+:host([data-ui-theme="slate"]) .chosen-kind { font-size: 11.5px; }
+:host([data-ui-theme="slate"]) .filter-box { background: transparent; border: 0; padding: 0; margin-top: 14px; }
+
+/* Somewhere to type, and a plain button. */
+:host([data-ui-theme="slate"]) input { background: #20242a; border: 1px solid #2b3037; border-radius: 10px; padding: 8px 12px; }
+:host([data-ui-theme="slate"]) input:focus { border-color: #6aa5ff; outline: 2px solid rgb(106 165 255 / .35); }
+:host([data-ui-theme="slate"]) input[type="range"] { background: transparent; border: 0; padding: 0; accent-color: #6aa5ff; outline: none; }
+:host([data-ui-theme="slate"]) button { background: transparent; border-color: #2b3037; border-radius: 10px; }
+:host([data-ui-theme="slate"]) :is(.stage-tools button, .dye-tools button, .combo-saved-actions button, .panel-expand):hover { background: #282d34; border-color: #3b414a; }
+
+/* Chips and the segmented switches: a pill track, the chosen one a light pill. */
+:host([data-ui-theme="slate"]) .filter-chip { background: transparent; border: 1px solid #2b3037; border-radius: 999px; color: #9ba3ad; font-weight: 500; font-size: 12px; padding: 4px 11px; }
+:host([data-ui-theme="slate"]) .filter-chip:hover { background: #282d34; border-color: #3b414a; color: #fff; }
+:host([data-ui-theme="slate"]) .filter-chip.chosen { background: #e9ebee; border-color: #e9ebee; color: #101214; font-weight: 600; }
+:host([data-ui-theme="slate"]) :is(.world-mode, .studio-theme-controls, .library-modes, .browse-mode-switch, .dye-target-switch) {
+  background: #20242a; border: 1px solid #2b3037; border-radius: 999px; padding: 2px; gap: 2px; overflow: visible;
+}
+:host([data-ui-theme="slate"]) :is(.world-mode, .studio-theme-controls, .library-modes, .browse-mode-switch) button,
+:host([data-ui-theme="slate"]) .dye-target-tab {
+  background: transparent; border: 0; border-radius: 999px; color: #9ba3ad; font-weight: 500;
+}
+:host([data-ui-theme="slate"]) :is(.world-mode, .studio-theme-controls, .library-modes, .browse-mode-switch) button:hover,
+:host([data-ui-theme="slate"]) .dye-target-tab:hover { background: transparent; color: #fff; }
+:host([data-ui-theme="slate"]) :is(.world-mode, .studio-theme-controls, .library-modes, .browse-mode-switch) button.selected,
+:host([data-ui-theme="slate"]) .dye-target-tab.active { background: #e9ebee; color: #101214; font-weight: 600; }
+:host([data-ui-theme="slate"]) .dye-target-box .dye-target-switch { border-radius: 14px; }
+:host([data-ui-theme="slate"]) .dye-target-box .dye-target-tab { border-radius: 12px; }
+:host([data-ui-theme="slate"]) .dye-target-tab.active :is(small, strong) { color: #101214; }
+
+/* A class, a skin, a dye: a raised tile; the chosen one a lighter tile in a ring of ink.
+   (The viewer names its two lists by id, so they are named the same way here.) */
+:host([data-ui-theme="slate"]) :is(.class-pick, .card, .dye-slot, .chosen-card, .combo-saved-card),
+:host([data-ui-theme="slate"]) #skins .skin.card,
+:host([data-ui-theme="slate"]) #dyeList .dye.card {
+  background: #20242a; border: 1px solid transparent; border-radius: 10px;
+}
+:host([data-ui-theme="slate"]) :is(.class-pick, .card, .dye-slot, .combo-saved-card):hover,
+:host([data-ui-theme="slate"]) #skins .skin.card:hover,
+:host([data-ui-theme="slate"]) #dyeList .dye.card:hover { background: #282d34; border-color: #3b414a; }
+:host([data-ui-theme="slate"]) :is(.class-pick.chosen, .card.chosen, .dye-slot.active, .class-pick.class-folded, .combo-saved-card.current),
+:host([data-ui-theme="slate"]) #skins .skin.card.chosen,
+:host([data-ui-theme="slate"]) #dyeList .dye.card.chosen {
+  background: #30353d; border-color: #e9ebee; color: #fff;
+}
+:host([data-ui-theme="slate"]) .all-pick .all-glyph { color: #9ba3ad; }
+:host([data-ui-theme="slate"]) :is(.thumb, .chosen-art, .dye-preview, .combo-saved-preview) { background: #181b1f; border-color: transparent; border-radius: 8px; }
+:host([data-ui-theme="slate"]) .card-copy b { font-weight: 600; }
+:host([data-ui-theme="slate"]) .chosen-name { font-weight: 600; }
+
+/* The one that does the thing. */
+:host([data-ui-theme="slate"]) :is(.chosen-open, .combo-dialog-save, .combo-use) {
+  background: #6aa5ff; border: 1px solid #6aa5ff; color: #07111f; font-weight: 600; border-radius: 10px;
+}
+:host([data-ui-theme="slate"]) :is(.chosen-open, .combo-dialog-save, .combo-use):hover { background: #8bbaff; border-color: #8bbaff; filter: none; }
+:host([data-ui-theme="slate"]) .save-combo { border-color: #2b3037; border-radius: 999px; }
+:host([data-ui-theme="slate"]) .save-combo:hover { background: #282d34; border-color: #3b414a; }
+
+/* The stage and what stands round it. */
+:host([data-ui-theme="slate"]) .stage-body canvas, :host([data-ui-theme="slate"]) .sandbox-stack { border-radius: 10px; }
+:host([data-ui-theme="slate"]) .combo-workbench { background: transparent; border-color: #23282e; }
+:host([data-ui-theme="slate"]) .combo-shelf-empty { color: #848d99; }
+:host([data-ui-theme="slate"]) .combo-dialog { background: #181b1f; border: 1px solid #3b414a; border-radius: 16px; }
+:host([data-ui-theme="slate"]) .combo-dialog-backdrop { background: rgb(8 9 11 / .72); }
+:host([data-ui-theme="slate"]) .panel-resize-grip::after { background: #3b414a; }
+:host([data-ui-theme="slate"]) .sandbox-place { color: #9ba3ad; }
