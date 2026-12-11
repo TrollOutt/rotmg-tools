@@ -96,3 +96,8 @@ blurb|The fix release of 3 December (hub.realmofthemadgod.com/news0/updates0/dec
 point|The Primordial Cavern's Fame bonuses rise from 200 to 300 for the first completion, and 600, 1200, 2400 and 6000 for the next ones: confirmed in the client.
 point|The client adds a Desert Wind Druid skin with its unlocker, and Tiramisu's Gift, a skin dropper that the client places in the Nexus. The notes only say the Hostess Tiramisu NPC has new lines.
 point|The Shiny Divine Pirate King's Cutlass leaves the Forge list and can no longer be forged. The Jotunn gets HP scaling; summons' white outlines can be turned off in the settings. Neither shows in the client's data.
+
+part|December 10 fix release
+blurb|The fix release of 10 December (hub.realmofthemadgod.com/news0/updates0/decfix2), read against the client of 9 December (build 27b86e6e).
+point|Two fixes: no more frame rate drops and lag spikes when a Primordial Cavern boss changes phase, and status conditions such as Armor Broken and Silenced show above the affected player only, not above everyone.
+point|Neither shows in the client's data: the 9 December client declares exactly what the 3 December one did, with no object, number or enchantment moved.
