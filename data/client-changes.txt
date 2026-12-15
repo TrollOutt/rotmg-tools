@@ -1,4 +1,12 @@
-## provenance: {"built":"2026-12-11T06:00:40.356Z","from":{"kind":"client","build":"27b86e6e72e54d6d96841cbc85f38dd0","date":"2026-12-09"},"tool":"tools/read-client.js"}
+## provenance: {"built":"2026-12-15T19:42:43.578Z","from":{"kind":"client","build":"63e7fcbcd03b4c0fbbae2a3cbc3100cb","date":"2026-12-15"},"tool":"tools/read-client.js"}
+## 2026-12-15 — build 63e7fcbcd03b4c0fbbae2a3cbc3100cb
+~ ench: Endemic Adaptation [ENDEMIC_ADAPTATION]: Incompatible Labels AWAKENED,ONHITSTAT,PROCVITALITY -> AWAKENED,ONHITSTAT,PROCVITALITY,SINGLESTAT
++ item: Pirate King's Cutlass Not Gold
++ item: WWizardST0
++ item: WWizardST1
++ item: WWizardST2
++ item: WWizardST3
+
 ## 2026-12-09 — build 27b86e6e72e54d6d96841cbc85f38dd0
 = nothing moved
 

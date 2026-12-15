@@ -1,4 +1,4 @@
-## provenance: {"built":"2026-12-09T00:00:00.000Z","from":{"build":"27b86e6e72e54d6d96841cbc85f38dd0","date":"2026-12-09","kind":"client"},"tool":"tools/generate-artifacts.js"}
+## provenance: {"built":"2026-12-15T00:00:00.000Z","from":{"build":"63e7fcbcd03b4c0fbbae2a3cbc3100cb","date":"2026-12-15","kind":"client"},"tool":"tools/generate-artifacts.js"}
 ## Every artifact an installed RotMG client defines, and the rules of the
 ## pool each one draws from.
 ##
