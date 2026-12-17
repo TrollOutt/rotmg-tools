@@ -1,4 +1,4 @@
-## provenance: {"built":"2026-12-11T06:00:40.356Z","from":{"kind":"client","build":"27b86e6e72e54d6d96841cbc85f38dd0","date":"2026-12-09"},"tool":"tools/read-client.js"}
+## provenance: {"built":"2026-12-15T19:42:43.578Z","from":{"kind":"client","build":"63e7fcbcd03b4c0fbbae2a3cbc3100cb","date":"2026-12-15"},"tool":"tools/read-client.js"}
 ## What an installed RotMG client says about enchanting, as of the build below.
 ##
 ## Written by tools/read-client.js --snapshot. Its only purpose is to be
@@ -8,7 +8,7 @@
 ## One sorted line per fact, so git can diff it as well.
 ## Format: kind|name|fields…
 
-build|27b86e6e72e54d6d96841cbc85f38dd0
+build|63e7fcbcd03b4c0fbbae2a3cbc3100cb
 ench|ALIEN_NEO_ONSHOOT_ATTACK|Neo Alien OnShoot Attack Boost|7500||ALIEN,ARMOR,ATTACK,NEO_ALIEN,ONSHOOT,ONSHOOTSTAT,PROC,PROCATTACK,RING,STATBOOST,WEAPON|ONSHOOTSTAT,PROCATTACK|EQUIPMENT|ABILITY,NEO_ALIEN
 ench|ALIEN_NEO_ONSHOOT_ATTACK_ROLLABLE|Neo Alien OnShoot Attack Boost|10000||ALIEN,ARMOR,ATTACK,NEO_ALIEN,ONSHOOT,ONSHOOTSTAT,PROC,PROCATTACK,RING,ROLLABLE,STATBOOST,WEAPON|ONSHOOTSTAT,PROCATTACK|EQUIPMENT,NEO_ALIEN|ABILITY
 ench|ALIEN_NEO_ONSHOOT_DEFENSE|Neo Alien OnShoot Defense Boost|7500||ALIEN,ARMOR,DEFENSE,NEO_ALIEN,ONSHOOT,ONSHOOTSTAT,PROC,PROCDEFENSE,RING,STATBOOST,WEAPON|ONSHOOTSTAT,PROCDEFENSE|EQUIPMENT|ABILITY,NEO_ALIEN
@@ -155,7 +155,7 @@ ench|DRAKE_WARDEN|Drake Warden|7500||AWAKENED,DUALSTAT,FLATBONUS,ROLLABLE,STAT,S
 ench|Dust_Bonus|Dust Bonus|200000|0.35000 0.30000 0.20000 0.15000|DUST,REWARD,REWARDBONUS,ROLLABLE|REWARDBONUS|EQUIPMENT|
 ench|Dust_Loot_Bonus|Dust Loot Bonus|200000|0.35000 0.30000 0.20000 0.15000|DUALREWARDBONUS,DUST,LOOT,REWARD,ROLLABLE|DUALREWARDBONUS|RING|
 ench|EASTER_EGGSPOSING_SHOT|Eggsposing Shot|1000||EASTER,EGGSPOSING,UNIQUE,WEAPONDAMAGE,WEAPONFIRERATE,WEAPONRANGE|UNIQUE,WEAPONDAMAGE,WEAPONFIRERATE,WEAPONRANGE|EASTER_ENCHANTABLE,EQUIPMENT,WEAPON|ABILITY,ARMOR,RING
-ench|ENDEMIC_ADAPTATION|Endemic Adaptation|3750||AWAKENED,LIFE,ONHITSTAT,PROCVITALITY,ROLLABLE,SINGLESTAT,STAT|AWAKENED,ONHITSTAT,PROCVITALITY|ARMOR,EQUIPMENT,FUNGALBREASTPLATE|ABILITY,RING,WEAPON
+ench|ENDEMIC_ADAPTATION|Endemic Adaptation|3750||AWAKENED,LIFE,ONHITSTAT,PROCVITALITY,ROLLABLE,SINGLESTAT,STAT|AWAKENED,ONHITSTAT,PROCVITALITY,SINGLESTAT|ARMOR,EQUIPMENT,FUNGALBREASTPLATE|ABILITY,RING,WEAPON
 ench|ETERNAL_RESTORATION|Eternal Restoration|750||FLATREGEN,LIFEREGEN,MANAREGEN,RECOVERY,RING,ROLLABLE,UNIQUE|LIFEREGEN,MANAREGEN,UNIQUE|RING|ABILITY,ARMOR,WEAPON
 ench|FireRate_Bonus|FireRate Bonus|200000|0.35000 0.30000 0.20000 0.15000|DAMAGE,ROLLABLE,WEAPON,WEAPONFIRERATE|WEAPONDAMAGE,WEAPONFIRERATE|WEAPON|
 ench|FireRate_Tradeoff|FireRate -Damage Tradeoff|100000|0.35000 0.30000 0.20000 0.15000|DAMAGE,ROLLABLE,TRADEOFF,WEAPON,WEAPONFIRERATE|WEAPONDAMAGE,WEAPONFIRERATE|WEAPON|
@@ -2055,6 +2055,7 @@ item|Pharaoh's Requiem Shiny|redDust|1,1,0.25,0.125|50,65,80,100|Default Enchant
 item|Piper's Pan Flute|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Pirate King's Cutlass|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Pirate King's Cutlass Gold|redDust|1,1,1,1|50,65,80,100|Default Enchantment Pool
+item|Pirate King's Cutlass Not Gold|redDust|1,1,1,1|50,65,80,100|Default Enchantment Pool
 item|Pirate King's Cutlass Shiny|redDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Pirate Queen's Brigandine|redDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Pirate's Artillery|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
@@ -2819,6 +2820,10 @@ item|Wormtooth Saw|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantm
 item|Wrathful Conduit|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Wretched Rags|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Wretched Rags Shiny|purpleDust|1,1,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|WWizardST0|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|WWizardST1|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|WWizardST2|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
+item|WWizardST3|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Wyrmhide Armor|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Wyrmhide Armor (SB)|purpleDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool
 item|Wyvern Skin Armor|greenDust|0.5,0.375,0.25,0.125|50,65,80,100|Default Enchantment Pool

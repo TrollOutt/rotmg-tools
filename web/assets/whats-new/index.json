@@ -1,5 +1,5 @@
 {
- "made": "2026-12-11",
+ "made": "2026-12-15",
  "notes": {
   "parts": [
    {
@@ -416,6 +416,162 @@
      "Neither shows in the client's data: the 9 December client declares exactly what the 3 December one did, with no object, number or enchantment moved."
     ],
     "blurb": "The fix release of 10 December (hub.realmofthemadgod.com/news0/updates0/decfix2), read against the client of 9 December (build 27b86e6e)."
+   },
+   {
+    "title": "Oryxmas continues",
+    "points": [
+     "The Eternal Frost returns to the midwestern ocean of the Realm, between the northern Veteran biomes and the southern Rookie and Adept ones, with Beacon Guardians, reindeer and familiar faces. The notes' Skeyper and Santa Appetizer are the client's The Skeyper and The Santappetizer: the Keyper and the Appetizer under their winter names.",
+     "The client also gives the reworked realm gods winter names; the notes do not name them.",
+     "New Oryxmas missions run until 5 January, against the Ice Sculptor and the Jotunns, for Jotunn UTs, the Ice Sculptor's Chisel and Pick, Oryxmas equipment and winter cosmetics. Parties earn bonus XP in dungeons for the whole event.",
+     "A free Oryxmas Campaign runs from 15 December to 5 January (grace period until 7 January), with tokens collected across the Realm and its dungeons. In the client they are the Frozen Fragments, from x1 to x30.",
+     "The Primordial Cavern has the Ice Sculptor Veteran and the Loot Elf for the whole event; each week three more dungeons have an Ice Sculptor and the Loot Elf, which spawns after a boss or in other rooms. The Loot Elf is the client's Loot Broom, renamed."
+    ],
+    "blurb": "The update of 15 December (hub.realmofthemadgod.com/news0/updates0/oryxmasc), read against the client of that day (build 63e7fcbc).",
+    "shows": [
+     {
+      "kind": "things",
+      "args": "The Skeyper;The Santappetizer;Jack Frost;Snowy The Frost God"
+     },
+     {
+      "kind": "pairs",
+      "args": "Cube God>Ice Cube God;Pentaract>Frostaract;Hermit God>Hat God;Ghost Ship>Frozen Ship;Skull Shrine>Snow Shrine;Grand Sphinx>Jolly Sphinx;Rock Dragon>Wrapped Dragon"
+     },
+     {
+      "kind": "things",
+      "args": "Frozen Fragments x1::campaign points"
+     },
+     {
+      "kind": "pairs",
+      "args": "Loot Broom>Loot Elf"
+     },
+     {
+      "kind": "list",
+      "args": "Week 3|Cnidarian Reef; Kogbold Steamworks; Advanced Kogbold Steamworks"
+     },
+     {
+      "kind": "list",
+      "args": "Week 4|Sulfurous Wetlands; The Nest; Plagued Nest"
+     },
+     {
+      "kind": "list",
+      "args": "Week 5|Lair of Draconis; Spectral Penitentiary; Fungal Cavern"
+     }
+    ],
+    "flow": [
+     {
+      "point": "The Eternal Frost returns to the midwestern ocean of the Realm, between the northern Veteran biomes and the southern Rookie and Adept ones, with Beacon Guardians, reindeer and familiar faces. The notes' Skeyper and Santa Appetizer are the client's The Skeyper and The Santappetizer: the Keyper and the Appetizer under their winter names."
+     },
+     {
+      "show": {
+       "kind": "things",
+       "args": "The Skeyper;The Santappetizer;Jack Frost;Snowy The Frost God"
+      }
+     },
+     {
+      "point": "The client also gives the reworked realm gods winter names; the notes do not name them."
+     },
+     {
+      "show": {
+       "kind": "pairs",
+       "args": "Cube God>Ice Cube God;Pentaract>Frostaract;Hermit God>Hat God;Ghost Ship>Frozen Ship;Skull Shrine>Snow Shrine;Grand Sphinx>Jolly Sphinx;Rock Dragon>Wrapped Dragon"
+      }
+     },
+     {
+      "point": "New Oryxmas missions run until 5 January, against the Ice Sculptor and the Jotunns, for Jotunn UTs, the Ice Sculptor's Chisel and Pick, Oryxmas equipment and winter cosmetics. Parties earn bonus XP in dungeons for the whole event."
+     },
+     {
+      "point": "A free Oryxmas Campaign runs from 15 December to 5 January (grace period until 7 January), with tokens collected across the Realm and its dungeons. In the client they are the Frozen Fragments, from x1 to x30."
+     },
+     {
+      "show": {
+       "kind": "things",
+       "args": "Frozen Fragments x1::campaign points"
+      }
+     },
+     {
+      "point": "The Primordial Cavern has the Ice Sculptor Veteran and the Loot Elf for the whole event; each week three more dungeons have an Ice Sculptor and the Loot Elf, which spawns after a boss or in other rooms. The Loot Elf is the client's Loot Broom, renamed."
+     },
+     {
+      "show": {
+       "kind": "pairs",
+       "args": "Loot Broom>Loot Elf"
+      }
+     },
+     {
+      "show": {
+       "kind": "list",
+       "args": "Week 3|Cnidarian Reef; Kogbold Steamworks; Advanced Kogbold Steamworks"
+      }
+     },
+     {
+      "show": {
+       "kind": "list",
+       "args": "Week 4|Sulfurous Wetlands; The Nest; Plagued Nest"
+      }
+     },
+     {
+      "show": {
+       "kind": "list",
+       "args": "Week 5|Lair of Draconis; Spectral Penitentiary; Fungal Cavern"
+      }
+     }
+    ]
+   },
+   {
+    "title": "The Frozen Golem Wizard",
+    "points": [
+     "Based on the Twilight Archmage Set. The client adds its four pieces, the Frozen Golem Staff, Frozen Golem Spell, Thick Winter Coat and Frozen Golem Core, with the set's skin and a Mini Frozen Golem Wizard skin.",
+     "Accounts more than seven years old can claim the Mad God-Veterans Skin Pack, one Veteran skin per class. The Reindeer Mystery Bags' effects are on until 5 January."
+    ],
+    "blurb": "A new Wizard set in the shop, for a limited time.",
+    "shows": [
+     {
+      "kind": "set",
+      "args": "Frozen Golem Wizard Set"
+     }
+    ],
+    "flow": [
+     {
+      "show": {
+       "kind": "set",
+       "args": "Frozen Golem Wizard Set"
+      }
+     },
+     {
+      "point": "Based on the Twilight Archmage Set. The client adds its four pieces, the Frozen Golem Staff, Frozen Golem Spell, Thick Winter Coat and Frozen Golem Core, with the set's skin and a Mini Frozen Golem Wizard skin."
+     },
+     {
+      "point": "Accounts more than seven years old can claim the Mad God-Veterans Skin Pack, one Veteran skin per class. The Reindeer Mystery Bags' effects are on until 5 January."
+     }
+    ]
+   },
+   {
+    "title": "December 15 fixes",
+    "points": [
+     "Two of them can be read in the client: Endemic Adaptation, the Fungal Breastplate's awakening, can no longer be combined with a single-stat enchantment, and the Mimic Crystal is now a piece of the Heirlooms set. Known issue: the Ice Sculptor's HP is scaled in the Plagued Nest and the Advanced Kogbold Steamworks.",
+     "The client also gives the Gold Pirate King's Cutlass a new object; the one it had is kept as \"Pirate King's Cutlass Not Gold\". The notes say nothing of it."
+    ],
+    "blurb": "The fixes of the same update, mostly in the Primordial Cavern.",
+    "shows": [
+     {
+      "kind": "checks",
+      "args": "The boss music plays even when the Crystal Worm Husk dies quickly;;Fewer rooms in the Giga Crystal branches;;No worms within 30 tiles of the spawn room;;The Bis modifier opens its portal;;Drought ends with the boss's desperation phase, so clovers work again;;Seasonal-only Shinies no longer drop for non-seasonal characters, in the dungeon or from the Quest Chest;;Janus no longer drops the Esoteric Buckler"
+     }
+    ],
+    "flow": [
+     {
+      "show": {
+       "kind": "checks",
+       "args": "The boss music plays even when the Crystal Worm Husk dies quickly;;Fewer rooms in the Giga Crystal branches;;No worms within 30 tiles of the spawn room;;The Bis modifier opens its portal;;Drought ends with the boss's desperation phase, so clovers work again;;Seasonal-only Shinies no longer drop for non-seasonal characters, in the dungeon or from the Quest Chest;;Janus no longer drops the Esoteric Buckler"
+      }
+     },
+     {
+      "point": "Two of them can be read in the client: Endemic Adaptation, the Fungal Breastplate's awakening, can no longer be combined with a single-stat enchantment, and the Mimic Crystal is now a piece of the Heirlooms set. Known issue: the Ice Sculptor's HP is scaled in the Plagued Nest and the Advanced Kogbold Steamworks."
+     },
+     {
+      "point": "The client also gives the Gold Pirate King's Cutlass a new object; the one it had is kept as \"Pirate King's Cutlass Not Gold\". The notes say nothing of it."
+     }
+    ]
    }
   ],
   "title": "The Frozen Winter",
@@ -444,7 +600,7 @@
  "upcoming": [],
  "before": "730b86d6dab64c41a24f1be50ef46862",
  "counts": {
-  "added": 351,
+  "added": 396,
   "changed": 20,
   "gone": 6
  },
@@ -455,22 +611,22 @@
    "gone": 3
   },
   "abilities": {
-   "added": 7,
+   "added": 8,
    "changed": 10,
    "gone": 0
   },
   "consumables": {
-   "added": 31,
+   "added": 61,
    "changed": 0,
    "gone": 0
   },
   "skins": {
-   "added": 10,
+   "added": 13,
    "changed": 0,
    "gone": 0
   },
   "backstage": {
-   "added": 140,
+   "added": 147,
    "changed": 0,
    "gone": 0
   },
@@ -484,19 +640,19 @@
    "changed": 0,
    "gone": 3
   },
-  "rings": {
-   "added": 2,
-   "changed": 1,
-   "gone": 0
-  },
   "weapons": {
-   "added": 6,
+   "added": 8,
    "changed": 5,
    "gone": 0
   },
   "armour": {
-   "added": 1,
+   "added": 2,
    "changed": 2,
+   "gone": 0
+  },
+  "rings": {
+   "added": 3,
+   "changed": 1,
    "gone": 0
   }
  },
@@ -544,6 +700,56 @@
       "clips": {
        "stand": {
         "file": "mimic-crystal.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Frozen Golem Spell",
+     "type": "0xF9A8",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj6",
+      "index": 1290
+     },
+     "description": "A spell used to summon frozen golems.",
+     "labels": [
+      "EQUIPMENT",
+      "ABILITY",
+      "SPELL",
+      "STATMOD",
+      "ST",
+      "TAB_ST",
+      "ST_ABILITY",
+      "STGEN_1",
+      "POWERTIER_SS",
+      "RESKIN",
+      "XPBONUS",
+      "MPCOST"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 11,
+      "feed power": 1000,
+      "bag": 8,
+      "XP bonus": 7,
+      "mp cost": 90,
+      "soulbound": true,
+      "slot odds": "50% · 37.5% · 25% · 12.5%",
+      "damage": "85-145",
+      "range": 0,
+      "on equip MAXMP": 20,
+      "on equip VIT": 5
+     },
+     "clientId": "WWizardST1",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "wwizardst1.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -1583,6 +1789,83 @@
      }
     },
     {
+     "id": "Mini Frozen Golem Wizard",
+     "type": "0x9E73",
+     "art": {
+      "kind": "moving",
+      "atlas": "playerskins",
+      "index": 1349
+     },
+     "description": null,
+     "labels": [],
+     "facts": {
+      "class": "Skin",
+      "tier": 4,
+      "for": "Wizard"
+     },
+     "sprite": {
+      "moving": true,
+      "clips": {
+       "stand": {
+        "file": "mini-frozen-golem-wizard-stand.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       },
+       "walk": {
+        "file": "mini-frozen-golem-wizard-walk.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 2
+       },
+       "attack": {
+        "file": "mini-frozen-golem-wizard-attack.png",
+        "tile": 16,
+        "height": 8,
+        "frames": 2
+       }
+      }
+     }
+    },
+    {
+     "id": "Frozen Golem Wizard Set Skin",
+     "type": "0xF9B7",
+     "art": {
+      "kind": "moving",
+      "atlas": "playerskins16",
+      "index": 797
+     },
+     "description": null,
+     "labels": [],
+     "facts": {
+      "class": "Skin",
+      "for": "Wizard"
+     },
+     "sprite": {
+      "moving": true,
+      "clips": {
+       "stand": {
+        "file": "frozen-golem-wizard-set-skin-stand.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 1
+       },
+       "walk": {
+        "file": "frozen-golem-wizard-set-skin-walk.png",
+        "tile": 16,
+        "height": 16,
+        "frames": 3
+       },
+       "attack": {
+        "file": "frozen-golem-wizard-set-skin-attack.png",
+        "tile": 32,
+        "height": 16,
+        "frames": 2
+       }
+      }
+     }
+    },
+    {
      "id": "Grove Keeper Druid Skin",
      "type": "0x8ef3",
      "art": {
@@ -1789,6 +2072,48 @@
        },
        "attack": {
         "file": "desert-wind-druid-skin-attack.png",
+        "tile": 16,
+        "height": 8,
+        "frames": 2
+       }
+      }
+     }
+    },
+    {
+     "id": "Mini Frozen Golem Wizard Skin",
+     "type": "0x9E74",
+     "art": {
+      "kind": "moving",
+      "atlas": "playerskins",
+      "index": 1349
+     },
+     "description": "A tiny frozen golem, carrying a spark of magic through the winter chill.\\n\\nSkin Class: Wizard",
+     "labels": [],
+     "facts": {
+      "class": "Equipment",
+      "slot": 10,
+      "feed power": 1000,
+      "bag": 7,
+      "soulbound": true,
+      "consumable": true
+     },
+     "sprite": {
+      "moving": true,
+      "clips": {
+       "stand": {
+        "file": "mini-frozen-golem-wizard-skin-stand.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       },
+       "walk": {
+        "file": "mini-frozen-golem-wizard-skin-walk.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 2
+       },
+       "attack": {
+        "file": "mini-frozen-golem-wizard-skin-attack.png",
         "tile": 16,
         "height": 8,
         "frames": 2
@@ -3166,43 +3491,50 @@
     }
    ]
   },
-  "rings": {
+  "weapons": {
    "added": [
     {
-     "id": "Ice Sculptor's Chisel",
-     "type": "0x9b93",
+     "id": "Frozen Golem Staff",
+     "type": "0xF9A7",
      "art": {
       "kind": "still",
-      "atlas": "sorcEncountersObjects8x8",
-      "index": 553
+      "atlas": "lofiObj6",
+      "index": 1288
      },
-     "description": "One of the Ice Sculptor's trusted tools for creating his frosty works of art.",
+     "description": "A staff carried by a frozen golem, fitted with a blue gem.",
      "labels": [
       "EQUIPMENT",
-      "RING",
-      "UT",
-      "TAB_UT",
-      "POWERTIER_B",
+      "WEAPON",
+      "STAFF",
+      "ST",
+      "TAB_ST",
+      "ST_WEAPON",
+      "STGEN_1",
+      "POWERTIER_SS",
+      "RESKIN",
       "XPBONUS"
      ],
      "facts": {
       "class": "Equipment",
-      "slot": 9,
-      "feed power": 550,
-      "bag": 6,
-      "XP bonus": 5,
+      "slot": 17,
+      "power": 170,
+      "feed power": 800,
+      "bag": 8,
+      "XP bonus": 7,
+      "rate of fire": 1,
+      "shots": 1,
+      "arc gap": 0,
       "soulbound": true,
-      "slot odds": "100% · 100% · 25% · 12.5%",
-      "on equip MAXHP": 80,
-      "on equip DEX": 3,
-      "on equip SPD": 3,
-      "on equip WIS": 3
+      "slot odds": "50% · 37.5% · 25% · 12.5%",
+      "damage": "175-210",
+      "range": 24
      },
+     "clientId": "WWizardST0",
      "sprite": {
       "moving": false,
       "clips": {
        "stand": {
-        "file": "ice-sculptor-s-chisel.png",
+        "file": "wwizardst0.png",
         "tile": 8,
         "height": 8,
         "frames": 1
@@ -3210,165 +3542,6 @@
       }
      }
     },
-    {
-     "id": "Ice Sculptor's Pick",
-     "type": "0x9ba7",
-     "art": {
-      "kind": "still",
-      "atlas": "sorcEncountersObjects8x8",
-      "index": 554
-     },
-     "description": "The Ice Sculptor's most prized tool, best suited for breaking off large chunks of ice or flesh.",
-     "labels": [
-      "EQUIPMENT",
-      "RING",
-      "UT",
-      "TAB_UT",
-      "POWERTIER_A",
-      "XPBONUS"
-     ],
-     "facts": {
-      "class": "Equipment",
-      "slot": 9,
-      "feed power": 700,
-      "bag": 6,
-      "XP bonus": 6,
-      "soulbound": true,
-      "slot odds": "100% · 100% · 25% · 12.5%",
-      "on equip MAXHP": 100,
-      "on equip DEX": 4,
-      "on equip SPD": 4,
-      "on equip WIS": 4
-     },
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "ice-sculptor-s-pick.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    }
-   ],
-   "changed": [
-    {
-     "id": "Elderfrost Keepsake",
-     "type": "0xA570",
-     "art": {
-      "kind": "still",
-      "atlas": "lofiObj3",
-      "index": 3176
-     },
-     "description": "The gem atop this ring is actually an unmeltable chunk of ice carved from the mountainous homeland of the Jotunn.",
-     "labels": [
-      "JOTUNNDROP",
-      "EQUIPMENT",
-      "RING",
-      "UT",
-      "TAB_UT",
-      "POWERTIER_A",
-      "REALMWHITE",
-      "XPBONUS"
-     ],
-     "facts": {
-      "class": "Equipment",
-      "slot": 9,
-      "power": 68,
-      "feed power": 800,
-      "bag": 6,
-      "XP bonus": 7,
-      "soulbound": true,
-      "slot odds": "50% · 37.5% · 25% · 12.5%",
-      "damage": "40-40",
-      "range": 0,
-      "pierces": true,
-      "passes cover": true,
-      "on equip MAXHP": 110,
-      "on equip DEX": 4
-     },
-     "moved": [
-      {
-       "fact": "feed power",
-       "was": 500,
-       "now": 800
-      },
-      {
-       "fact": "bag",
-       "was": 4,
-       "now": 6
-      },
-      {
-       "fact": "on equip MAXHP",
-       "was": 120,
-       "now": 110
-      },
-      {
-       "fact": "on equip MAXMP",
-       "was": 50,
-       "now": null
-      },
-      {
-       "fact": "on equip DEX",
-       "was": 6,
-       "now": 4
-      },
-      {
-       "fact": "on equip WIS",
-       "was": 6,
-       "now": null
-      },
-      {
-       "fact": "on equip DEF",
-       "was": 6,
-       "now": null
-      },
-      {
-       "fact": "damage",
-       "was": null,
-       "now": "40-40"
-      },
-      {
-       "fact": "range",
-       "was": null,
-       "now": 0
-      },
-      {
-       "fact": "pierces",
-       "was": null,
-       "now": true
-      },
-      {
-       "fact": "passes cover",
-       "was": null,
-       "now": true
-      },
-      {
-       "fact": "labels",
-       "was": "EQUIPMENT,RING,UT,TAB_UT,POWERTIER_C,TRADEABLE,REALMWHITE,XPBONUS",
-       "now": "JOTUNNDROP,EQUIPMENT,RING,UT,TAB_UT,POWERTIER_A,REALMWHITE,XPBONUS"
-      }
-     ],
-     "clientId": "Frosted Great Ring",
-     "sprite": {
-      "moving": false,
-      "clips": {
-       "stand": {
-        "file": "frosted-great-ring.png",
-        "tile": 8,
-        "height": 8,
-        "frames": 1
-       }
-      }
-     }
-    }
-   ],
-   "gone": []
-  },
-  "weapons": {
-   "added": [
     {
      "id": "Chilling Blow",
      "type": "0x9B78",
@@ -3520,6 +3693,54 @@
     {
      "id": "Pirate King's Cutlass",
      "type": "0x4D2C",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObjShiny",
+      "index": 2009
+     },
+     "description": "Used only by the pirates who would make themselves kings, this cutlass is said to be cursed as each Pirate King seems to be killed rather unexpectedly.",
+     "labels": [
+      "EQUIPMENT",
+      "WEAPON",
+      "SWORD",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_B",
+      "TRADEABLE",
+      "XPBONUS",
+      "CUTLASS",
+      "ORG_DDOCKS"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 1,
+      "power": 192,
+      "feed power": 800,
+      "bag": 6,
+      "XP bonus": 6,
+      "rate of fire": 1.3,
+      "shots": 1,
+      "slot odds": "100% · 100% · 100% · 100%",
+      "damage": "180-230",
+      "range": 3.3,
+      "on equip SPD": 3
+     },
+     "clientId": "Pirate King's Cutlass Not Gold",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "pirate-king-s-cutlass-not-gold.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Pirate King's Cutlass",
+     "type": "0x4D30",
      "art": {
       "kind": "still",
       "atlas": "lofiObjShiny",
@@ -4065,6 +4286,55 @@
   "armour": {
    "added": [
     {
+     "id": "Thick Winter Coat",
+     "type": "0xF9AA",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj6",
+      "index": 1291
+     },
+     "description": "A thick winter coat with a fur collar. Warm enough to work on frozen golems all day.",
+     "labels": [
+      "EQUIPMENT",
+      "ARMOR",
+      "ROBE",
+      "SUMMONPOWERED",
+      "ST",
+      "TAB_ST",
+      "ST_ARMOR",
+      "STGEN_1",
+      "POWERTIER_S",
+      "RESKIN",
+      "XPBONUS"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 14,
+      "power": 82,
+      "feed power": 850,
+      "bag": 8,
+      "XP bonus": 6,
+      "soulbound": true,
+      "slot odds": "50% · 37.5% · 25% · 12.5%",
+      "on equip MAXHP": 60,
+      "on equip MAXMP": 50,
+      "on equip DEF": 10,
+      "on equip SPD": 5
+     },
+     "clientId": "WWizardST2",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "wwizardst2.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
      "id": "Ritual Robe Gold",
      "type": "0x4D27",
      "art": {
@@ -4209,6 +4479,254 @@
       "clips": {
        "stand": {
         "file": "fungal-breastplate-shiny.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    }
+   ],
+   "gone": []
+  },
+  "rings": {
+   "added": [
+    {
+     "id": "Frozen Golem Core",
+     "type": "0xF9AB",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj6",
+      "index": 1292
+     },
+     "description": "A small golem core set in a ring. A blue light glows inside.",
+     "labels": [
+      "EQUIPMENT",
+      "RING",
+      "ST",
+      "TAB_ST",
+      "ST_RING",
+      "STGEN_1",
+      "POWERTIER_A",
+      "RESKIN",
+      "XPBONUS"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 9,
+      "power": 60,
+      "feed power": 750,
+      "bag": 8,
+      "XP bonus": 5,
+      "soulbound": true,
+      "slot odds": "50% · 37.5% · 25% · 12.5%",
+      "on equip MAXHP": 60,
+      "on equip MAXMP": 20,
+      "on equip DEF": 5,
+      "on equip SPD": 5
+     },
+     "clientId": "WWizardST3",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "wwizardst3.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Ice Sculptor's Chisel",
+     "type": "0x9b93",
+     "art": {
+      "kind": "still",
+      "atlas": "sorcEncountersObjects8x8",
+      "index": 553
+     },
+     "description": "One of the Ice Sculptor's trusted tools for creating his frosty works of art.",
+     "labels": [
+      "EQUIPMENT",
+      "RING",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_B",
+      "XPBONUS"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 9,
+      "feed power": 550,
+      "bag": 6,
+      "XP bonus": 5,
+      "soulbound": true,
+      "slot odds": "100% · 100% · 25% · 12.5%",
+      "on equip MAXHP": 80,
+      "on equip DEX": 3,
+      "on equip SPD": 3,
+      "on equip WIS": 3
+     },
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "ice-sculptor-s-chisel.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    },
+    {
+     "id": "Ice Sculptor's Pick",
+     "type": "0x9ba7",
+     "art": {
+      "kind": "still",
+      "atlas": "sorcEncountersObjects8x8",
+      "index": 554
+     },
+     "description": "The Ice Sculptor's most prized tool, best suited for breaking off large chunks of ice or flesh.",
+     "labels": [
+      "EQUIPMENT",
+      "RING",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_A",
+      "XPBONUS"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 9,
+      "feed power": 700,
+      "bag": 6,
+      "XP bonus": 6,
+      "soulbound": true,
+      "slot odds": "100% · 100% · 25% · 12.5%",
+      "on equip MAXHP": 100,
+      "on equip DEX": 4,
+      "on equip SPD": 4,
+      "on equip WIS": 4
+     },
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "ice-sculptor-s-pick.png",
+        "tile": 8,
+        "height": 8,
+        "frames": 1
+       }
+      }
+     }
+    }
+   ],
+   "changed": [
+    {
+     "id": "Elderfrost Keepsake",
+     "type": "0xA570",
+     "art": {
+      "kind": "still",
+      "atlas": "lofiObj3",
+      "index": 3176
+     },
+     "description": "The gem atop this ring is actually an unmeltable chunk of ice carved from the mountainous homeland of the Jotunn.",
+     "labels": [
+      "JOTUNNDROP",
+      "EQUIPMENT",
+      "RING",
+      "UT",
+      "TAB_UT",
+      "POWERTIER_A",
+      "REALMWHITE",
+      "XPBONUS"
+     ],
+     "facts": {
+      "class": "Equipment",
+      "slot": 9,
+      "power": 68,
+      "feed power": 800,
+      "bag": 6,
+      "XP bonus": 7,
+      "soulbound": true,
+      "slot odds": "50% · 37.5% · 25% · 12.5%",
+      "damage": "40-40",
+      "range": 0,
+      "pierces": true,
+      "passes cover": true,
+      "on equip MAXHP": 110,
+      "on equip DEX": 4
+     },
+     "moved": [
+      {
+       "fact": "feed power",
+       "was": 500,
+       "now": 800
+      },
+      {
+       "fact": "bag",
+       "was": 4,
+       "now": 6
+      },
+      {
+       "fact": "on equip MAXHP",
+       "was": 120,
+       "now": 110
+      },
+      {
+       "fact": "on equip MAXMP",
+       "was": 50,
+       "now": null
+      },
+      {
+       "fact": "on equip DEX",
+       "was": 6,
+       "now": 4
+      },
+      {
+       "fact": "on equip WIS",
+       "was": 6,
+       "now": null
+      },
+      {
+       "fact": "on equip DEF",
+       "was": 6,
+       "now": null
+      },
+      {
+       "fact": "damage",
+       "was": null,
+       "now": "40-40"
+      },
+      {
+       "fact": "range",
+       "was": null,
+       "now": 0
+      },
+      {
+       "fact": "pierces",
+       "was": null,
+       "now": true
+      },
+      {
+       "fact": "passes cover",
+       "was": null,
+       "now": true
+      },
+      {
+       "fact": "labels",
+       "was": "EQUIPMENT,RING,UT,TAB_UT,POWERTIER_C,TRADEABLE,REALMWHITE,XPBONUS",
+       "now": "JOTUNNDROP,EQUIPMENT,RING,UT,TAB_UT,POWERTIER_A,REALMWHITE,XPBONUS"
+      }
+     ],
+     "clientId": "Frosted Great Ring",
+     "sprite": {
+      "moving": false,
+      "clips": {
+       "stand": {
+        "file": "frosted-great-ring.png",
         "tile": 8,
         "height": 8,
         "frames": 1

@@ -101,3 +101,30 @@ part|December 10 fix release
 blurb|The fix release of 10 December (hub.realmofthemadgod.com/news0/updates0/decfix2), read against the client of 9 December (build 27b86e6e).
 point|Two fixes: no more frame rate drops and lag spikes when a Primordial Cavern boss changes phase, and status conditions such as Armor Broken and Silenced show above the affected player only, not above everyone.
 point|Neither shows in the client's data: the 9 December client declares exactly what the 3 December one did, with no object, number or enchantment moved.
+
+part|Oryxmas continues
+blurb|The update of 15 December (hub.realmofthemadgod.com/news0/updates0/oryxmasc), read against the client of that day (build 63e7fcbc).
+point|The Eternal Frost returns to the midwestern ocean of the Realm, between the northern Veteran biomes and the southern Rookie and Adept ones, with Beacon Guardians, reindeer and familiar faces. The notes' Skeyper and Santa Appetizer are the client's The Skeyper and The Santappetizer: the Keyper and the Appetizer under their winter names.
+show|things|The Skeyper;The Santappetizer;Jack Frost;Snowy The Frost God
+point|The client also gives the reworked realm gods winter names; the notes do not name them.
+show|pairs|Cube God>Ice Cube God;Pentaract>Frostaract;Hermit God>Hat God;Ghost Ship>Frozen Ship;Skull Shrine>Snow Shrine;Grand Sphinx>Jolly Sphinx;Rock Dragon>Wrapped Dragon
+point|New Oryxmas missions run until 5 January, against the Ice Sculptor and the Jotunns, for Jotunn UTs, the Ice Sculptor's Chisel and Pick, Oryxmas equipment and winter cosmetics. Parties earn bonus XP in dungeons for the whole event.
+point|A free Oryxmas Campaign runs from 15 December to 5 January (grace period until 7 January), with tokens collected across the Realm and its dungeons. In the client they are the Frozen Fragments, from x1 to x30.
+show|things|Frozen Fragments x1::campaign points
+point|The Primordial Cavern has the Ice Sculptor Veteran and the Loot Elf for the whole event; each week three more dungeons have an Ice Sculptor and the Loot Elf, which spawns after a boss or in other rooms. The Loot Elf is the client's Loot Broom, renamed.
+show|pairs|Loot Broom>Loot Elf
+show|list|Week 3|Cnidarian Reef; Kogbold Steamworks; Advanced Kogbold Steamworks
+show|list|Week 4|Sulfurous Wetlands; The Nest; Plagued Nest
+show|list|Week 5|Lair of Draconis; Spectral Penitentiary; Fungal Cavern
+
+part|The Frozen Golem Wizard
+blurb|A new Wizard set in the shop, for a limited time.
+show|set|Frozen Golem Wizard Set
+point|Based on the Twilight Archmage Set. The client adds its four pieces, the Frozen Golem Staff, Frozen Golem Spell, Thick Winter Coat and Frozen Golem Core, with the set's skin and a Mini Frozen Golem Wizard skin.
+point|Accounts more than seven years old can claim the Mad God-Veterans Skin Pack, one Veteran skin per class. The Reindeer Mystery Bags' effects are on until 5 January.
+
+part|December 15 fixes
+blurb|The fixes of the same update, mostly in the Primordial Cavern.
+show|checks|The boss music plays even when the Crystal Worm Husk dies quickly;;Fewer rooms in the Giga Crystal branches;;No worms within 30 tiles of the spawn room;;The Bis modifier opens its portal;;Drought ends with the boss's desperation phase, so clovers work again;;Seasonal-only Shinies no longer drop for non-seasonal characters, in the dungeon or from the Quest Chest;;Janus no longer drops the Esoteric Buckler
+point|Two of them can be read in the client: Endemic Adaptation, the Fungal Breastplate's awakening, can no longer be combined with a single-stat enchantment, and the Mimic Crystal is now a piece of the Heirlooms set. Known issue: the Ice Sculptor's HP is scaled in the Plagued Nest and the Advanced Kogbold Steamworks.
+point|The client also gives the Gold Pirate King's Cutlass a new object; the one it had is kept as "Pirate King's Cutlass Not Gold". The notes say nothing of it.

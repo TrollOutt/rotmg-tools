@@ -1,4 +1,4 @@
-## provenance: {"built":"2026-12-09T00:00:00.000Z","from":{"build":"27b86e6e72e54d6d96841cbc85f38dd0","date":"2026-12-09","kind":"client"},"tool":"tools/generate-enchantments.js"}
+## provenance: {"built":"2026-12-15T00:00:00.000Z","from":{"build":"63e7fcbcd03b4c0fbbae2a3cbc3100cb","date":"2026-12-15","kind":"client"},"tool":"tools/generate-enchantments.js"}
 ## Every enchantment an installed RotMG client defines.
 ##
 ## Written by tools/generate-enchantments.js. Do not edit by hand: run the
@@ -151,7 +151,7 @@ ench|Dust Bonus|200000|0.35000,0.30000,0.20000,0.15000|DUST,REWARD,REWARDBONUS,R
 ench|Dust Loot Bonus|200000|0.35000,0.30000,0.20000,0.15000|DUALREWARDBONUS,DUST,LOOT,REWARD,ROLLABLE,TIERED|DUALREWARDBONUS|RING|||Increases Loot Drop rate by 0.5% and Dust drop rate by 1%|
 ench|Eggsposing Shot|1000||EASTER,EGGSPOSING,UNIQUE,WEAPONDAMAGE,WEAPONFIRERATE,WEAPONRANGE|UNIQUE,WEAPONDAMAGE,WEAPONFIRERATE,WEAPONRANGE|WEAPON|||10% chance when shooting an enemy to fire an Exposing egg, dealing 100 damage. Adds +3 Speed.|EASTER_ENCHANTABLE
 ench|El Dorado's Legacy|7500||AWAKENED,DUALSTAT,MAGIC,ROLLABLE|AWAKENED,DUALSTAT,MAGIC|RING|||Gain +120 Max MP, +2 DEX, +2 WIS. On hit, 50% chance to restore 25 MP every 2.5s.|UT,CRYSTAL_BONE_RING
-ench|Endemic Adaptation|3750||AWAKENED,LIFE,ONHITSTAT,PROCVITALITY,ROLLABLE,SINGLESTAT,STAT|AWAKENED,ONHITSTAT,PROCVITALITY|ARMOR|||For each unique negative status effect on the player, for 10 seconds gain stacking +10 VIT and a 20 HP/s Healing increasing by 0.3 per VIT over 90 (20 second cooldown). +40 HP|FUNGALBREASTPLATE
+ench|Endemic Adaptation|3750||AWAKENED,LIFE,ONHITSTAT,PROCVITALITY,ROLLABLE,SINGLESTAT,STAT|AWAKENED,ONHITSTAT,PROCVITALITY,SINGLESTAT|ARMOR|||For each unique negative status effect on the player, for 10 seconds gain stacking +10 VIT and a 20 HP/s Healing increasing by 0.3 per VIT over 90 (20 second cooldown). +40 HP|FUNGALBREASTPLATE
 ench|Eternal Restoration|750||FLATREGEN,LIFEREGEN,MANAREGEN,RECOVERY,RING,ROLLABLE,UNIQUE|LIFEREGEN,MANAREGEN,UNIQUE|RING|||Increases Life and Mana Regeneration by 8/s and 4/s respectively. Bonuses are doubled while out of combat.|
 ench|Eye of the Spider|7500||AWAKENED,BULLETCREATE,DAMAGE,DUALSTAT,ROLLABLE|AWAKENED,BULLETCREATE,DUALSTAT|RING|||Gain +50 Max HP, +5 DEX. On ability use, fire a massive web ball for 800 damage and 8s Slowed every 16s.|UT,SPIDERS_EYE_RING
 ench|FireRate -Damage Tradeoff|100000|0.35000,0.30000,0.20000,0.15000|DAMAGE,ROLLABLE,TIERED,TRADEOFF,WEAPON,WEAPONFIRERATE|WEAPONDAMAGE,WEAPONFIRERATE|WEAPON|||Increases Weapon Fire rate by 5% decreases Weapon Damage by 2%|
