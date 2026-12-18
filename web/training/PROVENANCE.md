@@ -205,3 +205,105 @@ The engine is loaded only when the training page opens. The single-file download
 retains its self-contained format and does not load the separate HTTP page.
 No backend or network service is used by the game. Publication is a separate
 operation requiring the user's explicit authorization.
+
+## The King
+
+`assets/s_king.png` is not from the archive: its two frames are the idle frames of the
+client object `shtrs The Forgotten King` (atlas `theShattersObjects32x32`), trimmed to the
+figure. The King stands at the centre of the room for the whole Patience phase and, as
+RealmEye's Forgotten King page says, does not attack and cannot be hurt; he is drawn only.
+
+## Every other boss (Training Ground 3)
+
+`training/bosses/` is [Dodge Hell Training](https://github.com/raphaelbp12/dodge-hell-training)
+by Raphael Parreira, the way the Test of Patience is Mxple's TPGsim: his game,
+built as Realm Tools hosts it and credited here. Its repository has no licence
+file and its README gives no reuse licence, as with TPGsim. Its
+fights, phases, phase picker, gear and pet rules are his and are not changed
+here.
+
+`tools/vendor-dodge-hell.js` builds a local clone (default
+`../dodge-hell-training/app`) with `VITE_HOST=realm-tools` and a relative base,
+and writes the result and its `SOURCE.json` (commit, branch, count of local
+changes) to `web/assets/dodge-hell/`. `tools/build-training.js` copies that
+folder to `docs/training/bosses/`; without it the Training Ground still builds,
+with Patience alone.
+
+Hosted by Realm Tools, only its fights are kept: its own site (title, pages,
+Replays, Help, Discord) is left out. Realm Tools' own screens stand in front of
+them, written in the clone under `app/src/ui/hall/` and shown only when built
+with `VITE_HOST=realm-tools`: a hall of stained-glass windows, one per dungeon
+(frames, lead and glow drawn here, not taken from any game), each its boss on
+the ground of its room, moving through its client frames, and its portal in the
+rose; pointing at one opens its fights or its harder version (the Nest and the
+Plagued Nest, which then takes its own name and portal, the client's Advanced
+Nest Portal); `#boss/3` opens a phase directly. Oryx's Sanctuary shows Oryx
+himself as his room's arrival shows him (back turned, cape in the wind, glass in
+hand; pointed at, he throws it and turns), the Crystal Worm stands in the Fungal
+Cavern, where it lives (GC Gigantic Cave Portal, GC Grass), whole: head, body
+and tail. Then a preparation screen dressed in that room's colours, with the
+phases in two columns, who fights, and what they carry. In the fight the camera
+keeps the game's scale: zoom 1 is the game's own view, 15 tiles tall, on any
+screen. The fight screen is Realm Tools' own: the arena fills the screen, the
+boss's crest at the top (its window, its name, its life notched at every phase,
+the phase and its clock), the phase track on the right (a click practises that
+phase on repeat), the time and the untouched streak at the top right, the
+character's plate at the bottom (portrait, HP and MP in their stat colours,
+effects), all in the room's colours; the pause and the end card are themed the
+same way. Right click casts the ability, as in the game, besides its key.
+
+None of the fights imported from exalted-sanctum
+(github.com/raymondbweaver/exalted-sanctum, AGPL-3.0) is published here. The
+clone keeps them for local play (its Archive), but its build for Realm Tools
+leaves them out (`withoutSanctumPlugin` in the clone's `app/vite.config.ts`):
+their enemy files are not bundled, their encounters and difficulties are dropped,
+and the hall shows only the dungeons whose fights are the trainer's own or come
+from Fight Lab recordings. Projectile values and pictures in the bundle are the
+client's.
+The end-of-fight card keeps Retry and Home only: no replays. The game reads the
+characters of the site's own storage (`rotmg-tools/characters/v1`,
+`web/roster.js`): class, skin, the worn items its classes can hold, and the pet
+with its rarity and abilities. `?character=<id>` chooses one on arrival.
+
+Its pictures are the client's, cut by Realm Tools into the clone's
+`app/src/assets/rotmg-sprites/` (excluded from that repository): creatures,
+projectiles, class skins, pets, item icons, and the floors of Oryx's Sanctuary
+(Miasma and Celestial, from a Fight Lab recording; the unseen walls are filled
+with the room's own wall), of the Patience room (this simulator's floor) and of
+the Plagued Nest (a Fight Lab recording of 18 December 2026, with its own EH
+Plagued Wall). The Nest is the same room: its picture is that recording
+repainted with the Nest's tiles, matched by name (EH UnderPartialFloor Venom,
+EH UnderBossPartialFloor Venom, EH Floor, EH Static Partial Floor and EH Wall
+for their Plague/Plagued twins). The Leucoryx phase, Kitsune Umi and Crystal
+Worm have no recorded room yet and play on the game's own ground; their windows
+and menus show a mosaic of their dungeon's ground tiles from the client (MV
+Courtyard Arena 1 and 2, GC Grass), the Leucoryx one the Sanctuary's floor
+washed pale.
+
+In both Nests the liquid is now the room's own tiles, cell by cell from the
+recording (the outer ring and the centre pond, client speed 0.75): standing in
+it hurts and slows as his honey did, and the circle and diamond he drew over it
+are no longer drawn, the room's picture showing it. His Nest fight's rules
+version is raised for it (v27).
+
+The Plagued Nest is added here, in the clone, as a variant of his Nest: the same
+Queen (client `EH King Bee`) and the same eight phases, changed where the 18
+December recording shows the plagued fight doing otherwise. The recording holds
+the whole fight, from full life to the kill (121.8 s to 190.8 s), and gives,
+with the client's values for every shot: the green colour of phase 2 (aimed
+spreads of four EH Queen Green Stingers, rings of 18 large ones); the EH Green
+Ball spiral of phase 3; in phase 4 the green glaive ring and the four-colour
+hive spiral his Nest left out (green, spiral, range and plain Hive Shots, 4-arm
+rings every 0.81 s turning 20 degrees); in phase 6 a three-arm machine gun (1, 3,
+5 then 6 Small Red Stingers an arm, every 0.2 s, turning 8 degrees) instead of
+the Nest's two arms; the green sub-phase of phase 7 (rings of 8 large green
+stingers, a spiral of Hive Green Shots, a fast spiral of slow Green Balls); and
+the rings of 10 Small Yellow Stingers and 10 Blue Glaives of phase 8. Phase 5's
+red and yellow and phase 7's red, blue and yellow went by too fast to show and
+keep the Nest's; the fourth, green hive of phase 6 is not modelled (the trainer
+has no green nest). Rules version plagued-nest-v2; the fight stays marked
+"Still being tuned". The large green stingers curve in the client and fly
+straight here. The private server
+`exalted-sanctum` (AGPL-3.0) was read only to compare: its Nest thresholds
+match these phases, it has no plagued fight, and none of its code or data is
+used.

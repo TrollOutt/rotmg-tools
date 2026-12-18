@@ -1,6 +1,32 @@
 // Compact Index catalogue, only loaded on the training page.
 const EQUIPMENT_HANDS=['ability','armor','ring'];
 const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WHO_KEY='rotmg:training:who';let whoId='';
+function whoCharacter(){return whoId&&typeof Roster!=='undefined'?Roster.store().get(whoId):null}
+const STAT_TINT={hp:'#58cfda',def:'#8b9cb3',spd:'#58da6e'};
+const statWord=(key,label)=>'<span style="color:'+STAT_TINT[key]+'">'+label+'</span>';
+// The characters, as tiles with their own sprite; the one training shown larger, with where its numbers come from.
+function refreshWho(){
+ const list=typeof Roster!=='undefined'?Roster.store().list():[];
+ if(whoId&&!list.some(one=>one.id===whoId))whoId='';
+ const one=whoCharacter(),look=(it,size)=>'<span class="who-art">'+Roster.lookHtml(it,size,'../')+'</span>';
+ const sub=it=>escapeText([it.klass,it.skin].filter(Boolean).join(' · ')||'No class yet');
+ $('#whoList').innerHTML=list.map(it=>'<button type="button" class="who-tile" role="radio" aria-checked="'+(it.id===whoId)+'" data-who="'+escapeText(it.id)+'">'+look(it,36)
+   +'<span class="who-words"><b>'+escapeText(it.name)+'</b><small>'+sub(it)+'</small></span></button>').join('')
+  +'<button type="button" class="who-tile is-any" role="radio" aria-checked="'+!one+'" data-who=""><span class="who-art"><span class="who-glyph">?</span></span>'
+  +'<span class="who-words"><b>Any class</b><small>numbers set here</small></span></button>'
+  +'<a class="who-tile is-new" href="../#characters"><span class="who-art"><span class="who-glyph">+</span></span><span class="who-words"><b>New character</b><small>made in Characters</small></span></a>';
+ const box=$('#whoCard');box.hidden=!one;
+ if(one){const s=one.stats,same=s&&['hp','def','spd'].every(k=>SETTINGS[k]===s[k]);
+  box.innerHTML='<span class="who-stage">'+Roster.lookHtml(one,52,'../')+'</span><div class="who-about"><b>'+escapeText(one.name)+'</b><small>'+sub(one)
+   +(one.pet?' · '+escapeText(one.pet.look||one.pet.rarity+' pet'):'')+'</small><p>'
+   +(s?(same?'Its build from Theory Crafting: ':'Changed from its build: ')+statWord('hp','HP')+' '+s.hp+' · '+statWord('def','DEF')+' '+s.def+' · '+statWord('spd','SPD')+' '+s.spd+'.'
+     :'No build yet: make it in Theory Crafting and its life, defence and speed come here.')
+   +'</p><a href="../#characters">Change it in Characters</a></div>';
+  $('#buildStats').hidden=!s||same;$('#totalsFrom').textContent=same?'from its build':'gear included';
+ }else{$('#buildStats').hidden=true;$('#totalsFrom').textContent='gear included'}
+ const fixed=!!(one&&one.klass);$('#classField').hidden=fixed;$('#classDefaults').hidden=fixed;$('#classInfo').hidden=fixed;
+}
 function chosenClass(){return TRAINING_CATALOG.classes.find(c=>c.id===SETTINGS.classId)||null}
 function availableGear(hand){const c=chosenClass();return c?TRAINING_CATALOG.equipment.filter(it=>EQUIPMENT_HANDS.includes(it.hand)&&c.slots[EQUIPMENT_HANDS.indexOf(it.hand)+1]===it.slot&&(!hand||it.hand===hand)):[]}
 function selectionOptions(){return{classId:SETTINGS.classId,swaps:{...SETTINGS.swaps},consumableId:SETTINGS.consumableId,seedKey:String(SETTINGS.seed??'').trim(),rules:'index-v3-swaps-postHit',catalogBuild:TRAINING_CATALOG.from.build}}
@@ -28,12 +54,30 @@ function buildGear(){
  cl.addEventListener('change',()=>{SETTINGS.classId=cl.value;const capped=applyCaps();selectionMessage=capped?'Class changed. Index stat caps applied.':'';
   const removed=validateSelections();if(capped&&removed.length)selectionMessage='Index stat caps applied. Ignored incompatible choices: '+removed.join(', ')+'. Choose compatible swaps in Equipment.';refreshMenu();fitMenu()});
  $('#classDefaults').addEventListener('click',()=>{if(applyCaps())refreshMenu()});
+ // Who trains: one of the characters from the Characters page (roster.js) brings its class, and its
+ // Theory Crafting build's life, defence and speed; "Any class" keeps the numbers set here.
+ const roster=typeof Roster!=='undefined'?Roster.store():null;
+ const keep=id=>{whoId=id;try{localStorage.setItem(WHO_KEY,id)}catch(e){}};
+ const wear=id=>{const one=roster&&roster.get(id);if(!one)return false;keep(one.id);roster.setActive(one.id);
+  const c=TRAINING_CATALOG.classes.find(c=>c.name===one.klass);if(c)SETTINGS.classId=c.id;
+  if(one.stats){for(const key of ['hp','def','spd'])SETTINGS[key]=one.stats[key];selectionMessage=''}
+  else{const capped=c&&applyCaps();selectionMessage=c?(capped?'No build yet: the Index stat caps of its class.':''):one.name+' has no class yet: choose one in Characters, or train with any class.'}
+  const removed=validateSelections();if(removed.length)selectionMessage+=' Ignored incompatible choices: '+removed.join(', ')+'.';
+  clampSettings();refreshMenu();fitMenu();return true};
+ $('#whoList').addEventListener('click',e=>{const tile=e.target.closest('[data-who]');if(!tile)return;
+  if(tile.dataset.who)wear(tile.dataset.who);else{keep('');selectionMessage='';refreshMenu();fitMenu()}});
+ $('#buildStats').addEventListener('click',()=>{const one=whoCharacter();if(!one||!one.stats)return;for(const key of ['hp','def','spd'])SETTINGS[key]=one.stats[key];clampSettings();refreshMenu()});
+ if(roster){roster.subscribe(()=>refreshMenu());
+  let kept='';try{kept=localStorage.getItem(WHO_KEY)||''}catch(e){}
+  const asked=new URLSearchParams(location.search).get('character');
+  if(asked&&roster.get(asked))wear(asked);else if(kept&&roster.get(kept))whoId=kept}
  const grid=$('#gearGrid');grid.innerHTML=EQUIPMENT_HANDS.map(hand=>'<label class="index-field">'+({ability:'Ability',armor:'Armor',ring:'Ring'})[hand]+'<select data-hand="'+hand+'" aria-label="'+hand+' swap"></select><span class="index-effect"></span></label>').join('');
  for(const el of $$('#gearGrid select'))el.addEventListener('change',()=>{if(el.value)SETTINGS.swaps[el.dataset.hand]=el.value;else delete SETTINGS.swaps[el.dataset.hand];refreshMenu()});
  $('#trainingConsumable').addEventListener('change',e=>{SETTINGS.consumableId=e.target.value;refreshMenu()});
  showLegacyRecords();
 }
 function refreshGear(){
+ refreshWho();
  const c=chosenClass();$('#trainingClass').value=c?.id||'';
  $('#classInfo').textContent=c?'Index stat caps: '+['hp','def','spd'].map(k=>k.toUpperCase()+' '+(c.stats[k+'Top']??'unknown')).join(' · ')+'. Applied when the class is chosen; the totals stay editable.':'Choose one of the 19 ROTMG classes before starting. Your class determines the available swaps.';
  $('#classDefaults').disabled=!c;$('#start').disabled=!c;stepGate();

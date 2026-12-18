@@ -10,7 +10,7 @@ const root = path.join(__dirname, '..');
 function fameUiHarness(nodes, computedStyle = () => ({ maxHeight: '0px' })) {
   const file = path.join(root, 'web/fame-page.js');
   const source = fs.readFileSync(file, 'utf8');
-  const marker = 'return { init, render };';
+  const marker = 'return { init, render, openWanted };';
 
   assert(
     source.includes(marker),

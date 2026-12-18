@@ -1310,6 +1310,8 @@ table.mini td { padding: 3px 8px; border: 0; }
    */
   body[data-page="home"] { overflow-y: auto; }
   body[data-page="home"] .app { height: auto; }
+  /* The Characters page scrolls inside itself, under a masthead that holds still. */
+  #charactersRoot { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; padding-right: 4px; }
 
   .app {
     height: 100%;
@@ -7127,3 +7129,401 @@ body[data-ring="wheel"] .ring-art-pic.is-walk, body[data-ring="wheel"] .ring-art
     drop-shadow(0 0 4px rgba(96, 168, 236, .55))
     drop-shadow(0 0 10px rgba(126, 196, 255, .38));
 }
+
+/* ---------------- Characters (roster.js, characters-page.js) ---------------- */
+
+/* A character as it stands: the game's own sprite, walking, its pet beside it. */
+.roster-sprite { display: block; flex: none; image-rendering: pixelated; background-repeat: no-repeat; }
+.roster-look { display: inline-flex; align-items: flex-end; gap: 2px; }
+.roster-look-empty {
+  width: 26px; height: 32px; border-radius: 50% 50% 6px 6px;
+  border: 1px dashed var(--line); opacity: .7;
+}
+
+/* The bar every tool puts by its tabs: whose tab this is, as a button that shows the character, and its list. */
+.roster-pick { position: relative; margin-left: auto; flex: none; }
+.roster-pick-button {
+  display: inline-flex; align-items: center; gap: 9px; max-width: 260px;
+  font: inherit; color: var(--text); text-align: left; cursor: pointer;
+  padding: 3px 10px 3px 4px; border-radius: 10px;
+  background: rgb(var(--bg-2-rgb) / .6); border: 1px dashed var(--line);
+}
+.roster-pick.is-joined .roster-pick-button { border-style: solid; border-color: rgb(var(--s-hi) / .45); background: rgb(var(--bg-2-rgb) / .75); }
+.roster-pick-button:hover, .roster-pick.is-open .roster-pick-button { border-color: rgb(var(--s-hi)); }
+.roster-pick-button:focus-visible { outline: 2px solid rgb(var(--s-hi)); outline-offset: 2px; }
+.roster-pick-look {
+  display: grid; place-items: end center; flex: none; width: 34px; height: 30px; padding-bottom: 3px; box-sizing: border-box;
+  border-radius: 7px; background: radial-gradient(ellipse 60% 18% at 50% 86%, rgb(0 0 0 / .5), transparent 72%), rgb(0 0 0 / .3);
+}
+.roster-pick-look.is-empty::after { content: ''; width: 12px; height: 16px; border-radius: 50% 50% 3px 3px; border: 1px dashed var(--dim); }
+.roster-pick-words { display: grid; min-width: 0; line-height: 1.2; }
+.roster-pick-name { font-size: 13px; font-weight: 650; color: var(--title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roster-pick-name small { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+.roster-pick-sub { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roster-pick:not(.is-joined) .roster-pick-name { color: var(--muted); font-weight: 600; }
+.roster-pick-caret { font-size: 11px; color: var(--dim); margin-left: 2px; }
+.roster-pick-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: 290px; max-height: 60vh; overflow-y: auto;
+  display: grid; gap: 2px; padding: 8px; box-sizing: border-box; border-radius: 12px;
+  background: rgb(var(--panel-rgb) / .98); border: 1px solid rgb(var(--s-lo) / .7);
+  box-shadow: 0 14px 34px rgb(var(--shade) / calc(.6 * var(--shade-k))), 0 0 0 1px rgb(20 20 22 / .5);
+}
+.roster-pick-menu[hidden] { display: none; }
+.roster-pick-head { margin: 2px 6px 6px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.roster-pick-none { margin: 4px 6px 8px; font-size: 13px; color: var(--dim); }
+.roster-pick-item {
+  display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 9px; width: 100%;
+  font: inherit; color: var(--text); text-align: left; cursor: pointer;
+  padding: 5px 8px 5px 5px; border-radius: 8px; border: 1px solid transparent; background: transparent;
+}
+.roster-pick-item:hover, .roster-pick-item:focus-visible { background: rgb(var(--s-hi) / .1); border-color: rgb(var(--s-hi) / .35); outline: none; }
+.roster-pick-item[aria-checked="true"] { background: rgb(var(--s-hi) / .14); border-color: rgb(var(--s-hi) / .5); }
+.roster-pick-item.is-free { margin-top: 4px; }
+.roster-pick-tick { color: rgb(var(--s-hi)); font-weight: 700; }
+.roster-pick-manage {
+  margin-top: 6px; padding: 8px 8px 4px; border-top: 1px solid rgb(var(--s-lo) / .35);
+  font-size: 12.5px; font-weight: 600; color: rgb(var(--s-hi)); text-decoration: none;
+}
+.roster-pick-manage:hover, .roster-pick-manage:focus-visible { text-decoration: underline; text-underline-offset: 3px; outline: none; }
+
+/* A tab that belongs to a character wears its look before its name. */
+.tab-look { display: inline-flex; align-items: flex-end; flex: none; height: 18px; margin-right: 6px; vertical-align: -3px; }
+/* Theory Crafting's portrait, when the build is a character's: its skin, walking. */
+.tc-face-skin { display: grid; place-items: end center; width: 100%; height: 100%; padding-bottom: 2px; box-sizing: border-box; }
+.tc-face-skin[hidden] { display: none; }
+
+.roster { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 0 48px; box-sizing: border-box; }
+/*
+ * The page is a character select: the list on the left, the one chosen on the
+ * right as a sheet to read. Changing it is a form of its own, opened by Edit,
+ * so the page is not a wall of fields. Both boxes are the site's own
+ * (section.card): web/ui-style.js dresses them in the chosen look, and what is
+ * inside takes that look's colour (--s-hi, --s-lo, --s-glow).
+ */
+.roster-layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 18px; align-items: start; }
+.roster-empty, .roster-undo { color: var(--muted); margin: 0 0 14px; }
+
+/* ---- the list ---- */
+.roster-rail { position: sticky; top: 14px; display: grid; gap: 10px; align-content: start; padding: 14px; }
+.roster-rail-head {
+  display: flex; align-items: baseline; gap: 8px; margin: 0 4px 2px;
+  font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+}
+.roster-rail-head small { font-size: 11.5px; color: var(--dim); letter-spacing: 0; }
+.roster-rail-empty { margin: 0 4px; font-size: 13px; color: var(--dim); line-height: 1.45; }
+.roster-tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.roster-tile {
+  display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%;
+  font: inherit; color: var(--text); text-align: left; cursor: pointer;
+  padding: 7px 10px 7px 7px; border-radius: 10px; border: 1px solid transparent; background: transparent;
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.roster-tile:hover { background: rgb(0 0 0 / .28); border-color: rgb(var(--s-lo) / .45); }
+.roster-tile:focus-visible { outline: 2px solid rgb(var(--s-hi)); outline-offset: 1px; }
+.roster-tile.is-shown {
+  border-color: rgb(var(--s-hi) / .7);
+  background: radial-gradient(ellipse 70% 90% at 0% 50%, rgb(var(--s-glow) / .16), transparent 75%), rgb(0 0 0 / .32);
+  box-shadow: inset 0 0 0 1px rgb(20 20 22 / .5), 0 0 16px rgb(var(--s-glow) / .16);
+}
+.roster-tile-stage {
+  display: grid; place-items: end center; width: 58px; height: 50px; padding-bottom: 6px; box-sizing: border-box; border-radius: 8px;
+  background: radial-gradient(ellipse 58% 18% at 50% 86%, rgb(0 0 0 / .55), transparent 72%), rgb(0 0 0 / .3);
+  box-shadow: inset 0 0 0 1px rgb(var(--s-lo) / .35);
+}
+.roster-tile-words { display: grid; gap: 1px; min-width: 0; line-height: 1.25; }
+.roster-tile-name { font-size: 14.5px; font-weight: 700; color: var(--title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roster-tile-sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roster-tile-facts { display: flex; gap: 4px; font-size: 11.5px; color: var(--text); font-variant-numeric: tabular-nums; }
+.roster-tile-facts b { font-size: 10.5px; letter-spacing: .04em; }
+.roster-tile-facts b + b, .roster-tile-facts b:not(:first-child) { margin-left: 6px; }
+.roster-tile-tag {
+  align-self: start; margin-top: 3px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: rgb(var(--s-hi)); padding: 2px 7px; border-radius: 999px; border: 1px solid rgb(var(--s-hi) / .45);
+}
+.roster-new {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 4px; padding: 10px;
+  font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer; border-radius: 10px;
+  color: rgb(var(--s-hi)); background: rgb(var(--s-hi) / .05); border: 1px dashed rgb(var(--s-hi) / .45);
+}
+.roster-new span { font-size: 18px; line-height: 1; }
+.roster-new:hover { background: rgb(var(--s-hi) / .12); border-color: rgb(var(--s-hi)); }
+
+/* ---- the sheet ---- */
+.roster-sheet { display: grid; gap: 18px; align-content: start; padding: 22px; }
+.roster-sheet > .sheet-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 24px; margin: 0; }
+.sheet-stage {
+  position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 4px;
+  width: 180px; height: 156px; padding-bottom: 24px; box-sizing: border-box; border-radius: 14px;
+  background:
+    radial-gradient(ellipse 46% 9% at 50% 86%, rgb(0 0 0 / .6), transparent 75%),
+    radial-gradient(ellipse 70% 60% at 50% 30%, rgb(var(--s-glow) / .16), transparent 72%),
+    rgb(0 0 0 / .34);
+  box-shadow: inset 0 0 0 1px rgb(var(--s-lo) / .45), inset 0 0 0 2px rgb(20 20 22 / .5), inset 0 -30px 40px rgb(0 0 0 / .25);
+}
+.sheet-hero, .sheet-pet { display: inline-flex; align-items: flex-end; }
+.roster-look-big { width: 64px; height: 84px; }
+.sheet-id { display: grid; gap: 6px; min-width: 0; align-content: center; }
+.sheet-kick { margin: 0; font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgb(var(--s-hi)); }
+.roster-sheet .sheet-name { margin: 0; font-family: "Jersey 10", var(--mono); font-size: 44px; line-height: .95; font-weight: 400; letter-spacing: .01em; color: var(--title); overflow-wrap: anywhere; }
+.sheet-facts { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 4px; }
+.sheet-fact { display: grid; line-height: 1.1; }
+.sheet-fact b { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sheet-fact strong { font-size: 24px; font-weight: 700; color: var(--title); font-variant-numeric: tabular-nums; }
+.sheet-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.sheet-actions .act-button { padding: 7px 18px; text-decoration: none; }
+.sheet-playing { font-size: 12.5px; font-weight: 600; color: var(--good); margin-left: 4px; }
+.sheet-activate { font-size: 12.5px; }
+.act-button.roster-go { font-weight: 650; color: rgb(var(--s-hi)); border-color: rgb(var(--s-hi) / .6); }
+
+/* A part of the sheet: a well inside the box, not a box of its own. */
+.sheet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.sheet-block {
+  display: grid; gap: 12px; align-content: start; padding: 14px 16px 16px; border-radius: 10px;
+  background: rgb(0 0 0 / .24); box-shadow: inset 0 0 0 1px rgb(var(--s-lo) / .32);
+}
+.sheet-block h3 {
+  display: flex; align-items: baseline; gap: 8px; margin: 0; min-width: 0;
+  font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+}
+.sheet-block h3 small { font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-empty { margin: 0; font-size: 13px; line-height: 1.45; color: var(--dim); }
+.sheet-row-end { display: flex; flex-wrap: wrap; gap: 8px; }
+.sheet-row-end .act-button { padding: 6px 14px; font-size: 13px; }
+
+.sheet-gear { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.sheet-item { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 10px; }
+.sheet-item.is-empty { opacity: .5; }
+.sheet-item-words { display: grid; min-width: 0; line-height: 1.25; }
+.sheet-item-words small { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.sheet-item-words span { font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roster-item {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px;
+  border: 1px solid rgb(var(--s-lo) / .5); background: rgb(0 0 0 / .36);
+  box-shadow: inset 0 0 0 1px rgb(20 20 22 / .55), inset 0 1px 0 rgb(var(--s-hi) / .1);
+}
+
+.sheet-pet-id { display: flex; align-items: center; gap: 12px; }
+.sheet-pet-pic {
+  display: grid; place-items: end center; width: 58px; height: 54px; padding-bottom: 6px; box-sizing: border-box; border-radius: 8px;
+  background: radial-gradient(ellipse 55% 16% at 50% 86%, rgb(0 0 0 / .55), transparent 72%), rgb(0 0 0 / .3);
+  box-shadow: inset 0 0 0 1px rgb(var(--s-lo) / .35);
+}
+.sheet-pet-words { display: grid; line-height: 1.25; }
+.sheet-pet-name { font-size: 15px; font-weight: 700; color: var(--title); }
+.sheet-rarity { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.sheet-abilities { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sheet-abilities li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: start; }
+.sheet-ability { display: grid; gap: 2px; font-size: 13px; color: var(--text); }
+.sheet-ability small { color: var(--dim); font-size: 11.5px; }
+.roster-slot {
+  display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 11px; font-weight: 700;
+  color: var(--slot); border: 1px solid color-mix(in srgb, var(--slot) 60%, transparent); background: color-mix(in srgb, var(--slot) 12%, rgb(0 0 0 / .3));
+}
+.roster-effect { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+.roster-effect b { color: var(--text); font-weight: 650; }
+
+.sheet-tool-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.sheet-tool-list li {
+  display: grid; grid-template-columns: 11em minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0;
+  font-size: 13px; border-top: 1px solid rgb(var(--s-lo) / .22);
+}
+.sheet-tool-list li:first-child { border-top: 0; padding-top: 0; }
+.sheet-tool-list li:last-child { padding-bottom: 0; }
+.sheet-tool-name { color: var(--text); font-weight: 600; }
+.sheet-tool-what { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-tool-what.is-none { color: var(--dim); }
+.sheet-tool-list .act-button { padding: 5px 12px; font-size: 12.5px; text-decoration: none; text-align: center; min-width: 6.5em; box-sizing: border-box; }
+
+.roster-welcome { justify-items: start; padding: 32px; }
+.roster-welcome h2 { margin: 0; font-size: 24px; color: var(--title); }
+.roster-welcome p { margin: 0; max-width: 54ch; color: var(--muted); line-height: 1.55; }
+
+/* ---- the form ---- */
+.roster-sheet.is-editing { gap: 26px; }
+.roster-sheet > .form-head { grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; }
+.form-head .sheet-stage { width: 112px; height: 104px; padding-bottom: 14px; }
+.roster-name {
+  font: inherit; font-size: 24px; font-weight: 750; color: var(--title); width: 100%; min-width: 0; box-sizing: border-box;
+  background: rgb(0 0 0 / .35); border: 1px solid rgb(var(--s-lo) / .6); border-radius: 8px; padding: 6px 12px;
+}
+.roster-name:hover { border-color: rgb(var(--s-hi) / .6); }
+.roster-name:focus { outline: none; border-color: rgb(var(--s-hi)); box-shadow: 0 0 12px rgb(var(--s-glow) / .25); }
+.form-done { padding: 8px 22px; }
+.form-step { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 22px 0 0; border: 0; border-top: 1px solid rgb(var(--s-lo) / .28); }
+.form-step legend {
+  float: left; width: 100%; padding: 0; margin: 0 0 2px;
+  font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--title);
+}
+.form-step legend + * { clear: both; }
+.form-aside { margin: 0; font-size: 12.5px; color: var(--dim); }
+.form-sub { display: grid; gap: 8px; margin-top: 6px; }
+.form-label { font-size: 12.5px; font-weight: 650; color: var(--muted); }
+.form-label small { font-weight: 500; color: var(--dim); margin-left: 4px; }
+.form-field { display: grid; grid-template-columns: 11em minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.form-field .form-label { color: var(--text); font-weight: 600; font-size: 13px; }
+.form-field output { font-weight: 700; color: var(--text); }
+.form-field .act-button { padding: 6px 12px; font-size: 12.5px; min-width: 6.5em; }
+.form-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px; border-top: 1px solid rgb(var(--s-lo) / .28); }
+.form-remove {
+  font: inherit; font-size: 13px; color: var(--dim); cursor: pointer;
+  background: none; border: 1px solid transparent; border-radius: 8px; padding: 7px 12px;
+}
+.form-remove:hover { color: var(--bad); border-color: rgba(255, 69, 66, .35); background: rgba(255, 69, 66, .08); }
+
+/* The fields: dark wells in the look's colour, the dropdown with its own arrow. */
+.roster :is(.roster-select, .roster-input, .roster-search) {
+  font: inherit; font-size: 13px; color: var(--text); min-width: 0; box-sizing: border-box;
+  background-color: rgb(0 0 0 / .4); border: 1px solid rgb(var(--s-lo) / .6); border-radius: 8px; padding: 7px 10px;
+}
+.roster .roster-select {
+  appearance: none; -webkit-appearance: none; padding-right: 30px; cursor: pointer; width: 100%;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 16px) calc(50% + 1px), calc(100% - 11px) calc(50% + 1px);
+  background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+}
+.roster-select option { background: #15131c; color: var(--text); }
+.roster .roster-input[type="number"] { width: 8em; }
+.roster .roster-search { width: 100%; flex: none; }
+.roster :is(.roster-select, .roster-input, .roster-search):hover { border-color: rgb(var(--s-hi) / .55); }
+.roster :is(.roster-select, .roster-input, .roster-search):focus { outline: none; border-color: rgb(var(--s-hi)); box-shadow: 0 0 10px rgb(var(--s-glow) / .25); }
+
+/* The choosers: the game's own sprites, walking, in small tiles. */
+.roster-choices {
+  display: grid; gap: 6px; padding: 2px; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+}
+.roster-choices.is-classes { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
+.roster-choices.is-skins { max-height: 290px; overflow-y: auto; scrollbar-width: thin; }
+.roster-choices.is-pets { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); max-height: 210px; overflow-y: auto; scrollbar-width: thin; }
+.roster-choice {
+  display: grid; justify-items: center; align-content: end; gap: 6px; min-height: 72px; padding: 9px 4px 7px;
+  font: inherit; font-size: 11.5px; line-height: 1.2; color: var(--muted); cursor: pointer; text-align: center;
+  border: 1px solid rgb(var(--s-lo) / .45); border-radius: 9px;
+  background: radial-gradient(ellipse 55% 12% at 50% 66%, rgb(0 0 0 / .45), transparent 75%), rgb(0 0 0 / .3);
+  transition: border-color .12s ease, box-shadow .12s ease, color .12s ease;
+}
+.roster-choice span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.is-pets .roster-choice { min-height: 44px; padding: 6px 2px; align-content: center; }
+.roster-choice:hover { border-color: rgb(var(--s-hi) / .8); color: var(--text); box-shadow: 0 0 12px rgb(var(--s-glow) / .2); }
+.roster-choice.is-on {
+  border-color: rgb(var(--s-hi)); color: var(--title); font-weight: 650;
+  background: radial-gradient(ellipse 90% 60% at 50% 0%, rgb(var(--s-glow) / .24), transparent 80%), rgb(0 0 0 / .3);
+  box-shadow: inset 0 0 0 1px rgb(var(--s-hi) / .55), 0 0 14px rgb(var(--s-glow) / .28);
+}
+
+/* Pet rarity: one pill each, in its rarity's colour. */
+.roster-rarities { display: flex; flex-wrap: wrap; gap: 6px; }
+.roster-rarity {
+  font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; padding: 5px 13px; border-radius: 999px;
+  color: var(--c, var(--muted)); background: rgb(0 0 0 / .3);
+  border: 1px solid color-mix(in srgb, var(--c, rgb(var(--s-lo))) 40%, transparent);
+}
+.roster-rarity:hover { border-color: var(--c, rgb(var(--s-hi))); }
+.roster-rarity.is-on {
+  border-color: var(--c, rgb(var(--s-hi))); color: var(--c, var(--title));
+  background: color-mix(in srgb, var(--c, rgb(var(--s-hi))) 18%, rgb(0 0 0 / .3));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--c, rgb(var(--s-glow))) 30%, transparent);
+}
+
+/* The pet's abilities: a numbered slot each, in the Pet Fame Calculator's slot colours. */
+.roster-ability { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
+.roster-ability .roster-effect { grid-column: 2 / -1; }
+.roster-level { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); }
+.roster .roster-level .roster-input { width: 4.6em; padding: 6px 8px; }
+.roster-ability.is-closed { opacity: .5; font-size: 12px; color: var(--dim); }
+
+@media (max-width: 900px) {
+  .roster-layout { grid-template-columns: 1fr; }
+  .roster-rail { position: static; }
+  .roster-tiles { grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); overflow-x: auto; padding-bottom: 4px; }
+}
+@media (max-width: 620px) {
+  .roster-sheet { padding: 16px; }
+  .sheet-head, .form-head { grid-template-columns: 1fr; justify-items: start; }
+  .sheet-grid, .sheet-gear { grid-template-columns: 1fr; }
+  .sheet-tool-list li, .form-field { grid-template-columns: 1fr auto; }
+  .sheet-tool-name, .form-field .form-label { grid-column: 1 / -1; }
+}
+
+/*
+ * The player's corner on the home page, top left: the character you play and
+ * the Training Ground. Plates with the sprite on a little stage of its own,
+ * not pills: these are yours, the news on the other side is the game's.
+ */
+.home-corner {
+  position: fixed; top: 12px; left: 14px; z-index: 41;
+  display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px;
+  max-width: calc(50vw - 160px);
+}
+.home-plate {
+  --hp-gold: 255 203 112;
+  position: relative; display: flex; align-items: center; gap: 13px; min-width: 0;
+  font: inherit; color: var(--text); text-align: left; text-decoration: none; cursor: pointer;
+  /* The Training Ground's family: the modules' panel in gold, lead quarries faint in the glass. */
+  background:
+    radial-gradient(ellipse 55% 120% at 0% 50%, rgb(var(--hp-gold) / .08), transparent 70%),
+    repeating-linear-gradient(62deg, rgb(var(--hp-gold) / .035) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(-62deg, rgb(var(--hp-gold) / .035) 0 1px, transparent 1px 22px),
+    linear-gradient(180deg, rgb(var(--panel-rgb) / .94), rgb(var(--bg-2-rgb) / .96));
+  border: 1px solid rgb(var(--hp-gold) / .38); border-radius: var(--radius);
+  padding: 7px 16px 7px 9px;
+  box-shadow: inset 0 1px 0 rgb(var(--hp-gold) / .1), 0 10px 28px rgb(0 0 0 / .38);
+  transition: border-color .22s ease, box-shadow .22s ease, translate .3s cubic-bezier(.22,.7,.3,1);
+}
+.home-plate:hover { border-color: rgb(var(--hp-gold) / .75); color: var(--text); translate: 0 -2px;
+  box-shadow: inset 0 1px 0 rgb(var(--hp-gold) / .16), 0 0 22px rgb(var(--hp-gold) / .14), 0 14px 32px rgb(0 0 0 / .45); }
+.home-plate:focus-visible { outline: 2px solid #ffcb70; outline-offset: 3px; }
+/* The character in an arched niche framed in gold, as the shade stands in the Training Ground's. */
+.home-plate-art {
+  display: grid; place-items: end center; flex: none; width: 62px; height: 64px; padding-bottom: 6px; box-sizing: border-box;
+  border-radius: 50% 50% 5px 5px / 34% 34% 5px 5px;
+  background:
+    radial-gradient(ellipse 58% 12% at 50% 88%, rgb(0 0 0 / .6), transparent 75%),
+    radial-gradient(ellipse 80% 55% at 50% 15%, rgb(var(--hp-gold) / .22), transparent 75%),
+    repeating-linear-gradient(62deg, rgb(0 0 0 / .25) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(-62deg, rgb(0 0 0 / .25) 0 1px, transparent 1px 9px),
+    linear-gradient(180deg, #2b2234, #120f18);
+  box-shadow: 0 0 0 2px rgb(var(--hp-gold) / .55), 0 0 0 3px rgb(0 0 0 / .6), inset 0 0 10px rgb(0 0 0 / .7), 0 4px 10px rgb(0 0 0 / .5);
+  transition: box-shadow .3s ease;
+}
+.home-plate:hover .home-plate-art { box-shadow: 0 0 0 2px rgb(var(--hp-gold) / .9), 0 0 0 3px rgb(0 0 0 / .6), inset 0 0 10px rgb(0 0 0 / .6), 0 0 14px rgb(var(--hp-gold) / .3); }
+.home-plate.ui-host .home-plate-art { background:
+    radial-gradient(ellipse 58% 12% at 50% 88%, rgb(0 0 0 / .6), transparent 75%),
+    radial-gradient(ellipse 80% 55% at 50% 15%, rgb(var(--hp-gold) / .22), transparent 75%),
+    linear-gradient(180deg, #2b2234, #120f18); }
+.home-plate-art:empty::after {
+  content: ''; width: 18px; height: 24px; border-radius: 50% 50% 4px 4px; border: 1px dashed rgb(var(--hp-gold) / .4);
+}
+.home-plate-words { display: grid; gap: 3px; min-width: 0; line-height: 1.15; }
+.home-plate-kick { font-family: var(--mono); font-size: .58rem; letter-spacing: .18em; text-transform: uppercase; color: rgb(var(--hp-gold) / .85); }
+.home-plate-title { font-size: 1.02rem; font-weight: 600; color: var(--title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .22s ease; }
+.home-plate:hover .home-plate-title { color: #ffe2a8; }
+/* Life and magic as the game shows them: two gauges, each in its stat's colour. */
+.home-plate-line { display: grid; gap: 3px; min-width: 118px; margin-top: 1px; }
+.home-plate-line:empty { display: none; }
+.home-plate-bar {
+  --c: #58cfda;
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  height: 14px; padding: 0 6px; border-radius: 3px; overflow: hidden;
+  font-size: 10.5px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: #fff;
+  text-shadow: 0 1px 1px rgb(0 0 0 / .8);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 70%, #fff) 0 1px, color-mix(in srgb, var(--c) 62%, #000) 1px, color-mix(in srgb, var(--c) 34%, #000));
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .45), 0 0 0 1px rgb(var(--hp-gold) / .18);
+}
+.home-plate-bar.is-mp { --c: #f4d24c; }
+.home-plate-bar b { font-size: 9.5px; letter-spacing: .08em; opacity: .9; }
+.home-plate-class { font-size: 12px; color: var(--muted); white-space: nowrap; }
+body.globe-wide .home-corner { display: none; }
+body.ring-away .home-corner { opacity: 0; pointer-events: none; }
+@media (max-width: 900px) {
+  .home-corner { position: static; max-width: none; margin: 0 0 12px; }
+}
+/* The Enchant Calculator's shortcut to what the character wears. */
+.roster-gear-pick { display: inline-flex; align-items: center; gap: 4px; }
+.roster-gear-pick[hidden] { display: none; }
+.roster-gear-say { font-size: 11.5px; color: var(--dim); margin-right: 2px; }
+.roster-gear-item {
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0; cursor: pointer;
+  background: rgb(var(--bg-2-rgb) / .75); border: 1px solid var(--line-soft); border-radius: 7px;
+  font: inherit; font-size: 11px; color: var(--muted);
+}
+.roster-gear-item:hover { border-color: var(--accent); }

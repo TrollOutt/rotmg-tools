@@ -679,5 +679,10 @@
   "static.fp.given": "PA donnée",
   "static.search.a.pet": "Chercher un familier…",
   "static.the.yard.you.already.own.it.rises": "L’enclos que vous possédez déjà. Il monte avec la route : fusionner vers une rareté demande l’enclos de cette rareté.",
-  "static.narrow.the.pets.to.a.rarity": "Limiter les familiers à une rareté"
+  "static.narrow.the.pets.to.a.rarity": "Limiter les familiers à une rareté",
+  "static.characters": "Personnages",
+  "static.one.character.every.tool": "Un personnage, tous les outils.",
+  "static.characters.card.detail": "Gardez vos personnages dans une seule liste - classe, skin, pet et fame - et emmenez le même dans l'Enchant Calculator, le Theory Crafting, le Fame Sweep et le Training Ground.",
+  "static.characters.status": "Une liste partagée par tous les outils : ouvrez un personnage dans un outil et il y retrouve son propre onglet.",
+  "static.your.character": "Votre personnage"
 }

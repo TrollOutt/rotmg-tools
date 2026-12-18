@@ -40,6 +40,13 @@
 (function () {
   'use strict';
   if (window.UIStyle) return;
+  /*
+   * Where the site's pictures are. A page in a folder of its own (the Training
+   * Ground, training/) loads this script with data-base="../": the backgrounds
+   * stay where the site keeps them.
+   */
+  const script = /** @type {HTMLScriptElement | null} */ (document.currentScript);
+  const BASE = new URL((script && script.dataset.base) || '', document.baseURI).href;
 
   /* v2: the defaults changed, so everybody starts again from them. */
   const STORE = 'rotmg-ui-style-v2';
@@ -78,7 +85,7 @@
     const file = 'assets/ui/backgrounds/' + (thumb ? 'thumbs/' : '') + key + '.webp';
     const bundle = window.ROTMG_BUNDLE, kept = bundle && bundle.cardImages && bundle.cardImages[file];
     if (kept) return window.RealmCardExtras ? window.RealmCardExtras.asset(file) : kept;
-    return new URL(file, document.baseURI).href;
+    return new URL(file, BASE).href;
   };
 
   /* A colour is three channels each: the rail's light, its body, and the light it gives off. */
@@ -116,9 +123,9 @@
 
   /* The surfaces dressed, per kind of root: only the big ones, never the rows inside them. */
   const TARGETS = {
-    /* And the buttons above them: back, Style, Feedback, the page's own status line. */
+    /* And the buttons above them: back, Style, Feedback, the page's own status line, and the character's plate. */
     page: 'section.card, #tcWelcome, .home-card, .training-entry, .ix-card, .ix-ways, .wn-part, .realm-details, #itemOptimizer, #atlasIndex, '
-      + '.corner-button, .masthead .back, .masthead .status',
+      + '.corner-button, .home-plate, .masthead .back, .masthead .status',
     skins: 'section.panel.stage-panel, section.panel.catalogue, section.panel.dyes',
     /* The panel itself, not its scrolling body: its own dark background would otherwise stay under the picture. */
     atlas: '#panel'

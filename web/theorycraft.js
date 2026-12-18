@@ -1199,6 +1199,9 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     return got ? got.name : null;
   }
 
+  // Lasting, so a character (roster.js) can say which build is its own; a tab's place changes.
+  const buildId = () => 'b' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+
   function fresh(klass) {
     const kind = data.byClass[klass] || data.classes[0];
     const gear = {};
@@ -4121,6 +4124,12 @@ const TINT = {
   function keep() {
     build.range = distanceOf(build);
     tabs[onTab] = build;
+    const ids = new Set();
+    for (const one of tabs) {
+      if (!one.id || ids.has(one.id)) one.id = buildId();
+      ids.add(one.id);
+    }
+    noteBuildStats();
     try {
       localStorage.setItem(STORE, JSON.stringify({ tabs, onTab }));
     } catch (e) { /* a private window, or storage turned off */ }
@@ -4189,16 +4198,83 @@ const TINT = {
     return one;
   }
 
+  /* The character a tab belongs to, as it looks: its skin, small, before the tab's name (roster.js). */
+  function rosterTabLook(module, ref) {
+    return typeof Roster !== 'undefined' && Roster.tabLook ? Roster.tabLook(module, ref) : '';
+  }
+
   function drawTabs() {
     const box = el('tcTabs');
     if (!box) return;
     box.innerHTML = tabs.map((one, i) =>
       '<button type="button" role="tab" class="tab' + (i === onTab ? ' is-active' : '')
-      + '" data-tab="' + i + '">' + esc(one.name)
+      + '" data-tab="' + i + '">' + rosterTabLook('theory', one.id) + esc(one.name)
       + (tabs.length > 1 ? '<u data-shut="' + i + '">×</u>' : '')
       + '</button>').join('')
       + '<button type="button" class="tab tab-new" data-tab="new" title="Start from a blank build">+ New</button>'
       + '<button type="button" class="tab tab-new" data-tab="copy" title="Copy the build on screen into a new tab">⧉ Duplicate</button>';
+    const pick = rosterPicker();
+    if (pick) { pick.refresh(); box.append(pick.element); }
+  }
+
+  /* ---------------- the shared characters (roster.js) ---------------- */
+
+  let picker = null;
+  function rosterPicker() {
+    if (typeof Roster === 'undefined') return null;
+    if (!picker) {
+      picker = Roster.picker(document, 'theory', {
+        // A build gets its id when it is saved (keep), which a new one may not have been yet.
+        current: () => { if (build && !build.id) keep(); return build && build.id; },
+        go: id => showBuild(id),
+        make: true
+      });
+      // A build joined to a character gives it its totals at once, not at the next change.
+      Roster.store().subscribe(noteBuildStats);
+      // A tab and the portrait wear the character's look: drawn again when a character changes.
+      Roster.store().subscribe(() => { if (build && data) { drawTabs(); paintFace(); } });
+    }
+    return picker;
+  }
+
+  function showBuild(id) {
+    const to = tabs.findIndex(one => one.id === id);
+    if (to < 0) return false;
+    if (to !== onTab) before = null;
+    onTab = to;
+    build = tabs[onTab];
+    keep(); paint();
+    return true;
+  }
+
+  // What the build on show gives, written to the character that wears it, for the other tools.
+  function noteBuildStats() {
+    if (typeof Roster === 'undefined' || !build || !build.id || !data) return;
+    const roster = Roster.store();
+    if (!roster.linkedTo('theory', build.id)) return;
+    const stats = statsOf(build);
+    const gear = {};
+    for (const [hand] of HANDS) if (build.gear && build.gear[hand] && build.gear[hand].name) gear[hand] = build.gear[hand].name;
+    if (stats) roster.noteStats('theory', build.id, stats.now, build.name, { klass: build.klass, gear });
+  }
+
+  /* A character opened from the Characters page: its own build, or a new one in its class. */
+  function openWantedBuild() {
+    if (typeof Roster === 'undefined' || !data) return;
+    Roster.openWanted('theory', {
+      exists: id => tabs.some(one => one.id === id),
+      go: id => showBuild(id),
+      make: one => {
+        const made = fresh(known(data.byClass, one.klass) ? one.klass : build.klass);
+        made.name = one.name;
+        tabs.push(made);
+        onTab = tabs.length - 1;
+        build = made;
+        before = null;
+        keep(); paint();
+        return made.id;
+      }
+    });
   }
 
   /* ---------------- putting it on the screen ---------------- */
@@ -4234,16 +4310,8 @@ const TINT = {
     };
   }
 
-  function paint() {
-    const kind = el('tcClass');
-    if (kind && kind.value !== build.klass) kind.value = build.klass;
-    build.level = 20;
-    /*
-     * The class, as itself. A name in a dropdown is a word; the sprite the
-     * game draws is how anybody knows a Huntress from a Trickster, and it is
-     * already cut and sitting in the atlas.
-     */
-    {
+  /* The character at the top: the class as itself, or the skin of the character the build belongs to. */
+  function paintFace() {
       const kind = data.byClass[build.klass];
       const face = el('tcFace');
       /*
@@ -4257,13 +4325,45 @@ const TINT = {
        */
       const portrait = facePortrait(kind, data.sheet);
       const style = faceStyle(portrait, data.sheet);
-      if (style) {
+      /*
+       * A build that belongs to a character of this class shows that
+       * character as it looks: its skin, from the Skin Viewer's sheet, as the
+       * Characters page and the tab draw it (roster.js).
+       */
+      const owner = typeof Roster !== 'undefined' && build.id ? Roster.store().linkedTo('theory', build.id) : null;
+      const worn = owner && owner.skin && owner.klass === build.klass && owner.art && owner.art.hero
+        ? Roster.picture(owner.art.hero, 42) : '';
+      let skin = face.parentNode.querySelector('.tc-face-skin');
+      if (worn) {
+        if (!skin) {
+          skin = document.createElement('span');
+          skin.className = 'tc-face-skin';
+          face.parentNode.append(skin);
+        }
+        if (skin.dataset.drawn !== worn) { skin.innerHTML = worn; skin.dataset.drawn = worn; }
+        skin.title = owner.skin;
+        skin.hidden = false;
+        face.hidden = true;
+      } else if (skin) skin.hidden = true;
+      if (worn) { /* the skin stands in for the class */ }
+      else if (style) {
         Object.assign(face.style, style);
         // The class is someone: it wears the one outline every page lays on a character (web/outline.js).
         if (window.RealmOutline) face.style.filter = window.RealmOutline.filter(portrait.zoom);
         face.hidden = false;
       } else { face.hidden = true; }
     }
+
+  function paint() {
+    const kind = el('tcClass');
+    if (kind && kind.value !== build.klass) kind.value = build.klass;
+    build.level = 20;
+    /*
+     * The class, as itself. A name in a dropdown is a word; the sprite the
+     * game draws is how anybody knows a Huntress from a Trickster, and it is
+     * already cut and sitting in the atlas.
+     */
+    paintFace();
     for (const node of el('tcBody').querySelectorAll('[data-set]')) {
       const which = node.dataset.set;
       node.classList.toggle('is-on', !!build[which]);
@@ -4912,6 +5012,7 @@ const TINT = {
         before = null;
       } else if (tab.dataset.tab === 'copy') {
         const twin = JSON.parse(JSON.stringify(build));
+        twin.id = buildId();
         twin.name = build.name + ' copy';
         tabs.splice(onTab + 1, 0, twin);
         onTab += 1;
@@ -5166,6 +5267,7 @@ const TINT = {
     paint();
     if (!profile) editProfile();
     keepPainting();
+    openWantedBuild();
     return true;
   }
 
@@ -5180,6 +5282,7 @@ const TINT = {
   function start() {
     if (started) {
       resumeMotion();
+      openWantedBuild();
       return Promise.resolve(true);
     }
     if (startPromise) return startPromise;

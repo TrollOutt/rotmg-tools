@@ -105,7 +105,7 @@ const throwingStorage = {
 
 function fameHarness(localStorage) {
   const source = read('web/fame-page.js');
-  const marker = 'return { init, render };';
+  const marker = 'return { init, render, openWanted };';
 
   assert(source.includes(marker),
     'STORAGE-010 FamePage test hook marker exists');

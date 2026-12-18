@@ -503,6 +503,8 @@ const petImages = {
   foods: 'data:image/png;base64,' + fs.readFileSync(path.join(web, 'assets', 'pets', 'foods.png')).toString('base64')
 };
 const routerSource = readWeb('router-contract.js');
+const rosterSource = readWeb('roster.js');
+const charactersPageSource = readWeb('characters-page.js');
 const whatsNewSource = readWeb('whats-new.js');
 const localesSource = readWeb('locales.js');
 const i18nSource = readWeb('i18n.js');
@@ -636,7 +638,7 @@ const themeCss = Object.fromEntries(themeNames.map(name => [name, readWeb(`theme
 let page = readWeb('index.html');
 
 const styleTag = '<link rel="stylesheet" href="style.css">';
-const scriptTags = "<script src=\"locales.js\"></script>\n<script src=\"i18n.js\"></script>\n<script src=\"outline.js\"></script>\n<script src=\"sprite-animation.js\"></script>\n<script src=\"engine.js\"></script>\n<script src=\"items.js\"></script>\n<script src=\"fame.js\"></script>\n<script src=\"fame-page.js\"></script>\n<script src=\"whats-new.js\"></script>\n<script src=\"progression.js\"></script>\n<script data-lazy-src=\"theory-engine.js\"></script>\n<script data-lazy-src=\"theorycraft.js\"></script>\n<script data-lazy-src=\"index-search.js\"></script>\n<script data-lazy-src=\"index-filter.js\"></script>\n<script data-lazy-src=\"index-grouping.js\"></script>\n<script data-lazy-src=\"index-families.js\"></script>\n<script data-lazy-src=\"index-page.js\"></script>\n<script data-lazy-src=\"index-browse.js\"></script>\n<script data-lazy-src=\"pet-fame-engine.js\"></script>\n<script data-lazy-src=\"pet-fame-data.js\"></script>\n<script data-lazy-src=\"pet-fame.js\"></script>\n<script src=\"router-contract.js\"></script>\n<script src=\"app-data.js\"></script>\n<script src=\"app.js\"></script>\n<script src=\"home-snake.js\"></script>";
+const scriptTags = "<script src=\"locales.js\"></script>\n<script src=\"i18n.js\"></script>\n<script src=\"outline.js\"></script>\n<script src=\"sprite-animation.js\"></script>\n<script src=\"engine.js\"></script>\n<script src=\"items.js\"></script>\n<script src=\"fame.js\"></script>\n<script src=\"fame-page.js\"></script>\n<script src=\"whats-new.js\"></script>\n<script src=\"progression.js\"></script>\n<script data-lazy-src=\"theory-engine.js\"></script>\n<script data-lazy-src=\"theorycraft.js\"></script>\n<script data-lazy-src=\"index-search.js\"></script>\n<script data-lazy-src=\"index-filter.js\"></script>\n<script data-lazy-src=\"index-grouping.js\"></script>\n<script data-lazy-src=\"index-families.js\"></script>\n<script data-lazy-src=\"index-page.js\"></script>\n<script data-lazy-src=\"index-browse.js\"></script>\n<script data-lazy-src=\"pet-fame-engine.js\"></script>\n<script data-lazy-src=\"pet-fame-data.js\"></script>\n<script data-lazy-src=\"pet-fame.js\"></script>\n<script src=\"roster.js\"></script>\n<script src=\"characters-page.js\"></script>\n<script src=\"router-contract.js\"></script>\n<script src=\"app-data.js\"></script>\n<script src=\"app.js\"></script>\n<script src=\"home-snake.js\"></script>";
 if (!page.includes(styleTag) || !page.includes(scriptTags)
   || !page.includes(cardDataTag) || !page.includes(cardStyleTag) || !page.includes(cardScriptTag)
   || !page.includes(lookStyleTag) || !page.includes(lookScriptTag) || !page.includes(petStyleTag)
@@ -898,6 +900,8 @@ const dress = (bundleSources, { skins = true } = {}) =>
     lazyOrInline('pet-fame-engine.js', petEngineSource, skins),
     lazyOrInline('pet-fame-data.js', petDataSource, skins),
     lazyOrInline('pet-fame.js', petPageSource, skins),
+    `<script>\n${safe(rosterSource)}\n</script>`,
+    `<script>\n${safe(charactersPageSource)}\n</script>`,
     `<script>\n${safe(routerSource)}\n</script>`,
     `<script>\n${safe(appDataSource)}\n</script>`,
     `<script>\n${safe(appSource)}\n</script>`,

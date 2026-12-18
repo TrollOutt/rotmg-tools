@@ -1,24 +1,60 @@
 /* Training Ground on the home page: a card under the world that sizes with the window and
    answers the same moments as the modules round it (cursor near the world, a band open, leaving). */
-.training-entry{--tg-ease:cubic-bezier(.22,.7,.3,1);position:relative;z-index:2;display:flex;align-items:center;gap:clamp(12px,1.1vw,18px);
-  width:min(clamp(300px,27vw,460px),calc(100% - 32px));min-height:clamp(66px,7.4vh,88px);margin:8px auto 20px;padding:clamp(10px,1.3vh,16px) clamp(14px,1.3vw,20px);
-  border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(180deg,rgb(var(--panel-rgb) / .93),rgb(var(--bg-2-rgb) / .96));
+.training-entry{--tg-ease:cubic-bezier(.22,.7,.3,1);--tg-gold:255 203 112;position:relative;z-index:2;display:flex;align-items:center;gap:clamp(12px,1.1vw,18px);
+  width:min(clamp(320px,29vw,480px),calc(100% - 32px));min-height:clamp(66px,7.4vh,88px);margin:8px auto 20px;padding:clamp(8px,1.1vh,12px) clamp(14px,1.3vw,20px) clamp(8px,1.1vh,12px) clamp(10px,1vw,14px);
+  /* The modules' panel, edged in the gold of the hall's frames; lead quarries faint in the glass. */
+  border:1px solid rgb(var(--tg-gold) / .38);border-radius:var(--radius);
+  background:
+    radial-gradient(ellipse 50% 120% at 100% 50%,rgb(var(--tg-gold) / .07),transparent 70%),
+    repeating-linear-gradient(62deg,rgb(var(--tg-gold) / .035) 0 1px,transparent 1px 22px),
+    repeating-linear-gradient(-62deg,rgb(var(--tg-gold) / .035) 0 1px,transparent 1px 22px),
+    linear-gradient(180deg,rgb(var(--panel-rgb) / .94),rgb(var(--bg-2-rgb) / .96));
   color:var(--text);text-decoration:none;font:inherit;
-  box-shadow:inset 0 1px 0 rgb(var(--hi-rgb) / .06),0 8px 28px rgb(var(--shade) / .3);
+  box-shadow:inset 0 1px 0 rgb(var(--tg-gold) / .1),0 10px 28px rgb(0 0 0 / .38);
   transition:border-color .22s ease,box-shadow .22s ease,opacity .3s ease,translate .42s var(--tg-ease),transform .42s var(--tg-ease);
   animation:trainingIn .6s var(--tg-ease) backwards .15s}
-.training-entry .ring-copy{gap:2px}
-.training-entry .ring-copy .t{font-size:clamp(15px,1.25vw,19px);font-weight:600;transition:color .22s ease}
+.training-entry .ring-copy{display:grid;gap:2px;flex:1;min-width:0}
+.training-entry .ring-copy .t{font-size:clamp(15px,1.25vw,19px);font-weight:600;color:var(--title);transition:color .22s ease}
 .training-entry .ring-copy .s{font-size:clamp(11.5px,.9vw,13.5px);color:var(--muted);margin:0}
-.training-entry-mark{flex:none;width:clamp(36px,3.3vw,54px);aspect-ratio:1;background:url(training/assets/s_shade.png) no-repeat 0 0/400% 100%;image-rendering:pixelated;filter:drop-shadow(0 0 5px rgba(180,60,255,.6)) drop-shadow(0 2px 5px #000);animation:trainingShade .67s steps(4) infinite;transition:scale .3s var(--tg-ease)}
+/* A little arched window, its frame in gold, the shade standing in its glass. */
+.training-entry-arch{position:relative;flex:none;display:grid;place-items:end center;width:clamp(42px,3.6vw,56px);aspect-ratio:1/1.22;padding-bottom:3px;box-sizing:border-box;
+  border-radius:50% 50% 5px 5px/38% 38% 5px 5px;
+  background:
+    radial-gradient(ellipse 60% 14% at 50% 90%,rgb(0 0 0 / .55),transparent 75%),
+    radial-gradient(ellipse 80% 55% at 50% 20%,rgb(180 120 255 / .35),transparent 75%),
+    repeating-linear-gradient(62deg,rgb(0 0 0 / .28) 0 1px,transparent 1px 9px),
+    repeating-linear-gradient(-62deg,rgb(0 0 0 / .28) 0 1px,transparent 1px 9px),
+    linear-gradient(180deg,#2a1d46,#120d1d);
+  box-shadow:0 0 0 2px rgb(var(--tg-gold) / .55),0 0 0 3px rgb(0 0 0 / .6),inset 0 0 10px rgb(0 0 0 / .7),0 4px 10px rgb(0 0 0 / .5);
+  transition:box-shadow .3s ease}
+.training-entry-mark{width:86%;aspect-ratio:1;background:url(training/assets/s_shade.png) no-repeat 0 0/400% 100%;image-rendering:pixelated;filter:drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000) drop-shadow(0 0 5px rgba(180,60,255,.55));animation:trainingShade .67s steps(4) infinite;transition:scale .3s var(--tg-ease)}
 /* s_shade.png is a strip of four frames (6 per second in the client): show one at a time and walk the strip */
 @keyframes trainingShade{to{background-position:133.333% 0}}
-.training-entry:hover,.training-entry:focus-visible{border-color:var(--accent);translate:0 -3px;
-  box-shadow:inset 0 0 0 1px var(--accent),inset 0 1px 0 rgb(var(--hi-rgb) / .1),0 0 26px rgb(var(--ui-glow, 96 168 236) / .3),0 12px 32px rgb(var(--shade) / .45)!important}
-.training-entry:hover .ring-copy .t,.training-entry:focus-visible .ring-copy .t{color:var(--ring-lit,var(--accent))}
+/* The hall's five windows in small: pointed lancets in gold, leaded, each in its dungeon's glass (entry.html draws them). */
+.training-entry-lancets{flex:none;display:flex;align-items:flex-end;gap:4px;height:clamp(36px,4.2vh,46px);padding:0 2px}
+.training-entry-lancets svg{display:block;height:84%;width:auto;overflow:visible;color:var(--c);
+  filter:drop-shadow(0 2px 2px rgb(0 0 0 / .6));transition:height .35s var(--tg-ease),filter .3s ease}
+.training-entry-lancets svg:nth-child(3){height:100%}
+.training-entry-lancets svg:nth-child(2),.training-entry-lancets svg:nth-child(4){height:92%}
+.training-entry-lancets .f{fill:url(#tg-gold)}
+.training-entry-lancets .g{fill:currentColor;opacity:.7;transition:opacity .3s ease,filter .3s ease}
+.training-entry-lancets .q{fill:url(#tg-lattice);opacity:.75}
+.training-entry-lancets .s{fill:url(#tg-light)}
+.training-entry-lancets .l{fill:none;stroke:#120d08;stroke-width:1}
+.training-entry-lancets .r{fill:color-mix(in srgb,var(--c) 55%,#fff);stroke:#120d08;stroke-width:1;opacity:.85;transition:opacity .3s ease}
+.training-entry-lancets .b{fill:url(#tg-gold)}
+.training-entry:hover,.training-entry:focus-visible{border-color:rgb(var(--tg-gold) / .75);translate:0 -3px;
+  box-shadow:inset 0 1px 0 rgb(var(--tg-gold) / .16),0 0 26px rgb(var(--tg-gold) / .16),0 14px 32px rgb(0 0 0 / .45)!important}
+.training-entry:hover .ring-copy .t,.training-entry:focus-visible .ring-copy .t{color:#ffe2a8}
 .training-entry:hover .training-entry-mark{scale:1.1}
+.training-entry:hover .training-entry-arch{box-shadow:0 0 0 2px rgb(var(--tg-gold) / .9),0 0 0 3px rgb(0 0 0 / .6),inset 0 0 10px rgb(0 0 0 / .6),0 0 16px rgb(180 120 255 / .45)}
+.training-entry:hover .training-entry-lancets svg,.training-entry:focus-visible .training-entry-lancets svg{filter:drop-shadow(0 2px 2px rgb(0 0 0 / .6)) drop-shadow(0 0 7px color-mix(in srgb,var(--c) 70%,transparent))}
+.training-entry:hover .training-entry-lancets .g,.training-entry:focus-visible .training-entry-lancets .g{opacity:1;filter:brightness(1.15)}
+.training-entry:hover .training-entry-lancets .r,.training-entry:focus-visible .training-entry-lancets .r{opacity:1}
+.training-entry-lancets svg:nth-child(2),.training-entry-lancets svg:nth-child(2) *{transition-delay:.05s}.training-entry-lancets svg:nth-child(3),.training-entry-lancets svg:nth-child(3) *{transition-delay:.1s}.training-entry-lancets svg:nth-child(4),.training-entry-lancets svg:nth-child(4) *{transition-delay:.15s}.training-entry-lancets svg:nth-child(5),.training-entry-lancets svg:nth-child(5) *{transition-delay:.2s}
 .training-entry:active{translate:0 0;transition-duration:.08s}
-.training-entry:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.training-entry:focus-visible{outline:2px solid #ffcb70;outline-offset:4px}
+@media (prefers-reduced-motion:reduce){.training-entry-mark{animation:none}.training-entry-lancets svg,.training-entry-lancets svg *{transition:none}}
 @keyframes trainingIn{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
 /* Under the world, below the world's own name ("Realm Atlas" shows 30px under it while the cursor is near). */
 body[data-home="ring"][data-ring="wheel"] .training-entry{position:fixed;left:50%;margin:0;z-index:41;transform:translateX(-50%);
@@ -28,8 +64,17 @@ body.ring-near[data-ring="wheel"] .training-entry{opacity:.3;transform:translate
 body.ring-open[data-ring="wheel"] .training-entry{opacity:.45}
 body.ring-near[data-ring="wheel"] .training-entry:hover,body.ring-open[data-ring="wheel"] .training-entry:hover{opacity:1}
 body[data-ring="list"] .training-entry{width:min(760px,calc(100% - max(28px,8vw)));margin:-22px auto 36px;padding:14px 16px;min-height:100px;gap:18px}
-body[data-ring="list"] .training-entry-mark{width:64px}
+body[data-ring="list"] .training-entry-arch{width:60px}
 body.globe-wide .training-entry,body.ring-away .training-entry,body.ring-coming .training-entry{visibility:hidden;pointer-events:none;opacity:0}
 @media(max-width:560px){body[data-ring="list"] .training-entry{padding:11px 12px;gap:12px;min-height:96px}.training-entry .ring-copy .t{font-size:15px}.training-entry .ring-copy .s{font-size:11.5px}}
 @media(max-height:650px) and (min-width:761px){body[data-home="ring"][data-ring="wheel"] .training-entry{top:auto;bottom:14px;min-height:60px}}
 @media(prefers-reduced-motion:reduce){.training-entry,.training-entry-mark{transition:none;animation:none}}
+/* The Training Ground over the home page (app.js openTrainingOverlay): the hall's windows in a layer, the home dimmed behind the glass. */
+.training-overlay{position:fixed;inset:0;z-index:1000;background:rgb(6 6 10 / .55);backdrop-filter:blur(4px) saturate(.8);-webkit-backdrop-filter:blur(4px) saturate(.8);animation:trainingVeil .35s ease both}
+.training-overlay iframe{display:block;width:100%;height:100%;border:0;background:transparent;color-scheme:dark;opacity:0;transition:opacity .3s ease}
+.training-overlay.is-ready iframe{opacity:1}
+.training-overlay.is-leaving{animation:trainingVeilOut .45s ease .12s both}
+body.training-open{overflow:hidden}
+@keyframes trainingVeil{from{opacity:0;backdrop-filter:blur(0)}}
+@keyframes trainingVeilOut{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.training-overlay,.training-overlay.is-leaving{animation:none}}

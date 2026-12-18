@@ -246,3 +246,116 @@ body.touch-play .touch-pad{display:grid;position:fixed;z-index:15;left:50%;botto
 .touch-pad [data-dir=up]{grid-area:1/2}.touch-pad [data-dir=left]{grid-area:2/1}.touch-pad [data-dir=right]{grid-area:2/3}.touch-pad [data-dir=down]{grid-area:3/2}
 .touch-pad [data-dir=right]::before{transform:rotate(90deg)}.touch-pad [data-dir=down]::before{transform:rotate(180deg)}.touch-pad [data-dir=left]::before{transform:rotate(-90deg)}
 @media(orientation:landscape){body.touch-play .touch-pad{left:max(14px,env(safe-area-inset-left));transform:none;width:min(46vh,180px)}}
+/* Who trains: the characters from the Characters page as tiles, each its own sprite (roster.js). */
+.who-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:0 0 clamp(8px,1.6vh,16px)}
+.who-tile{display:flex;align-items:center;gap:10px;min-width:0;padding:7px 12px 7px 8px;font:inherit;color:var(--text);text-align:left;text-decoration:none;cursor:pointer;
+  border:1px solid rgb(var(--s-lo) / .5);border-radius:var(--radius-sm);
+  background:radial-gradient(ellipse 80% 40px at 50% 0%,rgb(var(--s-glow) / .08),transparent 75%),rgb(0 0 0 / .32);
+  box-shadow:inset 0 0 0 1px rgb(20 20 22 / .55),inset 0 1px 0 rgb(var(--s-hi) / .1)}
+.who-tile:hover{border-color:rgb(var(--s-hi) / .85);box-shadow:inset 0 0 0 1px rgb(20 20 22 / .55),0 0 14px rgb(var(--s-glow) / .24)}
+.who-tile[aria-checked="true"]{border-color:rgb(var(--s-hi));background:radial-gradient(ellipse 90% 50px at 50% 0%,rgb(var(--s-glow) / .22),transparent 80%),rgb(0 0 0 / .32);
+  box-shadow:inset 0 0 0 1px rgb(var(--s-hi) / .6),0 0 12px rgb(var(--s-glow) / .28)}
+.who-tile.is-new{border-style:dashed;background:rgb(var(--s-hi) / .05)}
+.who-art{display:grid;place-items:end center;flex:none;min-width:46px;height:42px}
+.who-glyph{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-size:18px;font-weight:700;color:rgb(var(--s-hi));border:1px solid rgb(var(--s-lo) / .6);background:rgb(0 0 0 / .3);align-self:center}
+.who-words{display:grid;min-width:0;line-height:1.25}
+.who-words b{font-size:14.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who-words small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who-card{display:flex;align-items:center;gap:14px;margin:0 0 12px}
+.who-card[hidden]{display:none}
+.who-stage{display:grid;place-items:end center;flex:none;width:96px;height:80px;padding-bottom:8px;border-radius:10px;border:1px solid rgb(var(--s-lo) / .45);
+  background:radial-gradient(ellipse 60% 22% at 50% 88%,rgb(0 0 0 / .5),transparent 70%),radial-gradient(ellipse 80% 50px at 50% 0%,rgb(var(--s-glow) / .12),transparent 75%),rgb(0 0 0 / .32);
+  box-shadow:inset 0 0 0 1px rgb(20 20 22 / .55),inset 0 1px 0 rgb(var(--s-hi) / .12)}
+.who-about{display:grid;gap:2px;min-width:0}
+.who-about b{font-size:18px;font-weight:700;color:var(--title)}
+.who-about small{font-size:13px;color:var(--muted)}
+.who-about p{margin:6px 0 2px;font-size:13.5px;color:var(--text);line-height:1.5}
+.who-about a{font-size:13px;color:rgb(var(--s-hi));text-underline-offset:3px}
+.rc-who{display:inline-flex;align-items:flex-end;gap:6px;vertical-align:bottom}
+.roster-look{display:inline-flex;align-items:flex-end;gap:2px}
+.roster-look-empty{display:none}
+.roster-sprite{display:block;flex:none;image-rendering:pixelated;background-repeat:no-repeat}
+#classField[hidden],#classDefaults[hidden],#classInfo[hidden],#buildStats[hidden]{display:none}
+
+/* ======================================================================
+ * Realm Tools' own look (web/style.css, web/ui-style.js).
+ * The boxes are the site's (section.card), dressed by ui-style.js in the
+ * look the reader chose on the site: its picture, its frame, its colour.
+ * Everything else here takes that colour (--s-hi light, --s-lo body,
+ * --s-glow light given off), as the site's own controls do. The layout
+ * above is unchanged.
+ * ====================================================================== */
+:root{
+  --bg-rgb:13 12 19;--bg-2-rgb:19 18 27;--panel-rgb:26 24 36;--panel-2-rgb:38 34 51;--text-rgb:236 231 220;--hi-rgb:255 255 255;
+  --panel:#1a1824;--panel-2:#262233;--text:#ece7dc;--muted:#a59db2;--title:#f6ecd2;--text-strong:#fff;--accent:#79c5e8;--rt-line:#3a334b;
+  --shade:0 0 0;--shade-k:1;--radius:12px;--radius-sm:8px;
+  --s-hi:var(--ui-hi,201 137 71);--s-lo:var(--ui-lo,140 69 29);--s-glow:var(--ui-glow,183 88 35);
+  --acc:rgb(var(--s-hi));--accHi:color-mix(in srgb,rgb(var(--s-hi)) 72%,#fff);--accInk:#10141c;
+  --txt:var(--text);--line2:rgb(var(--s-lo) / .55);
+}
+html,body,#menu,.ov,.ov-card{font-family:"Segoe UI",system-ui,-apple-system,sans-serif}
+.num input,.hc-head .v,.fact b,#ovPct,.dr b{font-family:"Segoe UI",system-ui,-apple-system,sans-serif}
+html,body{background:var(--bg)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline-color:rgb(var(--s-hi))}
+
+/* the bar along the top: the site's corner buttons either side of the page's name */
+.training-top{background:linear-gradient(rgb(var(--bg-rgb) / .94),rgb(var(--bg-rgb) / .82));border-bottom:1px solid rgb(var(--s-lo) / .35);backdrop-filter:blur(10px)}
+.training-top .corner-button{display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:13.5px;font-weight:600;color:var(--text);cursor:pointer;white-space:nowrap;text-decoration:none;
+  background:rgb(var(--panel-rgb) / .92);border:1px solid rgb(var(--s-lo) / .6);border-radius:999px;padding:6px 14px;box-shadow:0 4px 16px rgb(0 0 0 / .45)}
+.training-top .corner-button:hover{border-color:rgb(var(--s-hi))}
+.training-title{color:var(--muted)}.training-title a{color:var(--muted);text-decoration:none}.training-title a:hover{color:rgb(var(--s-hi))}.training-title b{margin-left:6px;font-weight:650;color:var(--title)}
+#menu header h1{color:var(--title);font-weight:700;letter-spacing:.4px;text-shadow:0 0 18px rgba(255,208,38,.18),0 2px 0 rgb(0 0 0 / .5)}
+.training-kicker{color:rgb(var(--s-hi))}
+.training-sub{color:var(--muted)}
+#menu .vignette{background:
+  radial-gradient(1200px 520px at 22% 8%,rgb(var(--s-glow) / .14),transparent 60%),
+  radial-gradient(900px 600px at 85% 90%,rgba(155,124,240,.08),transparent 60%),
+  radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.7) 100%)}
+
+/* the boxes */
+#menu .card{background:linear-gradient(180deg,rgb(var(--panel-rgb) / .76) 0%,rgb(var(--bg-2-rgb) / .84) 100%);border:1px solid var(--rt-line);border-radius:var(--radius);
+  backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);box-shadow:inset 0 1px 0 rgb(var(--text-rgb) / .06),0 2px 18px rgb(0 0 0 / .4)}
+#menu .card h2{font-size:15px;font-weight:650;letter-spacing:.3px;text-transform:none;color:var(--text)}
+#menu .card h2 small,#menu .card h3 small{color:var(--dim);letter-spacing:0}
+#menu .card h3{color:var(--text);font-weight:650}
+
+/* the steps: numbered like the site's (.step-badge), the one open in the chosen colour */
+.steps button b{border:1px solid var(--rt-line);background:var(--panel-2);color:var(--accent)}
+.steps button.on{color:rgb(var(--s-hi));background:rgb(var(--s-hi) / .12);box-shadow:inset 0 0 0 1px rgb(var(--s-hi) / .45)}
+.steps button.on b{background:rgb(var(--s-hi));border-color:rgb(var(--s-hi));color:var(--accInk)}
+.steps button+button::before{background:rgb(var(--s-lo) / .5)}
+
+/* controls: the site's chips, toggles, fields */
+.chip{border-color:rgb(var(--s-lo) / .5);color:var(--muted)}
+.chip:hover{border-color:rgb(var(--s-hi) / .7);color:var(--text)}
+.seg,.num{background:rgb(0 0 0 / .4);border-color:rgb(var(--s-lo) / .6)}
+.seg button.on{background:rgb(var(--s-hi));color:var(--accInk);box-shadow:0 0 12px rgb(var(--s-glow) / .35)}
+.index-field select,.training-seed input{background:rgb(0 0 0 / .4);border:1px solid rgb(var(--s-lo) / .6);border-radius:var(--radius-sm);color:var(--text)}
+.index-field select:focus,.training-seed input:focus{border-color:rgb(var(--s-hi));box-shadow:0 0 10px rgb(var(--s-glow) / .25);outline:none}
+.switch.on{background:rgb(var(--s-hi))}
+.training-help summary,footer a:hover{color:rgb(var(--s-hi))}
+/* small things in a grid: the site's tiles (Fame Sweep's dungeons) */
+.rc,.fact,.index-item{border:1px solid rgb(var(--s-lo) / .45);border-radius:var(--radius-sm);
+  background:radial-gradient(ellipse 80% 40px at 50% 0%,rgb(var(--s-glow) / .07),transparent 75%),rgb(0 0 0 / .32);box-shadow:inset 0 0 0 1px rgb(20 20 22 / .5)}
+.rc:hover{border-color:rgb(var(--s-hi) / .85);box-shadow:inset 0 0 0 1px rgb(20 20 22 / .5),0 0 14px rgb(var(--s-glow) / .22)}
+.rc:hover i{color:rgb(var(--s-hi))}
+/* a warning: a box of its own, not a bar down its side */
+.index-warning{border:1px solid rgb(var(--s-lo) / .55);border-radius:var(--radius-sm);background:rgb(var(--s-hi) / .06);color:var(--text)}
+.cluster .cap.mv{color:var(--accInk);background:linear-gradient(color-mix(in srgb,rgb(var(--s-hi)) 75%,#fff),rgb(var(--s-hi)));border-color:rgb(var(--s-lo))}
+
+/* the way on: the site's buttons, the main one lit */
+.navbar button.ghost{border-radius:999px;border-color:rgb(var(--s-lo) / .6);background:linear-gradient(rgb(var(--s-glow) / .08),transparent),rgb(0 0 0 / .4)}
+.navbar button.ghost:hover{border-color:rgb(var(--s-hi))}
+.navbar button.next{border-radius:999px;background:rgb(var(--s-hi));color:var(--accInk);box-shadow:0 0 14px rgb(var(--s-glow) / .35)}
+#start{border-radius:var(--radius);color:var(--accInk);background:linear-gradient(180deg,color-mix(in srgb,rgb(var(--s-hi)) 70%,#fff),rgb(var(--s-hi)));
+  box-shadow:0 0 0 1px rgb(var(--s-lo)),0 10px 30px rgb(var(--s-glow) / .3),inset 0 -4px 0 rgb(0 0 0 / .18)}
+#start:hover{box-shadow:0 0 0 1px rgb(var(--s-hi)),0 14px 36px rgb(var(--s-glow) / .4),inset 0 -4px 0 rgb(0 0 0 / .18)}
+#launchNotice{color:rgb(var(--s-hi))}
+
+/* the end of a run: one of the site's boxes */
+.ov-card{background:linear-gradient(180deg,rgb(var(--panel-rgb) / .94),rgb(var(--bg-2-rgb) / .97));border:1px solid rgb(var(--s-lo) / .7);border-radius:var(--radius);
+  box-shadow:inset 0 0 0 1px rgb(20 20 22 / .6),inset 0 1px 0 rgb(var(--s-hi) / .15),0 0 30px rgb(var(--s-glow) / .15),0 30px 80px rgba(0,0,0,.6)}
+.ov-actions button{border-radius:999px;border-color:rgb(var(--s-lo) / .6);background:rgb(0 0 0 / .4)}
+.ov-actions button:hover{border-color:rgb(var(--s-hi))}
+.ov-actions button.pri{background:rgb(var(--s-hi));color:var(--accInk)}
+.touch-pad b.on{background:rgb(var(--s-hi) / .32);border-color:rgb(var(--s-hi) / .6)}.touch-pad b.on::before{background:var(--accHi)}

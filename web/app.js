@@ -3626,7 +3626,7 @@ function drawTabs() {
     button.setAttribute('aria-selected', String(tab.id === state.activeTab));
     if (state.tabs.length > 1) button.setAttribute('aria-keyshortcuts', 'Delete');
     button.title = tab.label;
-    button.innerHTML = `<span class="tab-label">${html(tab.label)}</span>${state.tabs.length > 1 ? `<span class="tab-close" data-close="${html(tab.id)}" role="button" aria-label="Close ${html(tab.label)}">×</span>` : ''}`;
+    button.innerHTML = `${typeof Roster !== 'undefined' ? Roster.tabLook('enchant', tab.id) : ''}<span class="tab-label">${html(tab.label)}</span>${state.tabs.length > 1 ? `<span class="tab-close" data-close="${html(tab.id)}" role="button" aria-label="Close ${html(tab.label)}">×</span>` : ''}`;
     into.append(button);
   }
   const add = document.createElement('button');
@@ -3637,6 +3637,67 @@ function drawTabs() {
   add.setAttribute('aria-label', 'New setup');
   add.append('New');
   bar.append(add);
+  // Which of the shared characters (roster.js) this setup belongs to.
+  if (typeof Roster !== 'undefined') {
+    if (!setupPicker) {
+      // A tab wears its character's look: it is drawn again when a character changes.
+      Roster.store().subscribe(() => renderTabs());
+      setupPicker = Roster.picker(document, 'enchant', {
+        current: () => state.activeTab,
+        go: id => {
+          if (!state.tabs.some(tab => tab.id === id)) return false;
+          switchTab(id);
+          return true;
+        },
+        make: true
+      });
+    }
+    setupPicker.refresh();
+    bar.append(setupPicker.element);
+    if (!setupGear) {
+      setupGear = document.createElement('span');
+      setupGear.className = 'roster-gear-pick';
+      setupGear.addEventListener('click', event => {
+        const button = event.target.closest('[data-gear]');
+        const field = $('awakenedItem');
+        if (!button || !field) return;
+        field.value = button.dataset.gear;
+        onFieldChange(field);
+      });
+      Roster.store().subscribe(fillSetupGear);
+    }
+    fillSetupGear();
+    bar.append(setupGear);
+  }
+}
+
+let setupPicker = null;
+let setupGear = null;
+
+/*
+ * The items the character's Theory Crafting build wears, beside the picker:
+ * one press puts that item in the calculator, so enchanting what you wear is
+ * not a search for something you already chose once.
+ */
+function fillSetupGear() {
+  if (!setupGear) return;
+  const one = Roster.store().linkedTo('enchant', state.activeTab);
+  // Only what the calculator can enchant: an item its list does not hold would open on an empty card.
+  const names = one ? Roster.HANDS.map(hand => one.gear && one.gear[hand]).filter(name => name && resolveItem(name)) : [];
+  setupGear.hidden = !names.length;
+  setupGear.innerHTML = names.length ? '<span class="roster-gear-say">Its gear</span>' + names.map(name =>
+    `<button type="button" class="roster-gear-item" data-gear="${html(name)}" title="${html('Enchant ' + name)}" aria-label="${html('Enchant ' + name)}">`
+    + (itemArt(name, null, 22, 'roster-gear-art') || html(name.slice(0, 2))) + '</button>').join('') : '';
+}
+
+/* A character opened from the Characters page: its own tab, or a new one for it. */
+function openWantedSetup() {
+  if (typeof Roster === 'undefined') return;
+  Roster.openWanted('enchant', {
+    exists: id => state.tabs.some(tab => tab.id === id),
+    go: id => switchTab(id),
+    make: () => { addTab(); return state.activeTab; }
+  });
 }
 
 /*
@@ -4581,7 +4642,8 @@ async function load() {
  * and 'realm' means the way in with that frame opened out.
  */
 const PAGES = { home: 'pageHome', enchant: 'pageEnchant', fame: 'pageFame',
-  news: 'pageNews', theory: 'pageTheory', index: 'pageIndex', skins: 'pageSkins', pets: 'pagePets' };
+  news: 'pageNews', theory: 'pageTheory', index: 'pageIndex', skins: 'pageSkins', pets: 'pagePets',
+  characters: 'pageCharacters' };
 
 /*
  * Pointed at the atlas once, and not before the way in has painted.
@@ -5979,6 +6041,159 @@ function clearLateToolFailure(page) {
  * another tool pays for them. They go in that order, each needing the one before.
  */
 let petsScriptLoading = null;
+/* Only the Pet Fame Calculator's data: the Characters page names pets without opening the calculator. */
+let petDataLoading = null;
+/*
+ * The player's corner on the home page: the character last played, drawn
+ * from the sprite it keeps (roster.js), and the Training Ground taking it
+ * along. The single-file copy has no Training Ground to go to.
+ */
+/*
+ * Where the Training Ground page is. The build assembles it as training/index.html
+ * beside the page it serves, and writes the entry under the world into that page.
+ * The page as it is in web/ (the local preview) has neither: web/training holds
+ * only the parts, so it goes to the last build's copy in docs/.
+ */
+function trainingPage() {
+  const built = document.querySelector('.training-entry:not([data-from-web])');
+  return BUNDLE || built || !/\/web\/(index\.html)?$/.test(location.pathname) ? 'training/' : '../docs/training/';
+}
+let homeHeroWired = false;
+function drawHomeHero() {
+  if (typeof Roster === 'undefined') return;
+  const roster = Roster.store();
+  if (!homeHeroWired) {
+    homeHeroWired = true;
+    roster.subscribe(() => { if (document.body.dataset.page === 'home') drawHomeHero(); });
+    showTrainingEntry();
+  }
+  const one = roster.active() || roster.list()[0] || null;
+  const art = $('homeHeroArt'), name = $('homeHeroName'), line = $('homeHeroLine');
+  if (!art || !name || !line) return;
+  art.innerHTML = one ? Roster.lookHtml(one, 34) : '';
+  name.textContent = one ? one.name : 'One character, every tool.';
+  line.innerHTML = !one ? ''
+    : one.stats ? '<span class="home-plate-bar is-hp"><b>HP</b>' + one.stats.hp + '</span><span class="home-plate-bar is-mp"><b>MP</b>' + one.stats.mp + '</span>'
+    : '<span class="home-plate-class">' + html(one.klass || 'No class yet') + '</span>';
+  const training = document.querySelector('.training-entry');
+  if (training) training.setAttribute('href', trainingPage() + 'bosses/' + (one ? '?character=' + encodeURIComponent(one.id) : ''));
+}
+
+/*
+ * The Training Ground under the world. The build writes it into the page it
+ * serves (tools/build-standalone.js, <!--TRAINING_ENTRY-->); the page as it
+ * is in web/ has only the marker, so there it is fetched and put in the same
+ * place. The single-file copy has no Training Ground to go to.
+ */
+function showTrainingEntry() {
+  if (BUNDLE || document.querySelector('.training-entry')) return;
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_COMMENT);
+  let mark = null;
+  while (!mark && walk.nextNode()) if ((walk.currentNode.nodeValue || '').trim() === 'TRAINING_ENTRY') mark = walk.currentNode;
+  if (!mark) return;
+  const text = file => fetch('training/' + file).then(r => (r.ok ? r.text() : ''));
+  Promise.all([text('entry.html'), text('entry.css')]).then(([markup, css]) => {
+    if (!markup || !mark.parentNode || document.querySelector('.training-entry')) return;
+    const holder = document.createElement('template');
+    holder.innerHTML = '<style>' + css + '</style>' + markup;
+    for (const link of holder.content.querySelectorAll('a.training-entry')) {
+      link.setAttribute('data-from-web', '');
+      link.setAttribute('href', trainingPage());
+    }
+    mark.replaceWith(holder.content);
+    drawHomeHero();
+  }).catch(() => {});
+}
+
+/*
+ * The Training Ground opens over the home page: its hall of windows comes up in
+ * a layer above the world, which stays there behind the glass. The hall's own
+ * "Back to the home" and Escape close the layer (the hall asks by a message);
+ * a fight chosen in it is played in the layer too. A click with a modifier
+ * still opens the page itself.
+ */
+function openTrainingOverlay(href) {
+  if (document.querySelector('.training-overlay')) return;
+  const layer = document.createElement('div');
+  layer.className = 'training-overlay';
+  layer.setAttribute('role', 'dialog');
+  layer.setAttribute('aria-modal', 'true');
+  layer.setAttribute('aria-label', 'Training Ground');
+  const frame = document.createElement('iframe');
+  frame.title = 'Training Ground';
+  frame.src = href;
+  frame.allow = 'fullscreen; gamepad';
+  layer.appendChild(frame);
+  document.body.appendChild(layer);
+  document.body.classList.add('training-open');
+  // The glass shows once the hall says it is drawn (or the page loaded, for a page that never says).
+  const show = () => layer.classList.add('is-ready');
+  const fallback = setTimeout(show, 2500);
+  let closing = false;
+  const remove = () => {
+    window.removeEventListener('message', onMessage);
+    document.removeEventListener('keydown', onKey);
+    clearTimeout(fallback);
+    layer.remove();
+    const entry = document.querySelector('a.training-entry');
+    if (entry) entry.focus({ preventScroll: true });
+  };
+  // The hall sinks its windows first, then says close; the veil lifts while they sink.
+  const leaving = () => {
+    if (closing) return;
+    closing = true;
+    document.body.classList.remove('training-open');
+    layer.classList.add('is-leaving');
+  };
+  const onMessage = event => {
+    if (event.origin !== location.origin || event.source !== frame.contentWindow || !event.data) return;
+    const type = event.data.type;
+    if (type === 'realm-tools/training-ready') show();
+    else if (type === 'realm-tools/training-leaving') leaving();
+    else if (type === 'realm-tools/training-close') { leaving(); setTimeout(remove, 200); }
+  };
+  // Escape while the home has the keys: ask the hall to leave; a page that does not answer (a fight) is closed here.
+  const onKey = event => {
+    if (event.key !== 'Escape') return;
+    if (frame.contentWindow) frame.contentWindow.postMessage({ type: 'realm-tools/training-leave' }, location.origin);
+    setTimeout(() => { if (!closing) { leaving(); setTimeout(remove, 420); } }, 160);
+  };
+  window.addEventListener('message', onMessage);
+  document.addEventListener('keydown', onKey);
+  frame.addEventListener('load', () => { show(); frame.focus(); }, { once: true });
+}
+document.addEventListener('click', event => {
+  const link = event.target instanceof Element ? event.target.closest('a.training-entry') : null;
+  if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  openTrainingOverlay(link.href);
+});
+
+/* The Pet Fame Calculator's engine alone: the pets' abilities and what each does (the Characters page). */
+let petEngineLoading = null;
+function loadPetEngine() {
+  if (typeof PetFameEngine !== 'undefined') return Promise.resolve();
+  if (!petEngineLoading) {
+    const holder = document.querySelector('script[data-lazy-src="pet-fame-engine.js"]');
+    petEngineLoading = holder ? new Promise((resolve, reject) => {
+      loadLateScript(holder, resolve, () => { petEngineLoading = null; reject(new Error('Could not load the pet abilities.')); });
+    }) : Promise.reject(new Error('The pet engine placeholder is missing.'));
+  }
+  return petEngineLoading;
+}
+
+function loadPetData() {
+  if (typeof PetFameData !== 'undefined') return Promise.resolve();
+  if (petsScriptLoading) return petsScriptLoading;
+  if (!petDataLoading) {
+    const holder = document.querySelector('script[data-lazy-src="pet-fame-data.js"]');
+    petDataLoading = holder ? new Promise((resolve, reject) => {
+      loadLateScript(holder, resolve, () => { petDataLoading = null; reject(new Error('Could not load the pets.')); });
+    }) : Promise.reject(new Error('The pet data placeholder is missing.'));
+  }
+  return petDataLoading;
+}
+
 function ensurePetsPage() {
   const run = () => (typeof PetFame === 'undefined' ? false : PetFame.start());
   if (typeof PetFame !== 'undefined') return Promise.resolve(run());
@@ -5987,6 +6202,9 @@ function ensurePetsPage() {
     const holders = names.map(name => document.querySelector('script[data-lazy-src="' + name + '"]'));
     if (holders.some(holder => !holder)) return Promise.reject(new Error('A Pet Fame script placeholder is missing.'));
     petsScriptLoading = holders.reduce((chain, holder) => chain.then(() => new Promise((resolve, reject) => {
+      // Already read for the Characters page.
+      if (holder.dataset.lazySrc === 'pet-fame-data.js' && petDataLoading) { petDataLoading.then(resolve, reject); return; }
+      if (holder.dataset.lazySrc === 'pet-fame-engine.js' && petEngineLoading) { petEngineLoading.then(resolve, reject); return; }
       loadLateScript(holder, resolve, () => { petsScriptLoading = null; reject(new Error('Could not load the Pet Fame Calculator.')); });
     })), Promise.resolve());
   }
@@ -6123,13 +6341,17 @@ function showPage(name) {
   pageLoading = Promise.resolve();
   clearLateToolFailure(page);
   if (page === 'enchant') {
-    pageLoading = ensureEnchantPage().catch(error => {
+    pageLoading = ensureEnchantPage().then(ok => {
+      if (ok) openWantedSetup();
+      return ok;
+    }).catch(error => {
       console.error(error);
       return false;
     });
   }
   if (page === 'fame') {
     pageLoading = openFamePage().then(ok => {
+      if (ok && FamePage.openWanted) FamePage.openWanted();
       // The tiles are fitted to the room, which a window resized while another
       // tool was open may have changed.
       // render() ends by fitting them again, and redraws nothing that has not changed.
@@ -6165,6 +6387,17 @@ function showPage(name) {
   if (page === 'pets') {
     pageLoading = ensurePetsPage().catch(lateToolFailed('pets'));
   }
+  // A tool's tabs and picker draw each character as it looks: a character made in a tool gets its picture here.
+  if ((page === 'theory' || page === 'enchant' || page === 'fame') && typeof CharactersPage !== 'undefined') {
+    CharactersPage.fillArt().catch(() => {});
+  }
+  // The shared list of characters (roster.js); it reads the pets' names off the Pet Fame data.
+  if (page === 'characters' && typeof CharactersPage !== 'undefined') {
+    pageLoading = CharactersPage.start({ loadPets: () => Promise.all([loadPetData(), loadPetEngine().catch(() => {})]), useItemSheet: ensureItemArt, get trainingPage() { return trainingPage(); } }).catch(error => {
+      console.error(error);
+      return false;
+    });
+  }
   if (page === 'index') {
     pageLoading = ensureIndexPage().catch(lateToolFailed('index'));
   }
@@ -6180,6 +6413,7 @@ function showPage(name) {
    * The frame is asked for while the browser is idle, and only on the page
    * that holds it. Anything else that was open is put away.
    */
+  if (page === 'home') drawHomeHero();
   if (page === 'home') {
     /* Not in the column: the world is put away there, and the frame waits
        until the atlas is opened (see where the ring is laid out). */
@@ -7868,7 +8102,20 @@ document.addEventListener('click', event => {
  * starts, every time; the address is put straight on the way so that a
  * second reload says the same thing as the first.
  */
-if (RealmRoutes.parse(location.hash).page === 'realm') {
+/*
+ * The Training Ground is shown over the home page: opened on its own (a link,
+ * a bookmark), it sends the browser here with #training and what it was asked
+ * for (training/bosses ?character=… #fight), and the home puts it up again in
+ * its layer.
+ */
+if (location.hash.startsWith('#training')) {
+  const asked = decodeURIComponent(location.hash.slice('#training'.length));
+  try { history.replaceState(null, '', location.pathname + location.search); }
+  catch (error) { /* a file:// copy, which may refuse */ }
+  showPage('home');
+  // Not in the single-file download, which has no Training Ground (and no Training button).
+  if (!BUNDLE || document.querySelector('a.training-entry')) openTrainingOverlay(trainingPage() + 'bosses/' + (/^[?#]/.test(asked) ? asked : ''));
+} else if (RealmRoutes.parse(location.hash).page === 'realm') {
   try { history.replaceState(null, '', location.pathname + location.search); }
   catch (error) { /* a file:// copy, which may refuse - the route below still holds */ }
   showPage('home');

@@ -85,7 +85,7 @@ function refreshMenu(){
  refreshGear();
  const hl=[SETTINGS.hLose?'HP threshold '+SETTINGS.loseAt+' %':'',SETTINGS.hDmg?'damage ×'+String(SETTINGS.dmgMult):'',SETTINGS.hHits?SETTINGS.maxHits+' max hits':''].filter(Boolean);
  const gl=selectionSummary().map(escapeText);
- const rc=[['1','Character',escapeText(chosenClass()?.name||'Choose a class')+' · Speed <b>'+SETTINGS.spd+'</b> · HP <b>'+SETTINGS.hp+'</b> · DEF <b>'+SETTINGS.def+'</b>'],
+ const rc=[['1','Who trains',(whoCharacter()?'<span class="rc-who">'+Roster.lookHtml(whoCharacter(),24,'../')+'<b>'+escapeText(whoCharacter().name)+'</b></span> · ':'')+escapeText(chosenClass()?.name||'Choose a class')+' · '+statWord('spd','SPD')+' <b>'+SETTINGS.spd+'</b> · '+statWord('hp','HP')+' <b>'+SETTINGS.hp+'</b> · '+statWord('def','DEF')+' <b>'+SETTINGS.def+'</b>'],
   ['3','Mode','<b>'+(SETTINGS.hard?'hard':'normal')+'</b> · '+MODES[SETTINGS.mode]+' · <b>'+SETTINGS.chases+'</b> chases'],
   ['4','Handicap',hl.length?hl.join(' · '):'<span class="no">none</span>'],
   ['2','Equipment',gl.length?gl.join(' · '):'<span class="no">none</span>']];

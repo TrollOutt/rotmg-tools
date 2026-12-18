@@ -63,7 +63,7 @@ try {
   assert(!html.includes('<!--TRAINING_UI-->'));
   assert(html.includes('href="../#home"') && html.includes('id="touchPad"'));
   const scripts = [...html.matchAll(/<script src="([^"?]+)\?v=[0-9a-f]{10}"/g)].map(m => m[1]);
-  assert.deepEqual(scripts, ['data.js', 'engine.js', 'catalog.js', 'index-combat.js', 'renderer.js', 'ui_code.js', 'ui_game.js', 'ui_gear.js', 'ui_bg.js', 'loop.js']);
+  assert.deepEqual(scripts, ['data.js', 'engine.js', 'catalog.js', 'index-combat.js', 'renderer.js', 'ui_code.js', 'ui_game.js', 'roster.js', 'ui_gear.js', 'ui_bg.js', 'loop.js', 'ui-style.js']);
   const combined = scripts.map(file => fs.readFileSync(path.join(temp, 'training', file), 'utf8')).join('\n');
   new vm.Script(combined);
   for (const font of ['Inter-OFL.txt', 'PressStart2P-OFL.txt']) {

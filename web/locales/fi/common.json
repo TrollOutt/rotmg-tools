@@ -679,5 +679,10 @@
   "static.fp.given": "Annettu FP",
   "static.search.a.pet": "Hae lemmikkiä…",
   "static.the.yard.you.already.own.it.rises": "Tarha, joka sinulla jo on. Se nousee tien mukana: yhdistäminen harvinaisuuteen vaatii kyseisen harvinaisuuden tarhan.",
-  "static.narrow.the.pets.to.a.rarity": "Rajaa lemmikit yhteen harvinaisuuteen"
+  "static.narrow.the.pets.to.a.rarity": "Rajaa lemmikit yhteen harvinaisuuteen",
+  "static.characters": "Hahmot",
+  "static.one.character.every.tool": "Yksi hahmo, jokainen työkalu.",
+  "static.characters.card.detail": "Pidä hahmosi yhdessä listassa - luokka, asu, lemmikki ja maine - ja vie sama hahmo Enchant Calculatoriin, Theory Craftingiin, Fame Sweepiin ja Training Groundiin.",
+  "static.characters.status": "Yksi lista, jonka kaikki työkalut jakavat: avaa hahmo työkalussa, ja se tuo oman välilehtensä mukanaan.",
+  "static.your.character": "Hahmosi"
 }
