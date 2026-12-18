@@ -679,5 +679,10 @@
   "static.fp.given": "Givet FP",
   "static.search.a.pet": "Søg et kæledyr…",
   "static.the.yard.you.already.own.it.rises": "Den indhegning du allerede har. Den stiger med vejen: at smelte sammen til en sjældenhed kræver indhegningen for den sjældenhed.",
-  "static.narrow.the.pets.to.a.rarity": "Begræns kæledyr til en sjældenhed"
+  "static.narrow.the.pets.to.a.rarity": "Begræns kæledyr til en sjældenhed",
+  "static.characters": "Karakterer",
+  "static.one.character.every.tool": "Én karakter, alle værktøjer.",
+  "static.characters.card.detail": "Hold dine karakterer i én liste - klasse, skin, kæledyr og berømmelse - og tag den samme med i Enchant Calculator, Theory Crafting, Fame Sweep og Training Ground.",
+  "static.characters.status": "Én liste, som alle værktøjer deler: åbn en karakter i et værktøj, og den tager sin egen fane med.",
+  "static.your.character": "Din karakter"
 }

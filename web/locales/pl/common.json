@@ -679,5 +679,10 @@
   "static.fp.given": "Dane FP",
   "static.search.a.pet": "Szukaj zwierzaka…",
   "static.the.yard.you.already.own.it.rises": "Zagroda, którą już masz. Rośnie wraz z drogą: fuzja do danej rzadkości wymaga zagrody tej rzadkości.",
-  "static.narrow.the.pets.to.a.rarity": "Pokaż zwierzaki jednej rzadkości"
+  "static.narrow.the.pets.to.a.rarity": "Pokaż zwierzaki jednej rzadkości",
+  "static.characters": "Postacie",
+  "static.one.character.every.tool": "Jedna postać, każde narzędzie.",
+  "static.characters.card.detail": "Trzymaj swoje postacie na jednej liście - klasa, skórka, zwierzak i sława - i zabieraj tę samą do Enchant Calculator, Theory Crafting, Fame Sweep i Training Ground.",
+  "static.characters.status": "Jedna lista wspólna dla wszystkich narzędzi: otwórz postać w narzędziu, a przyniesie ze sobą własną kartę.",
+  "static.your.character": "Twoja postać"
 }

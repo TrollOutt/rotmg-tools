@@ -679,5 +679,10 @@
   "static.fp.given": "FP dado",
   "static.search.a.pet": "Buscar um pet…",
   "static.the.yard.you.already.own.it.rises": "O quintal que você já tem. Ele sobe com o caminho: fundir para uma raridade exige o quintal dessa raridade.",
-  "static.narrow.the.pets.to.a.rarity": "Limitar os pets a uma raridade"
+  "static.narrow.the.pets.to.a.rarity": "Limitar os pets a uma raridade",
+  "static.characters": "Personagens",
+  "static.one.character.every.tool": "Um personagem, todas as ferramentas.",
+  "static.characters.card.detail": "Mantenha seus personagens em uma lista - classe, skin, pet e fama - e leve o mesmo para o Enchant Calculator, o Theory Crafting, o Fame Sweep e o Training Ground.",
+  "static.characters.status": "Uma lista que todas as ferramentas compartilham: abra um personagem em uma ferramenta e ele leva a própria aba junto.",
+  "static.your.character": "Seu personagem"
 }

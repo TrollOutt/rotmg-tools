@@ -679,5 +679,10 @@
   "static.fp.given": "Gegebene FP",
   "static.search.a.pet": "Haustier suchen…",
   "static.the.yard.you.already.own.it.rises": "Das Gehege, das du schon hast. Es steigt mit dem Weg: Fusion zu einer Seltenheit braucht das Gehege dieser Seltenheit.",
-  "static.narrow.the.pets.to.a.rarity": "Haustiere auf eine Seltenheit beschränken"
+  "static.narrow.the.pets.to.a.rarity": "Haustiere auf eine Seltenheit beschränken",
+  "static.characters": "Charaktere",
+  "static.one.character.every.tool": "Ein Charakter, jedes Werkzeug.",
+  "static.characters.card.detail": "Behalte deine Charaktere in einer Liste - Klasse, Skin, Haustier und Ruhm - und nimm denselben in den Enchant Calculator, Theory Crafting, den Fame Sweep und den Training Ground mit.",
+  "static.characters.status": "Eine Liste für alle Werkzeuge: Öffne einen Charakter in einem Werkzeug und er bringt seinen eigenen Tab mit.",
+  "static.your.character": "Dein Charakter"
 }

@@ -53,6 +53,8 @@ function drawArena(){
  for(const t of TENDRILS)spr('s_tendril',t.anim,t.x,t.y,1,1,0,1);
  // the menu's violet aura on the shades, so the arena reads like the scene behind the menu
  cx.save();cx.shadowColor='rgba(180,60,255,.32)';cx.shadowBlur=7;
+ // the Forgotten King stands in the middle of the room for the whole phase: he does not attack and cannot be hit
+ if(inFog(140,144,[-6,-10,6,2],fx,fy))spr('s_king',g.frames/60*SPRITES.s_king.fps,140,144,1.3,1.3,rot,1,{outline:true});
  for(const s of g.shades){if(!inFog(s.x,s.y,[-5,-8,6,5],fx,fy))continue;spr('s_shade',s.anim,s.x,s.y,1.3,1.3,rot,1,{outline:true})}
  cx.restore();
  for(const p of g.projs){if(!inFog(p.x,p.y,p.m,fx,fy))continue;

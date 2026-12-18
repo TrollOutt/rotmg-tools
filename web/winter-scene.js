@@ -147,7 +147,7 @@
   let crumbs = [];
   // Not the title: its picture is mostly air above the letters, and snow on
   // its box would float over the word.
-  const FLAT = '.news-bell:not([hidden]), .home-card, .corner-button';
+  const FLAT = '.news-bell:not([hidden]), .home-card, .corner-button, .home-plate';
   /** Its shape, to the nearest few pixels: drifting does not change it, opening does. @param {any} r */
   const keyOf = r => [r.width, r.height].map(v => Math.round(v / 4)).join(',');
 

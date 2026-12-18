@@ -9,7 +9,7 @@ function buildTraining(root, pagesDir) {
   const target = path.join(pagesDir, 'training');
   fs.mkdirSync(target, { recursive: true });
   const read = file => fs.readFileSync(path.join(source, file), 'utf8').replace(/\r\n/g, '\n');
-  const assets = Object.fromEntries(['floor', 's_shade', 's_tendril', 's_arrow_blue', 's_arrow_red', 's_spike_blue', 's_spike_red', 's_fog',
+  const assets = Object.fromEntries(['floor', 's_shade', 's_tendril', 's_arrow_blue', 's_arrow_red', 's_spike_blue', 's_spike_red', 's_fog', 's_king',
     's_player_right', 's_player_up', 's_player_left', 's_player_down'].map(name => [name, `assets/${name}.png`]));
   fs.writeFileSync(path.join(target, 'data.js'), `const ROOM=${read('room.json')};\nconst SPRITES=${read('assets/sprites.json')};\nconst ASSETS=${JSON.stringify(assets)};\n`);
   const catalog = require('./training-catalog').readTrainingCatalog(root);
@@ -31,7 +31,15 @@ function buildTraining(root, pagesDir) {
   for (const file of ['engine.js', 'index-combat.js', 'renderer.js', 'ui_code.js', 'ui_game.js', 'ui_gear.js', 'ui_bg.js', 'loop.js', 'ui.css', 'shell.css', 'PROVENANCE.md']) {
     fs.writeFileSync(path.join(target, file), read(file));
   }
+  // The reader's look (web/ui-style.js): the page's boxes wear the one chosen on the site.
+  for (const file of ['ui-style.js', 'ui-style.css']) fs.writeFileSync(path.join(target, file), fs.readFileSync(path.join(root, 'web', file), 'utf8').replace(/\r\n/g, '\n'));
+  // The characters the site keeps (web/roster.js): the training page reads the same list.
+  fs.writeFileSync(path.join(target, 'roster.js'), fs.readFileSync(path.join(root, 'web', 'roster.js'), 'utf8').replace(/\r\n/g, '\n'));
   for (const folder of ['assets', 'fonts']) fs.cpSync(path.join(source, folder), path.join(target, folder), { recursive: true });
+  // Every other boss, phase by phase: Dodge Hell Training as tools/vendor-dodge-hell.js built it.
+  const bosses = path.join(root, 'web', 'assets', 'dodge-hell');
+  fs.rmSync(path.join(target, 'bosses'), { recursive: true, force: true });
+  if (fs.existsSync(path.join(bosses, 'index.html'))) fs.cpSync(bosses, path.join(target, 'bosses'), { recursive: true });
   // The page loads its parts as separate files. Each URL carries a digest of its content,
   // so a browser holding an older part cannot run it beside newer ones.
   const page = read('page.html').replace('<!--TRAINING_UI-->', () => read('ui.html'))

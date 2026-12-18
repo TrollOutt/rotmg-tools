@@ -64,6 +64,7 @@ const deployCritical = [
   'module-links.test.js',
   'outline.test.js',
   'pet-fame.test.js',
+  'roster.test.js',
   'runtime-lifecycle.test.js',
   'skin-viewer-data.test.js',
   'skin-viewer-animation.test.js',

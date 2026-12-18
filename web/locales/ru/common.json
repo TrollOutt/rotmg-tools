@@ -679,5 +679,10 @@
   "static.fp.given": "Дано FP",
   "static.search.a.pet": "Найти питомца…",
   "static.the.yard.you.already.own.it.rises": "Загон, который у вас уже есть. Он растёт вместе с путём: для слияния до редкости нужен загон этой редкости.",
-  "static.narrow.the.pets.to.a.rarity": "Показать питомцев одной редкости"
+  "static.narrow.the.pets.to.a.rarity": "Показать питомцев одной редкости",
+  "static.characters": "Персонажи",
+  "static.one.character.every.tool": "Один персонаж, все инструменты.",
+  "static.characters.card.detail": "Храните своих персонажей в одном списке - класс, скин, питомец и слава - и берите того же персонажа в Enchant Calculator, Theory Crafting, Fame Sweep и Training Ground.",
+  "static.characters.status": "Один список для всех инструментов: откройте персонажа в инструменте, и он принесёт с собой свою вкладку.",
+  "static.your.character": "Ваш персонаж"
 }

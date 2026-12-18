@@ -679,5 +679,10 @@
   "static.fp.given": "Given FP",
   "static.search.a.pet": "Sök ett husdjur…",
   "static.the.yard.you.already.own.it.rises": "Hägnet du redan äger. Det stiger med vägen: att slå ihop till en sällsynthet kräver hägnet för den sällsyntheten.",
-  "static.narrow.the.pets.to.a.rarity": "Begränsa husdjuren till en sällsynthet"
+  "static.narrow.the.pets.to.a.rarity": "Begränsa husdjuren till en sällsynthet",
+  "static.characters": "Karaktärer",
+  "static.one.character.every.tool": "En karaktär, alla verktyg.",
+  "static.characters.card.detail": "Håll dina karaktärer i en lista - klass, skin, husdjur och berömmelse - och ta med samma karaktär till Enchant Calculator, Theory Crafting, Fame Sweep och Training Ground.",
+  "static.characters.status": "En lista som alla verktyg delar: öppna en karaktär i ett verktyg så tar den med sig sin egen flik.",
+  "static.your.character": "Din karaktär"
 }

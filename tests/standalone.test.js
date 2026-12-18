@@ -29,7 +29,9 @@ assert(!served.html.includes('var PatienceEngine'), 'training engine must not in
   for (const match of training.matchAll(/<script src="([^"?]+)\?v=[0-9a-f]{10}"/g)) {
     const source = read('docs/training/' + match[1]);
     new vm.Script(source);
-    if (!['data.js', 'catalog.js'].includes(match[1])) assert.equal(source, read('web/training/' + match[1]).replace(/\r\n/g, '\n'));
+    // roster.js (the shared characters) and ui-style.js (the reader's look) are the site's own, copied beside the training page.
+    const from = ['roster.js', 'ui-style.js'].includes(match[1]) ? 'web/' + match[1] : 'web/training/' + match[1];
+    if (!['data.js', 'catalog.js'].includes(match[1])) assert.equal(source, read(from).replace(/\r\n/g, '\n'));
   }
   const sourceCatalog = require('../tools/training-catalog').readTrainingCatalog(root);
   const projected = read('docs/training/catalog.js');

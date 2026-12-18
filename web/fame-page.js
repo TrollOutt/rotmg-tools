@@ -233,6 +233,12 @@ var FamePage = (function () {
         }))
       }));
     } catch (error) { /* private mode; the page works, it just forgets */ }
+    // The fame a character holds is the base fame of its sweep (roster.js).
+    if (typeof Roster !== 'undefined') {
+      const roster = Roster.store();
+      const one = roster.linkedTo('fame', state.active);
+      if (one && one.fame !== state.base) roster.update(one.id, { fame: state.base });
+    }
   }
 
   // The single sweep kept before characters existed, as the first of them.
@@ -565,10 +571,54 @@ var FamePage = (function () {
     return `<button type="button" class="tab fame-tab${on ? ' active' : ''}" role="tab"`
       + ` aria-selected="${on}" data-character="${html(one.id)}"`
       + ` title="${html(one.name)} - double-click to rename">`
+      + (typeof Roster !== 'undefined' ? Roster.tabLook('fame', one.id) : '')
       + `<span class="tab-label">${html(one.name)}</span>`
       + (many ? `<span class="tab-close" data-close="${html(one.id)}" role="button"`
         + ` aria-label="Close ${html(one.name)}">×</span>` : '')
       + '</button>';
+  }
+
+  /* Which of the shared characters (roster.js) this sweep belongs to. */
+  let lastTabs = '';
+  let picker = null;
+  function rosterPicker() {
+    if (typeof Roster === 'undefined' || typeof document === 'undefined') return null;
+    if (!picker) {
+      // A tab wears its character's look: it is drawn again when a character changes.
+      Roster.store().subscribe(() => { if (document.getElementById('pageFame') && !document.getElementById('pageFame').hidden) renderTabs(); });
+      picker = Roster.picker(document, 'fame', {
+        current: () => state.active,
+        go: id => {
+          if (!state.characters.some(one => one.id === id)) return false;
+          switchCharacter(id);
+          return true;
+        },
+        make: true
+      });
+    }
+    return picker;
+  }
+
+  // A sweep made for a character from the shared list, under its name.
+  function sweepFor(one) {
+    commitRename();
+    save();
+    const made = character(one.name);
+    state.characters.push(made);
+    wear(made);
+    save();
+    render();
+    return made.id;
+  }
+
+  /* A character opened from the Characters page: its own sweep, or a new one for it. */
+  function openWanted() {
+    if (typeof Roster === 'undefined') return false;
+    return Roster.openWanted('fame', {
+      exists: id => state.characters.some(one => one.id === id),
+      go: id => switchCharacter(id),
+      make: one => sweepFor(one)
+    });
   }
 
   function renderTabs() {
@@ -580,8 +630,11 @@ var FamePage = (function () {
     const markup = state.characters.map(one => tabMarkup(one, showing, many)).join('')
       + '<button type="button" class="tab-add" data-add title="Sweep another character"'
       + ' aria-label="New character">New</button>';
-    if (bar.innerHTML === markup) return;
+    const pick = rosterPicker();
+    if (lastTabs === markup && (!pick || bar.contains(pick.element))) return;
+    lastTabs = markup;
     bar.innerHTML = markup;
+    if (pick) { pick.refresh(); bar.append(pick.element); }
     const field = bar.querySelector('.fame-tab-name');
     if (field) { field.focus(); field.select(); }
   }
@@ -869,7 +922,7 @@ var FamePage = (function () {
     render();
   }
 
-  return { init, render };
+  return { init, render, openWanted };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = FamePage;

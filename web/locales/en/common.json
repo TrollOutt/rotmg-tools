@@ -679,5 +679,10 @@
   "static.fp.given": "FP given",
   "static.search.a.pet": "Search a pet…",
   "static.the.yard.you.already.own.it.rises": "The yard you already own. It rises with the road: fusing into a rarity needs that rarity's yard.",
-  "static.narrow.the.pets.to.a.rarity": "Narrow the pets to a rarity"
+  "static.narrow.the.pets.to.a.rarity": "Narrow the pets to a rarity",
+  "static.characters": "Characters",
+  "static.one.character.every.tool": "One character, every tool.",
+  "static.characters.card.detail": "Keep your characters in one list - class, skin, pet and fame - and take the same one into the Enchant Calculator, Theory Crafting, the Fame Sweep and the Training Ground.",
+  "static.characters.status": "One list every tool shares: open a character in a tool and it brings its own tab with it.",
+  "static.your.character": "Your character"
 }

@@ -679,5 +679,10 @@
   "static.fp.given": "Verilen FP",
   "static.search.a.pet": "Evcil hayvan ara…",
   "static.the.yard.you.already.own.it.rises": "Zaten sahip olduğunuz alan. Yolla birlikte yükselir: bir nadirliğe birleştirmek o nadirliğin alanını gerektirir.",
-  "static.narrow.the.pets.to.a.rarity": "Evcil hayvanları bir nadirliğe göre daralt"
+  "static.narrow.the.pets.to.a.rarity": "Evcil hayvanları bir nadirliğe göre daralt",
+  "static.characters": "Karakterler",
+  "static.one.character.every.tool": "Tek karakter, her araç.",
+  "static.characters.card.detail": "Karakterlerini tek bir listede tut - sınıf, kostüm, evcil hayvan ve şöhret - ve aynı karakteri Enchant Calculator, Theory Crafting, Fame Sweep ve Training Ground'a götür.",
+  "static.characters.status": "Tüm araçların paylaştığı tek liste: bir karakteri bir araçta aç, kendi sekmesini de beraberinde getirir.",
+  "static.your.character": "Karakterin"
 }

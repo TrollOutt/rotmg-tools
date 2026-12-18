@@ -3,7 +3,7 @@
  <div class="wrap">
   <header><p class="training-kicker">The Shatters · Local prototype</p><h1>Test of Patience</h1><p class="training-sub">Practise the Forgotten King’s survival phase.<br>Keyboard, or touch with four arrows: choose in Launch.</p><canvas id="titleCanvas" width="1100" height="80"></canvas></header>
   <nav class="steps" id="steps">
-   <button data-step="1" class="on"><b>1</b><span>Character</span></button>
+   <button data-step="1" class="on"><b>1</b><span>Who trains</span></button>
    <button data-step="2"><b>2</b><span>Equipment</span></button>
    <button data-step="3"><b>3</b><span>Mode</span></button>
    <button data-step="4"><b>4</b><span>Handicap</span><em>optional</em></button>
@@ -11,18 +11,20 @@
   </nav>
   <div class="panes">
    <div class="pane on" data-pane="1"><div class="one"><section class="card">
-    <h2>Character <small>Index</small></h2>
+    <h2>Who trains <small>one of your characters, or any class</small></h2>
+    <div class="who-list" id="whoList" role="radiogroup" aria-label="Who trains"></div>
     <div class="cols">
     <div class="col">
-    <label class="index-field" for="trainingClass">ROTMG class<select id="trainingClass"></select></label>
+    <div class="who-card" id="whoCard" hidden></div>
+    <label class="index-field" for="trainingClass" id="classField">ROTMG class<select id="trainingClass"></select></label>
     <p class="training-help" id="classInfo"></p><button type="button" class="chip" id="classDefaults">Apply Index stat caps</button>
     <p id="selectionNotice" role="status" class="training-help"></p>
     </div>
     <div class="col">
-    <h3>Character totals <small>gear included</small> <span class="presets"><button class="chip" data-preset="game">game defaults</button><button class="chip" data-preset="mine">my defaults</button></span></h3>
-    <div class="stat" data-key="spd"><label>SPD</label><div class="num"><button data-d="-1">−</button><input inputmode="numeric"><button data-d="1">+</button></div><input type="range"></div>
-    <div class="stat" data-key="hp"><label>Max HP</label><div class="num"><button data-d="-1">−</button><input inputmode="numeric"><button data-d="1">+</button></div><input type="range"></div>
-    <div class="stat" data-key="def"><label>DEF</label><div class="num"><button data-d="-1">−</button><input inputmode="numeric"><button data-d="1">+</button></div><input type="range"></div>
+    <h3>Totals <small id="totalsFrom">gear included</small> <span class="presets"><button class="chip" id="buildStats" hidden>its build</button><button class="chip" data-preset="game">game defaults</button><button class="chip" data-preset="mine">my defaults</button></span></h3>
+    <div class="stat" data-key="spd"><label style="color:#58da6e">SPD</label><div class="num"><button data-d="-1">−</button><input inputmode="numeric"><button data-d="1">+</button></div><input type="range"></div>
+    <div class="stat" data-key="hp"><label style="color:#58cfda">Max HP</label><div class="num"><button data-d="-1">−</button><input inputmode="numeric"><button data-d="1">+</button></div><input type="range"></div>
+    <div class="stat" data-key="def"><label style="color:#8b9cb3">DEF</label><div class="num"><button data-d="-1">−</button><input inputmode="numeric"><button data-d="1">+</button></div><input type="range"></div>
     </div>
     </div>
    </section></div></div>
