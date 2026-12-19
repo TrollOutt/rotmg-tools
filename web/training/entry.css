@@ -75,6 +75,6 @@ body.globe-wide .training-entry,body.ring-away .training-entry,body.ring-coming 
 .training-overlay.is-ready iframe{opacity:1}
 .training-overlay.is-leaving{animation:trainingVeilOut .45s ease .12s both}
 body.training-open{overflow:hidden}
-@keyframes trainingVeil{from{opacity:0;backdrop-filter:blur(0)}}
+@keyframes trainingVeil{from{opacity:0}}
 @keyframes trainingVeilOut{to{opacity:0}}
 @media (prefers-reduced-motion:reduce){.training-overlay,.training-overlay.is-leaving{animation:none}}
