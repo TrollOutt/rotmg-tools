@@ -728,6 +728,15 @@
     }
     if (!on) { if (frame) host.cancelAnimationFrame(frame); frame = 0; previous = 0; return; }
     if (!started) { started = true; size(); }
+    // Behind the Training Ground's glass the scene holds its last picture: a
+    // moving village blurred again every frame flickered at the bottom of the
+    // screen as the glass came up, and the fights in the layer need the time.
+    if (document.body.classList.contains('training-open')) {
+      if (frame) host.cancelAnimationFrame(frame);
+      frame = 0; previous = 0;
+      paintSky(); paintFront();
+      return;
+    }
     if (reduced.matches) { if (frame) host.cancelAnimationFrame(frame); frame = 0; still(); return; }
     if (!frame) { previous = 0; frame = host.requestAnimationFrame(tick); }
   }
