@@ -69,12 +69,14 @@ body.globe-wide .training-entry,body.ring-away .training-entry,body.ring-coming 
 @media(max-width:560px){body[data-ring="list"] .training-entry{padding:11px 12px;gap:12px;min-height:96px}.training-entry .ring-copy .t{font-size:15px}.training-entry .ring-copy .s{font-size:11.5px}}
 @media(max-height:650px) and (min-width:761px){body[data-home="ring"][data-ring="wheel"] .training-entry{top:auto;bottom:14px;min-height:60px}}
 @media(prefers-reduced-motion:reduce){.training-entry,.training-entry-mark{transition:none;animation:none}}
-/* The Training Ground over the home page (app.js openTrainingOverlay): the hall's windows in a layer, the home dimmed behind the glass. */
-.training-overlay{position:fixed;inset:0;z-index:1000;background:rgb(6 6 10 / .55);backdrop-filter:blur(4px) saturate(.8);-webkit-backdrop-filter:blur(4px) saturate(.8);animation:trainingVeil .35s ease both}
+/* The Training Ground over the home page (app.js openTrainingOverlay): the hall's windows in a layer, the home dimmed behind the glass.
+   The glass stays unseen while the hall loads (the page stalls then: a fade begun at the click jumped to dark in one frame
+   and the snow at the bottom flickered), and comes up with the hall once the hall says it is drawn. */
+.training-overlay{position:fixed;inset:0;z-index:1000;background:rgb(6 6 10 / .55);backdrop-filter:blur(4px) saturate(.8);-webkit-backdrop-filter:blur(4px) saturate(.8);opacity:0;transition:opacity .35s ease}
+.training-overlay.is-ready{opacity:1}
 .training-overlay iframe{display:block;width:100%;height:100%;border:0;background:transparent;color-scheme:dark;opacity:0;transition:opacity .3s ease}
 .training-overlay.is-ready iframe{opacity:1}
 .training-overlay.is-leaving{animation:trainingVeilOut .45s ease .12s both}
 body.training-open{overflow:hidden}
-@keyframes trainingVeil{from{opacity:0}}
 @keyframes trainingVeilOut{to{opacity:0}}
-@media (prefers-reduced-motion:reduce){.training-overlay,.training-overlay.is-leaving{animation:none}}
+@media (prefers-reduced-motion:reduce){.training-overlay,.training-overlay iframe{transition:none}.training-overlay.is-leaving{animation:none}}
