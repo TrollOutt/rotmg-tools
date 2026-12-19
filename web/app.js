@@ -6126,9 +6126,10 @@ function openTrainingOverlay(href) {
   layer.appendChild(frame);
   document.body.appendChild(layer);
   document.body.classList.add('training-open');
-  // The glass shows once the hall says it is drawn (or the page loaded, for a page that never says).
+  // The glass shows once the page inside says it is drawn, fonts and pictures in; one that never says shows after a while.
+  // Not on its load event: that came before its fonts and pictures, and the hall flickered in.
   const show = () => layer.classList.add('is-ready');
-  const fallback = setTimeout(show, 2500);
+  const fallback = setTimeout(show, 3000);
   let closing = false;
   const remove = () => {
     window.removeEventListener('message', onMessage);
@@ -6160,7 +6161,7 @@ function openTrainingOverlay(href) {
   };
   window.addEventListener('message', onMessage);
   document.addEventListener('keydown', onKey);
-  frame.addEventListener('load', () => { show(); frame.focus(); }, { once: true });
+  frame.addEventListener('load', () => frame.focus(), { once: true });
 }
 document.addEventListener('click', event => {
   const link = event.target instanceof Element ? event.target.closest('a.training-entry') : null;
