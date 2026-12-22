@@ -444,7 +444,8 @@ var WhatsNew = (function () {
   let groups = [];
   let updates = [];
   let uAt = 0, pages = ['overview'], at = 0;
-  let menuOpen = false, fresh = false, story = 0, why = 'all', q = '', sort = null, open = new Set(), pinned = null;
+  let menuOpen = false, reading = -1, lost = -1;   // the update being read, and the one that could not be
+  let fresh = false, story = 0, why = 'all', q = '', sort = null, open = new Set(), pinned = null;
   const upd = () => updates[uAt];
   const page = () => pages[at];
 
@@ -482,11 +483,8 @@ var WhatsNew = (function () {
   /* ---------------- the updates: one per Crucible, newest first ---------------- */
   const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const ymd = iso => { const [y, m, d] = iso.split('-').map(Number); return { y, m, d }; };
-  const fmt = (a, b) => {
-    const x = ymd(a), y = ymd(b);
-    return MONTH[x.m - 1] + ' ' + x.d + (x.y !== y.y ? ', ' + x.y : '') + ' – ' + MONTH[y.m - 1] + ' ' + y.d + ', ' + y.y;
-  };
   const day = (iso, year) => { const d = ymd(iso); return d.d + ' ' + MONTH[d.m - 1] + (year ? ' ' + d.y : ''); };
+  const fmt = (a, b) => day(a, a.slice(0, 4) !== b.slice(0, 4)) + ' – ' + day(b, true);
   /* When an update came out, and when the client it is told from was last read, if that was later. */
   const dated = (from, made) => day(from, true) + (made && made > from ? ' · updated ' + day(made, made.slice(0, 4) !== from.slice(0, 4)) : '');
   const label = u => u.season ? 'Season ' + u.season + (u.part ? ' · Part ' + u.part : '') : (data.notes && data.notes.title) || "What's New";
@@ -538,22 +536,77 @@ var WhatsNew = (function () {
   const rank = { changed: 0, added: 1, gone: 2 };
 
   /* ---------------- the header and the way through the updates ---------------- */
+  /* What an update is called: its own title when it is told, even one not read yet. */
+  const calledIn = u => (u.archived && live.notes && live.notes.date === u.from ? live.notes.title : ((live.archive || []).find(a => a.date === u.from) || {}).title)
+    || (notesOf(u) || {}).title || '';
+  const modOf = s => '<b style="color:' + TINT[s.stat] + '">' + signed(s.value) + (s.pct ? '%' : '') + ' ' + s.stat + '</b>';
+  /* A few pictures of what a told update brought, once its document has been read. */
+  function facesOf(u) {
+    const doc = u.latest || (live.notes && live.notes.date === u.from) ? live : frozen.get(u.from), out = [];
+    if (!u.archived || !doc) return '';
+    for (const kind of ['weapons', 'abilities', 'armour', 'skins', 'rings']) {
+      const one = (((doc.drawers || {})[kind] || {}).added || []).find(t => clipsOf(t));
+      if (one) out.push('<span class="pic">' + picture(one, 24, 3) + '</span>');
+    }
+    return out.length ? '<span class="pm-faces" aria-hidden="true">' + out.slice(0, 5).join('') + '</span>' : '';
+  }
+  /* The updates that are told first, by their titles; then the seasons only the Crucible is known of, with what it did. */
   function menuHtml() {
-    return '<span class="pm-menu pn-hide" role="listbox">' + updates.map((x, i) =>
-      '<button type="button" role="option" data-upd="' + i + '" class="' + (i === uAt ? 'is-on' : '') + '"><span><b>' + esc(label(x)) + '</b>'
-      + (x.season && notesOf(x) ? ' <span class="nm">' + esc(notesOf(x).title) + '</span>' : '') + '</span>'
-      + (x.latest ? '<em>Latest</em>' : x.archived ? '<em class="is-soft">Notes</em>' : '') + '<small>' + esc(x.from ? fmt(x.from, x.to) : '') + '</small></button>').join('') + '</span>';
+    const row = (x, i) => {
+      const title = calledIn(x), when = x.from ? fmt(x.from, x.to) : '';
+      return '<button type="button" role="option" tabindex="-1" aria-selected="' + (i === uAt) + '" data-upd="' + i + '" class="' + (i === uAt ? 'is-on' : '') + '">'
+        + '<span class="t"><b>' + esc(title || label(x)) + '</b>' + (i === reading ? '<em class="is-soft">Loading</em>' : x.latest ? '<em>Latest</em>' : '') + '</span>'
+        + '<small>' + esc((title && x.season ? label(x) + ' · ' : '') + when) + '</small>'
+        + (title ? facesOf(x) : '<span class="pm-mods">' + ((x.stats || []).map(modOf).join(' ') || esc((x.rules || []).length + ((x.rules || []).length === 1 ? ' rule' : ' rules'))) + '</span>') + '</button>';
+    };
+    const told = [], only = [];
+    updates.forEach((x, i) => (calledIn(x) ? told : only).push(row(x, i)));
+    const head = say => told.length && only.length ? '<span class="pm-mhead">' + say + '</span>' : '';
+    return '<span class="pm-menu" role="listbox" aria-label="Updates">' + head('Updates') + told.join('') + head('Crucible only') + only.join('') + '</span>';
+  }
+  /* The selector alone: opening it draws nothing else of the page again. */
+  function menuDraw() {
+    const u = upd(), sel = $('newsUpd'), list = sel && sel.querySelector('.pm-menu'), was = list ? list.scrollTop : 0;
+    if (!sel) return;
+    sel.hidden = updates.length < 2;
+    sel.innerHTML = '<button type="button" class="pm-upd" data-menu aria-haspopup="listbox" aria-expanded="' + menuOpen + '">' + esc(label(u))
+      + (u.latest ? '<em>Latest</em>' : '') + '<i aria-hidden="true"></i></button>' + (menuOpen ? menuHtml() : '');
+    const now = sel.querySelector('.pm-menu');
+    if (now) now.scrollTop = was;
+  }
+  const focusOn = (root, css) => { const el = root && root.querySelector(css); if (el) el.focus({ preventScroll: true }); return el; };
+  function setMenu(on, keepFocus) {
+    menuOpen = on;
+    menuDraw();
+    const sel = $('newsUpd');
+    if (!on) { if (keepFocus) focusOn(sel, '[data-menu]'); return; }
+    const mine = focusOn(sel, '.pm-menu .is-on'), list = sel.querySelector('.pm-menu');
+    if (mine && list) list.scrollTop = Math.max(0, mine.offsetTop - list.clientHeight / 2);
+    // The pictures of the past updates come with their documents, read now that they are looked for.
+    const unread = (live.archive || []).slice(0, 6).filter(a => !frozen.has(a.date));
+    if (unread.length) Promise.all(unread.map(a => frozenOf(a.date))).then(() => {
+      if (!menuOpen) return;
+      const held = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.upd : undefined;
+      menuDraw();
+      if (held !== undefined) focusOn($('newsUpd'), '[data-upd="' + held + '"]');
+    });
+  }
+  function menuKey(event) {
+    const all = [...$('newsUpd').querySelectorAll('[data-upd]')], here = all.indexOf(document.activeElement);
+    const to = { ArrowDown: here + 1, ArrowUp: here < 0 ? all.length - 1 : here - 1, Home: 0, End: all.length - 1 }[event.key];
+    if (event.key === 'Tab') setMenu(false, true);
+    if (to === undefined) return;
+    event.preventDefault();
+    const next = all[Math.max(0, Math.min(all.length - 1, to))];
+    if (next) next.focus();
   }
   function headerDraw() {
     const u = upd(), notes = notesOf(u) || {};
-    const h1 = $('newsTitle'), sub = $('newsHead'), sel = $('newsUpd');
+    const h1 = $('newsTitle'), sub = $('newsHead');
     if (h1) h1.innerHTML = '<a class="title" href="' + esc(uAt > 0 ? '#news?u=' + u.from : '#news') + '" data-at="0">' + esc(titleOf(u)) + '</a>';
-    if (sub) sub.innerHTML = notesOf(u) ? esc(notes.subtitle || '') + ' <span class="wn-dim">· ' + esc(notes.date ? dated(notes.date, u.archived && data.made) : '') + '</span>' : esc(fmt(u.from, u.to));
-    if (sel) {
-      sel.hidden = updates.length < 2;
-      sel.innerHTML = '<button type="button" class="pm-upd" data-menu aria-haspopup="listbox" aria-expanded="' + menuOpen + '">' + esc(label(u))
-        + (u.latest ? '<em>Latest</em>' : '') + '<i>▾</i></button>' + (menuOpen ? menuHtml() : '');
-    }
+    if (sub && lost >= 0) sub.innerHTML = '<span class="pm-lost" role="status">' + esc(calledIn(updates[lost]) || label(updates[lost])) + ' did not load. <button type="button" class="link-button" data-upd="' + lost + '">Try again</button></span>';
+    else if (sub) sub.innerHTML = notesOf(u) ? esc(notes.subtitle || '') + ' <span class="wn-dim">· ' + esc(notes.date ? dated(notes.date, u.archived && data.made) : '') + '</span>' : esc(fmt(u.from, u.to));
+    menuDraw();
   }
   function tabsHtml() {
     const u = upd(), tab = (p, icon, say, count, cls) => '<button type="button" data-page="' + p + '" class="' + (cls || '') + (page() === p ? ' is-on' : '') + '">'
@@ -887,11 +940,15 @@ var WhatsNew = (function () {
   let picking = 0;
   function reach(i, then) {
     const u = updates[i], mine = ++picking;
+    reading = lost = -1;
     const done = doc => { if (drawerEl() && !drawerEl().hidden) shutCard(); switchTo(u, doc); uAt = i; pages = pagesFor(u); menuOpen = false; story = 0; skinAt = 0; stageOn = false; then(); };
     if (!wanted(u) || frozen.has(u.from)) { done(frozen.get(u.from) || null); return null; }
+    reading = i;
+    if (menuOpen) menuDraw();
     return frozenOf(u.from).then(doc => {
       if (mine !== picking) return;          // another update was asked for while this one was read
-      if (!doc) { menuOpen = false; draw(true); return; }
+      reading = -1;
+      if (!doc) { menuOpen = false; lost = i; draw(true); return; }
       done(doc);
     });
   }
@@ -1074,7 +1131,7 @@ var WhatsNew = (function () {
     if (!el || !(app.contains(el) || (top && top.contains(el)))) return;
     if (el.dataset.skinLaunch !== undefined) { stageOn = true; const v = $('newsStoryViewer'); if (v) v.innerHTML = '<p class="pm-wait">Loading the stage</p>'; stageSkin(); return; }
     if (el.dataset.skinPick !== undefined) { pickSkin(+el.dataset.skinPick); return; }
-    if (el.dataset.menu !== undefined) { menuOpen = !menuOpen; draw(true); return; }
+    if (el.dataset.menu !== undefined) return setMenu(!menuOpen, true);
     if (el.dataset.upd !== undefined) return pick(+el.dataset.upd);
     if (el.dataset.card !== undefined) { const i = byN.get(+el.dataset.card); if (i && i.t.__id) { trail = []; showCard(i.t.__id); } return; }
     // A thing in the update opens its own Index card: the page itself has nothing more to say about it.
@@ -1146,16 +1203,17 @@ var WhatsNew = (function () {
       if (!data || !onScreen()) return;
       const drawer = drawerEl();
       if (drawer && !drawer.hidden && !event.target.closest('#newsDrawer, [data-card]')) shutCard();
-      if (menuOpen && !event.target.closest('.pm-updwrap')) { menuOpen = false; draw(true); }
+      if (menuOpen && !event.target.closest('.pm-updwrap')) setMenu(false);
     }, true);
     document.addEventListener('keydown', event => {
       if (!data || !onScreen()) return;
       const drawer = drawerEl();
       if (event.key === 'Escape') {
         if (drawer && !drawer.hidden) { shutCard(); return; }
-        if (menuOpen) { menuOpen = false; draw(true); }
+        if (menuOpen) setMenu(false, true);
         return;
       }
+      if (menuOpen) return menuKey(event);
       const field = document.activeElement && document.activeElement.tagName;
       if (/INPUT|TEXTAREA|SELECT/.test(field || '') || (drawer && !drawer.hidden)) return;
       // Alt+Left is the browser's Back, and Page Up/Down scroll: both stay theirs.
