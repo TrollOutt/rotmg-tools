@@ -36,6 +36,9 @@ var CharactersPage = (function () {
     ['enchant', 'Enchant Calculator', 'setup'],
     ['fame', 'Fame Sweep', 'sweep']
   ];
+  /* The eight stats, each in its banner's colour, as Theory Crafting tints them (TINT, theorycraft.js). */
+  const STATS = [['hp', 'HP', '#58cfda'], ['mp', 'MP', '#f4d24c'], ['att', 'ATT', '#ca46dd'], ['def', 'DEF', '#8b9cb3'],
+    ['spd', 'SPD', '#58da6e'], ['dex', 'DEX', '#ff5f2a'], ['vit', 'VIT', '#dd0c32'], ['wis', 'WIS', '#4b9be7']];
   const HAND_NAMES = { weapon: 'Weapon', ability: 'Ability', armor: 'Armor', ring: 'Ring' };
   // Used when the class list cannot be read.
   const FALLBACK_CLASSES = ['Archer', 'Assassin', 'Bard', 'Druid', 'Huntress', 'Kensei', 'Knight', 'Mystic',
@@ -61,12 +64,20 @@ var CharactersPage = (function () {
   let removed = null;
   /** @type {string | null} the character on show */
   let shown = null;
+  /** @type {string | null} the one the list was last brought to */
+  let reached = null;
+  /** the last choice of an active character seen: one made anywhere else (a tool, the search) is shown by the page */
+  let followed = '';
   /** @type {string | null} the character whose form is open */
   let editing = null;
+  /** the class select is open, for a character still to be made */
+  let picking = false;
   let petSearch = '';
   let skinSearch = '';
   let wired = false;
   let quiet = false;
+  /** a number was typed and kept, and the page is still to be drawn with it */
+  let late = false;
 
   /** @param {string} key @returns {any} */
   function readSave(key) {
@@ -74,19 +85,29 @@ var CharactersPage = (function () {
   }
 
   /* What each tool keeps, as { ref, label } - read from its own save. */
-  /** @param {string} module @returns {{ ref: string, label: string, base?: number }[]} */
+  /**
+   * @typedef {{ ref: string, label: string, klass?: string, gear?: Record<string, string>, worn?: Record<string, any>,
+   *   base?: number, item?: string, done?: number }} Kept
+   */
+  /** @param {string} module @returns {Kept[]} */
   function recordsOf(module) {
     const kept = readSave(SAVES[/** @type {'enchant' | 'theory' | 'fame'} */ (module)]);
     if (module === 'enchant') {
       return (kept && Array.isArray(kept.tabs) ? kept.tabs : [])
-        .filter((/** @type {any} */ tab) => tab && tab.id).map((/** @type {any} */ tab) => ({ ref: tab.id, label: tab.label || 'Setup' }));
+        .filter((/** @type {any} */ tab) => tab && tab.id).map((/** @type {any} */ tab) => ({
+          ref: tab.id, label: tab.label || 'Setup', item: tab.setup && tab.setup.item }));
     }
     if (module === 'theory') {
       return (kept && Array.isArray(kept.tabs) ? kept.tabs : [])
-        .filter((/** @type {any} */ build) => build && build.id).map((/** @type {any} */ build) => ({ ref: build.id, label: build.name || 'Build' }));
+        .filter((/** @type {any} */ build) => build && build.id).map((/** @type {any} */ build) => ({
+          ref: build.id, label: build.name || 'Build', klass: build.klass,
+          gear: Object.fromEntries(Object.entries(build.gear || {}).map(([hand, worn]) => [hand, worn && /** @type {any} */ (worn).name])),
+          worn: build.gear
+        }));
     }
     return (kept && Array.isArray(kept.characters) ? kept.characters : [])
-      .filter((/** @type {any} */ one) => one && one.id).map((/** @type {any} */ one) => ({ ref: one.id, label: one.name || 'Character', base: one.base }));
+      .filter((/** @type {any} */ one) => one && one.id).map((/** @type {any} */ one) => ({
+        ref: one.id, label: one.name || 'Character', base: one.base, done: Array.isArray(one.done) ? one.done.length : 0 }));
   }
 
   /* ---------------- reading the pictures ---------------- */
@@ -180,8 +201,9 @@ var CharactersPage = (function () {
     if (!pic) return null;
     const poses = pic.poses || {};
     const order = still ? [0] : poses['0/1'] || poses['0/0'] || [0];
+    // Most classes' frames are 16 wide with the body in the first 8: only the body is drawn.
     return { s: 'theory', v: sheet.mark || '', wide: sheet.wide, tall: sheet.tall,
-      f: order.map((/** @type {number} */ i) => [pic.x + i * pic.w, pic.y, pic.w, pic.h]) };
+      f: order.map((/** @type {number} */ i) => [pic.x + i * pic.w, pic.y, Math.min(pic.w, pic.h), pic.h]) };
   }
 
   /* A skin, off the Skin Viewer's sheet. */
@@ -245,7 +267,9 @@ var CharactersPage = (function () {
     const roster = Roster.store();
     for (const one of roster.list()) {
       const now = artFor(one);
-      if (!now.hero && one.klass && one.skin && !art.looks) continue; // the skins could not be read: keep what it had
+      // A sheet that could not be read: keep the picture it had.
+      if (one.art.hero && one.klass && one.skin && !art.looks) now.hero = one.art.hero;
+      if (one.art.pet && one.pet && one.pet.look && !art.pets) now.pet = one.art.pet;
       if (JSON.stringify(Roster.character({ art: now }).art) === JSON.stringify(one.art)) continue;
       quiet = true;
       try { roster.update(one.id, { art: now }); } finally { quiet = false; }
@@ -283,7 +307,17 @@ var CharactersPage = (function () {
     const engine = host.PetFameEngine;
     if (!engine || !ability || !engine.ABILITIES.includes(ability.name)) return '';
     return engine.effect(ability.name, ability.level).map((/** @type {any} */ e) => html(e.label) + ' <b>'
-      + Number(e.value.toFixed(e.digits)) + '</b>' + (e.unit ? ' ' + html(e.unit) : '')).join(' · ');
+      + Number(e.value.toFixed(e.digits)) + '</b>' + (e.unit ? '\u00a0' + tinted(e.unit) : '')).join('\u00a0· ');
+  }
+  /** A stat's name in its colour, and any other word as it is. @param {string} word */
+  function tinted(word) {
+    const stat = STATS.find(([, name]) => name === word);
+    return stat ? `<span style="color:${stat[2]}">${word}</span>` : html(word);
+  }
+  /** A tool's picture, off the site's menu (site-nav.js); none if the menu is not there. @param {string} tool */
+  function toolArt(tool) {
+    const art = document.querySelector(`#siteNav [data-nav="${tool}"] .site-nav-art`);
+    return art ? art.outerHTML : '';
   }
   const slotColours = () => (host.PetFameEngine ? host.PetFameEngine.SLOT_COLOR : ['#ffcb70', '#79c5e8', '#e98bd8']);
 
@@ -291,17 +325,17 @@ var CharactersPage = (function () {
 
   /** @param {any} one @param {any} active */
   function tile(one, active) {
-    const on = one.id === shown, playing = active && active.id === one.id;
+    const on = one.id === shown && !picking, playing = active && active.id === one.id;
     const facts = one.stats
-      ? `<span class="roster-tile-facts"><b style="color:#58cfda">HP</b>${one.stats.hp}<b style="color:#f4d24c">MP</b>${one.stats.mp}</span>` : '';
+      ? '<span class="roster-tile-facts">' + STATS.slice(0, 2).map(([key, name, colour]) =>
+        `<b style="color:${colour}">${name}</b>${one.stats[key]}`).join('') + '</span>' : '';
     return `<li><button type="button" class="roster-tile${on ? ' is-shown' : ''}" data-show="${html(one.id)}"${on ? ' aria-current="true"' : ''}>`
       + `<span class="roster-tile-stage">${Roster.lookHtml(one, 34)}</span>`
       + '<span class="roster-tile-words">'
-      + `<span class="roster-tile-name">${html(one.name)}</span>`
+      + `<span class="roster-tile-head"><span class="roster-tile-name">${html(one.name)}</span>`
+      + (playing ? '<span class="roster-tile-tag" title="The character every tool opens with">Active</span>' : '') + '</span>'
       + `<span class="roster-tile-sub">${one.klass ? html(one.skin || one.klass) : 'No class yet'}</span>`
-      + facts + '</span>'
-      + (playing ? '<span class="roster-tile-tag" title="The character every tool opens with">Active</span>' : '')
-      + '</button></li>';
+      + facts + '</span></button></li>';
   }
 
   /** @param {any[]} list */
@@ -309,50 +343,130 @@ var CharactersPage = (function () {
     const active = Roster.store().active();
     return '<section class="card roster-rail" aria-label="Your characters">'
       + `<h2 class="roster-rail-head">Your characters <small>${list.length}</small></h2>`
-      + (list.length ? '<ul class="roster-tiles" role="list">' + list.map(one => tile(one, active)).join('') + '</ul>'
-        : '<p class="roster-rail-empty">None yet. Every tool will offer the ones you make.</p>')
-      + '<button type="button" class="roster-new" data-add><span aria-hidden="true">+</span> New character</button>'
+      + '<ul class="roster-tiles" role="list" data-keep="rail">' + list.map(one => tile(one, active)).join('') + '</ul>'
+      + `<button type="button" class="roster-new${picking ? ' is-on' : ''}" data-add aria-pressed="${picking}"><span aria-hidden="true">+</span> New character</button>`
       + '</section>';
+  }
+
+  /* ---------------- the class select: making a character ---------------- */
+
+  /*
+   * The first thing a character is asked is its class, so that is how one is
+   * made: every class walking on its own stage, above the weapon, ability and
+   * armor it starts with. The whole page when there is nobody yet.
+   */
+  /** @param {any[]} list */
+  function classSelect(list) {
+    const tiles = classNames().map(name => {
+      const kit = ((art.classes && art.classes.get(name)) || {}).kit || [];
+      return `<button type="button" class="class-tile" data-new="${html(name)}">`
+        + `<span class="class-stage">${draw(classPicture(name), list.length || host.innerWidth < 760 ? 48 : 72)}</span>`
+        + `<span class="class-name">${html(name)}</span>`
+        + `<span class="class-kit" aria-hidden="true">${kit.filter(Boolean).map((/** @type {string} */ item) =>
+          `<span title="${html(item)}">${itemSprite(item, 16)}</span>`).join('')}</span></button>`;
+    }).join('');
+    return `<section class="card roster-sheet class-select" aria-label="Choose a class">`
+      + '<div class="class-tiles" role="group" aria-label="Class" data-group="new">'
+      + '<div class="class-say"><h2>Choose a class</h2>'
+      + (list.length ? '<button type="button" class="act-button" data-cancel>Cancel</button>' : '<p>One character, every tool.</p>') + '</div>'
+      + tiles + '</div></section>';
   }
 
   /* ---------------- the sheet: a character as it stands ---------------- */
 
-  /** @param {any} one @param {number} [size] */
-  function heroStage(one, size = 80) {
+  /** @param {any} one @param {number} size */
+  function standing(one, size) {
     const hero = Roster.picture(one.art.hero, size) || '<span class="roster-look-empty roster-look-big" aria-hidden="true"></span>';
     const pet = one.art.pet ? `<span class="sheet-pet">${Roster.picture(one.art.pet, Math.round(size * .5))}</span>` : '';
-    return `<span class="sheet-stage" aria-hidden="true"><span class="sheet-hero">${hero}</span>${pet}</span>`;
+    return `<span class="sheet-hero">${hero}</span>${pet}`;
+  }
+
+  /** The skin the Skin Viewer would show for a character: its own, or its class's first look. @param {any} one */
+  const viewable = one => $('pageSkins') && one.klass ? skinOf(one.klass, one.skin || 'Classic ' + one.klass) : null;
+
+  /** The character on its stage; pressing it opens its skin in the Skin Viewer. @param {any} one */
+  function portrait(one) {
+    const skin = viewable(one);
+    return skin
+      ? `<button type="button" class="sheet-stage" data-look title="${html(skin.name)} in the Skin Viewer" aria-label="${html(skin.name)} in the Skin Viewer">`
+        + standing(one, 80) + `<span class="sheet-look" aria-hidden="true">${toolArt('skins')}</span></button>`
+      : `<span class="sheet-stage" aria-hidden="true">${standing(one, 80)}</span>`;
+  }
+
+  /*
+   * The eight stats of its build. A bar is full at the class's maximum; what
+   * the build adds past it stands beyond the notch, in a lighter shade of the
+   * same colour. Without a build, the maximums themselves.
+   */
+  /** @param {any} one */
+  function statsBlock(one) {
+    const kind = (art.classes && art.classes.get(one.klass)) || null;
+    const own = one.stats;
+    if (!own && !kind) return '';
+    const cells = STATS.map(([key, name, colour]) => {
+      const top = (kind && Number(kind[key + 'Top'])) || 0;
+      const value = own ? own[key] : top;
+      const over = top ? value - top : 0;
+      const whole = Math.max(value, top, 1);
+      const said = !own || !top ? '' : over > 0 ? `<small>+${over}</small>` : over < 0 ? `<small>/ ${top}</small>` : '';
+      const title = top ? `${name} ${value} - a ${one.klass}'s maximum is ${top}` : `${name} ${value}`;
+      return `<li class="sheet-stat" style="--c:${colour};--in:${(Math.min(value, top || value) / whole * 100).toFixed(1)}%;--all:${(value / whole * 100).toFixed(1)}%" title="${html(title)}">`
+        + `<b>${name}</b><strong>${value}</strong>${said}<i aria-hidden="true"></i></li>`;
+    }).join('');
+    return `<div class="sheet-stats${own ? '' : ' is-bare'}"><ul role="list" aria-label="Stats">${cells}</ul>`
+      + (own ? '' : `<p>${html(one.klass)} maximums, before gear</p>`) + '</div>';
+  }
+
+  /** What the game writes on an item's corner: its tier, or that it has none. @param {any} item */
+  function mark(item) {
+    if (!item) return '';
+    if (item.tier !== undefined) return `<em class="sheet-tag">T${html(item.tier)}</em>`;
+    const kind = String(item.labels || '').split(',').find(label => label === 'UT' || label === 'ST');
+    return kind ? `<em class="sheet-tag is-${kind.toLowerCase()}">${kind}</em>` : '';
+  }
+
+  /** An item's enchantment slots as the game's gems: lit in their rarity's colour, filled where one is on. @param {any} worn */
+  function gems(worn) {
+    const slots = worn ? Math.max(0, Math.min(4, Number(worn.slots) || 0)) : 0;
+    if (!slots) return '';
+    const on = (Array.isArray(worn.ench) ? worn.ench : []).slice(0, slots).filter(Boolean).length;
+    return `<span class="sheet-gems" title="${on} of ${slots} enchantment slots used">`
+      + Array.from({ length: slots }, (_, i) => `<i${i < on ? ' class="is-on"' : ''}></i>`).join('') + '</span>';
   }
 
   /** @param {any} one */
   function buildBlock(one) {
     const { record } = linkOf(one, 'theory');
-    if (!record || !one.stats) {
-      return '<section class="sheet-block"><h3>Build</h3>'
-        + '<p class="sheet-empty">No build yet. Make it in Theory Crafting: its life, mana and gear come back here.</p>'
-        + '<div class="sheet-row-end"><button type="button" class="act-button roster-go" data-open="theory">Make its build</button></div></section>';
-    }
+    const bare = !Object.keys(one.gear || {}).length;
     const slots = Roster.HANDS.map((/** @type {string} */ hand) => {
       const name = one.gear && one.gear[hand];
       const said = HAND_NAMES[/** @type {'weapon'} */ (hand)];
-      return `<li class="sheet-item${name ? '' : ' is-empty'}">`
-        + `<span class="roster-item">${name ? itemSprite(name, 30) || html(name.slice(0, 2)) : ''}</span>`
-        + `<span class="sheet-item-words"><small>${said}</small><span>${name ? html(name) : 'Nothing worn'}</span></span></li>`;
+      const kept = record && record.worn && record.worn[hand];
+      const worn = kept && kept.name === name ? kept : null;
+      const inside = `<span class="roster-item"${worn && worn.slots ? ` data-lit="${html(worn.slots)}"` : ''}>${name ? itemSprite(name, 32) || (art.items ? html(name.slice(0, 2)) : '') : ''}</span>`
+        + `<span class="sheet-item-words"><small>${said}${name ? mark(art.items && art.items.byName.get(name)) : ''}</small>`
+        + (name ? `<span>${html(name)}</span>${gems(worn)}` : bare ? '' : '<span>Empty</span>') + '</span>';
+      return '<li>' + (name
+        ? `<button type="button" class="sheet-item" data-index-open="item:${html(name)}" title="${html(name)} in the Index">${inside}</button>`
+        : `<span class="sheet-item is-empty">${inside}</span>`) + '</li>';
     }).join('');
-    return '<section class="sheet-block"><h3>Build <small>' + html(record.label) + '</small></h3>'
-      + `<ul class="sheet-gear" role="list">${slots}</ul>`
-      + '<div class="sheet-row-end"><button type="button" class="act-button" data-open="theory">Open in Theory Crafting</button></div></section>';
+    return '<section class="sheet-block"><div class="sheet-block-head"><h3>Build' + (record ? ` <small>${html(record.label)}</small>`
+      : !bare && one.statsFrom ? ` <small>${html(one.statsFrom)} (closed)</small>` : '') + '</h3>'
+      + `<button type="button" class="act-button${record ? '' : ' roster-go'}" data-open="theory">${toolArt('theory')}${record ? 'Theory Crafting' : 'Make its build'}</button></div>`
+      + `<ul class="sheet-gear${bare ? ' is-bare' : ''}" role="list">${slots}</ul></section>`;
   }
 
   /** @param {any} one */
   function petBlock(one) {
     if (!one.pet) {
-      return '<section class="sheet-block"><h3>Pet</h3><p class="sheet-empty">No pet.</p>'
-        + '<div class="sheet-row-end"><button type="button" class="act-button" data-edit="pet">Give it a pet</button></div></section>';
+      return '<section class="sheet-block sheet-pet-block"><div class="sheet-block-head"><h3>Pet</h3>'
+        + '<button type="button" class="act-button" data-edit="pet">Give it a pet</button></div>'
+        + '<div class="sheet-pet-id is-none"><span class="sheet-pet-pic"><span class="roster-look-empty" aria-hidden="true"></span></span>'
+        + '<span class="sheet-empty">No pet</span></div></section>';
     }
     const colours = slotColours();
     const cap = Roster.PET_CAP[Roster.RARITIES.indexOf(one.pet.rarity)];
-    const pic = one.pet.look ? Roster.picture(petPicture(one.pet.look), 40) : '';
+    const pic = one.pet.look ? Roster.picture(one.art.pet, 40) : '';
     const abilities = one.pet.abilities.length
       ? '<ul class="sheet-abilities" role="list">' + one.pet.abilities.map((/** @type {any} */ a, /** @type {number} */ i) => {
         const said = abilitySaid(a);
@@ -360,8 +474,8 @@ var CharactersPage = (function () {
           + `<span class="sheet-ability"><span>${html(a.name)} <small>level ${a.level}${a.level >= cap ? ' (max)' : ''}</small></span>`
           + (said ? `<small class="roster-effect">${said}</small>` : '') + '</span></li>';
       }).join('') + '</ul>'
-      : '<p class="sheet-empty">No ability chosen yet.</p>';
-    return '<section class="sheet-block"><h3>Pet</h3>'
+      : '<p class="sheet-empty">No ability chosen yet</p>';
+    return '<section class="sheet-block sheet-pet-block"><div class="sheet-block-head"><h3>Pet</h3></div>'
       + `<div class="sheet-pet-id"><span class="sheet-pet-pic">${pic || '<span class="roster-look-empty" aria-hidden="true"></span>'}</span>`
       + `<span class="sheet-pet-words"><span class="sheet-pet-name">${html(one.pet.look || 'Any look')}</span>`
       + `<span class="sheet-rarity" style="color:${rarityColour(one.pet.rarity)}">${html(one.pet.rarity)}</span></span></div>`
@@ -370,40 +484,44 @@ var CharactersPage = (function () {
 
   /** @param {any} one */
   function toolsBlock(one) {
+    /** @type {Record<string, (record: Kept) => string>} */
+    const said = {
+      enchant: record => (record.item ? itemSprite(record.item, 16) : '') + html(record.label),
+      fame: record => record.done ? `${record.done} dungeon${record.done === 1 ? '' : 's'} done` : 'No dungeon done yet'
+    };
+    const inside = (/** @type {string} */ module, /** @type {string} */ name, /** @type {string} */ what, /** @type {string} */ act) =>
+      `${toolArt(module)}<span class="sheet-tool-words"><b>${html(name)}</b><small>${what}</small></span><span class="sheet-tool-act">${act}</span>`;
     const rows = OPTIONAL_TOOLS.map(([module, name]) => {
       const { record } = linkOf(one, module);
-      return `<li><span class="sheet-tool-name">${html(name)}</span>`
-        + `<span class="sheet-tool-what${record ? '' : ' is-none'}">${record ? html(record.label) : 'Not used yet'}</span>`
-        + `<button type="button" class="act-button" data-open="${module}">${record ? 'Open' : 'Start one'}</button></li>`;
+      return `<li><button type="button" class="sheet-tool" data-open="${module}">`
+        + inside(module, name, record ? said[module](record) : 'Not used yet', record ? 'Open' : 'Start one') + '</button></li>';
     }).join('');
-    return '<section class="sheet-block sheet-tools"><h3>In the other tools</h3><ul class="sheet-tool-list" role="list">' + rows
-      + '<li><span class="sheet-tool-name">Training Ground</span><span class="sheet-tool-what">Every boss, with its class, gear and pet.</span>'
-      + `<a class="act-button" href="${trainHref(one)}" data-train>Train</a></li></ul></section>`;
+    return '<ul class="sheet-tools" role="list" aria-label="In the other tools">' + rows
+      + `<li><a class="sheet-tool" href="${trainHref(one)}" data-train>${inside('training', 'Training Ground', 'Every boss', 'Train')}</a></li></ul>`;
+  }
+
+  /** The base fame a character holds: its sweep's once it has one, else what was typed. @param {any} one */
+  function fameOf(one) {
+    const { record } = linkOf(one, 'fame');
+    return (record && Number(record.base)) || Number(one.fame) || 0;
   }
 
   /** @param {any} one */
   function sheet(one) {
     const active = Roster.store().active();
     const playing = active && active.id === one.id;
-    const sweep = one.links.fame && recordsOf('fame').find(record => record.ref === one.links.fame);
-    const fame = sweep ? Number(sweep.base) || 0 : Number(one.fame) || 0;
-    const facts = [
-      one.stats ? `<span class="sheet-fact"><b style="color:#58cfda">HP</b><strong>${one.stats.hp}</strong></span>` : '',
-      one.stats ? `<span class="sheet-fact"><b style="color:#f4d24c">MP</b><strong>${one.stats.mp}</strong></span>` : '',
-      fame ? `<span class="sheet-fact"><b>Fame</b><strong>${fame.toLocaleString('en')}</strong></span>` : ''
-    ].join('');
+    const fame = fameOf(one);
     return `<section class="card roster-sheet" data-character="${html(one.id)}" aria-label="${html(one.name)}">`
-      + '<header class="sheet-head">' + heroStage(one)
+      + '<div class="sheet-head">' + portrait(one)
       + '<div class="sheet-id">'
       + `<p class="sheet-kick">${one.klass ? html(one.klass + (one.skin ? ' · ' + one.skin : '')) : 'No class yet'}</p>`
       + `<h2 class="sheet-name">${html(one.name)}</h2>`
-      + (facts ? `<div class="sheet-facts">${facts}</div>` : '')
+      + (fame ? `<p class="sheet-fame"><b>Fame</b> ${fame.toLocaleString('en')}</p>` : '')
       + '<div class="sheet-actions">'
-      + '<button type="button" class="act-button roster-go" data-edit>Edit</button>'
-      + `<a class="act-button" href="${trainHref(one)}" data-train>Train</a>`
-      + (playing ? '<span class="sheet-playing" title="Every tool opens with this character">✓ Active in every tool</span>'
-        : '<button type="button" class="link-button sheet-activate" data-activate>Make it the active one</button>')
-      + '</div></div></header>'
+      + `<button type="button" class="act-button roster-go" data-edit>${one.klass ? 'Edit' : 'Choose its class'}</button>`
+      + (playing ? '<span class="sheet-playing" title="Every tool opens with this character">✓ Active</span>'
+        : '<button type="button" class="act-button" data-activate title="Every tool will open with this character">Make active</button>')
+      + '</div></div>' + statsBlock(one) + '</div>'
       + '<div class="sheet-grid">' + buildBlock(one) + petBlock(one) + '</div>'
       + toolsBlock(one)
       + '</section>';
@@ -413,44 +531,54 @@ var CharactersPage = (function () {
 
   /** @param {string} title @param {string} body @param {string} [aside] @param {string} [id] */
   const step = (title, body, aside = '', id = '') =>
-    `<fieldset class="form-step"${id ? ` data-step="${id}"` : ''}><legend>${title}</legend>`
-    + `${aside ? `<p class="form-aside">${aside}</p>` : ''}${body}</fieldset>`;
+    `<fieldset class="form-step"${id ? ` data-step="${id}"` : ''}><legend>${title}${aside ? ` <small>${aside}</small>` : ''}</legend>${body}</fieldset>`;
+
+  const classNames = () => (art.classes ? [...art.classes.keys()].sort() : FALLBACK_CLASSES);
+
+  /*
+   * A choice among pictures: one stop for the Tab key, moved through with the
+   * arrows (groupKeys), the chosen one first in line.
+   */
+  /** @param {string} group @param {string} kind @param {string} label @param {string} tiles */
+  const choices = (group, kind, label, tiles) =>
+    `<div class="roster-choices is-${kind}" role="radiogroup" aria-label="${label}" data-group="${group}" data-keep="${html(group)}">${tiles}</div>`;
+  /** @param {string} group @param {string} value @param {boolean} on @param {string} inside @param {string} [title] */
+  const choice = (group, value, on, inside, title = '') =>
+    `<button type="button" class="roster-choice${on ? ' is-on' : ''}" role="radio" data-pick="${group}" data-value="${html(value)}" aria-checked="${on}"`
+    + (title ? ` title="${html(title)}" aria-label="${html(title)}"` : '') + `>${inside}</button>`;
 
   /** @param {any} one */
   function classStep(one) {
-    const names = art.classes ? [...art.classes.keys()].sort() : FALLBACK_CLASSES;
-    return step('Class', '<div class="roster-choices is-classes" role="group" aria-label="Class">' + names.map(name =>
-      `<button type="button" class="roster-choice${name === one.klass ? ' is-on' : ''}" data-pick="klass" data-value="${html(name)}" aria-pressed="${name === one.klass}">`
-      + draw(classPicture(name), 30) + `<span>${html(name)}</span></button>`).join('') + '</div>');
+    const built = linkOf(one, 'theory').record;
+    return step('Class', choices('klass', 'classes', 'Class', classNames().map(name =>
+      choice('klass', name, name === one.klass, draw(classPicture(name), 30) + `<span>${html(name)}</span>`)).join('')),
+    built ? 'changing it takes the build off' : '');
   }
 
   /** @param {any} one */
   function skinStep(one) {
-    if (!one.klass) return step('Skin', '<p class="form-aside">Choose a class first.</p>');
+    if (!one.klass) return step('Skin', '', 'choose a class first', 'skin');
     const list = (art.skins && art.skins[one.klass]) || [];
     const needle = skinSearch.trim().toLowerCase();
     const found = list.filter((/** @type {any} */ skin) => !needle || skin.name.toLowerCase().includes(needle));
     const search = list.length > 12
       ? `<input type="search" class="roster-search" data-search="skin" value="${html(skinSearch)}" placeholder="Search ${list.length} skins" aria-label="Search a skin">` : '';
     /** @type {[string, string, any][]} */
-    const all = needle ? [] : [['', 'Classic', classPicture(one.klass)]];
+    const all = needle ? [] : [['', 'No skin', classPicture(one.klass)]];
     for (const skin of found) all.push([skin.name, skin.name, skinPicture(skin.type)]);
-    const tiles = all.map(([value, name, pic]) => {
-      const on = (one.skin || '') === value;
-      return `<button type="button" class="roster-choice${on ? ' is-on' : ''}" data-pick="skin" data-value="${html(value)}" title="${html(name)}" aria-pressed="${on}">`
-        + draw(pic, 30) + `<span>${html(name)}</span></button>`;
-    }).join('');
-    return step('Skin', search + '<div class="roster-choices is-skins" role="group" aria-label="Skin">'
-      + (tiles || '<p class="form-aside">No skin by that name.</p>') + '</div>', 'Optional: without one, the class looks like itself.');
+    const tiles = all.map(([value, name, pic]) =>
+      choice('skin', value, (one.skin || '') === value, draw(pic, 30) + `<span>${html(name)}</span>`)).join('');
+    return step('Skin', search + (tiles ? choices('skin', 'skins', 'Skin', tiles) : '<p class="form-aside">No skin by that name</p>'),
+      one.skin ? html(one.skin) : 'optional', 'skin');
   }
 
   /** @param {any} one */
   function petStep(one) {
     const rarity = one.pet && one.pet.rarity;
     const chips = ['', ...Roster.RARITIES].map(r =>
-      `<button type="button" class="roster-rarity${(rarity || '') === r ? ' is-on' : ''}" data-pick="rarity" data-value="${r}" aria-pressed="${(rarity || '') === r}"`
+      `<button type="button" class="roster-rarity${(rarity || '') === r ? ' is-on' : ''}" role="radio" data-pick="rarity" data-value="${r}" aria-checked="${(rarity || '') === r}"`
       + (r ? ` style="--c:${rarityColour(r)}"` : '') + `>${r || 'No pet'}</button>`).join('');
-    let body = `<div class="roster-rarities" role="group" aria-label="Pet rarity">${chips}</div>`;
+    let body = `<div class="roster-rarities" role="radiogroup" aria-label="Pet rarity" data-group="rarity">${chips}</div>`;
     if (rarity) {
       if (art.pets) {
         const needle = petSearch.trim().toLowerCase();
@@ -458,15 +586,15 @@ var CharactersPage = (function () {
           || String(pet.f || '').toLowerCase().includes(needle));
         body += '<div class="form-sub"><span class="form-label">Look <small>' + html(one.pet.look || 'any') + '</small></span>'
           + `<input type="search" class="roster-search" data-search="pet" value="${html(petSearch)}" placeholder="Search a pet or a family" aria-label="Search a pet">`
-          + '<div class="roster-choices is-pets" role="group" aria-label="Pet look">'
-          + (needle ? '' : `<button type="button" class="roster-choice${one.pet.look ? '' : ' is-on'}" data-pick="pet" data-value=""><span>Any</span></button>`)
-          + found.map((/** @type {any} */ pet) => `<button type="button" class="roster-choice${pet.n === one.pet.look ? ' is-on' : ''}" data-pick="pet" data-value="${html(pet.n)}" title="${html(pet.n + ' · ' + pet.f)}" aria-label="${html(pet.n)}">`
-            + draw(petPicture(pet.n, true), 24) + '</button>').join('')
-          + '</div></div>';
+          + (needle && !found.length ? '<p class="form-aside">No pet by that name</p>'
+            : choices('pet', 'pets', 'Pet look', (needle ? '' : choice('pet', '', !one.pet.look, '<span>Any</span>'))
+              + found.map((/** @type {any} */ pet) =>
+                choice('pet', pet.n, pet.n === one.pet.look, draw(petPicture(pet.n, true), 24), pet.n + ' · ' + pet.f)).join('')))
+          + '</div>';
       }
       body += petAbilities(one);
     }
-    return step('Pet', body, 'Optional. Its rarity sets how many abilities it has and how far they go.', 'pet');
+    return step('Pet', body, rarity ? '' : 'optional', 'pet');
   }
 
   /*
@@ -508,9 +636,8 @@ var CharactersPage = (function () {
 
   /** @param {any} one */
   function fameField(one) {
-    const sweep = one.links.fame && recordsOf('fame').find(record => record.ref === one.links.fame);
-    if (sweep) {
-      return `<div class="form-field"><span class="form-label">Fame</span><output>${(Number(sweep.base) || 0).toLocaleString('en')}</output>`
+    if (linkOf(one, 'fame').record) {
+      return `<div class="form-field"><span class="form-label">Fame</span><output>${fameOf(one).toLocaleString('en')}</output>`
         + '<small class="form-aside">kept by its Fame Sweep</small></div>';
     }
     return '<label class="form-field"><span class="form-label">Fame</span>'
@@ -519,60 +646,117 @@ var CharactersPage = (function () {
 
   /** @param {any} one */
   function form(one) {
-    return `<section class="card roster-sheet is-editing" data-character="${html(one.id)}" aria-label="Editing ${html(one.name)}">`
-      + '<header class="sheet-head form-head">' + heroStage(one, 52)
+    return `<section class="card roster-sheet is-editing" data-character="${html(one.id)}" aria-label="Editing ${html(one.name)}" tabindex="-1">`
+      + `<div class="sheet-head form-head"><span class="sheet-stage" aria-hidden="true">${standing(one, 52)}</span>`
       + '<div class="sheet-id">'
       + '<p class="sheet-kick">Editing</p>'
       + `<input class="roster-name" data-field="name" value="${html(one.name)}" maxlength="${Roster.NAME_MAX}" aria-label="Name" spellcheck="false" autocomplete="off">`
       + '</div>'
       + '<button type="button" class="act-button roster-go form-done" data-done>Done</button>'
-      + '</header>'
-      + classStep(one) + skinStep(one) + petStep(one)
-      + step('Build and tools', TOOLS.map(tool => toolField(one, tool)).join('') + fameField(one),
-        'The build is made in Theory Crafting; the other two are there if you use them.')
+      + '</div>'
+      + '<div class="form-cols"><div class="form-col">' + classStep(one) + skinStep(one) + '</div><div class="form-col">' + petStep(one)
+      + step('Build and tools', TOOLS.map(tool => toolField(one, tool)).join('') + fameField(one)) + '</div></div>'
       + '<footer class="form-foot">'
-      + `<button type="button" class="form-remove" data-remove>Remove ${html(one.name)}</button>`
+      + `<button type="button" class="form-remove" data-remove>Remove <span data-name>${html(one.name)}</span></button>`
       + '<button type="button" class="act-button roster-go" data-done>Done</button>'
       + '</footer></section>';
   }
 
   /* ---------------- the page ---------------- */
 
-  function render() {
+  /* The control the keyboard is on, as a selector that finds it again once the page is drawn anew. */
+  /** @param {any} node */
+  function sameAgain(node) {
+    const said = node ? node.dataset : {};
+    const name = ['field', 'search', 'pick', 'new', 'show', 'open', 'indexOpen', 'edit', 'done', 'add', 'look', 'remove'].find(key => said[key] != null);
+    if (!name) return '';
+    const attribute = 'data-' + name.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+    return `[${attribute}="${host.CSS.escape(said[name])}"]` + (said.value == null ? '' : `[data-value="${host.CSS.escape(said.value)}"]`);
+  }
+
+  /** Each group of pictures is one stop for the Tab key: its chosen tile, or its first. @param {any} root */
+  function oneStopEach(root) {
+    for (const group of root.querySelectorAll('[data-group]')) {
+      const tiles = tilesOf(group);
+      const stop = tiles.find(tile => tile === document.activeElement) || tiles.find(tile => tile.getAttribute('aria-checked') === 'true') || tiles[0];
+      for (const tile of tiles) tile.tabIndex = tile === stop ? 0 : -1;
+    }
+  }
+  /** @param {any} group @returns {any[]} */
+  const tilesOf = group => [...group.querySelectorAll('[data-pick], [data-new]')];
+
+  /** The arrows, Home and End walk a group of pictures; Enter or Space chooses. @param {any} event */
+  function groupKeys(event) {
+    const tile = event.target.closest('[data-pick], [data-new]'), group = tile && tile.closest('[data-group]');
+    if (!group || event.altKey || event.ctrlKey || event.metaKey) return false;
+    const tiles = tilesOf(group), at = tiles.indexOf(tile);
+    const row = (/** @type {number} */ way) => {
+      const here = tile.getBoundingClientRect(), middle = here.left + here.width / 2;
+      const beyond = tiles.map((one, i) => ({ i, box: one.getBoundingClientRect() }))
+        .filter(({ box }) => (way > 0 ? box.top >= here.bottom - 1 : box.bottom <= here.top + 1));
+      if (!beyond.length) return at;
+      const line = way > 0 ? Math.min(...beyond.map(({ box }) => box.top)) : Math.max(...beyond.map(({ box }) => box.top));
+      return beyond.filter(({ box }) => Math.abs(box.top - line) < 4)
+        .sort((a, b) => Math.abs(a.box.left + a.box.width / 2 - middle) - Math.abs(b.box.left + b.box.width / 2 - middle))[0].i;
+    };
+    const to = event.key === 'ArrowRight' ? at + 1 : event.key === 'ArrowLeft' ? at - 1
+      : event.key === 'ArrowDown' ? row(1) : event.key === 'ArrowUp' ? row(-1)
+        : event.key === 'Home' ? 0 : event.key === 'End' ? tiles.length - 1 : null;
+    if (to === null) return false;
+    event.preventDefault();
+    const next = tiles[Math.max(0, Math.min(tiles.length - 1, to))];
+    for (const one of tiles) one.tabIndex = one === next ? 0 : -1;
+    next.focus();
+    return true;
+  }
+
+  /** Draws the page; the keyboard stays where it was, or goes to `then` when what it was on is gone. @param {string} [then] */
+  function render(then) {
     const root = $('charactersRoot');
     if (!root) return;
+    late = false;
     keepArt();
     const roster = Roster.store();
     /** @type {any[]} */
     const list = roster.list();
-    if (!list.some(one => one.id === shown)) {
-      const active = roster.active();
-      shown = active ? active.id : (list[0] ? list[0].id : null);
-    }
-    if (editing && editing !== shown) editing = null;
+    const active = roster.active();
+    const choice = active ? active.id + ' ' + roster.turns() : '';
+    if (active && choice !== followed) { shown = active.id; picking = false; }
+    followed = choice;
+    if (!list.some(one => one.id === shown)) shown = active ? active.id : (list[0] ? list[0].id : null);
+    if (picking || editing !== shown) editing = null;
     const one = shown ? roster.get(shown) : null;
+    const choosing = picking || !one;
     const focused = document.activeElement;
-    const focus = focused && root.contains(focused)
-      ? { field: focused.dataset.field, search: focused.dataset.search, at: focused.selectionStart } : null;
-    const scrolls = [...root.querySelectorAll('.roster-choices')].map((/** @type {any} */ el) => el.scrollTop);
+    const inside = focused && root.contains(focused);
+    const again = inside ? sameAgain(focused) : '', at = inside ? focused.selectionStart : null;
+    /** @type {Record<string, [number, number]>} */
+    const scrolls = {};
+    for (const box of root.querySelectorAll('[data-keep]')) scrolls[box.dataset.keep] = [box.scrollTop, box.scrollLeft];
     root.innerHTML = (removed
       ? `<p class="note roster-undo" role="status">${html(removed.character.name)} was removed. `
         + '<button type="button" class="link-button" data-restore>Put it back</button></p>' : '')
-      + '<div class="roster-layout">' + rail(list)
-      + (one ? (editing === one.id ? form(one) : sheet(one))
-        : '<section class="card roster-sheet roster-welcome"><h2>One character, every tool</h2>'
-          + '<p>Make a character once: its class, its skin, its build and its pet follow it into Theory Crafting, '
-          + 'the Enchant Calculator, the Fame Sweep and the Training Ground.</p>'
-          + '<button type="button" class="act-button roster-go" data-add>Make your first character</button></section>')
+      + `<div class="roster-layout${list.length ? '' : ' is-first'}">` + (list.length ? rail(list) : '')
+      + (choosing ? classSelect(list) : editing === one.id ? form(one) : sheet(one))
       + '</div>';
-    root.querySelectorAll('.roster-choices').forEach((/** @type {any} */ el, /** @type {number} */ i) => { el.scrollTop = scrolls[i] || 0; });
-    if (focus && (focus.field || focus.search)) {
-      const again = root.querySelector(focus.field ? `[data-field="${host.CSS.escape(focus.field)}"]` : `[data-search="${host.CSS.escape(focus.search)}"]`);
-      if (again) {
-        again.focus({ preventScroll: true });
-        if (focus.search && typeof focus.at === 'number') again.setSelectionRange(focus.at, focus.at);
-      }
+    for (const box of root.querySelectorAll('[data-keep]')) {
+      const was = scrolls[box.dataset.keep];
+      if (was) { box.scrollTop = was[0]; box.scrollLeft = was[1]; }
     }
+    const tile = root.querySelector('.roster-tile.is-shown');
+    if (tile && shown !== reached) {
+      // A character chosen from elsewhere, or just made, may be out of the list's sight.
+      const strip = tile.closest('.roster-tiles'), at = tile.getBoundingClientRect(), box = strip.getBoundingClientRect();
+      if (at.left < box.left || at.right > box.right) strip.scrollLeft += at.left - box.left - 2;
+      if (at.top < box.top || at.bottom > box.bottom) strip.scrollTop += at.top - box.top - 2;
+    }
+    reached = shown;
+    const target = (then && root.querySelector(then)) || (again && root.querySelector(again));
+    if (target) {
+      target.focus({ preventScroll: true });
+      if (typeof at === 'number' && !then) target.setSelectionRange(at, at);
+    }
+    oneStopEach(root);
   }
 
   /** @param {string} id @param {string} field @param {string} value */
@@ -587,7 +771,7 @@ var CharactersPage = (function () {
     else if (field === 'klass') {
       // A new class starts in its own look; the skin is a choice made after.
       skinSearch = '';
-      roster.update(id, { klass: value, skin: one.klass === value ? one.skin : '' });
+      roster.setClass(id, value);
     }
     else if (field === 'skin') roster.update(id, { skin: value });
     else if (field === 'fame') roster.update(id, { fame: value });
@@ -611,77 +795,137 @@ var CharactersPage = (function () {
     }
     else if (field.startsWith('link:')) {
       const module = field.slice(5);
-      if (value) roster.link(id, module, value);
+      if (value) roster.link(id, module, value, recordsOf(module).find(record => record.ref === value));
       else if (one.links[module]) roster.unlink(module, one.links[module]);
     }
   }
 
-  /** Opens the form, at one of its steps if asked. @param {string} id @param {string} [part] */
-  function startEditing(id, part) {
+  /* Brings the top of a box into view when it is out of it: under the bar on a phone, above a page scrolled down. */
+  /** @param {string} selector */
+  function comeInto(selector) {
+    const root = $('charactersRoot'), box = root.querySelector(selector);
+    if (!box) return;
+    // The page scrolls inside itself on a large screen, and under the menu on a small one (style.css, --roster-top).
+    const from = host.getComputedStyle(root).overflowY === 'auto' ? root.getBoundingClientRect().top : 46;
+    const top = box.getBoundingClientRect().top;
+    if (top < from - 1 || top > host.innerHeight * .6) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  /** Opens the form, at one of its steps if asked. @param {string} id @param {string} [part] @param {string} [then] */
+  function startEditing(id, part, then) {
     editing = id;
+    picking = false;
     petSearch = '';
     skinSearch = '';
-    render();
+    render(then || '.is-editing');
     const root = $('charactersRoot');
-    const target = part && root.querySelector(`[data-step="${part}"]`);
-    if (target) target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    // What is chosen already is in sight in its own list.
+    for (const on of root.querySelectorAll('.roster-choices .is-on')) {
+      const list = on.parentNode;
+      list.scrollTop = on.offsetTop - (list.clientHeight - on.offsetHeight) / 2;
+    }
+    comeInto(part ? `[data-step="${part}"]` : '.is-editing');
+  }
+
+  /** @param {string} [then] */
+  function stopEditing(then) {
+    editing = null;
+    picking = false;
+    render(then);
+    comeInto('.roster-sheet');
   }
 
   function wire() {
     if (wired) return;
     wired = true;
     const root = $('charactersRoot');
+    /*
+     * A number is kept as soon as its field is left, but the page is drawn
+     * again only once that is over: drawn in the middle of it, the button
+     * being pressed, or the field the Tab key was going to, was gone.
+     */
+    let pressed = false;
+    const settle = () => host.setTimeout(() => { if (late && !pressed) render(); });
+    root.addEventListener('pointerdown', () => { pressed = true; });
+    for (const end of ['pointerup', 'pointercancel']) host.addEventListener(end, () => { pressed = false; if (late) settle(); });
     root.addEventListener('change', (/** @type {any} */ event) => {
       const field = event.target.dataset && event.target.dataset.field;
       const at = event.target.closest('[data-character]');
-      if (field && at && field !== 'name') edit(at.dataset.character, field, event.target.value);
+      if (!field || !at || field === 'name') return;
+      quiet = event.target.matches('input');
+      late = quiet;
+      try { edit(at.dataset.character, field, event.target.value); } finally { quiet = false; }
+      if (late) settle();
+    });
+    let named = '';
+    root.addEventListener('focusin', (/** @type {any} */ event) => {
+      const at = event.target.closest('[data-character]');
+      const one = at && event.target.dataset.field === 'name' && Roster.store().get(at.dataset.character);
+      if (one) named = one.name;
     });
     root.addEventListener('input', (/** @type {any} */ event) => {
       if (event.target.dataset.search === 'pet') { petSearch = event.target.value; render(); return; }
       if (event.target.dataset.search === 'skin') { skinSearch = event.target.value; render(); return; }
       const at = event.target.closest('[data-character]');
-      // The name is kept as it is typed, without drawing the page again under the cursor.
+      // The name is kept as it is typed, without drawing the page again under the cursor; emptied, it is the one it had.
       if (at && event.target.dataset.field === 'name') {
         const one = Roster.store().get(at.dataset.character);
         if (!one) return;
-        one.name = event.target.value.trim().slice(0, Roster.NAME_MAX) || one.name;
-        const label = root.querySelector(`[data-show="${host.CSS.escape(one.id)}"] .roster-tile-name`);
-        if (label) label.textContent = one.name;
+        edit(one.id, 'name', event.target.value.trim() ? event.target.value : named);
+        for (const label of root.querySelectorAll(`[data-show="${host.CSS.escape(one.id)}"] .roster-tile-name, .form-remove [data-name]`)) label.textContent = one.name;
       }
     });
     root.addEventListener('focusout', (/** @type {any} */ event) => {
       const at = event.target.closest('[data-character]');
-      if (at && event.target.dataset.field === 'name') edit(at.dataset.character, 'name', event.target.value);
+      const one = at && event.target.dataset.field === 'name' && Roster.store().get(at.dataset.character);
+      // It has been kept as it was typed; a field left empty shows it again.
+      if (one) event.target.value = one.name;
     });
     root.addEventListener('keydown', (/** @type {any} */ event) => {
+      if (groupKeys(event)) return;
       if (event.key === 'Enter' && event.target.dataset.field === 'name') event.target.blur();
-      else if (event.key === 'Escape' && editing && !event.target.closest('select')) { editing = null; render(); }
+      // Escape empties a search first, then closes the form or the class select.
+      else if (event.key === 'Escape' && (editing || picking) && !event.target.closest('select')
+        && !(event.target.dataset.search && event.target.value)) stopEditing(editing ? '[data-edit]' : '[data-add]');
     });
     root.addEventListener('click', (/** @type {any} */ event) => {
       const roster = Roster.store();
       if (event.target.closest('[data-add]')) {
         removed = null;
-        const one = roster.add({});
-        shown = one.id;
-        startEditing(one.id);
-        const name = root.querySelector('.roster-name');
-        if (name) { name.focus({ preventScroll: true }); name.select(); }
+        picking = true;
+        render('[data-new]');
+        comeInto('.class-select');
+        return;
+      }
+      if (event.target.closest('[data-cancel]')) { stopEditing('[data-add]'); return; }
+      const made = event.target.closest('[data-new]');
+      if (made) {
+        removed = null;
+        quiet = true;
+        try { shown = roster.add({ klass: made.dataset.new }).id; } finally { quiet = false; }
+        // The class is chosen: its skins are next, and its name is there to type over - but not by raising a phone's keyboard.
+        const touch = host.matchMedia && host.matchMedia('(pointer: coarse)').matches;
+        startEditing(/** @type {string} */ (shown), touch ? 'skin' : '', touch ? '' : '.roster-name');
+        if (!touch) root.querySelector('.roster-name').select();
         return;
       }
       if (event.target.closest('[data-restore]')) {
         const back = roster.restore(removed);
         removed = null;
         if (back) shown = back.id;
-        render();
+        render(back ? `[data-show="${host.CSS.escape(back.id)}"]` : '');
         return;
       }
       const showing = event.target.closest('[data-show]');
       if (showing) {
         shown = showing.dataset.show;
+        picking = false;
         if (editing !== shown) editing = null;
         render();
         return;
       }
+      const item = event.target.closest('[data-index-open]');
+      if (item && host.openIndexRecord) { host.openIndexRecord(item.dataset.indexOpen); return; }
       const at = event.target.closest('[data-character]');
       if (!at) return;
       const id = at.dataset.character;
@@ -689,19 +933,19 @@ var CharactersPage = (function () {
         removed = roster.remove(id);
         editing = null;
         shown = null;
-        render();
+        render('[data-restore]');
+        comeInto('.roster-undo');
         return;
       }
       const editButton = event.target.closest('[data-edit]');
       if (editButton) { startEditing(id, editButton.dataset.edit); return; }
-      if (event.target.closest('[data-done]')) {
-        const name = root.querySelector('.roster-name');
-        if (name) edit(id, 'name', name.value);
-        editing = null;
-        render();
+      if (event.target.closest('[data-done]')) { stopEditing('[data-edit]'); return; }
+      if (event.target.closest('[data-activate]')) { roster.setActive(id); render('[data-edit]'); return; }
+      if (event.target.closest('[data-look]')) {
+        const skin = viewable(roster.get(id));
+        if (skin && host.openSkinViewerTarget) host.openSkinViewerTarget({ kind: 'skin', id: skin.name, type: Number.parseInt(skin.type, 16) });
         return;
       }
-      if (event.target.closest('[data-activate]')) { roster.setActive(id); return; }
       const pick = event.target.closest('[data-pick]');
       if (pick) {
         edit(id, pick.dataset.pick, pick.dataset.value);

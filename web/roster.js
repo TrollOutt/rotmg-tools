@@ -116,6 +116,8 @@
       .slice(0, 12).map((/** @type {number[]} */ one) => one.map(Math.round));
     const wide = Math.round(Number(raw.wide)), tall = Math.round(Number(raw.tall));
     if (!f.length || !(wide > 0) || !(tall > 0)) return null;
+    // A class's own frame may be 16 wide with the body in its first 8 (theorycraft.js, facePortrait): the rest is empty.
+    if (raw.s === 'theory') for (const one of f) one[2] = Math.min(one[2], one[3]);
     return { s: raw.s, v: text(raw.v), wide, tall, f };
   }
   /** @param {any} raw @returns {Art} */
@@ -190,6 +192,7 @@
     /** @type {Set<(api: any) => void>} */
     const listeners = new Set();
     let data = load();
+    let turns = 0;
 
     function load() {
       let raw = null;
@@ -204,6 +207,12 @@
     }
     /** @param {unknown} id @returns {Character | null} */
     const find = id => data.characters.find(one => one.id === id) || null;
+    /* A record leaves a character; a build takes the totals and the gear it gave with it. */
+    /** @param {Character} one @param {string} module */
+    function letGo(one, module) {
+      one.links[module] = null;
+      if (module === 'theory') { one.stats = null; one.statsFrom = ''; one.gear = {}; }
+    }
 
     const api = {
       list: () => data.characters.slice(),
@@ -212,8 +221,11 @@
       /** @param {string | null} id */
       setActive(id) {
         data.active = find(id) ? id : null;
+        turns++;
         save();
       },
+      /* How many times one was chosen here: choosing the active one again is still a choice, to a page that shows another. */
+      turns: () => turns,
       /** @param {any} [fields] */
       add(fields) {
         const one = character({ ...(fields || {}), id: freshId(),
@@ -237,32 +249,61 @@
         const at = data.characters.findIndex(one => one.id === id);
         if (at < 0) return null;
         const [gone] = data.characters.splice(at, 1);
-        if (data.active === id) data.active = null;
+        const active = data.active === id;
+        if (active) data.active = null;
         save();
-        return { character: gone, index: at };
+        return { character: gone, index: at, active };
       },
-      /* Puts a removed character back where it was, links and all, if nothing has taken them since. */
-      /** @param {{ character: any, index: number } | null} removed */
+      /* Puts a removed character back where it was, links and all, if nothing has taken them since - and active again if it was. */
+      /** @param {{ character: any, index: number, active?: boolean } | null} removed */
       restore(removed) {
         if (!removed || !removed.character || find(removed.character.id)) return null;
         const one = character(removed.character);
         for (const module of TOOLS) {
-          if (one.links[module] && api.linkedTo(module, one.links[module])) one.links[module] = null;
+          if (one.links[module] && api.linkedTo(module, one.links[module])) letGo(one, module);
         }
         data.characters.splice(Math.min(removed.index, data.characters.length), 0, one);
+        if (removed.active && !data.active) data.active = one.id;
         save();
         return one;
       },
-      /* Joins a tool's record to a character; the record leaves whoever had it. */
-      /** @param {string} id @param {string} module @param {unknown} record */
-      link(id, module, record) {
+      /*
+       * A new class starts in its own look and without a build: the build was
+       * the other class's (Theory Crafting keeps it), and while it stayed
+       * joined it either put the old class back or left its gear behind.
+       */
+      /** @param {string} id @param {unknown} klass */
+      setClass(id, klass) {
+        const one = find(id), next = text(klass, 40);
+        if (!one || !next || next === one.klass) return one;
+        letGo(one, 'theory');
+        one.klass = next;
+        one.skin = '';
+        save();
+        return one;
+      },
+      /*
+       * Joins a tool's record to a character; the record leaves whoever had it.
+       * A build can bring the class and the gear it is known by (`also`), until
+       * Theory Crafting opens it and writes its totals.
+       */
+      /** @param {string} id @param {string} module @param {unknown} record @param {{ klass?: string, gear?: any }} [also] */
+      link(id, module, record, also) {
         if (!TOOLS.includes(module)) return false;
         const one = find(id);
         const at = ref(record);
         for (const other of data.characters) {
-          if (other.links[module] === at && other !== one) other.links[module] = null;
+          if (at && other.links[module] === at && other !== one) letGo(other, module);
         }
-        if (one) one.links[module] = at;
+        if (one && one.links[module] !== at) {
+          letGo(one, module);
+          one.links[module] = at;
+          if (module === 'theory' && at && also) {
+            const klass = text(also.klass, 40);
+            if (klass && klass !== one.klass) { one.klass = klass; one.skin = ''; }
+            one.gear = gearOf(also.gear);
+          }
+        }
         save();
         return Boolean(one);
       },
@@ -271,7 +312,7 @@
       unlink(module, record) {
         let changed = false;
         for (const one of data.characters) {
-          if (one.links[module] === record) { one.links[module] = null; changed = true; }
+          if (record && one.links[module] === record) { letGo(one, module); changed = true; }
         }
         if (changed) save();
         return changed;
@@ -366,7 +407,7 @@
   let clock = null;
   function tick() {
     const doc = world.document;
-    if (!doc || doc.hidden) return;
+    if (!doc || doc.hidden || (world.matchMedia && world.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
     beat++;
     for (const node of doc.querySelectorAll('[data-anim]')) {
       if (!node.offsetParent) continue;
@@ -403,12 +444,12 @@
     return pic ? sprite({ url: sheetUrl(pic, base), wide: pic.wide, tall: pic.tall }, pic.f, side) : '';
   }
 
-  /* A character as it stands: its skin or its class's own look, its pet beside it. */
+  /* A character as it stands: its skin or its class's own look, its pet beside it at half its size. */
   /** @param {any} one @param {number} [side] @param {string} [base] */
   function lookHtml(one, side = 40, base = '') {
     if (!one || !one.art) return '';
     const hero = picture(one.art.hero, side, base);
-    const pet = picture(one.art.pet, Math.round(side * .6), base);
+    const pet = picture(one.art.pet, Math.round(side * .5), base);
     return '<span class="roster-look">' + (hero || '<span class="roster-look-empty" aria-hidden="true"></span>') + pet + '</span>';
   }
 

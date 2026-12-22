@@ -504,6 +504,9 @@ html[data-ui-theme="slate"] .tc-alts-pick:hover { background: var(--b-hover); bo
 html[data-ui-theme="slate"] .pm-nav .arrow { background: transparent; border-color: var(--b-line); }
 html[data-ui-theme="slate"] .pm-nav .arrow:hover:not(:disabled) { background: var(--b-hover); border-color: var(--b-line-2); }
 
+/* ---- the characters: this face is wider than the pixel one a name is drawn in elsewhere ---- */
+html[data-ui-theme="slate"] #charactersRoot :is(.sheet-name, .class-say h2) { font-size: 26px; line-height: 1.15; font-weight: 600; letter-spacing: -.02em !important; }
+
 /* ---- What's New ---- */
 html[data-ui-theme="slate"] .pm-title { font-family: var(--b-display) !important; font-weight: 600; letter-spacing: -.025em !important; line-height: 1.02; }
 html[data-ui-theme="slate"] .pm-kick { color: var(--muted); font-size: .86em; }
