@@ -515,8 +515,9 @@ var FamePage = (function () {
      * its place in this list is said in words underneath instead, because it
      * is a claim on collections not finished yet rather than fame in hand.
      */
-    const said = list => list.slice(0, 2).map(entry => html(entry.name)).join(' and ')
-      + (list.length > 2 ? ` +${list.length - 2} more` : '');
+    // The first of them and how many more; the hover names them all.
+    const said = list => html(list[0].name) + (list.length > 1 ? ` +${list.length - 1} more` : '');
+    const all = list => html(list.map(entry => entry.name).join(', '));
 
     // Advice that has changed is worth a second look, so this one plays
     // whenever the four names are not the four that were there before.
@@ -525,13 +526,13 @@ var FamePage = (function () {
     paint('fameNext', best.map((entry, index) => {
       const last = entry.unlocks.length > 0;
       const why = last ? `finishes ${said(entry.unlocks)}` : said(entry.towards);
+      const full = last ? `finishes ${all(entry.unlocks)}` : `counts for ${all(entry.towards)}`;
       return `
       <div class="fame-next-row" style="--i:${index}">
-        <button type="button" class="fame-next-pick" data-tick="${html(entry.name)}" title="${html(shown(entry.name))}: ${
-          last ? why : `counts for ${why}`}">
+        <button type="button" class="fame-next-pick" data-tick="${html(entry.name)}" title="${html(shown(entry.name))}: ${full}">
           ${tile(entry.name, 'fame-next-icon')}
-          <span class="fame-next-name">${html(shown(entry.name))}</span>
-          <span class="fame-next-why${last ? ' is-last' : ''}">${why}</span>
+          <span class="fame-next-said"><span class="fame-next-name">${html(shown(entry.name))}</span>
+          <span class="fame-next-why${last ? ' is-last' : ''}">${why}</span></span>
           <span class="fame-next-gain">${count(entry.first)}<small>fame</small></span>
         </button>
         <button type="button" class="fame-next-skip" data-skip="${html(entry.name)}"
@@ -653,8 +654,11 @@ var FamePage = (function () {
     cell.classList.toggle('is-dim', Boolean(wanted) && !needed && !runs);
     cell.setAttribute('aria-label', `${name}, ${runs} run${runs === 1 ? '' : 's'}${
       next ? `, ${count(next.fame)} fame at ${next.at}` : ''}`);
+    // The last rung is paid again every hundred runs: how many times, said on its line.
+    const top = dungeon.ladder[dungeon.ladder.length - 1].at;
+    const paid = EnchantFame.rungs(dungeon).filter(at => at >= top && at <= runs).length;
     cell.title = `${name}${hard ? `, difficulty ${hard} of 10` : ''}\n${dungeon.ladder.map(step =>
-      `${runs >= step.at ? '✓' : '–'} ${step.at} run${step.at === 1 ? '' : 's'}: ${count(step.fame)} fame`).join('\n')}`;
+      `${runs >= step.at ? '✓' : '–'} ${step.at} run${step.at === 1 ? '' : 's'}: ${count(step.fame)} fame${step.at === top && paid > 1 ? ' ×' + paid : ''}`).join('\n')}`;
     [...cell.querySelector('.fame-ladder').children].forEach((pip, index) => {
       pip.className = runs >= dungeon.ladder[index].at ? 'is-on'
         : next && next.at === dungeon.ladder[index].at && runs ? 'is-next' : '';

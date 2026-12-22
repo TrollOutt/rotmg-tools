@@ -2069,7 +2069,7 @@ html:is([data-ui-nav="side"], [data-ui-nav="menu"]) .fame-sum { top: 58px; }
 .fame-part { position: relative; display: grid; grid-template-columns: auto auto; justify-content: start; column-gap: 7px; align-items: baseline; }
 .fame-part small { position: relative; grid-column: 1 / -1; justify-self: start; font-size: 11px; line-height: 1.3; color: var(--muted); white-space: nowrap; }
 .fame-part b { font-size: 16px; line-height: 1.25; font-weight: 650; font-variant-numeric: tabular-nums; }
-.fame-part i { font-style: normal; font-size: 11px; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fame-part i { font-style: normal; font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fame-part.is-now b { color: var(--text-strong); font-size: 18px; line-height: 1.12; }
 .fame-part.is-goal b { color: var(--divine); font-size: 18px; line-height: 1.12; }
 .fame-sign { color: var(--dim); font-size: 16px; }
@@ -2100,14 +2100,16 @@ html:is([data-ui-nav="side"], [data-ui-nav="menu"]) .fame-sum { top: 58px; }
 }
 .fame-next-row:hover { border-color: var(--accent); background: rgb(var(--panel-2-rgb) / .7); }
 .fame-next-pick {
-  display: grid; grid-template-columns: 24px auto minmax(0, 1fr) auto; gap: 0 9px; align-items: center; text-align: left;
+  display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 0 9px; align-items: center; text-align: left;
   font: inherit; font-size: 13px; color: var(--text); cursor: pointer;
   background: none; border: 0; padding: 3px 4px 3px 8px;
 }
 .fame-next-icon { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
 .fame-next-icon.no-art { background: rgb(var(--hi-rgb) / .05); border-radius: 5px; }
+/* The reason stands beside the name, and under it where there is no room to say it whole. */
+.fame-next-said { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; min-width: 0; }
 .fame-next-name { white-space: nowrap; }
-.fame-next-why { color: var(--dim); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fame-next-why { color: var(--dim); font-size: 11.5px; }
 .fame-next-why.is-last { color: var(--divine); }
 /*
  * Taking a dungeon off the list is a decision, not an accident, so it is its
@@ -2137,8 +2139,8 @@ html:is([data-ui-nav="side"], [data-ui-nav="menu"]) .fame-sum { top: 58px; }
 
 /* Fame Sweep: the grid of portals, and the collection you are going for. */
 .fame-controls { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
-#pageFame .column.results .act-button { padding: 3px 12px; font-size: 12px; }
-.fame-controls #fameSearch { flex: 1 1 140px; min-width: 120px; }
+#pageFame .column.results .act-button { flex: none; padding: 3px 12px; font-size: 12px; white-space: nowrap; }
+.fame-controls #fameSearch { flex: 1 1 140px; min-width: 120px; font-size: 13px; }
 .fame-controls select.fame-sort { flex: none; width: auto; background: rgb(var(--panel-rgb) / .9); border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
 .fame-controls select.fame-sort:focus-visible { border-color: var(--accent); }
 .fame-controls #fameHideDone { font-size: 12px; }
@@ -2205,7 +2207,8 @@ html:is([data-ui-nav="side"], [data-ui-nav="menu"]) .fame-sum { top: 58px; }
 .fame-ladder i { width: 6px; height: 6px; box-sizing: border-box; background: rgb(0 0 0 / .4); border: 1px solid rgb(var(--hi-rgb) / .17); }
 .fame-ladder i.is-on { background: var(--divine); border-color: #000; }
 .fame-ladder i.is-next { border-color: var(--divine); }
-.fame-legend { font-size: 11px; color: var(--dim); white-space: nowrap; cursor: help; }
+.fame-legend { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: var(--dim); white-space: nowrap; cursor: help; }
+#fameTickedCount { flex: none; }
 .fame-legend .fame-ladder { position: static; display: inline-flex; flex-direction: row; align-items: center; gap: 4px; color: var(--muted); }
 .fame-legend i:not(:first-child) { margin-left: 5px; }
 
@@ -2214,6 +2217,8 @@ html:is([data-ui-nav="side"], [data-ui-nav="menu"]) .fame-sum { top: 58px; }
   position: absolute; top: calc(var(--tile, 104px) * .52 - 11px); right: 5px; font-size: 12px; line-height: 1.2; font-weight: 700;
   color: var(--good, #6ee7a8); font-variant-numeric: tabular-nums; text-shadow: 0 0 3px #000, 0 1px 0 #000, 0 -1px 0 #000;
 }
+/* A tile reached with the keyboard stops under the sum, not behind it. */
+.fame-tile, .fame-coll, .fame-next-pick, .fame-next-skip { scroll-margin-top: 116px; }
 /* The way back down: there when the pointer or the finger is on the tile. */
 .fame-cell { position: relative; display: grid; min-width: 0; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .fame-less {
