@@ -73,6 +73,44 @@ module.exports = function buildCases() {
     assert.equal(t.optimise(t.bareOf(dressed), dps).state.gear.weapon.ench.filter(Boolean).length, 0);
   }
 
+  /* A card says what an enchantment does, all of it, and what each piece brings. */
+  {
+    const t = page();
+    const named = name => raw.enchants.find(one => one.name === name);
+    const says = name => plain(t.doesEnch(named(name), null)).join(' · ');
+    assert.equal(says('Overwhelming Strikes'), '+35% dmg · -20% rate');
+    assert.equal(says('Kogbold Spirit'), '-5 DEF · on shot: +4 ATT +4 DEX');
+    assert.equal(says('Attack -Life Tradeoff IV'), '+5 ATT -30 HP');
+    assert.equal(says('OnHit Attack Boost IV'), '50% when hit: +8 ATT');
+    assert.equal(says('OnShoot Heal IV'), '3% on shot: +50 HP');
+    assert.equal(says('Hydroshock'), '+3 WIS · on ability: 500 dmg');
+    assert.equal(says('N.O.V.A.'), '+5 WIS · on enemy hit: 40 dmg');
+    assert.equal(says('Ice Rush'), '+4 ATT · +20% range · when hit: Berserk');
+    for (const one of raw.enchants) for (const part of t.doesEnch(one, null)) {
+      assert.ok(!/undefined|NaN|\$\d/.test(part), one.name + ' says ' + part);
+    }
+    assert.equal(t.shortEnch('Attack -Life Tradeoff IV'), 'ATT -HP IV');
+    assert.equal(t.shortEnch('Attack to Dexterity Bonus III'), 'ATT to DEX III');
+    assert.equal(t.shortEnch('Percentage Mana Regeneration IV'), 'MP regen % IV');
+    assert.equal(t.shortEnch('Neo Alien OnShoot Vitality Boost'), 'Neo Alien VIT on shot');
+    assert.equal(t.shortEnch('OnHit Berserk II'), 'Berserk when hit II');
+    assert.equal(t.shortEnch("Adonis' Shot"), "Adonis' Shot", 'a name that is a name stays');
+
+    const state = t.fresh('Wizard'), dps = goal(t, 'dps');
+    state.boss = 'Marble Colossus'; state.against = 50;
+    state.gear.weapon = { name: 'Staff of Iceblast', slots: 4, ench: [named('Damage Bonus IV').id, named('Damage Resistance IV').id, null, null] };
+    t.use(state);
+    const with_ = t.scoreOf(state, dps), measure = t.goalMeasure(state);
+    const gone = plain(state); gone.gear.weapon.ench[0] = null;
+    const share = -measure.change(t.withoutPiece(state, 'weapon', 0));
+    assert.ok(Math.abs(share - (1 - t.scoreOf(gone, dps) / with_)) < 1e-12 && share > 0.04);
+    assert.equal(measure.change(t.withoutPiece(state, 'weapon', 1)), 0, 'it brings nothing to the damage');
+    assert.equal(measure.change(t.withoutPiece(state, 'weapon')), -1, 'with no weapon there is none');
+    // Killing it is the same thing said in seconds: the same share.
+    state.goals = ['kill'];
+    assert.ok(Math.abs(-t.goalMeasure(state).change(t.withoutPiece(state, 'weapon', 0)) - share) < 1e-9);
+  }
+
   /* A link reads as its sender read it, and a link from before reads as it always did. */
   {
     const base64 = { btoa: value => Buffer.from(value, 'binary').toString('base64'),

@@ -2289,6 +2289,159 @@ const TINT = {
   };
 
   /*
+   * An enchantment in the room a card has.
+   *
+   * The client's names are long and built to a pattern - "Attack -Life
+   * Tradeoff IV" - so thirteen of sixteen were cut, and what was left of the
+   * pattern was the half they share. The statistic says the same in three
+   * letters and in its own colour. A name that is a name is left alone.
+   */
+  const STAT_TAG = { Attack: 'ATT', Defense: 'DEF', Dexterity: 'DEX', Speed: 'SPD', Vitality: 'VIT', Wisdom: 'WIS',
+    Life: 'HP', Mana: 'MP' };
+  const ONE_STAT = '(' + Object.keys(STAT_TAG).join('|') + ')';
+  const SHORT_ENCH = [
+    ['^' + ONE_STAT + ' -' + ONE_STAT + ' ?Tradeoff', (_, a, b) => STAT_TAG[a] + ' -' + STAT_TAG[b]],
+    ['^' + ONE_STAT + ' and ' + ONE_STAT + ' Bonus', (_, a, b) => STAT_TAG[a] + ' + ' + STAT_TAG[b]],
+    ['^' + ONE_STAT + ' to ' + ONE_STAT + ' Bonus', (_, a, b) => STAT_TAG[a] + ' to ' + STAT_TAG[b]],
+    ['^Relative ' + ONE_STAT + ' Bonus', (_, a) => STAT_TAG[a] + ' %'],
+    ['^' + ONE_STAT + ' Bonus', (_, a) => STAT_TAG[a]],
+    ['^Flat (Life|Mana) Regeneration', (_, a) => STAT_TAG[a] + ' regen'],
+    ['^Percentage (Life|Mana) Regeneration', (_, a) => STAT_TAG[a] + ' regen %'],
+    ['^((?:Neo )?Alien )?On(Shoot|Hit|Ability) ' + ONE_STAT + ' Boost', (_, kin, on, a) => (kin || '') + STAT_TAG[a] + ' ' + ON_SAYS[on]],
+    ['^((?:Neo )?Alien )?On(Shoot|Hit|Ability) (\\w+)', (_, kin, on, what) => (kin || '') + (what === 'Magic' ? 'MP' : what === 'Heal' ? 'HP' : what) + ' ' + ON_SAYS[on]],
+    ['^Mp Cost Reduction', () => 'MP cost'],
+    ['^Projectile Lifetime Bonus', () => 'Range'],
+    ['^Projectile Speed Bonus', () => 'Shot speed'],
+    ['^FireRate Bonus', () => 'Fire rate'],
+    ['^Damage Bonus', () => 'Damage'],
+    ['^Damage Resistance', () => 'Damage resist'],
+    ['^Damage -Fire rate Tradeoff', () => 'Damage -rate'],
+    ['^FireRate -Damage Tradeoff', () => 'Fire rate -damage'],
+    ['^Stat Mod Multiplier', () => 'Stat mod'],
+    ['^Summon Power -StatMod Mult Tradeoff', () => 'Summon -stat mod']
+  ].map(([from, to]) => [new RegExp(from), to]);
+  const ON_SAYS = { Shoot: 'on shot', Hit: 'when hit', Ability: 'on ability' };
+  function shortEnch(name) {
+    for (const [from, to] of SHORT_ENCH) if (from.test(name)) return name.replace(from, to);
+    return name;
+  }
+
+  /*
+   * What one sets off, from the client's own sentence: when, how often, and
+   * the first thing it gives. "gain 4 Att and 4 Dex" is the reason to wear
+   * Kogbold Spirit, and the card said "-5 DEF" and nothing else.
+   */
+  const SETS_OFF = [['PlayerShoot', 'on shot'], ['PlayerHit', 'when hit'], ['PlayerAbility', 'on ability'], ['EnemyHit', 'on enemy hit']];
+  function setsOff(one) {
+    const when = SETS_OFF.find(([key]) => String((one && one.alters) || '').includes('AddOn' + key));
+    if (!when) return '';
+    const text = String(one.says || '').replace(/\s+/g, ' ');
+    const words = Object.assign({ Att: 'ATT', Def: 'DEF', Dex: 'DEX', Vit: 'VIT', Wis: 'WIS' }, STAT_TAG);
+    const gives = [];
+    for (const [, much, stat] of text.matchAll(/(\d+(?:\.\d+)?) (?:Additional )?(Attack|Att|Defense|Def|Dexterity|Dex|Vitality|Vit|Wisdom|Wis)\b(?! over)/gi)) {
+      const tag = words[stat[0].toUpperCase() + stat.slice(1).toLowerCase()];
+      // What it gives all the time is said already.
+      if (tag && !(one.worn && Math.abs(one.worn[tag]) === Number(much))) gives.push('+' + much + ' ' + tag);
+    }
+    const status = /\b(?:gain|the|an|applies|for) (Armored|Berserk|Damaging|Energized|Healing)\b/i.exec(text);
+    if (status) gives.push(status[1][0].toUpperCase() + status[1].slice(1).toLowerCase());
+    const back = /\b(?:heals?(?: for)?|restores?) (\d+) ?(HP|MP)(\/s| per second)?/i.exec(text);
+    if (back) gives.push('+' + back[1] + ' ' + back[2].toUpperCase() + (back[3] ? '/s' : ''));
+    const hurt = gives.length ? null : [...text.matchAll(/(\w+) (\d+(?:-\d+)?) (?:armor piercing )?damage/gi)]
+      .find(([, lead]) => !/^(least|than|by|gaining|plus)$/i.test(lead));
+    if (hurt) gives.push(hurt[2] + ' dmg');
+    const chance = /(\d+)% (?:chance|to )/i.exec(text);
+    return (chance ? chance[1] + '% ' : '') + when[1] + (gives.length ? ': ' + gives.slice(0, 3).join(' ') : '');
+  }
+
+  /* Everything an enchantment does, in figures: what it adds, what it scales, what it shoots, what it sets off. */
+  function doesEnch(one, bonus) {
+    const out = [];
+    const part = n => plus(Math.round((n - 1) * 1000) / 10) + '%';
+    if (one.worn) out.push(Object.keys(one.worn).map(t => plus(one.worn[t]) + ' ' + statTag(t)).join(' '));
+    if (one.rel) {
+      out.push(one.rel.map(rel => {
+        const much = relWorth(rel, bonus);
+        return much === null ? saysRel(rel, bonus) : plus(much) + ' ' + statTag(rel.stat);
+      }).join(' '));
+    }
+    const mul = one.mul || {};
+    if (mul.dmg !== undefined) out.push(part(mul.dmg) + ' dmg');
+    if (mul.rate !== undefined) out.push(part(mul.rate) + ' rate');
+    if (mul.life !== undefined) out.push(part(mul.life) + ' range');
+    if (mul.fast !== undefined) out.push(part(mul.fast) + ' shot speed');
+    const heal = one.heal || {};
+    if (heal.flatHP) out.push('+' + heal.flatHP + ' HP/s');
+    if (heal.partHP) out.push('+' + round(heal.partHP * 100) + '% HP/s');
+    if (heal.flatMP) out.push('+' + heal.flatMP + ' MP/s');
+    if (heal.partMP) out.push('+' + round(heal.partMP * 100) + '% MP/s');
+    if (heal.soak) out.push('-' + round((1 - heal.soak) * 100) + '% damage taken');
+    const cast = gearInfo && gearInfo.enchants && gearInfo.enchants[one.id];
+    if (cast && cast.mp !== undefined) out.push(plus(Math.round((cast.mp - 1) * 1000) / 10) + '% MP cost');
+    /*
+     * Said once, however many parts there are. An enchantment that adds six
+     * volleys was reading "adds 50-70 adds 50-70 adds 50-70..." right out of
+     * its own chip and off the side of the card.
+     */
+    const set = (one.sub || []).filter(sub => sub.how === 'set');
+    const add = (one.sub || []).filter(sub => sub.how === 'add');
+    if (set.length) out.push('shoots ' + set[set.length - 1].shots[0].low + '-' + set[set.length - 1].shots[0].high);
+    if (add.length) {
+      const most = add.reduce((a, b) => ((b.shots[0].high || 0) > (a.shots[0].high || 0) ? b : a));
+      out.push('adds ' + (add.length > 1 ? add.length + ' x ' : '') + most.shots[0].low + '-' + most.shots[0].high);
+    }
+    const off = setsOff(one);
+    if (off) out.push(off);
+    return out.filter(Boolean);
+  }
+  // HP and MP as the game's own card says them, wherever the client says MAXHP and MAXMP.
+  const statTag = tag => (tag === 'MAXHP' ? 'HP' : tag === 'MAXMP' ? 'MP' : tag);
+
+  /*
+   * What a piece is worth to what was asked for.
+   *
+   * The build scored without it, as a share of the build scored with it: the
+   * answer to "why is this on". Several goals are weighed by their shares,
+   * and killing is read as a speed rather than as seconds, so half as long
+   * and twice as fast are the same thing said once.
+   */
+  const reach = (goal, value) => (goal.id === 'kill' ? (value < 0 && Number.isFinite(value) ? -1 / value : 0) : value);
+  function goalMeasure(state) {
+    const goals = sharesOf(state);
+    const read = one => goals.map(({ goal }) => reach(goal, scoreOf(one, goal)));
+    const now = read(state);
+    return {
+      goals, now, read,
+      // How far another build is from this one: +0.08 is eight per cent more of what was asked for.
+      change: other => read(other).reduce((sum, value, i) => sum + goals[i].part
+        * (now[i] ? (value - now[i]) / Math.abs(now[i]) : value > 0 ? 1 : 0), 0)
+    };
+  }
+  // The build with one enchantment gone, or a whole slot emptied.
+  function withoutPiece(state, hand, at) {
+    const worn = state.gear[hand];
+    return { ...state, gear: { ...state.gear, [hand]: at === undefined
+      ? { ...worn, name: null, ench: [null, null, null, null] }
+      : { ...worn, ench: worn.ench.map((id, i) => (i === at ? null : id)) } } };
+  }
+  const percent = share => {
+    const much = Math.round(Math.abs(share) * 1000) / 10;
+    return (much >= 100 ? Math.round(much) : much) + '%';
+  };
+  function worthChip(measure, state, hand, at, uncounted) {
+    const share = -measure.change(withoutPiece(state, hand, at));
+    const none = Math.abs(share) < 0.0005;
+    const what = measure.goals.map(one => one.goal.say.toLowerCase()).join(' and ');
+    const says = at === undefined ? 'this item and what is on it' : 'it';
+    if (none && uncounted) {
+      return '<i class="tc-worth is-none" title="What it sets off is not counted in the figures">—</i>';
+    }
+    return '<i class="tc-worth' + (none ? ' is-none' : share < 0 ? ' is-against' : '') + '" title="'
+      + esc(none ? 'Brings nothing to ' + what : 'Without ' + says + ': ' + (share > 0 ? '-' : '+') + percent(share) + ' ' + what) + '">'
+      + (none ? '0' : (share < 0 ? '-' : '') + percent(share)) + '</i>';
+  }
+
+  /*
    * The padlock.
    *
    * It was a padlock once and became the word "keep", because the padlock of
@@ -2321,6 +2474,7 @@ const TINT = {
     const bonus = kit && kit.from && kit.from.bonus;
     const box = el('tcGear');
     if (!box) return;
+    const measure = goalMeasure(build);
     box.innerHTML = HANDS.map(([hand, say]) => {
       const worn = build.gear[hand];
       const item = data.byItem[worn.name];
@@ -2368,7 +2522,7 @@ const TINT = {
         }
         if (item.worn) {
           for (const tag of Object.keys(item.worn)) {
-            bits.push(plus(item.worn[tag]) + ' ' + tag);
+            bits.push(plus(item.worn[tag]) + ' ' + statTag(tag));
           }
         }
         // A statistic given as a share of another one, said as the game says
@@ -2404,61 +2558,23 @@ const TINT = {
         const id = worn.ench[at];
         const one = id && data.byEnch[id];
         const held = !!build.locked[hand + ':' + at];
-        /*
-         * Said once, however many parts there are. An enchantment that adds
-         * six volleys was reading "adds 50-70 adds 50-70 adds 50-70..." right
-         * out of its own chip and off the side of the card, taking the
-         * padlock and the way to remove it with it.
-         */
-        const swaps = one && one.sub ? (() => {
-          const set = one.sub.filter(part => part.how === 'set');
-          const add = one.sub.filter(part => part.how === 'add');
-          const words = [];
-          if (set.length) {
-            const it = set[set.length - 1];
-            words.push('shoots ' + it.shots[0].low + '-' + it.shots[0].high);
-          }
-          if (add.length) {
-            const most = add.reduce((a, b) =>
-              (b.shots[0].high || 0) > (a.shots[0].high || 0) ? b : a);
-            words.push('adds ' + (add.length > 1 ? add.length + ' x ' : '')
-              + most.shots[0].low + '-' + most.shots[0].high);
-          }
-          return words.join(', ');
-        })() : '';
-        const shares = one && one.rel
-          ? one.rel.map(part => saysRel(part, bonus)).join(' ')
-          : '';
-        const heals = one && one.heal ? [
-          one.heal.flatHP ? '+' + one.heal.flatHP + ' HP/s' : '',
-          one.heal.partHP ? '+' + round(one.heal.partHP * 100) + '% HP/s' : '',
-          one.heal.flatMP ? '+' + one.heal.flatMP + ' MP/s' : '',
-          one.heal.partMP ? '+' + round(one.heal.partMP * 100) + '% MP/s' : '',
-          one.heal.soak ? '-' + round((1 - one.heal.soak) * 100) + '% damage taken' : ''
-        ].filter(Boolean).join(' ') : '';
-        const said = tintStats(one && one.worn
-          ? '<u>' + Object.keys(one.worn).map(t => plus(one.worn[t]) + ' ' + t).join(' ') + '</u>'
-          : swaps ? '<u>' + esc(swaps) + '</u>'
-          : shares ? '<u>' + esc(shares) + '</u>'
-          : heals ? '<u>' + esc(heals) + '</u>'
-          : (one && gearInfo && gearInfo.enchants && gearInfo.enchants[one.id]) ? '<u>' + round((1 - gearInfo.enchants[one.id].mp) * 100) + '% less magic an ability costs</u>'
-          : (one && one.alters ? '<u class="tc-uncounted">changes the shot</u>' : ''));
-        // The whole sentence, for the one that has been cut short on the card.
-        const whole = one && (swaps || shares || heals
-          || (one.worn && Object.keys(one.worn).map(t => plus(one.worn[t]) + ' ' + t).join(' ')));
+        const does = one ? doesEnch(one, bonus) : [];
+        // The client's own sentence, and what a share of a bonus comes from, on hover.
+        const whole = one && [one.name, String(one.says || '').trim() || does.join(', '),
+          one.rel ? one.rel.map(part => saysRel(part, bonus)).join(', ') : ''].filter(Boolean).join('\n');
         // A plain roll never gives it: say which engraving it takes.
         const book = one && rulesFor();
         const via = book ? EnchantEngine.engravingsFor(book, { name: one.name })[0] : '';
         chips.push('<span class="tc-ench' + (held ? ' is-held' : '')
-          + (one ? '' : ' is-empty') + (via ? ' has-via' : '') + '"'
-          + (whole ? ' title="' + esc(one.name + ' — ' + whole) + '"' : '') + '>'
+          + (one ? '' : ' is-empty') + '">'
           + (one ? sheetIcon(one.pic, 18) : '')
-          // Its whole name on hover: a gear column is narrow enough to cut it.
           + '<button type="button" class="tc-ench-pick" data-ench="' + hand + ':' + at + '"'
-          + (one ? ' title="' + esc(one.name) + '"' : '') + '>'
-          + (one ? esc(one.name) : '<em>empty</em>') + '</button>'
-          + said
-          + (via ? '<i class="tc-via" title="Only through the ' + esc(via) + '">engraving</i>' : '')
+          + (one ? ' title="' + esc(whole) + '" aria-label="' + esc(one.name) + '"' : '') + '>'
+          + (one ? '<b>' + tintStats(esc(shortEnch(one.name))) + '</b>'
+            + (via ? '<i class="tc-via" title="Only through the ' + esc(via) + '">engraving</i>' : '')
+            + '<u>' + (does.length ? tintStats(esc(does.join(' · '))) : esc(shortly(one.says))) + '</u>'
+            : '<em>empty</em>') + '</button>'
+          + (one ? worthChip(measure, build, hand, at, /AddOn/.test(one.alters || '')) : '')
           + '<button type="button" class="tc-hold tc-lock" data-hold="'
           + hand + ':' + at + '" aria-pressed="' + (held ? 'true' : 'false')
           + '" title="' + lockSays(held) + ' while the calculator works"'
@@ -2493,9 +2609,10 @@ const TINT = {
         + (marks.length ? '<span class="chips">' + marks.map(([kind, said]) =>
           '<i class="chip is-' + kind + '">' + esc(said) + '</i>').join('') + '</span>' : '')
         + '</span>'
-        + '<span class="tc-item-name">' + (worn.name ? esc(worn.name) : 'nothing') + '</span>'
+        + '<span class="tc-item-name">' + (worn.name ? esc(worn.name) + ' ' + worthChip(measure, build, hand) : 'nothing') + '</span>'
         + '</span></button>'
-        + (worn.name ? '<button type="button" class="tc-take" data-take="' + hand
+        // In the place of the way to the enchant calculator, which has nothing to do with such an item.
+        + (never ? rarity : worn.name ? '<button type="button" class="tc-take" data-take="' + hand
           + '" title="Take this item and what is on it to the enchant calculator">'
           + 'enchant</button>' : '')
         + (worn.name ? '<button type="button" class="tc-index-open" data-index-open="item:' + esc(worn.name) + '"'
@@ -2507,7 +2624,7 @@ const TINT = {
         + '" aria-pressed="' + (locked ? 'true' : 'false')
         + '" title="' + lockSays(locked) + ' while the calculator works"'
         + ' aria-label="' + lockSays(locked) + '">' + LOCK(locked) + '</button>'
-        + rarity
+        + (never ? '' : rarity)
         /*
          * What the item does goes under the row rather than in it.
          *
@@ -2516,7 +2633,9 @@ const TINT = {
          * off mid-sentence while the width beneath those buttons sat empty.
          * On its own line it has the whole card and says all of it.
          */
-        + (bits.length ? '<span class="tc-bits" title="' + esc(bits.join(' · ')) + '">' + tintStats(esc(bits.join(' · '))) + '</span>' : '')
+        + (bits.length ? '<span class="tc-bits" title="' + esc(bits.join(' · ')) + '">'
+          // A figure keeps its statistic: never the number at the end of a line and its name on the next.
+          + tintStats(esc(bits.map(bit => (bit.length < 20 ? bit.replace(/ /g, '\u00a0') : bit)).join(' · '))) + '</span>' : '')
         // On a line of its own, so it is never the part an ellipsis takes.
         + (grows ? '<span class="tc-bits tc-grows" title="' + esc(grows) + '">' + tintStats(esc(grows)) + '</span>' : '')
         + lootRow(worn.name)
@@ -4709,14 +4828,10 @@ const TINT = {
       : no.length ? 'The game does not let ' + no.join(', ') + ' be enchanted.'
         + (ok.length ? ' The other ' + ok.length + ' each open in a new Enchant Calculator tab.' : '')
       : 'Open every item of this build, with its enchantments, in its own new Enchant Calculator tab';
-    // And said beside it, not only on hover: a button that is idle for a
-    // reason nobody can see reads as a button that is broken.
+    // And said beside it when the button is idle: one that is idle for a reason nobody can see reads as broken.
+    // When only some are refused, each of them says so on its own card.
     const note = el('tcTakeNote');
-    if (note) {
-      note.textContent = !no.length ? ''
-        : (no.length === handed.length ? 'none of these can be enchanted in the game'
-          : no.join(', ') + ' cannot be enchanted in the game');
-    }
+    if (note) note.textContent = no.length && no.length === handed.length ? 'none of these can be enchanted in the game' : '';
   }
 
   function fillPickers() {
