@@ -4729,6 +4729,16 @@ function pointAtAtlas() {
          */
         tellAtlas({ rotmg: 'settle', frames: 12 });
         dressAtlas(true);              // it has only just arrived; no glide
+        /* Escape pressed in the map puts away what is open in it (its own handler); with nothing open, the map, as Escape does outside the frame. */
+        try {
+          const inside = frame.contentWindow;
+          inside.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !globeWide() || /^(INPUT|TEXTAREA)$/.test(event.target.tagName)) return;
+            if (inside.document.querySelector('#panel.is-open, body.watching')) return;
+            byKeys = true;
+            closeGlobe();
+          }, true);
+        } catch (error) { /* an atlas kept on another site */ }
       });
       /* In the language the page around it is in. The frame reads the same
          stored preference and would nearly always agree on its own; the one
@@ -8097,6 +8107,12 @@ function aside(yes) {
      wide arrangement is laid out by stays true while it leaves: a band that
      has stopped being placed cannot glide anywhere. */
   document.body.classList.toggle('ring-away', yes);
+  /* Off the window's edge the bands are not to be tabbed through; the world takes the keyboard back when the map closes. */
+  stage.inert = yes;
+  if (returning && byKeys && (document.activeElement === document.body || document.activeElement.closest('#globeBox'))) {
+    const way = [core, stage.querySelector('.ring-atlas-card')].find(one => one && one.getClientRects().length);
+    if (way) way.focus({ preventScroll: true });
+  }
   if (!yes) document.body.dataset.ring = narrow() ? 'list' : 'wheel';
   /* Coming back is slower than going, and waits a beat: what it is coming
      back over is a map putting itself away, and arriving on top of that would
