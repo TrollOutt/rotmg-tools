@@ -108,6 +108,42 @@ const dyeRecords = index.records.filter(one => one.family === 'dye' && !one.fold
 assert.equal(dyeCatalogue.dyes.length, dyeRecords.length, 'every dye the index holds must be offered');
 assert.equal(classCatalogue.classes.length, 19, 'the nineteen classes');
 
+/* ---------------- how each skin is had ---------------- */
+{
+  const had = read(generated + 'ways.json');
+  const community = read('data/Index/realmeye-skins.json');
+  const byId = new Map(catalogue.skins.map(one => [one.id, one]));
+  const text = value => value.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"');
+  for (const [words, client, to, art] of had.ways) {
+    assert(words && (client === 0 || client === 1), 'a way is its words and whose they are');
+    if (to !== undefined) assert.deepEqual(art, records.get(to).art, words + ' must be drawn as the record it leads to');
+  }
+  for (const [id, one] of Object.entries(had.skins)) {
+    assert(byId.has(id), id + ' is not a skin of the catalogue');
+    for (const at of one.ways) assert(had.ways[at], id + ' points at a way that is not there');
+  }
+  for (const id of Object.keys(community.records)) assert(byId.has(id), id + ' was joined to no skin of the Index');
+  const waysOf = id => ((had.skins[id] || {}).ways || []).map(at => had.ways[at]);
+  /* What the client says of a skin stands, whatever RealmEye lists beside it. */
+  for (const one of catalogue.skins) {
+    const note = text(one.given || '').replace(/\s*Sprite Credits?:.*$/i, '').replace(/[.!]$/, '').trim();
+    if (note && note !== 'Set Skin') assert.deepEqual(waysOf(one.id)[0].slice(0, 2), [note, 1], one.id + ' lost its own line');
+    for (const set of one.sets || []) {
+      for (const [piece] of had.sets[set]) {
+        assert((records.get(set).out || []).some(([how, to]) => how === 'made of' && to === piece), piece + ' is not a piece of ' + set);
+      }
+    }
+  }
+  assert.deepEqual(waysOf('skin:Assassin - Artist Extraordinaire').map(one => one[0]), ['Awarded to Community Spriters'],
+    'a reward skin every class has is found under its class');
+  /* A name inside a longer one is that longer thing's. */
+  for (const [words, , to] of had.ways) {
+    assert(to !== 'item:Mystery Skin' || words === 'Mystery Skin', words + ' is not the plain Mystery Skin');
+    assert(!/Tokens/.test(words) || !/^enemy:|Candy Cane$/.test(to || ''), words + ' names tokens, not ' + to);
+  }
+  assert(Object.keys(had.skins).length > 800, 'most skins a player can unlock say where they come from');
+}
+
 /* ---------------- the geometry meets it ---------------- */
 const sheet = looks.sheet;
 assert(sheet && sheet.wide > 0 && sheet.tall > 0, 'the geometry must name the sheet it packed');

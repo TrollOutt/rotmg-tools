@@ -15,6 +15,9 @@
  * to. Where each frame sits is the other half, and that is geometry rather
  * than catalogue: tools/build-skin-looks.js writes it.
  *
+ * How a skin is obtained is a fourth file, ways.json, read by the viewer after
+ * the rest.
+ *
  * The two meet on the client's own type, which is the key of both.
  */
 'use strict';
@@ -102,6 +105,76 @@ for (const one of index.records) {
   classes.push({ type: typeOf(one), id: one.id, name: said(one) });
 }
 
+/* ---------------- how each skin is had ---------------- */
+/*
+ * Beside the catalogue rather than in it: the viewer reads this one later,
+ * once there is a character on the stage. The client's own words come first -
+ * the set whose four pieces dress you as it, the line it puts on the skin -
+ * and RealmEye's "How to acquire" (tools/database/export_realmeye_skins.py)
+ * says where the item that unlocks it comes from, which the client never does.
+ * Each one leads to an Index record where there is one: by its wiki page, or
+ * by a name written in it.
+ */
+const enrichment = JSON.parse(fs.readFileSync(path.join(root, 'data/Index/realmeye-enrichment.json'), 'utf8'));
+const community = JSON.parse(fs.readFileSync(path.join(root, 'data/Index/realmeye-skins.json'), 'utf8'));
+const drawnRecord = one => one && !one.folded && one.art;
+const byName = new Map();
+for (const one of index.records) {
+  if (!drawnRecord(one) || !['item', 'portal', 'enemy'].includes(one.kind) || one.family === 'skin unlocker') continue;
+  // A place before a thing before a creature of the same name.
+  const held = byName.get(one.name), rank = kind => ['portal', 'item', 'enemy'].indexOf(kind);
+  if (one.name.includes(' ') && (!held || rank(one.kind) < rank(held.kind))) byName.set(one.name, one);
+}
+const names = [...byName.keys()].sort((a, b) => b.length - a.length);
+const straight = text => text.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"');
+/*
+ * Whether a text names a record, rather than part of a longer name: the
+ * Mystery Skin is not a "Gold Mystery Skin", nor the Void the "Welcome To The
+ * Void" pack, nor a Candy Cane the Candy Cane Tokens.
+ */
+function named(text, name) {
+  const at = text.indexOf(name);
+  if (at < 0 || name === 'Event Chest') return false;
+  const before = text.slice(0, at), after = text.slice(at + name.length);
+  return !/\w$/.test(before) && !/^\w/.test(after) && !/^ Tokens/.test(after)
+    && !/[A-Z][\w']* $/.test(before.replace(/\bThe $/, ''));
+}
+const ways = [], wayAt = new Map();
+/** One way, kept once: its words, where they come from, and the Index record they lead to. */
+function way(text, client, slug) {
+  const key = text + '|' + (slug || '') + (client ? '|client' : '');
+  if (wayAt.has(key)) return wayAt.get(key);
+  let to = slug && (enrichment.pageIndex[slug] || []).map(id => records.get(id)).find(drawnRecord);
+  if (!to) to = byName.get(names.find(one => named(text, one)));
+  ways.push([text, client ? 1 : 0, ...(to ? [to.id, to.art] : [])]);
+  wayAt.set(key, ways.length - 1);
+  return ways.length - 1;
+}
+const had = {}, pieces = {};
+for (const one of skins) {
+  const said = [];
+  // "Set Skin" is what the set below already shows; a credit to its artist is not a way to get it.
+  const note = straight(one.given || '').replace(/\s*Sprite Credits?:.*$/i, '').replace(/[.!]$/, '').trim();
+  if (note && note !== 'Set Skin') said.push(way(note, true));
+  const listed = community.records[one.id];
+  for (const [text, slug] of (listed && listed.ways) || []) {
+    const words = straight(text);
+    if (words.toLowerCase() !== note.toLowerCase()) said.push(way(words, false, slug));
+  }
+  if (said.length || (listed && listed.trades)) {
+    had[one.id] = Object.assign({ ways: said }, listed && listed.trades ? { trades: 1 } : null);
+  }
+  for (const id of one.sets || []) {
+    // A set reworked into many copies keeps one piece for each slot.
+    const bySlot = new Map();
+    for (const [how, to] of records.get(id).out || []) {
+      const piece = how === 'made of' ? records.get(to) : null;
+      if (drawnRecord(piece) && !bySlot.has(piece.slot)) bySlot.set(piece.slot, piece);
+    }
+    pieces[id] = [...bySlot.values()].map(piece => [piece.id, piece.art]);
+  }
+}
+
 /* ---------------- written down ---------------- */
 fs.mkdirSync(OUT, { recursive: true });
 const write = (name, value) => {
@@ -112,7 +185,8 @@ const write = (name, value) => {
 const sizes = {
   'skins.json': write('skins.json', { skins }),
   'dyes.json': write('dyes.json', { dyes }),
-  'classes.json': write('classes.json', { classes })
+  'classes.json': write('classes.json', { classes }),
+  'ways.json': write('ways.json', { community: community.from.source, ways, skins: had, sets: pieces })
 };
 
 /*
