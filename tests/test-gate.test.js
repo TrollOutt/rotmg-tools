@@ -10,6 +10,8 @@ const scripts = pkg.scripts || {};
 
 const deployCritical = [
   'lint-modules.test.js',
+  'quick-search.test.js',
+  'site-nav.test.js',
   'training-ground.test.js',
   'training-index.test.js',
   'training-consumables.test.js',

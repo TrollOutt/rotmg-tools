@@ -213,3 +213,6 @@ html[data-ui-theme="old-school"] .ring-core b { letter-spacing: .08em; font-weig
   box-shadow: inset 1px 1px 0 rgb(255 255 255 / .16), inset -1px -1px 0 rgb(0 0 0 / .4), 4px 4px 0 rgb(0 0 0 / .5);
 }
 :host([data-ui-theme="old-school"]) :is(h2, h3, button, .panel-title) { text-shadow: 1px 1px 0 #000; }
+
+/* Its letters are wider: ten tools and the search still fit a 1280 window. */
+html[data-ui-theme="old-school"][data-ui-nav="bar"] .site-nav-item { padding: 4px 6px 4px 4px; }
