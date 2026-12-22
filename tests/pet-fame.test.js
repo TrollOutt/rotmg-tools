@@ -146,6 +146,26 @@ for (const file of ['pets.png', 'foods.png']) assert(fs.existsSync(path.join(roo
   assert.equal(E.bill(road, { k: 0, fp: 0 }, { k: 1, fp: .01 }, { food }).items, Math.ceil(road[0].fp / 750), 'a point just past a fusion is not one more item to buy');
 }
 
+/* Where a pet stands on a road: a character's never goes before its own levels, and let go of, it keeps its rarity and its 1st level. */
+{
+  const own = E.roadOf(2, [61, 52, 0], 3), base = own[0].fp + own[1].fp;
+  assert.deepEqual(E.locate(own, base, base).lv, [61, 52, 0], 'the road opens on its real levels');
+  assert.equal(E.reach(own, base, 0, 40), base, 'a level it has passed is where it stands');
+  assert.equal(E.locate(own, base, E.reach(own, base, 1, 65)).lv[1], 65);
+  // Fed to its cap and not fused: its stage has nothing left in it, and a level it already has must not step into the next one.
+  const fed = E.roadOf(2, [70, 70, 0], 3), end = fed[0].fp + fed[1].fp;
+  assert.equal(fed[2].fp, 0);
+  assert.equal(E.locate(fed, end, E.reach(fed, end, 0, 65)).k, 2, 'still a Rare');
+  assert.equal(E.locate(fed, end, E.stageStart(fed, 3)).k, 3, 'a hair further it is fused');
+  // Nobody's pet, from a character's: the same rarity, the same 1st ability.
+  for (const [k, level] of [[0, 1], [0, 30], [1, 42], [2, 61], [2, 50], [3, 71], [4, 97]]) {
+    const at = E.locate(road, 0, E.stand(road, k, level));
+    assert.deepEqual([at.k, at.lv[0]], [k, level], E.RARITY[k] + ' ' + level + ' stands where it was');
+  }
+  const hatched = E.locate(road, 0, E.stand(road, 3, 1));
+  assert.deepEqual([hatched.k, hatched.lv[0]], [3, 70], 'one hatched at that rarity stands at its beginning');
+}
+
 /* The food ranked first in gold is the one that makes the rest of the road cheapest, fees and all. */
 for (const all of [false, true]) for (let k = 0; k < 5; k++) {
   const options = { pay: 'gold', all }, gold = f => E.bill(road, { k, fp: 0 }, { k: 4, fp: road[4].fp }, { pay: 'gold', all, food: f }).feed;

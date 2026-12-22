@@ -102,6 +102,34 @@
   }
 
   /*
+   * A point of a road is the feed power given since its start; `base` is where the pet stands, and nothing is before it.
+   * locate: the stage and the exact (fractional) levels at a point. reach: the first point where ability n is at `level`,
+   * which is `base` itself when the pet is already there. stand: the point where a pet of rarity k has its 1st ability at `level`.
+   */
+  function locate(segs, base, fp) {
+    let left = Math.max(fp, base);
+    for (const g of segs) {
+      if (!g.past && (left <= g.fp || g.k === 4)) {
+        const f = Math.min(left, g.fp);
+        const exact = g.start.map((l, n) => (n < g.open ? levelAfter(n, l, f, CAP[g.k]) : 0));
+        return { k: g.k, fpIn: f, exact, lv: exact.map(Math.floor) };
+      }
+      left -= g.fp;
+    }
+  }
+  function reach(segs, base, n, level) {
+    const total = segs.reduce((s, g) => s + g.fp, 0);
+    if (locate(segs, base, base).lv[n] >= level) return base;
+    if (locate(segs, base, total).lv[n] < level) return total;
+    let lo = base, hi = total;
+    for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (locate(segs, base, mid).lv[n] >= level) hi = mid; else lo = mid; }
+    return hi;
+  }
+  // Where a stage begins: a hair past the end of the one before, which is that stage still, fed and ready to fuse.
+  const stageStart = (segs, k) => segs.slice(0, k).reduce((s, g) => s + g.fp, 0) + (k ? .01 : 0);
+  const stand = (segs, k, level) => Math.max(stageStart(segs, k), reach(segs, 0, 0, level));
+
+  /*
    * What a stretch of the road costs, from the point `a` to the point `b`, each { k, fp }: the
    * stage, and the feed power fed inside it. Feeding is whole items, each paying the stage's fee
    * (and its shop price in gold); every fusion passed pays its own fee, and the yard if it is not owned.
@@ -198,5 +226,5 @@
     : n >= 1e4 ? Math.round(n / 1e3) + 'k' : fmt(n);
   const num = (v, d) => (d ? v.toFixed(d).replace(/\.?0+$/, '') : Math.round(v).toString());
 
-  return { RARITY, CAP, UNLOCK, FEED, FUSE, YARD, COLOR, SLOT_COLOR, ABILITIES, EFFECT, step, rarityOfLevel, unlocked, effect, road, roadOf, fpTo, levelAfter, bill, cheapest, worth, fmt, short, num };
+  return { RARITY, CAP, UNLOCK, FEED, FUSE, YARD, COLOR, SLOT_COLOR, ABILITIES, EFFECT, step, rarityOfLevel, unlocked, effect, road, roadOf, fpTo, levelAfter, locate, reach, stageStart, stand, bill, cheapest, worth, fmt, short, num };
 });

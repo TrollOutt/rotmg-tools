@@ -48,10 +48,11 @@ var PetFame = (function () {
 
   /* ---------- kept between visits ---------- */
   const KEPT = 'rotmg-tools/pets/v1';
+  // A character's pet starts a road of its own: its point is kept as anybody's pet would stand there, for the day the character is gone.
   let keeping = 0, keptNow = null;
   function keepNow() {
     clearTimeout(keeping); keeping = 0;
-    const text = JSON.stringify({ pet: { n: S.pet.n, f: S.pet.f, r: S.pet.r }, fam: S.fam, locked: S.locked, abil: S.abil, fp: Math.round(S.fp * 100) / 100,
+    const text = JSON.stringify({ pet: { n: S.pet.n, f: S.pet.f, r: S.pet.r }, fam: S.fam, locked: S.locked, abil: S.abil, fp: Math.round((S.own ? PE.stand(std, S.own.k, S.own.lv[0]) : S.fp) * 100) / 100,
       upTo: S.upTo, all: S.all, pay: S.pay, yard: S.yard, food: S.food.name, foodSort: S.foodSort, mode: S.mode, tab: S.tab, who: S.who, cheap: { goal: C.goal, egg: C.pick, fam: C.fam } });
     if (text === keptNow) return;
     keptNow = text;
@@ -101,26 +102,10 @@ var PetFame = (function () {
     stamp++;
   }
   // Exact (fractional) levels and the stage at a point of the road.
-  function at(fp) {
-    let left = Math.max(fp, base);
-    for (const g of segs) {
-      if (!g.past && (left <= g.fp || g.k === 4)) {
-        const f = Math.min(left, g.fp);
-        const exact = g.start.map((l, n) => (n < g.open ? PE.levelAfter(n, l, f, PE.CAP[g.k]) : 0));
-        return { k: g.k, fpIn: f, exact, lv: exact.map(Math.floor) };
-      }
-      left -= g.fp;
-    }
-  }
+  const at = fp => PE.locate(segs, base, fp);
   // The first point of the road where ability n reaches level L.
-  function fpForLevel(n, L) {
-    if (at(total).lv[n] < L) return total;
-    let lo = base, hi = total;
-    for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (at(mid).lv[n] >= L) hi = mid; else lo = mid; }
-    return hi;
-  }
-  // Where a stage begins: a hair past the end of the one before, which is that stage still, fed and ready to fuse.
-  const stageStart = k => segs.slice(0, k).reduce((s, g) => s + g.fp, 0) + (k ? .01 : 0);
+  const fpForLevel = (n, L) => PE.reach(segs, base, n, L);
+  const stageStart = k => PE.stageStart(segs, k);
   const cur = () => S.pay;
   // Getting to stage k (k > 0): fusing two pets of the stage before, in a yard one tier up.
   const fuseInto = k => PE.FUSE[k - 1][S.pay];
@@ -304,25 +289,29 @@ var PetFame = (function () {
       row.innerHTML = '<span class="ord">' + ORD[n] + '</span><select aria-label="' + ORD[n] + ' ability">' + PE.ABILITIES.map(a => '<option' + (a === name ? ' selected' : '') + (S.abil.includes(a) && a !== name ? ' disabled' : '') + '>' + a + '</option>').join('') + '</select>' +
         '<input type="range" min="0" max="100" value="0" aria-label="' + ORD[n] + ' ability, level">' +
         '<span class="lv"><input type="number" min="0" max="100" value="0" aria-label="' + ORD[n] + ' ability, level"><span class="cap"></span></span>';
-      row.querySelector('select').onchange = e => { S.abil[n] = e.target.value; if (S.own) setOwn(); buildAbilities(); render(); };
+      row.querySelector('select').onchange = e => { S.abil[n] = e.target.value; giveOwn(); buildAbilities(); render(); };
       row.querySelectorAll('input[type=range]').forEach(i => {
         i.addEventListener('pointerdown', () => { document.body.classList.add('pets-dragging'); getSelection().removeAllRanges(); });
         ['pointerup', 'pointercancel'].forEach(n => i.addEventListener(n, () => document.body.classList.remove('pets-dragging')));
       });
+      // One gesture does one thing: begun while the line looks ahead, it moves the line to its end, and never goes on to the pet.
+      ['focusin', 'pointerdown', 'change'].forEach(type => row.addEventListener(type, () => { looking = ahead(); }));
+      row.addEventListener('focusout', schedule);              // a number typed past what the pet can have gives way to the one it got
       row.querySelectorAll('input').forEach(i => i.oninput = e => {
         const L = Math.max(1, Math.min(100, +e.target.value || 1));
-        if (S.own) setOwn(null, n, L); else S.fp = fpForLevel(n, L);
+        if (S.own && !looking) setOwn(null, n, L); else S.fp = fpForLevel(n, L);
         schedule();
       });
       $('pfAbs').appendChild(row);
     });
   }
   function syncAbilities(h) {
+    const most = S.own && !ahead() ? PE.CAP[h.k] : 100;
     [...$('pfAbs').children].forEach((row, n) => {
       const l = h.lv[n], open = n < PE.unlocked(h.k);
       row.classList.toggle('closed', !open);
       // A character's pet keeps its rarity: its levels stop at that rarity's cap. Anybody else's walks the road, up to 100.
-      row.querySelectorAll('input').forEach(i => { i.max = S.own ? PE.CAP[h.k] : 100; i.disabled = Boolean(S.own && !open); if (document.activeElement !== i || i.type === 'range') i.value = l; });
+      row.querySelectorAll('input').forEach(i => { i.max = most; i.disabled = Boolean(S.own && !open); if (document.activeElement !== i || i.type === 'range') i.value = l; });
       // What the level is out of; a slot still shut wears the gem of the rarity that opens it.
       const opens = PE.UNLOCK[n], cap = row.querySelector('.cap');
       put(cap, open ? '/ ' + PE.CAP[h.k] : gem(opens));
@@ -345,7 +334,7 @@ var PetFame = (function () {
         if (!S.locked) { S.pet = shownPet(); S.fam = S.pet.f || '?'; }
         S.locked = !S.locked; markPets(); render();
       };
-      box.querySelector('.rarsel').onchange = e => { if (S.own) setOwn(+e.target.value); else S.fp = stageStart(+e.target.value); render(); };
+      box.querySelector('.rarsel').onchange = e => { const k = +e.target.value; if (S.own && !ahead()) setOwn(k); else S.fp = Math.max(base, stageStart(k)); whoKey = ''; render(); };
       if (held) box.querySelector('.' + held.split(' ')[0]).focus();
     }
     const left = segs[h.k].fp - h.fpIn, done = left < 1 ? 100 : Math.max(0, Math.min(99, Math.round(100 * (1 - left / std[h.k].fp))));
@@ -357,11 +346,12 @@ var PetFame = (function () {
   /*
    * The calculator can hold a pet of nobody's, or the pet of one of your characters (roster.js). A character's opens
    * with its look, its abilities and its real levels, and the road starts there. What is changed on its card - a level,
-   * the rarity, an ability, the look - is written back to the character. The white line only looks ahead: "Keep" makes
-   * the levels it shows the pet's own.
+   * the rarity, an ability, the look - is written back to the character. The white line only looks ahead, and so do the
+   * levels and the rarity while it does: "Keep" makes what it shows the pet's own.
    */
   const people = typeof Roster === 'undefined' ? null : Roster.store();
-  const ahead = () => Boolean(S.own) && S.fp > base + .5;
+  const ahead = () => Boolean(S.own) && (S.fp > base + .5 || at(S.fp).k !== S.own.k);     // a fed pet is one step from the next rarity
+  let looking = false;                                     // the level being moved began while looking ahead
   let owing = 0, mine = false;                             // a write to the list of characters that is waiting; one being made here
   // The pet on the card becomes the character's: at rarity k, with ability n at level L, everything else as it shows.
   function setOwn(k, n, L) {
@@ -394,7 +384,8 @@ var PetFame = (function () {
     const one = id && people ? people.get(id) : null, h = at(S.fp);
     S.who = one ? one.id : null; hero = one;
     if (!one) {
-      S.own = null; build(); S.fp = Math.min(total, stageStart(h.k) + Math.min(h.fpIn, segs[h.k].fp));
+      const had = S.own;
+      S.own = null; build(); if (had) S.fp = PE.stand(segs, h.k, h.lv[0]);
     } else if (!one.pet) {
       if (!S.locked) { S.pet = shownPet(); S.fam = S.pet.f || '?'; S.locked = true; }
       S.own = { k: h.k, lv: h.lv.slice() }; build(); S.fp = base;
