@@ -4113,6 +4113,9 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
   background: color-mix(in srgb, var(--tint) 16%, transparent);
 }
 .tc-goal.is-on .tc-dot { opacity: 1; }
+/* A stat asked for is written in its own colour, as it is everywhere else on the page; the dot said it a second time. */
+.tc-goal-row .tc-goal:is([data-goal^="stat:"], [data-goal^="regen:"]) { color: var(--tint); }
+.tc-goal-row .tc-goal:is([data-goal^="stat:"], [data-goal^="regen:"]) .tc-dot { display: none; }
 
 /*
  * A band across both columns, above the item and above the plan. One row when

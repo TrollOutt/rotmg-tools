@@ -241,7 +241,7 @@ html[data-ui-theme="old-school"] #pagePets .who .rarsel { border: 0; background:
 html[data-ui-theme="old-school"] #pagePets .fam { border-bottom-color: #1c1c1c; }
 /* ---- the Enchant Calculator ---- */
 /* What carries a stat's colour sits sunk and dark: vitality red on the raised grey was hard to read. */
-html[data-ui-theme="old-school"] :is(.item-goals .tc-goal, .stat-chip, .or-chip, .tier-key, .rarity-key) { background: #272727; box-shadow: var(--a-sunk); }
+html[data-ui-theme="old-school"] :is(.item-goals .tc-goal, .tc-goal[data-goal^="stat:"], .tc-goal[data-goal^="regen:"], .stat-chip, .or-chip, .tier-key, .rarity-key) { background: #272727; box-shadow: var(--a-sunk); }
 html[data-ui-theme="old-school"] :is(.item-goals .tc-goal.is-on, .stat-chip.on, .tier-key.on) { background: #3a3524; border-color: var(--a-gold); }
 html[data-ui-theme="old-school"] .rarity-key[aria-pressed="true"] { background: rgb(var(--r) / .16); }
 html[data-ui-theme="old-school"] .need { background: transparent; }

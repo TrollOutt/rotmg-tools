@@ -1718,7 +1718,7 @@ const TINT = {
       tint: TINT[key], of: n => n.stats.now[key] })),
     ...['hp', 'mp'].map(key => ({ group: 'Stats', id: 'regen:' + key,
       say: key.toUpperCase() + ' Regeneration (' + key.toUpperCase() + '/s)',
-      tint: TINT[key === 'hp' ? 'vit' : 'wis'],
+      tint: TINT[key],
       // Reuse the established passive formula and combat penalties. The fight's
       // aggregate regen also contains triggered recovery and temporary boosts;
       // neither those nor an assumed party Healing status is passive regen.
