@@ -2158,8 +2158,8 @@ html:is([data-ui-nav="side"], [data-ui-nav="menu"]) .fame-sum { top: 58px; }
   align-content: start;
 }
 .fame-tile {
-  position: relative; display: grid; justify-items: center; gap: 3px; min-width: 0;
-  font: inherit; color: var(--text); cursor: pointer; text-align: center;
+  position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; min-width: 0;
+  font: inherit; color: var(--text); cursor: pointer; text-align: center; touch-action: manipulation;
   background: rgb(var(--bg-2-rgb) / .6); border: 1px solid var(--line);
   border-radius: var(--radius-sm); padding: 5px 1px 3px;
   /* Picking a collection moves the highlight across a grid that stays put, so
@@ -2196,19 +2196,46 @@ html:is([data-ui-nav="side"], [data-ui-nav="menu"]) .fame-sum { top: 58px; }
 .fame-tile-name.is-tight { font-size: 10px; letter-spacing: -.55px; height: 2.415em; }
 .fame-tile.is-wanted .fame-tile-name { color: var(--text); }
 .fame-tile-art.no-art { background: rgb(var(--hi-rgb) / .05); border-radius: 6px; }
-/* Always in the markup, shown only when it is true: a tick that is added to
-   the page cannot fade in, and this one is on a tile that is not rebuilt. */
-.fame-tile-check {
-  position: absolute; top: calc(var(--tile, 104px) * .52 - 12px); right: 6px; font-size: 13px; line-height: 1.2; font-weight: 700; color: var(--good, #6ee7a8);
-  text-shadow: 0 0 3px #000, 0 1px 0 #000;
-  opacity: 0; transform: scale(.6); transition: opacity .2s ease, transform .2s cubic-bezier(.16, .84, .32, 1);
-}
-.fame-tile.is-done .fame-tile-check { opacity: 1; transform: none; }
+/*
+ * The rungs, climbed from the bottom: 1, 10, 20, 40 and 100 runs. Filled as
+ * far as the dungeon has been run, the next one ringed.
+ */
+.fame-ladder { position: absolute; left: 5px; top: 6px; display: flex; flex-direction: column-reverse; gap: 2px; }
+.fame-ladder i { width: 6px; height: 6px; box-sizing: border-box; background: rgb(0 0 0 / .4); border: 1px solid rgb(var(--hi-rgb) / .17); }
+.fame-ladder i.is-on { background: var(--divine); border-color: #000; }
+.fame-ladder i.is-next { border-color: var(--divine); }
+.fame-legend { font-size: 11px; color: var(--dim); white-space: nowrap; cursor: help; }
+.fame-legend .fame-ladder { position: static; display: inline-flex; flex-direction: row; align-items: center; gap: 4px; color: var(--muted); }
+.fame-legend i:not(:first-child) { margin-left: 5px; }
 
-/* Done: greyed out and out of the way. Wanted by the collection you picked:
-   lit. Neither: dimmed, so the ones to go for are the only bright thing. */
-.fame-tile.is-done { opacity: .42; filter: grayscale(1); }
-.fame-tile.is-done:hover { opacity: .7; filter: grayscale(.4); }
+/* How many runs, on the corner of the portal, as the game counts a stack. */
+.fame-tile-check {
+  position: absolute; top: calc(var(--tile, 104px) * .52 - 11px); right: 5px; font-size: 12px; line-height: 1.2; font-weight: 700;
+  color: var(--good, #6ee7a8); font-variant-numeric: tabular-nums; text-shadow: 0 0 3px #000, 0 1px 0 #000, 0 -1px 0 #000;
+}
+/* The way back down: there when the pointer or the finger is on the tile. */
+.fame-cell { position: relative; display: grid; min-width: 0; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.fame-less {
+  position: absolute; top: calc(var(--tile, 104px) * .52 - 15px); right: 3px; width: 22px; height: 20px; padding: 0;
+  font: inherit; font-size: 15px; line-height: 16px; font-weight: 700; cursor: pointer; visibility: hidden;
+  color: var(--text); background: rgb(var(--panel-2-rgb) / .97); border: 1px solid var(--line); border-radius: 5px;
+}
+.fame-less:hover { color: var(--bad); border-color: var(--bad); }
+.fame-cell:is(:hover, :focus-within) .is-done + .fame-less { visibility: visible; }
+.fame-cell:is(:hover, :focus-within) .fame-tile-check { right: 28px; }
+.fame-tile:focus-visible, .fame-coll:focus-visible, .fame-next-pick:focus-visible, .fame-next-skip:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+
+/* Done: the portal greyed out and out of the way, its next rung still to be
+   read. Wanted by the collection you picked: lit. Neither: dimmed, so the
+   ones to go for are the only bright thing. */
+.fame-tile-art, .fame-tile-name { transition: opacity .26s ease, filter .26s ease; }
+.fame-tile.is-done { background: rgb(var(--bg-2-rgb) / .3); }
+.fame-tile.is-done .fame-tile-art { opacity: .38; filter: grayscale(1); }
+.fame-tile.is-done .fame-tile-name { opacity: .62; }
+.fame-tile.is-done:hover .fame-tile-art { opacity: .7; filter: grayscale(.4); }
+.fame-tile.is-done .fame-tile-worth { opacity: .85; }
 .fame-tile.is-wanted {
   border-color: var(--locked); box-shadow: 0 0 0 1px var(--locked) inset;
   background: var(--locked-soft);
@@ -2383,6 +2410,10 @@ html:is([data-ui-nav="side"], [data-ui-nav="menu"]) .fame-sum { top: 58px; }
   }
   #pageFame .roster-pick { margin-bottom: 6px; }
   #pageFame .column.results > .card { padding-inline: 8px; }
+  #pageFame .column.results > .card > header { flex-wrap: wrap; row-gap: 4px; }
+  .fame-legend { order: 1; flex-basis: 100%; }
+  .fame-less { width: 30px; height: 28px; }
+  .fame-cell:is(:hover, :focus-within) .fame-tile-check { right: 36px; }
   .fame-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); --tile: 84px; gap: 4px; }
   .fame-tile-name, .fame-tile-name.is-tight { height: auto; min-height: 2.3em; }
 }
@@ -2440,7 +2471,7 @@ html:is([data-ui-nav="side"], [data-ui-nav="menu"]) .fame-sum { top: 58px; }
 
 @media (prefers-reduced-motion: reduce) {
   .is-fresh > *, #fameGrid.is-fresh, .fame-moved { animation: none; }
-  .fame-tile, .fame-tile-check { transition: none; }
+  .fame-tile, .fame-tile-art, .fame-tile-name { transition: none; }
   #pageHome, #pageEnchant, #pageFame, #pageRealm { transition: none; }
   #pageHome.page-entering, #pageEnchant.page-entering, #pageRealm.page-entering,
   #pageFame.page-entering { opacity: 1; transform: none; }

@@ -9,6 +9,9 @@
  * is worth the whole collection. Wine Cellar on its own is 100 fame; as the
  * twelfth of Tunnel Rat it is nearly four thousand.
  *
+ * And a dungeon pays again at 10, 20, 40 and 100 runs, so each portal carries
+ * its ladder: a click climbs a rung, a right click or a long press steps back.
+ *
  * The calculation lives in fame.js; this file is only what you see.
  */
 var FamePage = (function () {
@@ -133,7 +136,7 @@ var FamePage = (function () {
   const SKIP_KEY = 'rotmg-enchant-calculator/fame/skipped';
   const CHARACTERS_KEY = 'rotmg-enchant-calculator/fame/characters';
 
-  const SORTS = ['fame', 'hard', 'name'];
+  const SORTS = ['fame', 'next', 'hard', 'name'];
   const KINDS = ['standard', 'seasonal', 'other'];
 
   // Where the portal pictures live. Three of the seventy-six are not drawn on
@@ -144,6 +147,7 @@ var FamePage = (function () {
   const state = {
     data: null,
     done: new Set(),
+    runs: new Map(),      // how many of each, where it is more than one
     base: 0,
     search: '',
     sort: 'fame',
@@ -161,7 +165,7 @@ var FamePage = (function () {
     /*
      * Every character being swept, one tab each. Fame is earned per
      * character, so each keeps its own ticks, base fame and dungeons set
-     * aside; done, base and skipped above are the one on screen. The search,
+     * aside; done, runs, base and skipped above are the one on screen. The search,
      * the order and the availability chips are the page's, not a character's.
      */
     characters: [],
@@ -201,6 +205,10 @@ var FamePage = (function () {
       : 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     name: String(from.name || name || '').trim().slice(0, NAME_MAX) || 'Character',
     done: names(from.done),
+    // Kept beside the ticks rather than in them: a sweep saved before runs
+    // were counted reads as one run each, which is what a tick meant.
+    runs: Object.fromEntries(Object.entries(from.runs && typeof from.runs === 'object' ? from.runs : {})
+      .filter(([, n]) => Number.isInteger(n) && n > 1)),
     base: Number(from.base) || 0,
     skipped: names(from.skipped),
     // The collections being gone for, per character: two characters rarely
@@ -229,6 +237,7 @@ var FamePage = (function () {
     const here = activeCharacter();
     state.active = here.id;
     here.done = [...state.done];
+    here.runs = Object.fromEntries([...state.runs].filter(([name]) => state.done.has(name)));
     here.base = state.base;
     here.skipped = [...state.skipped];
     here.focus = [...state.focus];
@@ -238,6 +247,7 @@ var FamePage = (function () {
   function wear(one) {
     state.active = one.id;
     state.done = new Set(one.done);
+    state.runs = new Map(Object.entries(one.runs));
     state.base = Number(one.base) || 0;
     state.skipped = new Set(one.skipped);
     state.focus = new Set(one.focus);
@@ -251,7 +261,7 @@ var FamePage = (function () {
       localStorage.setItem(CHARACTERS_KEY, JSON.stringify({
         active: state.active,
         characters: state.characters.map(one => ({
-          id: one.id, name: one.name, done: one.done, base: one.base, skipped: one.skipped, focus: one.focus
+          id: one.id, name: one.name, done: one.done, runs: one.runs, base: one.base, skipped: one.skipped, focus: one.focus
         })),
         // The page's own choices, whoever is on it.
         view: { sort: state.sort, hideDone: state.hideDone, avail: [...state.avail] }
@@ -307,6 +317,10 @@ var FamePage = (function () {
     }
   }
 
+  // How many runs of a dungeon, and all of them the way the engine counts.
+  const runsOf = name => state.done.has(name) ? state.runs.get(name) || 1 : 0;
+  const tally = () => new Map([...state.done].map(name => [name, runsOf(name)]));
+
   /* ---------------------------------------------------------------- *
    * The running total, along the top                                  *
    * ---------------------------------------------------------------- */
@@ -331,7 +345,7 @@ var FamePage = (function () {
     // What finishing them costs and pays: every dungeon they still want, and
     // whatever else those same runs finish on the way.
     const wanted = new Set(aiming.flatMap(entry => entry.missing));
-    const gain = EnchantFame.gainFrom(state.data, state.done, state.base, wanted);
+    const gain = EnchantFame.gainFrom(state.data, tally(), state.base, wanted);
     const extra = gain.finishes.filter(entry => !aiming.some(one => one.id === entry.id)).length;
 
     // Only a click on a dungeon is news. Another character, or another base
@@ -390,7 +404,7 @@ var FamePage = (function () {
     row.title = collectionTitle(entry);
     row.querySelector('.fame-coll-left').textContent = entry.done ? '✓' : entry.missing.length;
     const each = entry.done ? 0
-      : EnchantFame.gainFrom(state.data, state.done, state.base, entry.missing).fame / entry.missing.length;
+      : EnchantFame.gainFrom(state.data, tally(), state.base, entry.missing).fame / entry.missing.length;
     row.querySelector('.fame-coll-each').textContent = entry.done ? `${count(entry.value)} earned` : `${count(each)} a run`;
     const strip = row.querySelector('.fame-coll-strip');
     const key = entry.missing.join('|');
@@ -467,7 +481,7 @@ var FamePage = (function () {
      * goal the player has not set.
      */
     const card = $('fameNextCard');
-    const best = EnchantFame.nextBest(state.data, state.done, state.base, 4,
+    const best = EnchantFame.nextBest(state.data, tally(), state.base, 4,
       state.avail, state.skipped, state.focus);
     card.hidden = !state.focus.size;
     if (card.hidden) return;
@@ -540,6 +554,34 @@ var FamePage = (function () {
       + ` onerror="this.classList.add('no-art');this.src='${BLANK}'">`;
   }
 
+  /*
+   * The order of the tiles, decided when it is asked for and then held: by
+   * next reward a click changes the very figure it is ordered by, and the
+   * tile just clicked should not leave from under the cursor. Asking for the
+   * order again, or going to another character, sorts afresh.
+   */
+  let held = { key: '', order: new Map() };
+  function gridOrder() {
+    const key = state.sort + '/' + state.active;
+    if (held.key === key) return held.order;
+    const first = EnchantFame.firstCompletion;
+    const next = dungeon => EnchantFame.nextRung(dungeon, runsOf(dungeon.name)) || { at: 0, fame: 0 };
+    const by = {
+      name: () => 0,
+      // RealmEye's 1-to-10 rating. Easiest first, because that is the order
+      // you would actually do them in.
+      hard: (a, b) => (difficultyOf(a.name) || 99) - (difficultyOf(b.name) || 99),
+      // The best rung in reach, and of two that pay the same the fewer runs.
+      next: (a, b) => next(b).fame - next(a).fame
+        || (next(a).at - runsOf(a.name)) - (next(b).at - runsOf(b.name)),
+      // The game's own ranking of how hard a dungeon is, near enough.
+      fame: (a, b) => first(b) - first(a)
+    }[state.sort];
+    held = { key, order: new Map([...state.data.dungeons]
+      .sort((a, b) => by(a, b) || a.name.localeCompare(b.name)).map((dungeon, index) => [dungeon.name, index])) };
+    return held.order;
+  }
+
   function renderGrid(view) {
     const term = state.search.trim().toLowerCase();
     // Several collections can be the goal at once; the grid lights up
@@ -553,17 +595,8 @@ var FamePage = (function () {
       .filter(dungeon => !term || dungeon.name.toLowerCase().includes(term)
         || shown(dungeon.name).toLowerCase().includes(term))
       .filter(dungeon => !state.hideDone || !state.done.has(dungeon.name));
-    if (state.sort === 'name') rows.sort((a, b) => a.name.localeCompare(b.name));
-    else if (state.sort === 'hard') {
-      // RealmEye's 1-to-10 rating. Easiest first, because that is the order
-      // you would actually do them in.
-      rows.sort((a, b) => (difficultyOf(a.name) || 99) - (difficultyOf(b.name) || 99)
-        || a.name.localeCompare(b.name));
-    } else {
-      // By fame: the game's own ranking of how hard a dungeon is, near enough.
-      rows.sort((a, b) => EnchantFame.firstCompletion(b) - EnchantFame.firstCompletion(a)
-        || a.name.localeCompare(b.name));
-    }
+    const order = gridOrder();
+    rows.sort((a, b) => order.get(a.name) - order.get(b.name));
 
     $('fameTickedCount').textContent = chosen.length
       ? `${wanted.size} to go for ${chosen.length === 1 ? chosen[0].name : chosen.length + ' collections'}`
@@ -583,33 +616,48 @@ var FamePage = (function () {
     const grid = $('fameGrid');
     if (!rows.length || !alreadyShowing('fameGrid', signature)) {
       paint('fameGrid', rows.length ? rows.map((dungeon, index) => `
-        <button type="button" class="fame-tile" data-dungeon="${html(dungeon.name)}" style="--i:${index}">
-          ${tile(dungeon.name, 'fame-tile-art')}
-          <span class="fame-tile-name${shown(dungeon.name).length > 26 ? ' is-tight' : ''}">${html(shown(dungeon.name))}</span>
-          <span class="fame-tile-worth"></span>
-          <span class="fame-tile-check">✓</span>
-        </button>`).join('') : '<p class="note">No dungeon matches that.</p>', signature);
+        <div class="fame-cell" style="--i:${index}">
+          <button type="button" class="fame-tile" data-dungeon="${html(dungeon.name)}">
+            <span class="fame-ladder">${dungeon.ladder.map(() => '<i></i>').join('')}</span>
+            ${tile(dungeon.name, 'fame-tile-art')}
+            <span class="fame-tile-name${shown(dungeon.name).length > 26 ? ' is-tight' : ''}">${html(shown(dungeon.name))}</span>
+            <span class="fame-tile-worth"></span>
+            <span class="fame-tile-check"></span>
+          </button>
+          <button type="button" class="fame-less" data-less="${html(dungeon.name)}" tabindex="-1" title="One rung back"
+            aria-label="${html(shown(dungeon.name))}: one rung back">−</button>
+        </div>`).join('') : '<p class="note">No dungeon matches that.</p>', signature);
     }
-    if (rows.length) [...grid.children].forEach((cell, index) => dressTile(cell, rows[index], wanted));
+    if (rows.length) [...grid.children].forEach((cell, index) => dressTile(cell.firstElementChild, rows[index], wanted));
   }
 
   /*
-   * What a tile says besides its portal and its name. The figure is the one
-   * the grid is ordered by: the fame it pays, or how hard it is out of ten.
+   * What a tile says besides its portal and its name: the rungs climbed, the
+   * runs behind them, and the figure the grid is ordered by - what the next
+   * rung pays, or how hard the dungeon is out of ten.
    */
   function dressTile(cell, dungeon, wanted) {
-    const on = state.done.has(dungeon.name);
+    const runs = runsOf(dungeon.name);
     const needed = wanted ? wanted.has(dungeon.name) : false;
     const hard = difficultyOf(dungeon.name);
-    const fame = EnchantFame.firstCompletion(dungeon);
-    cell.classList.toggle('is-done', on);
+    const next = EnchantFame.nextRung(dungeon, runs);
+    const name = shown(dungeon.name);
+    cell.classList.toggle('is-done', runs > 0);
     cell.classList.toggle('is-wanted', needed);
-    cell.classList.toggle('is-dim', Boolean(wanted) && !needed && !on);
-    cell.setAttribute('aria-pressed', String(on));
-    cell.title = `${shown(dungeon.name)}: ${count(fame)} fame the first time${hard ? `, rated ${hard} out of 10` : ''}`;
+    cell.classList.toggle('is-dim', Boolean(wanted) && !needed && !runs);
+    cell.setAttribute('aria-label', `${name}, ${runs} run${runs === 1 ? '' : 's'}${
+      next ? `, ${count(next.fame)} fame at ${next.at}` : ''}`);
+    cell.title = `${name}${hard ? `, difficulty ${hard} of 10` : ''}\n${dungeon.ladder.map(step =>
+      `${runs >= step.at ? '✓' : '–'} ${step.at} run${step.at === 1 ? '' : 's'}: ${count(step.fame)} fame`).join('\n')}`;
+    [...cell.querySelector('.fame-ladder').children].forEach((pip, index) => {
+      pip.className = runs >= dungeon.ladder[index].at ? 'is-on'
+        : next && next.at === dungeon.ladder[index].at && runs ? 'is-next' : '';
+    });
+    cell.querySelector('.fame-tile-check').textContent = runs > 1 ? '✓' + runs : runs ? '✓' : '';
     const worth = cell.querySelector('.fame-tile-worth');
     worth.classList.toggle('is-hard', state.sort === 'hard');
-    worth.innerHTML = state.sort === 'hard' ? hard ? `${hard}<small>/10</small>` : '?' : count(fame);
+    worth.innerHTML = state.sort === 'hard' ? hard ? `${hard}<small>/10</small>` : '?'
+      : !next ? 'max' : runs ? `<small>${next.at}×</small> +${count(next.fame)}` : count(next.fame);
   }
 
   /* ---------------------------------------------------------------- *
@@ -824,16 +872,19 @@ var FamePage = (function () {
     if (!cleared && !state.skipped.size) return;
     save();
     const one = activeCharacter();
-    const before = { done: one.done, skipped: one.skipped };
+    const before = { done: one.done, runs: one.runs, skipped: one.skipped };
     state.done = new Set();
+    state.runs = new Map();
     // The dungeons set aside go too. Leaving them would be state the page
     // no longer shows anywhere, quietly shortening the suggestions.
     state.skipped = new Set();
+    held.key = '';
     save();
     render();
     offerUndo(`Cleared ${cleared} dungeon${cleared === 1 ? '' : 's'}.`, () => {
       Object.assign(one, before);
       if (one.id === state.active) wear(one);
+      held.key = '';
     });
   }
 
@@ -867,7 +918,7 @@ var FamePage = (function () {
   function render() {
     if (!state.data) return;
     renderTabs();
-    const view = EnchantFame.summarise(state.data, state.done, state.base);
+    const view = EnchantFame.summarise(state.data, tally(), state.base);
     // A collection you could no longer finish should not still be a goal.
     const open = new Set(view.collections.filter(reachable).map(entry => entry.id));
     for (const id of state.focus) if (!open.has(id)) state.focus.delete(id);
@@ -878,10 +929,54 @@ var FamePage = (function () {
     layGrid();
   }
 
-  function toggle(name) {
-    if (state.done.has(name)) state.done.delete(name); else state.done.add(name);
+  // One rung up the ladder of a dungeon, or one back down it.
+  function climb(name, up) {
+    const dungeon = state.data.byName.get(name);
+    if (!dungeon) return;
+    const runs = runsOf(name);
+    const next = EnchantFame.nextRung(dungeon, runs);
+    const to = up ? next ? next.at : runs : EnchantFame.rungBelow(dungeon, runs);
+    if (to) state.done.add(name); else state.done.delete(name);
+    if (to > 1) state.runs.set(name, to); else state.runs.delete(name);
     save();
     render();
+  }
+
+  /*
+   * Taking a rung back, however the hand asks for it: the − on the tile, a
+   * right click, a finger held down, or Backspace. A held finger also sends
+   * a menu or a click of its own on the way up, which is swallowed.
+   */
+  function watchGrid(grid) {
+    let press = 0, spent = false;
+    const back = name => { spent = true; climb(name, false); };
+    grid.addEventListener('pointerdown', event => {
+      spent = false;
+      clearTimeout(press);
+      const cell = event.target.closest('.fame-tile');
+      if (cell && event.pointerType !== 'mouse') press = setTimeout(() => back(cell.dataset.dungeon), 450);
+    });
+    for (const over of ['pointerup', 'pointercancel', 'pointerleave']) grid.addEventListener(over, () => clearTimeout(press));
+    grid.addEventListener('contextmenu', event => {
+      const cell = event.target.closest('.fame-cell');
+      if (!cell) return;
+      event.preventDefault();
+      clearTimeout(press);
+      if (!spent) back(cell.firstElementChild.dataset.dungeon);
+    });
+    grid.addEventListener('click', event => {
+      const less = event.target.closest('[data-less]');
+      const cell = event.target.closest('[data-dungeon]');
+      if (less) climb(less.dataset.less, false);
+      else if (cell && !(spent && event.detail)) climb(cell.dataset.dungeon, true);
+      spent = false;
+    });
+    grid.addEventListener('keydown', event => {
+      const cell = event.target.closest('[data-dungeon]');
+      if (!cell || !['Backspace', 'Delete', '-'].includes(event.key)) return;
+      event.preventDefault();
+      climb(cell.dataset.dungeon, false);
+    });
   }
 
   function init(text, assets, dungeonInfo, overrides) {
@@ -897,6 +992,15 @@ var FamePage = (function () {
     }
     load();
     $('fameBase').value = state.base || '';
+    const next = document.createElement('option');
+    next.value = 'next';
+    next.textContent = 'By next reward';
+    $('fameSort').options[0].after(next);
+    $('fameLegend').innerHTML = '<span class="fame-ladder">'
+      + state.data.dungeons[0].ladder.map(step => `<i class="is-on"></i>${step.at}`).join(' ') + '</span> runs, each rung adds up';
+    $('fameLegend').title = 'The game lists every rung as a bonus of its own, so ten runs pay the first rung and the second.'
+      + '\nThe last one pays again every 100 runs, 20 times at most.'
+      + '\nClick a portal to climb, right-click or hold to step back.';
     showChoices();
 
     const bar = $('fameTabs');
@@ -940,10 +1044,7 @@ var FamePage = (function () {
       state.search = event.target.value;
       render();
     });
-    $('fameGrid').addEventListener('click', event => {
-      const tile = event.target.closest('[data-dungeon]');
-      if (tile) toggle(tile.dataset.dungeon);
-    });
+    watchGrid($('fameGrid'));
     $('fameNext').addEventListener('click', event => {
       if (event.target.closest('[data-restore]')) {
         state.skipped.clear();
@@ -959,7 +1060,7 @@ var FamePage = (function () {
         return;
       }
       const row = event.target.closest('[data-tick]');
-      if (row) toggle(row.dataset.tick);
+      if (row) climb(row.dataset.tick, true);
     });
     $('fameCollections').addEventListener('click', event => {
       const row = event.target.closest('[data-collection]');
@@ -972,6 +1073,7 @@ var FamePage = (function () {
     });
     $('fameSort').addEventListener('change', event => {
       state.sort = event.target.value;
+      held.key = '';
       save();
       render();
     });
