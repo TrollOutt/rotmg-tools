@@ -547,7 +547,10 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
       event.preventDefault();
       if (profile) { profileDraft = null; drawProgress(); el('tcEditProfile').focus(); }
       // Left without an answer: every item for this visit, and asked again on the next.
-      else { profile = everyItem(); profileDraft = null; paint(); }
+      else {
+        profile = everyItem(); profileDraft = null; paint();
+        el('tcProgress').querySelector('[data-access-mode="best"]').focus();
+      }
     });
     el('tcWelcome').addEventListener('close', () => {
       // Native dialogs may still close on Escape in some embedded browsers.
