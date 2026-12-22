@@ -194,6 +194,13 @@ html[data-ui-theme="old-school"] #pagePets :is(.pet.on, .pf-tile.is-on, .it.on) 
   box-shadow: inset 0 0 0 1px rgb(255 210 74 / .5);
 }
 
+/* ---- the Enchant Calculator ---- */
+/* What carries a stat's colour sits sunk and dark: vitality red on the raised grey was hard to read. */
+html[data-ui-theme="old-school"] :is(.item-goals .tc-goal, .stat-chip, .or-chip, .tier-key, .rarity-key) { background: #272727; box-shadow: var(--a-sunk); }
+html[data-ui-theme="old-school"] :is(.item-goals .tc-goal.is-on, .stat-chip.on, .tier-key.on) { background: #3a3524; border-color: var(--a-gold); }
+html[data-ui-theme="old-school"] .rarity-key[aria-pressed="true"] { background: rgb(var(--r) / .16); }
+html[data-ui-theme="old-school"] :is(.need, .wall-shelf) { background: transparent; }
+
 /* ---- the front page ---- */
 html[data-ui-theme="old-school"] .ring-stage { --ink: 0, 0%, 78%; --ring-lit: #ffd24a; }
 html[data-ui-theme="old-school"] .ring-seg .back { fill: #363636; }

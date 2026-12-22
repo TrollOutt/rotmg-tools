@@ -1376,9 +1376,9 @@ table.mini td { padding: 3px 8px; border: 0; }
 }
 .picker > header { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
 .picker > header strong { display: block; font-size: 14px; }
-.picker > header .header-aside { margin-left: 0; text-align: left; }
-.picker > header > div { flex: 1; }
-#pickerSub:empty { display: none; }
+.picker > header .header-aside { display: block; margin-left: 0; text-align: left; white-space: normal; }
+.picker > header .header-aside:empty { display: none; }
+.picker > header > div { flex: 1; min-width: 0; }
 .picker > header > .ghost-x { margin-left: auto; }
 #pickerSearch {
   margin: 12px 16px; padding: 9px 12px; background: var(--bg);
@@ -3848,6 +3848,7 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
   .optimize-said:empty { display: none; }
   /* The status and the character share one line under the title. */
   #pageEnchant .masthead-row { flex-wrap: nowrap; gap: 6px; }
+  #pageEnchant .masthead-row .status { flex: none; font-size: 12px; padding: 5px 9px; white-space: nowrap; }
   #pageEnchant .masthead-row :is(.roster-pick-sub, .roster-pick:not(.is-joined) .roster-pick-look, .roster-gear-pick) { display: none; }
   #pageEnchant .masthead-row .roster-pick { min-width: 0; flex: 0 1 auto; }
   #pageEnchant .masthead-row .roster-pick-button { min-height: 32px; max-width: 100%; box-sizing: border-box; padding-left: 8px; }
