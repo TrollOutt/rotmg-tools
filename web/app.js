@@ -4360,6 +4360,7 @@ const groupPlans = new Map();
 const planKey = setup => JSON.stringify([setup.item, setup.rarity, setup.type, setup.dust, setup.subtypes || [], setup.slots, setup.tiers,
   state.filters, [...blacklistedArtifacts()].sort()]);
 const groupTabs = id => state.tabs.filter(tab => tab.group && tab.group.id === id);
+const setupOf = tab => tab.setup || {};
 let totalRun = 0, totalAsked = '';
 
 async function planSetup(setup, options) {
@@ -4375,7 +4376,7 @@ async function planSetup(setup, options) {
 }
 
 async function runGroupTotal(id) {
-  const asked = groupTabs(id).map(tab => planKey(tab.setup)).join();
+  const asked = groupTabs(id).map(tab => planKey(setupOf(tab))).join();
   if (asked === totalAsked) return;
   totalAsked = asked;
   const run = ++totalRun;
@@ -4384,9 +4385,9 @@ async function runGroupTotal(id) {
   if (groupPlans.size > 60) groupPlans.clear();
   await yieldToUi();
   for (const tab of groupTabs(id)) {
-    const key = planKey(tab.setup);
+    const key = planKey(setupOf(tab));
     if (groupPlans.has(key)) continue;
-    const answer = cancelled() ? null : await planSetup(tab.setup, { breathe, cancelled });
+    const answer = cancelled() ? null : await planSetup(setupOf(tab), { breathe, cancelled });
     if (!answer) { if (run === totalRun) totalAsked = ''; return; }
     groupPlans.set(key, answer);
     const box = $('tabBar').querySelector('[data-group-total]');
@@ -4399,7 +4400,7 @@ function groupTotalRows(id) {
   let waiting = 0, counted = 0;
   const add = (into, from) => { for (const [name, amount] of from) into.set(name, (into.get(name) || 0) + amount); };
   const rows = groupTabs(id).map(tab => {
-    const plan = groupPlans.get(planKey(tab.setup));
+    const plan = groupPlans.get(planKey(setupOf(tab)));
     if (!plan) waiting++;
     else if (plan.needs) { counted++; add(sum.needs.dust, plan.needs.dust); add(sum.needs.artifacts, plan.needs.artifacts); sum.rerolls += plan.rerolls; }
     const figures = !plan ? '<span class="total-why">…</span>'
@@ -4407,7 +4408,7 @@ function groupTotalRows(id) {
         : [...plan.needs.dust].sort((a, b) => (b[0] === plan.own) - (a[0] === plan.own))
           .map(([type, amount]) => `<span>${dustIcon(type)}${count(amount)}</span>`).join('');
     return `<button type="button" class="total-row${tab.id === state.activeTab ? ' is-on' : ''}" data-tab="${html(tab.id)}" title="${html(`Open ${tab.label}`)}">`
-      + `<span class="total-art">${itemArt(tab.setup.item, null, 24, 'total-pic')}</span><b>${html(tab.label)}</b>`
+      + `<span class="total-art">${itemArt(setupOf(tab).item, null, 24, 'total-pic')}</span><b>${html(tab.label)}</b>`
       + `<span class="total-dust">${figures}</span>`
       + `<span class="total-rolls">${plan && plan.needs ? plural(count(plan.rerolls), 'reroll') : ''}</span></button>`;
   }).join('');
@@ -6872,6 +6873,8 @@ function ensureEnchantPage() {
   enchantPageLoading = Promise.resolve(appLoading)
     .then(() => {
       if (!state.ready) return false;
+      // A total left half-way stopped when the page went.
+      if (state.openTotal) renderTabs();
       const owed = () => {
         if (document.body.dataset.page !== 'enchant') return;
         state.calcStale = false;
