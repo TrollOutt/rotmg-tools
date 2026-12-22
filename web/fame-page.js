@@ -599,11 +599,11 @@ var FamePage = (function () {
     return picker;
   }
 
-  // A sweep made for a character from the shared list, under its name.
+  // A sweep made for a character from the shared list, under its name and with the fame it holds.
   function sweepFor(one) {
     commitRename();
     save();
-    const made = character(one.name);
+    const made = character(one.name, { base: one.fame });
     state.characters.push(made);
     wear(made);
     save();

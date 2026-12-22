@@ -141,6 +141,23 @@ function memory(initial) {
 }
 
 {
+  // A Fame Sweep started for a character begins at the fame it holds (web/fame-page.js, run without its page).
+  const fs = require('fs'), path = require('path'), vm = require('vm');
+  const file = path.join(__dirname, '../web/fame-page.js');
+  const hook = 'return { init, render, openWanted };';
+  const source = fs.readFileSync(file, 'utf8');
+  assert(source.includes(hook), 'the place the test looks in from');
+  const nothing = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
+  const page = { module: { exports: {} }, console, window: {}, document: nothing, localStorage: memory(), setTimeout, clearTimeout };
+  vm.runInNewContext(source.replace(hook, 'render = () => {}; return { sweepFor, state };'), page, { filename: file });
+  const fame = page.module.exports;
+  const id = fame.sweepFor({ name: 'Bob', fame: 12345 });
+  assert.equal(fame.state.characters.find(one => one.id === id).base, 12345, 'the sweep starts with it');
+  assert.equal(fame.state.base, 12345, 'and shows it');
+  assert.equal(fame.state.characters.find(one => one.id === fame.sweepFor({ name: 'New', fame: 0 })).base, 0);
+}
+
+{
   // A class's frame is 16 wide with its body in the first 8: only the body is kept, in an old save too.
   const saved = { s: 'theory', v: '1', wide: 1024, tall: 860, f: [[304, 797, 16, 8], [320, 797, 16, 8]] };
   assert.deepEqual(Roster.character({ art: { hero: saved } }).art.hero.f, [[304, 797, 8, 8], [320, 797, 8, 8]]);

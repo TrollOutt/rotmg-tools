@@ -386,12 +386,17 @@ var CharactersPage = (function () {
       + `<a class="act-button" href="${trainHref(one)}" data-train>Train</a></li></ul></section>`;
   }
 
+  /** The base fame a character holds: its sweep's once it has one, else what was typed. @param {any} one */
+  function fameOf(one) {
+    const { record } = linkOf(one, 'fame');
+    return (record && Number(record.base)) || Number(one.fame) || 0;
+  }
+
   /** @param {any} one */
   function sheet(one) {
     const active = Roster.store().active();
     const playing = active && active.id === one.id;
-    const sweep = one.links.fame && recordsOf('fame').find(record => record.ref === one.links.fame);
-    const fame = sweep ? Number(sweep.base) || 0 : Number(one.fame) || 0;
+    const fame = fameOf(one);
     const facts = [
       one.stats ? `<span class="sheet-fact"><b style="color:#58cfda">HP</b><strong>${one.stats.hp}</strong></span>` : '',
       one.stats ? `<span class="sheet-fact"><b style="color:#f4d24c">MP</b><strong>${one.stats.mp}</strong></span>` : '',
@@ -513,9 +518,8 @@ var CharactersPage = (function () {
 
   /** @param {any} one */
   function fameField(one) {
-    const sweep = one.links.fame && recordsOf('fame').find(record => record.ref === one.links.fame);
-    if (sweep) {
-      return `<div class="form-field"><span class="form-label">Fame</span><output>${(Number(sweep.base) || 0).toLocaleString('en')}</output>`
+    if (linkOf(one, 'fame').record) {
+      return `<div class="form-field"><span class="form-label">Fame</span><output>${fameOf(one).toLocaleString('en')}</output>`
         + '<small class="form-aside">kept by its Fame Sweep</small></div>';
     }
     return '<label class="form-field"><span class="form-label">Fame</span>'
