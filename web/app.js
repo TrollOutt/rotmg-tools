@@ -2830,13 +2830,13 @@ function renderResults(allRows, config) {
       : row === cheapestMine ? '<em class="tag">cheapest of yours</em>' : '';
     const groupTag = isOff ? `<button type="button" class="tag locked-group">+ ${html(KIND_LABEL[kind])}</button>` : '';
     const lack = kind === 'none' || isOff ? ''
-      : `<button type="button" class="plan-dismiss" data-blacklist-artifact="${html(row.artifact.name)}">I don't have this</button>`;
+      : `<button type="button" class="plan-dismiss" data-blacklist-artifact="${html(row.artifact.name)}" aria-label="I don't have ${html(row.artifact.name)}"><span>I don't have this</span></button>`;
 
     tr.innerHTML = `
-      <td class="artifact-cell">${artifactIconHtml(row.artifact.name, 'artifact-icon')}<span>${html(row.artifact.name)}</span>${badge}${groupTag}${lack}</td>
+      <td><div class="artifact-cell">${artifactIconHtml(row.artifact.name, 'artifact-icon')}<span>${html(row.artifact.name)}</span>${badge}${groupTag}${lack}</div></td>
       <td class="num" title="${row.exact === false ? `Sampled estimate over ${count(row.samples)} runs — the exact tree exceeded its budget.` : 'Exact weighted-tree calculation.'}">${approx}${percent(row.odds)}</td>
       <td class="num">${row.odds ? count(row.rerolls) : '∞'}</td>
-      <td class="num strong">${row.odds ? `${dustIcon(config.dust)}${count(row.dust)}` : '∞'}</td>
+      <td class="num strong">${row.odds ? `${dustIcon(config.dust)}${count(row.dust)}<small class="row-rerolls">${plural(count(row.rerolls), 'reroll')}</small>` : '∞'}</td>
       <td class="num muted">${row.artifactDust ? `${dustIcon(row.artifactDustType)}${count(row.artifactDust)}` : '—'}</td>
       <td class="num">${row.odds ? count(row.artifactsUsed) : '∞'}</td>`;
     return tr;
@@ -4179,7 +4179,7 @@ function drawTabs() {
     button.setAttribute('aria-selected', String(tab.id === state.activeTab));
     if (state.tabs.length > 1) button.setAttribute('aria-keyshortcuts', 'Delete');
     button.title = tab.label;
-    button.innerHTML = `${typeof Roster !== 'undefined' ? Roster.tabLook('enchant', tab.id) : ''}<span class="tab-label">${html(tab.label)}</span>${state.tabs.length > 1 ? `<span class="tab-close" data-close="${html(tab.id)}" role="button" aria-label="Close ${html(tab.label)}">×</span>` : ''}`;
+    button.innerHTML = `${typeof Roster !== 'undefined' ? Roster.tabLook('enchant', tab.id) : ''}${tabArt(tab)}<span class="tab-label">${html(tab.label)}</span>${state.tabs.length > 1 ? `<span class="tab-close" data-close="${html(tab.id)}" role="button" aria-label="Close ${html(tab.label)}">×</span>` : ''}`;
     into.append(button);
   }
   const add = document.createElement('button');
@@ -4206,7 +4206,9 @@ function drawTabs() {
       });
     }
     setupPicker.refresh();
-    bar.append(setupPicker.element);
+    // Beside the title, where ten tabs cannot push it onto a line of its own.
+    const head = $('pageEnchant').querySelector('.masthead-row');
+    if (setupPicker.element.parentNode !== head) head.append(setupPicker.element);
     if (!setupGear) {
       setupGear = document.createElement('span');
       setupGear.className = 'roster-gear-pick';
@@ -4220,8 +4222,14 @@ function drawTabs() {
       Roster.store().subscribe(fillSetupGear);
     }
     fillSetupGear();
-    bar.append(setupGear);
+    if (setupGear.parentNode !== head) setupPicker.element.before(setupGear);
   }
+}
+
+/* The item of a tab, as itself: a build of four reads as weapon, ability, armor and ring. */
+function tabArt(tab) {
+  const name = tab.setup && tab.setup.item;
+  return name && state.itemArt ? itemArt(name, null, 18, 'tab-art') : '';
 }
 
 let setupPicker = null;
