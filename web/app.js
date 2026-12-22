@@ -2788,7 +2788,7 @@ function renderResults(allRows, config) {
       : row === cheapestMine ? '<em class="tag">cheapest of yours</em>' : '';
     const groupTag = isOff ? `<button type="button" class="tag locked-group">+ ${html(KIND_LABEL[kind])}</button>` : '';
     const lack = kind === 'none' || isOff ? ''
-      : `<button type="button" class="plan-dismiss" data-blacklist-artifact="${html(row.artifact.name)}" aria-label="I don't have ${html(row.artifact.name)}"><span>I don't have this</span></button>`;
+      : `<button type="button" class="plan-dismiss" data-blacklist-artifact="${html(row.artifact.name)}" title="I don't have this" aria-label="I don't have ${html(row.artifact.name)}"><span>I don't have this</span></button>`;
 
     tr.innerHTML = `
       <td><div class="artifact-cell">${artifactIconHtml(row.artifact.name, 'artifact-icon')}<span>${html(row.artifact.name)}</span>${badge}${groupTag}${lack}</div></td>
