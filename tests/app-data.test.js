@@ -96,6 +96,7 @@ assert.notStrictEqual(repeated.setup.slots[0], repeated.setup.slots[1]);
   assert.deepEqual(finds('t12 staff'), ['Staff of the Cosmic Whole', 'Staff of the Cosmic Whole (SB)']);
   assert(finds('ut bow').length > 20 && finds('UT bow').every(item => api.itemKind(item).rank === 'UT'), '"ut" is a kind, not letters in a name');
   assert(finds('t1').every(item => api.itemKind(item).rank === 'T1'), '"t1" is not T12');
+  assert.deepEqual(finds('st abraham'), ["St. Abraham's Wand"], 'a kind that is a word of the name finds it');
   assert(finds('cosmic').includes('Staff of the Cosmic Whole') && finds('red staff').includes('Staff of the Cosmic Whole'));
 }
 

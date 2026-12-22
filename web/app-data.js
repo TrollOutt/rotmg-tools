@@ -47,14 +47,15 @@ var AppData = (function () {
   const UNSORTED = { WEAPON: 'Other weapons', ABILITY: 'Other abilities', ARMOR: 'Other armor', RING: 'Rings' };
 
   /*
-   * One word of a search against one item. A tier or a kind is that tier or
-   * kind and nothing else: "t1" is not T12, and "ut" is not Mutilator. The
-   * other words may stand anywhere in what the item is called and what it is.
+   * One word of a search against one item. A tier or a kind only counts as a
+   * whole word: "t1" is not T12 and "ut" is not Mutilator, but "st abraham"
+   * is St. Abraham's Wand. The other words may stand anywhere in what the
+   * item is called and what it is.
    */
   /** @param {AppItemKind} kind @param {string} query @returns {boolean} */
   function itemMatches(kind, query) {
     return query.toLowerCase().split(/\s+/).filter(Boolean).every(word =>
-      (/^(t\d+|st|ut)$/.test(word) ? kind.rank.toLowerCase() === word : kind.words.includes(word)));
+      (/^(t\d+|st|ut)$/.test(word) ? kind.words.split(/[^a-z\d]+/).includes(word) : kind.words.includes(word)));
   }
 
   /**
