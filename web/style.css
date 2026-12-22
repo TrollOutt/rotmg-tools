@@ -7571,6 +7571,7 @@ body[data-home="ring"][data-ring="list"] .corner { position: absolute; }
 body[data-page="home"][data-home="cards"]:not(.globe-wide) .corner { position: absolute; }
 @media (min-width: 901px) { body[data-home="cards"] .home-corner { position: absolute; } }
 body[data-home="cards"] .home-mark img { display: block; width: min(360px, 78vw); height: auto; margin: 0 auto; }
+body[data-home="cards"] #pageHome .home-head { padding-top: calc(var(--corner-h, 40px) + 6px); }
 /* The Enchant Calculator's shortcut to what the character wears. */
 .roster-gear-pick { display: inline-flex; align-items: center; gap: 4px; }
 .roster-gear-pick[hidden] { display: none; }
