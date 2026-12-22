@@ -591,6 +591,7 @@ select option { background: var(--panel); color: var(--text); }
 /* ---------------- setup tabs ---------------- */
 
 .tab-bar { display: flex; align-items: flex-end; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
+.tab-bar:empty { min-height: 38px; }   /* its row of tabs is drawn by the last script: the page below does not wait to move */
 .tab {
   display: inline-flex; align-items: center; gap: 8px; max-width: 230px;
   font: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer;
@@ -4495,6 +4496,10 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
    and it goes back to the one it shares with every other page. */
 body[data-home="ring"] .home-cards,
 body[data-home="ring"] .app-foot { display: none; }
+/* Arriving at a tool: the front page is written first in the document, and is not shown on the way. */
+body[data-page]:not([data-page="home"]) #pageHome { display: none; }
+/* In the column it stands under the modules, which are not there yet on the first frame. */
+body[data-first="list"] .training-entry { visibility: hidden; }
 
 /*
  * The page's own furniture, over the world rather than above a column of

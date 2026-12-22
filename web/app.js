@@ -5912,8 +5912,9 @@ function openFamePage() {
  * falls back to the way in.
  */
 /* Which page is already on screen, so that being asked for it again can be
-   told apart from arriving at it. */
-let shownPage = null;
+   told apart from arriving at it. The first frame may have put one there
+   already (the top of index.html): that page is not arriving either. */
+let shownPage = document.body.dataset.page || null;
 let pageLoading = Promise.resolve();
 
 let theoryScriptLoading = null;
@@ -6439,6 +6440,7 @@ function showPage(name) {
     if (page !== 'home') Ring.set(false, false);
     else { Ring.wanted(); Ring.aside(wideOpen); }
   }
+  if (page === 'home' && (typeof Ring === 'undefined' || !Ring.is())) dressHomeCards();
 
   setGlobe(wideOpen);
   paceAtlas();
@@ -6571,7 +6573,7 @@ function dressArt(image) {
    * would have to be told the size of one frame, and the card would rather
    * decide its own size.
    */
-  if (image.tagName === 'IMG') { image.src = src; return; }
+  if (image.tagName === 'IMG') { if (image.getAttribute('src') !== src) image.src = src; return; }
   image.style.backgroundImage = 'url(' + src + ')';
   /*
    * How many frames there are is the strip's own business, not something the
@@ -6610,7 +6612,11 @@ function dressArt(image) {
   });
   strip.src = src;
 }
-for (const image of document.querySelectorAll('[data-art]')) dressArt(image);
+/* The cards' own pictures wait until the cards stand (Ring.set): beside the ring nobody sees them. */
+function dressHomeCards() {
+  for (const image of document.querySelectorAll('#homeCards [data-art]')) dressArt(image);
+}
+for (const image of document.querySelectorAll('[data-art]')) if (!image.closest('#homeCards')) dressArt(image);
 
 
 bind();
@@ -7969,6 +7975,8 @@ function set(want, remember) {
   stood = false;
   document.body.dataset.home = on ? 'ring' : 'cards';
   document.body.dataset.ring = on ? (narrow() ? 'list' : 'wheel') : '';
+  delete document.body.dataset.first;    // the modules are here (index.html, data-first-frame)
+  if (!on && document.body.dataset.page === 'home') dressHomeCards();
   const stageBox = document.getElementById('ringStage');
   if (stageBox) stageBox.hidden = !on;
   const knob = document.getElementById('ringWay');
