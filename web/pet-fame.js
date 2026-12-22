@@ -504,7 +504,6 @@ var PetFame = (function () {
     const key = [S.pay, S.food.name, S.foodSort, h.k, S.upTo, S.all].join('|');
     if (key === foodKey) return;
     foodKey = key;
-    $('pfFoodHead').textContent = '';
     renderUsed();
     // The order follows what you pay with: feed power per fame, or per gold.
     [...$('pfFoodSort').children].forEach(b => { if (b.dataset.s === 'value') b.textContent = 'FP per ' + cur(); b.classList.toggle('on', b.dataset.s === S.foodSort); });
@@ -532,7 +531,10 @@ var PetFame = (function () {
       el.appendChild(d);
     });
     // Bring the chosen food into view when the list was rearranged by a sort or a currency, not on every click.
-    if (scrollToFood) { scrollToFood = false; const on = el.querySelector('.it.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }
+    // Only its own box moves: on a phone the whole page would have scrolled down to it.
+    const on = el.querySelector('.it.on'), box = el.parentElement;
+    if (scrollToFood && on && box.clientHeight) { scrollToFood = false; box.scrollTop = Math.max(0, on.offsetTop - el.offsetTop - (box.clientHeight - on.offsetHeight) / 2); }
+    if (held && on) on.focus({ preventScroll: true });
   }
   function line(f) {
     const k = curH ? curH.k : 0, at = PE.RARITY[k], v = worth(f);
