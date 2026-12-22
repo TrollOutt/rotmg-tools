@@ -318,6 +318,9 @@ body[data-page="home"][data-home="ring"].globe-wide .home-snake { display: none;
 
 .app { position: relative; z-index: 1; max-width: 1520px; margin: 0 auto; padding: 24px clamp(12px, 2vw, 28px) 60px; }
 
+/* The title takes the keyboard's place when a page is reached by it (app.js, showPage): to be read out, not pressed. */
+.page:focus, .page h1:focus { outline: none; }
+
 /* ---------------- masthead ---------------- */
 
 .masthead { margin-bottom: 20px; }

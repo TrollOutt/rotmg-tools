@@ -6380,6 +6380,24 @@ function ensureSkinPage() {
   return skinPageLoading;
 }
 
+/*
+ * Reached by the keyboard, a page starts at its title: what was pressed has
+ * gone with the page it was on, and the browser would leave the keyboard - and
+ * a screen reader - at the top of the document with nothing said. The menu can
+ * stand in for the title (site-nav.css): then it is the page itself.
+ */
+let byKeys = false;
+document.addEventListener('keydown', () => { byKeys = true; }, true);
+document.addEventListener('pointerdown', () => { byKeys = false; }, true);
+function standAt(page) {
+  for (const one of [page && page.querySelector('h1'), page]) {
+    if (!one) continue;
+    one.tabIndex = -1;
+    one.focus({ preventScroll: true });
+    if (document.activeElement === one) return;
+  }
+}
+
 function showPage(name) {
   if (state.picker) closePicker();
   const wideOpen = name === 'realm';
@@ -6523,6 +6541,7 @@ function showPage(name) {
    */
   const arrived = page !== shownPage;
   shownPage = page;
+  if (arrived && byKeys) standAt($(PAGES[page]));
   const ground = page === 'home' && document.body.dataset.home === 'ring';
   if (!arrived || ground) return;
   for (const node of [$(PAGES[page]), page === 'home' ? $('homeCards') : null]) {
