@@ -6220,6 +6220,7 @@ function openTrainingOverlay(href, arrived) {
   const fallback = setTimeout(show, 3000);
   let closing = false;
   const remove = () => {
+    if (!layer.isConnected) return;      // said twice: a second step back would leave the page under it
     window.removeEventListener('message', onMessage);
     document.removeEventListener('keydown', onKey);
     clearTimeout(fallback);

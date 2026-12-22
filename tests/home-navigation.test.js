@@ -90,6 +90,23 @@ if (require.main === module) {
   assert.equal(shell.depth(), 1);
   assert.equal(shell.layerOf('#realm-of-fire') + shell.layerOf('#index') + shell.layerOf(''), '', 'Nothing else is a layer');
 
+  /* The hall may say twice that it is closed (a double press): one step back, not two. */
+  {
+    const node = () => ({ classList: { add() {}, remove() {} }, setAttribute() {}, appendChild() {}, addEventListener() {}, remove() { this.isConnected = false; }, contentWindow: 'hall' });
+    const waiting = [], heard = {};
+    let back = 0;
+    vm.runInNewContext(cut('function openTrainingOverlay(', "document.addEventListener('click', event => {\n  const link = event.target instanceof Element") + '\nopenTrainingOverlay("/bosses/", true);', {
+      document: { querySelector: () => null, activeElement: null, createElement: node, addEventListener() {}, removeEventListener() {},
+        body: { classList: node().classList, appendChild: one => { one.isConnected = true; } } },
+      window: { addEventListener: (type, run) => { heard[type] = run; }, removeEventListener() {} },
+      location: { origin: 'here' }, setTimeout: run => waiting.push(run), clearTimeout() {}, leaveLayer: () => { back++; }
+    });
+    waiting.length = 0;
+    for (let i = 0; i < 2; i++) heard.message({ origin: 'here', source: 'hall', data: { type: 'realm-tools/training-close' } });
+    for (const run of waiting) run();
+    assert.equal(back, 1, 'Closing the Training Ground gives its address back once');
+  }
+
   /* ---- where the reader left each tool ---- */
   const left = kept => vm.runInNewContext(cut('let dungeonsInAll = 0', 'function countDungeons() {') + '\ndungeonsInAll = 77; leftAt', {
     TABS_KEY: 'tabs', SAVE_KEY: 'setup', count: String, localStorage: { getItem: key => (key in kept ? kept[key] : null) },
