@@ -866,6 +866,10 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
   const first = open();
   first.run("S.skin=skins[4];S.dyes.accessory=dyes[1];remember();");
   assert.equal(first.context.location.hash, '#skins?skin=Oryxmas+Knight&accessory=Small+Bee+Stripe+Cloth', 'what is worn is in the address');
+  assert.equal(first.run('isWorn(lookFromAddress())'), true, 'coming back to the address of what is worn changes nothing');
+  assert.equal(first.run("location.hash='#skins?skin=Artemis';isWorn(lookFromAddress())"), false, 'another address does');
+  assert(viewerSource.includes('if(asked&&!isWorn(asked))wearLook(asked);else remember();'), 'so the two lists stay where they were left');
+  first.run('remember();');
   const kept = first.store.get('skinViewerLookV1');
   assert.deepEqual(open({ kept }).worn(), ['Oryxmas Knight', null, 'Small Bee Stripe Cloth'], 'and is worn again on the next visit');
   assert.deepEqual(open({ kept: '{broken' }).worn(), ['Classic Wizard', null, null], 'an unreadable note is passed over');

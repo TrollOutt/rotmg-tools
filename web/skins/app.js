@@ -1015,6 +1015,7 @@ function wearLook(look,show=true){
   renderDyePanel();
   if(show)showInList();
 }
+function isWorn(look){return(look.skin||S.skin)===S.skin&&look.clothing===S.dyes.clothing&&look.accessory===S.dyes.accessory}
 function remember(){
   if(!ownPage||!S.skin)return;
   const names=Object.entries({skin:S.skin.id,clothing:S.dyes.clothing?.id,accessory:S.dyes.accessory?.id}).filter(([,name])=>name);
@@ -2120,7 +2121,8 @@ const api={
     /* Back on the page: the address says what is worn, or what is worn follows the address. */
     if(next&&ownPage){
       const asked=lookFromAddress()||(characterMark()!==wornBeside&&lookOfCharacter());
-      if(asked)wearLook(asked);else remember();
+      /* Worn already: the two lists stay where they were left. */
+      if(asked&&!isWorn(asked))wearLook(asked);else remember();
     }
     if(next===active){
       if(active)startLoop();
