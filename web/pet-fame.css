@@ -2,234 +2,366 @@
  * The Pet Fame Calculator, in the site's own skin: its cards, chips and step badges are
  * style.css's. Only what a calculator that must fit one window needs is written here, and
  * every selector is under #pagePets so nothing leaks into another page.
+ *
+ * --u is the page's unit of type, tied to the window's height; --sm and --xs are the two small
+ * sizes, which stop shrinking before they stop being readable.
  */
-#pagePets { --s1: #ffcb70; --s2: #79c5e8; --s3: #e98bd8; --fame: #ffcb70; --gold: #ffd026; --u: clamp(11px, 1.45vh, 14px); --common: #d8d2e3; }
+#pagePets {
+  --s1: #ffcb70; --s2: #79c5e8; --s3: #e98bd8; --fame: #ffcb70; --gold: #ffd026; --common: #d8d2e3;
+  --u: clamp(12px, 1.45vh, 14px); --sm: max(11px, calc(var(--u) * .86)); --xs: max(10.5px, calc(var(--u) * .78));
+}
 body[data-page="pets"] { overflow: hidden; }
-/* The page is exactly one window high: its header, then a grid that takes whatever is left. */
-#pagePets:not([hidden]) { display: flex; flex-direction: column; height: 100vh; max-width: 1880px; padding-top: 12px; padding-bottom: 12px; gap: 8px; }
-#pagePets .masthead { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0; flex: none; }
+/* The page is exactly one window high, under whichever menu is worn (site-nav.css): its header, then a grid that takes whatever is left. */
+#pagePets:not([hidden]) { display: flex; flex-direction: column; box-sizing: border-box; height: 100vh; max-width: 1880px; padding-top: calc(var(--nav-top, 0px) + 10px); padding-bottom: 12px; gap: 8px; }
+html[data-ui-nav="menu"] #pagePets:not([hidden]) { padding-top: 60px; }
+#pagePets .masthead { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; margin: 0; flex: none; position: relative; z-index: 3; }
 #pagePets .masthead .back { margin: 0; }
-#pagePets .masthead h1 { margin: 0; font-size: calc(var(--u) * 1.8); }
-#pagePets .masthead-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-#pagePets .lbl { color: var(--muted); font-size: calc(var(--u) * .95); }
+#pagePets .masthead h1 { margin: 0; font-size: calc(var(--u) * 1.6); }
+#pagePets .masthead-row { display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap; margin-left: auto; }
+/* Whose pet it is: the picker every tool wears (style.css), on one line. */
+#pagePets .roster-pick { margin: 0; }
+#pagePets.cheap-on .roster-pick { display: none; }
+#pagePets .roster-pick-button { vertical-align: top; padding: 0 8px 0 3px; gap: 7px; min-height: 32px; max-width: 200px; border-radius: 8px; }
+#pagePets .roster-pick-look { width: auto; min-width: 34px; padding: 0 3px 2px; }
+#pagePets .roster-pick-button .roster-pick-look { height: 26px; }
+#pagePets .roster-pick-look.is-wide .roster-sprite + .roster-sprite { margin-left: -18px; }
+#pagePets .roster-pick-item { grid-template-columns: 56px minmax(0, 1fr) auto; }
+#pagePets .roster-pick-menu { right: auto; left: 0; }
+#pagePets .roster-pick-sub b { font-weight: 600; }
+#pagePets .pf-set { display: inline-flex; align-items: center; gap: 7px; }
+#pagePets .lbl { color: var(--muted); font-size: var(--sm); white-space: nowrap; }
 #pagePets .pf-grid { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); position: relative; z-index: 1; }
-#pagePets .fame-avail .filter-chip { font-size: calc(var(--u) * .9); padding: 3px 11px; }
 #pagePets .fame-avail { flex-wrap: nowrap; }
-#pagePets .pf-main { display: grid; grid-template-columns: clamp(200px, 18vw, 280px) minmax(0, 1fr) clamp(320px, 28vw, 440px); gap: 10px; min-height: 0; }
+#pagePets .fame-avail .filter-chip { font-size: var(--sm); padding: 2px 9px; border-width: 1px; white-space: nowrap; }
+#pagePets .pf-main { display: grid; grid-template-columns: clamp(220px, 17vw, 290px) minmax(0, 1fr) clamp(330px, 27vw, 440px); gap: 10px; min-height: 0; }
+#pagePets .pf-main[hidden], #pagePets .pf-cheap[hidden] { display: none; }
 #pagePets .pf-col { display: grid; gap: 10px; min-height: 0; }
-#pagePets .pf-center { grid-template-rows: minmax(0, 40fr) minmax(0, 60fr); }
+/* The two cards on top are as tall as "Your pet" asks, the road has the rest. */
+#pagePets .pf-center { grid-template-rows: auto minmax(0, 1fr); }
 /* The food has the larger half: it is the one thing on the page that is picked from a crowd. */
 #pagePets .pf-right { grid-template-rows: auto minmax(0, 1fr); }
-#pagePets .pf-right > .card:first-child { overflow: hidden; }
-#pagePets .pf-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 10px; min-height: 0; }
+#pagePets .pf-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 10px; min-height: 0; }
 /* The site's card, packed tighter so a whole calculator fits one window. */
-#pagePets section.card { padding: 9px 12px 10px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-#pagePets .card > header { margin-bottom: 7px; flex: none; gap: 8px; }
-#pagePets .card > header h2 { font-size: calc(var(--u) * 1.05); }
-#pagePets .header-aside { font-size: calc(var(--u) * .85); }
+#pagePets section.card { padding: 8px 11px 10px; display: flex; flex-direction: column; min-height: 0; min-width: 0; margin: 0; overflow: hidden; }
+#pagePets .card > header { margin-bottom: 7px; flex: none; gap: 8px; min-height: 24px; }
+#pagePets .card > header h2 { font-size: calc(var(--u) * 1.05); white-space: nowrap; }
+#pagePets .card > header .fame-avail { margin-left: auto; }
+#pagePets .header-aside { font-size: var(--xs); }
 #pagePets .pf-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 #pagePets .pf-scroll { overflow: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-#pagePets input[type=search], #pagePets select { flex: none; height: auto; background: rgb(var(--chip-rgb) / .8); border: 1px solid var(--line); border-radius: 8px; color: var(--text); font: inherit; padding: 4px 8px; min-width: 0; }
-#pagePets input[type=range] { width: 100%; margin: 0; accent-color: var(--c, var(--accent)); }
+#pagePets input[type=search], #pagePets select { flex: none; height: auto; background: rgb(var(--chip-rgb) / .8); border: 1px solid var(--line); border-radius: 8px; color: var(--text); font: inherit; font-size: calc(var(--u) * .98); padding: 4px 8px; min-width: 0; }
+#pagePets input[type=range] { width: 100%; min-width: 0; margin: 0; accent-color: var(--c, var(--accent)); touch-action: pan-y; }
+#pagePets :is(button, select, input, [tabindex]):focus-visible { outline: 2px solid rgb(var(--s-hi)); outline-offset: 1px; }
 #pagePets .gem { height: calc(var(--u) * 1.05); image-rendering: pixelated; vertical-align: -2px; }
-/* pets */
-#pagePets .fam { cursor: pointer; user-select: none; position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; padding: 3px 6px; font-size: calc(var(--u) * .85); letter-spacing: .4px; text-transform: uppercase; color: var(--accent); background: rgb(var(--bg-2-rgb) / .96); border-bottom: 1px solid var(--line-soft); }
-#pagePets .fam b { color: var(--dim); }
-#pagePets .fam:hover { color: var(--text); }
-#pagePets .fam .tw { display: inline-block; width: 1em; transition: transform .12s; }
-#pagePets .fam.open .tw { transform: rotate(90deg); }
-#pagePets .fam.cur { color: var(--locked); }
-#pagePets .pet .lock { font-size: calc(var(--u) * .9); }
-#pagePets .who .lockbtn { font: inherit; font-size: calc(var(--u) * .82); cursor: pointer; border-radius: 999px; padding: 2px 10px; border: 1px solid var(--line); background: rgb(var(--chip-rgb) / .8); color: var(--muted); }
-#pagePets .who .lockbtn.on { color: var(--on-locked); background: var(--locked); border-color: var(--locked); font-weight: 700; }
-#pagePets .pet { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 2px 6px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; }
-#pagePets .pet:hover { background: rgb(var(--hi-rgb) / .04); }
-#pagePets .pet.on { border-color: rgb(255 208 38 / .55); background: var(--locked-soft); }
-#pagePets .pet canvas { width: 34px; height: 34px; image-rendering: pixelated; background: rgb(var(--well-rgb) / .6); border-radius: 6px; }
-/* Rows out of sight are not laid out at all: 706 of them made every redraw slow. */
-#pagePets .pet { content-visibility: auto; contain-intrinsic-size: auto 38px; }
-#pagePets .pet span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* the yard */
-#pagePets .arena { position: relative; flex: 1; min-height: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--line-soft); }
-#pagePets .arena canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
-#pagePets .arena .tag { position: absolute; left: 7px; right: 7px; bottom: 5px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.25; font-size: calc(var(--u) * .82); color: var(--text); text-shadow: 0 1px 2px #000, 0 0 3px #000; }
-/* your pet */
-#pagePets .who { display: flex; align-items: center; gap: 10px; }
-#pagePets .who canvas { width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); image-rendering: pixelated; background: rgb(var(--well-rgb) / .6); border: 1px solid var(--line-soft); border-radius: 8px; }
-#pagePets .who b { font-size: calc(var(--u) * 1.2); color: var(--title); }
-#pagePets .who i { font-style: normal; color: var(--muted); }
-#pagePets .who .lockbtn { margin-left: auto; }
-#pagePets .who .rar { display: flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); color: var(--c); font-weight: 700; }
-#pagePets .ab { display: grid; grid-template-columns: calc(var(--u) * 2.2) minmax(0, 9em) minmax(0, 1fr) calc(var(--u) * 3.4); gap: 2px 8px; align-items: center; padding: 3px 8px; border-radius: 8px; background: rgb(var(--well-rgb) / .45); border: 1px solid var(--line-soft); }
-#pagePets .ab .ord { color: var(--c); font-weight: 800; }
-#pagePets .ab input[type=number] { width: 100%; background: rgb(var(--chip-rgb)); border: 1px solid var(--line); color: var(--title); border-radius: 6px; font: inherit; font-family: var(--mono); text-align: center; padding: 1px 2px; }
-#pagePets .ab.closed input[type=number] { color: var(--dim); }
-#pagePets .ab .cap { grid-column: 3 / 5; font-size: calc(var(--u) * .78); color: var(--dim); margin-top: -2px; }
-#pagePets .hint { margin: 0; font-size: calc(var(--u) * .85); color: var(--dim); }
-/* road */
-#pagePets .road { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); flex: none; }
-#pagePets .node { display: grid; justify-items: center; gap: 1px; text-align: center; position: relative; padding-top: 3px; }
-#pagePets .node .pad { width: clamp(32px, 7vh, 76px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--c) 22%, transparent), rgb(var(--well-rgb) / .9) 70%); border: 2px solid color-mix(in srgb, var(--c) 50%, transparent); }
-#pagePets .node.here .pad { box-shadow: 0 0 0 3px rgb(var(--bg-rgb)), 0 0 0 5px var(--c), 0 0 22px color-mix(in srgb, var(--c) 45%, transparent); }
-#pagePets .node.done { opacity: .5; }
-#pagePets .node .pad canvas { width: 72%; height: 72%; image-rendering: pixelated; }
-#pagePets .node b { color: var(--c); display: flex; align-items: center; gap: 4px; font-size: calc(var(--u) * .95); }
-#pagePets .node span { color: var(--muted); font-size: calc(var(--u) * .82); }
-#pagePets .node .cost { font-family: var(--mono); color: var(--fame); }
-#pagePets .node .cost.g { color: var(--gold); }
-#pagePets .node .whole { color: var(--muted); font-size: calc(var(--u) * .82); }
-#pagePets .node .whole.g { color: var(--muted); }
-#pagePets .node .unlock { color: var(--dim); font-size: calc(var(--u) * .74); }
-#pagePets .node .unlock em { font-style: normal; color: var(--fame); }
-#pagePets .node .unlock.g em { color: var(--gold); }
-#pagePets .node .pad { order: -1; }
-/* Every line of a phase is one line of one height, whatever it says: the road is exactly as tall in every state,
-   so the chart under it keeps its size while you drag. */
-#pagePets .node b, #pagePets .node span:not(.tagx) { display: block; max-width: 100%; height: 1.35em; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#pagePets .node b { display: flex; }
-#pagePets .node .looks { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(var(--u) * .72); color: var(--muted); font-style: italic; }
-#pagePets select.yard-sel { flex: none; }
-#pagePets .node .tagx { position: absolute; top: -2px; font-size: calc(var(--u) * .7); letter-spacing: .1em; text-transform: uppercase; background: var(--c); color: #111; padding: 0 6px; border-radius: 999px; font-weight: 800; }
-#pagePets .chart { flex: 1; min-height: 0; position: relative; }
-/* Dragging the white line or a level must not select the text it passes over. */
-#pagePets .chart, #pagePets .chart svg, #pagePets .chart text, #pagePets .road, #pagePets .legend, #pagePets .readout, #pagePets .ab, #pagePets .ab .cap { user-select: none; -webkit-user-select: none; }
-body.pets-dragging, body.pets-dragging * { user-select: none !important; -webkit-user-select: none !important; cursor: ew-resize !important; }
-#pagePets input[type=range] { touch-action: none; }
-#pagePets .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: ew-resize; }
-#pagePets .chart text { fill: var(--muted); font-size: calc(var(--u) * .82); font-family: "Segoe UI", system-ui, sans-serif; }
-#pagePets .legend { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; flex: none; color: var(--muted); font-size: calc(var(--u) * .88); }
-#pagePets .legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; background: var(--c); vertical-align: middle; margin-right: 5px; }
-#pagePets .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex: none; }
-#pagePets .readout div { background: rgb(var(--well-rgb) / .55); border: 1px solid var(--line-soft); border-radius: 8px; padding: 4px 10px; }
-#pagePets .readout b { display: block; font-size: calc(var(--u) * 1.35); color: var(--title); font-variant-numeric: tabular-nums; }
-#pagePets .readout b.f { color: var(--fame); }
-#pagePets .readout b.g { color: var(--gold); }
-#pagePets .readout span { color: var(--muted); font-size: calc(var(--u) * .82); }
-/* effects */
-#pagePets .eff { display: grid; gap: 5px; }
-#pagePets .eff > div { border: 1px solid color-mix(in srgb, var(--c) 55%, var(--line-soft)); border-radius: 8px; padding: 3px 9px 4px; background: rgb(var(--well-rgb) / .45); }
-#pagePets .eff > div.off { opacity: .4; }
-#pagePets .eff h3 { margin: 0 0 2px; font-size: var(--u); display: flex; gap: 6px; }
-#pagePets .eff h3 em { font-style: normal; color: var(--muted); font-weight: 500; margin-left: auto; }
-#pagePets .eff .st { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px 14px; color: var(--muted); font-size: calc(var(--u) * .88); }
-#pagePets .eff .st > div { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 6px; align-items: baseline; min-width: 0; }
-#pagePets .eff .st span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#pagePets .eff .st b { color: var(--text-strong); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-#pagePets .eff .st i { font-style: normal; color: var(--dim); font-size: .92em; white-space: nowrap; font-variant-numeric: tabular-nums; }
-#pagePets .eff .ap { color: var(--dim); font-size: .85em; }
-/* food */
-#pagePets .sortbar { display: flex; align-items: center; gap: 8px; flex: none; color: var(--muted); font-size: calc(var(--u) * .85); }
-#pagePets .sortbar .filter-chip { padding: 2px 9px; font-size: calc(var(--u) * .82); }
-#pagePets .rars { display: grid; grid-template-columns: .8fr repeat(5, minmax(0, 1fr)); gap: 4px; flex: none; }
-#pagePets .rars .filter-chip { padding: 3px 2px; font-size: calc(var(--u) * .78); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
-#pagePets .why { margin: 0; color: var(--muted); font-size: calc(var(--u) * .88); flex: none; }
-#pagePets .why b { color: var(--text); }
-#pagePets .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 4.4), 1fr)); gap: 6px; align-content: start; padding: 4px 3px; }
-#pagePets .it { position: relative; aspect-ratio: 1; display: grid; place-items: center; cursor: pointer; border-radius: 8px; background: rgb(var(--tile-rgb) / .9); border: 1px solid var(--line-soft); }
-#pagePets .it:hover { border-color: var(--line); background: rgb(var(--hi-rgb) / .06); }
-#pagePets .it.on { border-color: var(--locked); box-shadow: 0 0 0 2px var(--locked), 0 0 14px rgba(255, 208, 38, .45); background: var(--locked-soft); }
-#pagePets .it .ck { position: absolute; top: -5px; right: -5px; width: calc(var(--u) * 1.3); height: calc(var(--u) * 1.3); display: grid; place-items: center; border-radius: 50%; background: var(--locked); color: var(--on-locked); font-size: calc(var(--u) * .85); font-weight: 900; }
-/* The food that sets every number on the page, said at the top of its list. */
-#pagePets .used { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; border: 1px solid rgb(255 208 38 / .5); background: var(--locked-soft); }
-#pagePets .used canvas { width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); image-rendering: pixelated; flex: none; }
-#pagePets .used span { display: grid; min-width: 0; line-height: 1.25; }
-#pagePets .used small { color: var(--locked); font-size: calc(var(--u) * .78); letter-spacing: .08em; text-transform: uppercase; }
-#pagePets .used b { color: var(--title); font-size: calc(var(--u) * 1.1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#pagePets .used em { font-style: normal; color: var(--muted); font-size: calc(var(--u) * .88); margin-left: auto; text-align: right; white-space: nowrap; line-height: 1.25; }
-#pagePets .usedfood { color: var(--locked); }
-#pagePets .detail.chosen { border-color: rgb(255 208 38 / .45); }
-#pagePets .it.no { opacity: .3; }
-#pagePets .it canvas { width: 78%; height: 78%; image-rendering: pixelated; }
-#pagePets .it .rk { position: absolute; top: -4px; left: -4px; font-size: calc(var(--u) * .72); font-weight: 800; background: var(--locked); color: var(--on-locked); border-radius: 999px; padding: 0 5px; }
-#pagePets .it .fp { position: absolute; right: 3px; bottom: 1px; font-size: calc(var(--u) * .78); color: var(--text); text-shadow: 0 1px 2px #000, 0 0 3px #000; }
-#pagePets .detail { flex: none; display: grid; grid-template-columns: calc(var(--u) * 2.8) minmax(0, 1fr); gap: 2px 10px; align-items: center; padding: 6px 9px; border-radius: 8px; background: rgb(var(--well-rgb) / .55); border: 1px solid var(--line-soft); }
-#pagePets .detail canvas { grid-row: span 2; width: 100%; image-rendering: pixelated; }
-#pagePets .detail b { color: var(--title); }
-#pagePets .detail span { color: var(--muted); font-size: calc(var(--u) * .88); }
-#pagePets .tip { position: fixed; z-index: 10; pointer-events: none; padding: 6px 10px; max-width: 250px; border-radius: 8px; background: rgb(var(--panel-rgb) / .97); border: 1px solid var(--line); box-shadow: 0 6px 18px rgb(0 0 0 / .5); font-size: calc(var(--u) * .9); }
-#pagePets .tip[hidden] { display: none; }
-#pagePets .tip b { display: block; color: var(--title); }
-#pagePets .tip span { color: var(--muted); }
-@media (max-height: 760px) {
-  #pagePets .ab .cap { display: none; }
-  #pagePets .ab { padding: 2px 8px; }
-}
-@media (max-width: 900px) {
-  body[data-page="pets"] { overflow: auto; }
-  #pagePets .pf-main, #pagePets .pf-top { grid-template-columns: 1fr; }
-  #pagePets .pf-center { grid-template-rows: auto 70vh; }
-}
+#pagePets .padlock { width: calc(var(--u) * .95); height: calc(var(--u) * .95); fill: var(--locked); flex: none; }
+#pagePets .padlock .hole { fill: #14100a; }
 
-/* Nothing in "Your pet" changes size when the pet, the rarity or the level does: names are cut with an ellipsis
-   rather than wrapped, and the two badges have a width of their own, so the card never moves while you drag. */
-#pagePets .who { flex: none; height: calc(var(--u) * 3.4); min-width: 0; }
-#pagePets .who > div { flex: 1; min-width: 0; line-height: 1.25; }
-#pagePets .who b, #pagePets .who i { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#pagePets .who .lockbtn { flex: none; white-space: nowrap; min-width: 10.5em; text-align: center; margin-left: 0; }
-#pagePets .who .rar { flex: none; white-space: nowrap; min-width: 8em; justify-content: center; margin-left: 0; }
-#pagePets .ab .cap, #pagePets .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.3em; }
-#pagePets .ab { min-height: calc(var(--u) * 3.6); }
+/* ---------------- 1 · pets ---------------- */
 #pagePets .gems { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 5px; flex: none; }
-#pagePets .gembtn.skinbtn { margin-left: 8px; padding: 4px 12px; font-size: calc(var(--u) * 1.1); position: relative; }
-#pagePets .gembtn.skinbtn::before { content: ''; position: absolute; left: -7px; top: 15%; bottom: 15%; border-left: 1px solid var(--line); }
 #pagePets .gembtn { display: grid; place-items: center; padding: 4px 0; margin: 0; }
 #pagePets .gembtn .gem { height: calc(var(--u) * 1.5); }
-
-/* The readout and the legend under the chart are one line of one height each, whatever the numbers are: when one of them
-   wrapped to a second line, the chart above it lost that height, and everything moved while you dragged. */
-#pagePets .legend { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; height: 1.6em; }
-#pagePets .legend > span:last-child { margin-left: auto; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-#pagePets .readout div { min-width: 0; overflow: hidden; }
-#pagePets .readout b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
-#pagePets .readout span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; height: 1.3em; }
-
+#pagePets .gembtn.skinbtn { margin-left: 8px; padding: 4px 12px; position: relative; }
+#pagePets .gembtn.skinbtn::before { content: ''; position: absolute; left: -7px; top: 15%; bottom: 15%; border-left: 1px solid var(--line); }
+/* A family is a row with a face: its first Common, Rare and Divine pets. Folded, the rows share the height of the column. */
+#pagePets #pfPetList { display: flex; flex-direction: column; }
+#pagePets .fam { flex: 1 0 auto; max-height: 48px; width: 100%; box-sizing: border-box; font: inherit; text-align: left; border: 0; cursor: pointer; user-select: none; position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 4px; padding: 1px 6px 1px 4px; font-size: calc(var(--u) * .96); color: var(--text); background: rgb(var(--bg-2-rgb) / .96); border-bottom: 1px solid var(--line-soft); }
+#pagePets .fam .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pagePets .fam .face { display: flex; gap: 1px; }
+#pagePets .fam canvas { width: 36px; height: 36px; image-rendering: pixelated; opacity: .85; }
+#pagePets .fam b { min-width: 1.9em; text-align: right; font-size: var(--sm); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--dim); }
+#pagePets .fam:hover { background: rgb(var(--chip-rgb)); }
+#pagePets .fam:is(:hover, .cur, .open) canvas { opacity: 1; }
+#pagePets .fam .tw { flex: none; width: 1em; text-align: center; color: var(--dim); font-size: var(--xs); transition: transform .12s; }
+#pagePets .fam.open .tw { transform: rotate(90deg); }
+#pagePets .fam.cur { color: var(--locked); }
+#pagePets .none { margin: 10px 6px; color: var(--muted); font-size: var(--sm); }
 /* The pets as pictures: the same cell as Theory Crafting's targets (a square well, an amber glow for the one picked). */
-#pagePets .pf-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; padding: 5px 2px 6px; }
-#pagePets .pf-tile { position: relative; display: inline-flex; align-items: center; justify-content: center; aspect-ratio: 1; padding: 0; cursor: pointer; min-width: 0; overflow: hidden; 
+#pagePets .pf-tiles { flex: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; padding: 5px 2px 6px; }
+#pagePets .pf-tile { position: relative; display: inline-flex; align-items: center; justify-content: center; aspect-ratio: 1; padding: 0; cursor: pointer; min-width: 0; overflow: hidden;
   background: linear-gradient(180deg, rgb(var(--hi-rgb) / .04), rgb(var(--shade) / calc(.16 * var(--shade-k)))), rgb(var(--well-rgb) / .6);
   border: 1px solid rgb(var(--hi-rgb) / .08); border-radius: 4px;
   box-shadow: inset 0 1px 0 rgb(var(--hi-rgb) / .07), inset 0 -5px 10px rgb(var(--shade) / calc(.4 * var(--shade-k))); }
 #pagePets .pf-tile:hover { border-color: rgb(var(--hi-rgb) / .22); }
 #pagePets .pf-tile.is-on { border-color: rgba(224, 161, 58, .7); box-shadow: inset 0 1px 0 rgb(var(--hi-rgb) / .1), 0 0 12px rgba(224, 161, 58, .22); }
 #pagePets .pf-tile canvas { width: 82%; height: 82%; image-rendering: pixelated; background: none; border-radius: 0; }
-#pagePets .pf-tile .kind { position: absolute; right: 2px; bottom: 1px; display: flex; font-size: calc(var(--u) * .78); line-height: 1; filter: drop-shadow(0 1px 1px #000); }
+#pagePets .pf-tile .kind { position: absolute; right: 2px; bottom: 2px; display: flex; line-height: 1; filter: drop-shadow(0 1px 1px #000); }
 #pagePets .pf-tile .kind .gem { height: calc(var(--u) * 1); }
+#pagePets .pf-tile .kind .padlock { width: 9px; height: 9px; }
 
-/* Cheapest Legendary: a tab of its own over the same grid. The answer on top, every egg to start from below it,
-   then the road of the row picked, stage by stage. */
-#pagePets .pf-main[hidden], #pagePets .pf-cheap[hidden] { display: none; }
-#pagePets .pf-cheap .pf-body { gap: 12px; }
+/* ---------------- the yard ---------------- */
+#pagePets .arena { position: relative; flex: 1; min-height: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--line-soft); }
+#pagePets .arena canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+/* What each ability does, over the grass: a dark fade under the words, not a box. */
+#pagePets .caps { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 0 12px; padding: 18px 8px 5px; line-height: 1.35; font-size: var(--xs); color: var(--text-strong); text-shadow: 0 1px 2px #000, 0 0 3px #000; background: linear-gradient(transparent, rgb(0 0 0 / .72) 55%); pointer-events: none; }
+
+/* ---------------- 2 · your pet ---------------- */
+/* Nothing in here changes size when the pet, the rarity or the level does: a name is cut with an
+   ellipsis rather than wrapped, so the card never moves while you drag. */
+#pagePets .hint { margin: 0 0 0 auto; display: flex; align-items: center; gap: 7px; font-size: var(--xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pagePets .hint i { flex: none; width: 64px; height: 6px; border-radius: 3px; background: linear-gradient(var(--c), var(--c)) 0 / var(--p) 100% no-repeat, rgb(var(--well-rgb) / .9); border: 1px solid var(--line); }
+#pagePets .hint .filter-chip { font-size: var(--sm); padding: 1px 9px; border-width: 1px; }
+#pagePets .who { flex: none; display: flex; align-items: center; gap: 9px; height: calc(var(--u) * 3); min-width: 0; }
+#pagePets .who canvas { flex: none; width: calc(var(--u) * 2.8); height: calc(var(--u) * 2.8); image-rendering: pixelated; background: rgb(var(--well-rgb) / .6); border: 1px solid var(--line-soft); border-radius: 8px; }
+#pagePets .who > div { flex: 1; min-width: 0; line-height: 1.3; }
+#pagePets .who b, #pagePets .who i { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pagePets .who b { font-size: calc(var(--u) * 1.12); color: var(--title); }
+#pagePets .who i { font-style: normal; font-size: var(--sm); color: var(--muted); }
+#pagePets .who .lockbtn { flex: none; display: grid; place-items: center; width: calc(var(--u) * 2.1); height: calc(var(--u) * 2.1); padding: 0; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: rgb(var(--chip-rgb) / .8); }
+#pagePets .who .lockbtn .padlock { fill: var(--muted); }
+#pagePets .who .lockbtn:hover .padlock { fill: var(--text); }
+#pagePets .who .lockbtn.on { background: var(--locked-soft); border-color: var(--locked); }
+#pagePets .who .lockbtn.on .padlock { fill: var(--locked); }
+/* Its rarity, worn as a badge and opened as a list. */
+#pagePets .who .rar { flex: none; position: relative; display: flex; align-items: center; height: calc(var(--u) * 2.1); border-radius: 8px; border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); }
+#pagePets .who .rar .gem { position: absolute; left: 8px; pointer-events: none; }
+#pagePets .who .rarsel { width: 10.4em; height: 100%; padding: 0 6px 0 9px; border: 0; border-radius: 7px; background: none; box-shadow: none; color: var(--c); font-weight: 700; cursor: pointer; }
+#pagePets .who .rar .gem + .rarsel { padding-left: calc(var(--u) * 1.05 + 14px); }
+#pagePets .who .rar:has(.gem[src*="rare"], .gem[src*="legendary"]) .rarsel { width: 11.6em; }
+#pagePets .who .rar .gem[src*="rare"] + .rarsel { padding-left: calc(var(--u) * 2.1 + 14px); }
+#pagePets .who .rarsel option { color: var(--text); background: var(--panel); font-weight: 400; }
+#pagePets .abs { display: grid; gap: 5px; }
+#pagePets .ab { display: grid; grid-template-columns: calc(var(--u) * 2) minmax(0, 8.6em) minmax(60px, 1fr) auto; gap: 0 9px; align-items: center; padding: 4px 8px; min-height: calc(var(--u) * 2.7); box-sizing: border-box; border-radius: 8px; background: rgb(var(--well-rgb) / .45); border: 1px solid var(--line-soft); }
+#pagePets .ab .ord { color: var(--c); font-weight: 800; }
+#pagePets .ab .lv { display: grid; grid-template-columns: calc(var(--u) * 2.9) calc(var(--u) * 2.4); align-items: center; gap: 5px; }
+#pagePets .ab input[type=number] { width: 100%; box-sizing: border-box; background: rgb(var(--chip-rgb)); border: 1px solid var(--line); color: var(--title); border-radius: 6px; font: inherit; font-size: var(--u); font-family: var(--mono); font-weight: 700; text-align: center; padding: 2px 0; appearance: textfield; -moz-appearance: textfield; }
+#pagePets .ab input[type=number]::-webkit-inner-spin-button, #pagePets .ab input[type=number]::-webkit-outer-spin-button { appearance: none; -webkit-appearance: none; margin: 0; }
+#pagePets .ab.closed input[type=number] { color: var(--dim); }
+#pagePets .ab.closed :is(select, input[type=range]) { opacity: .75; }
+#pagePets .ab .cap { font-size: var(--sm); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ---------------- 3 · the road ---------------- */
+#pagePets .road { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); flex: none; padding-top: 6px; }
+#pagePets .node { display: grid; justify-items: center; align-content: start; gap: 0; text-align: center; position: relative; min-width: 0; padding: 0 2px; }
+#pagePets .node .pad { order: -1; position: relative; width: clamp(40px, 7vh, 76px); aspect-ratio: 1; margin: 2px 0 3px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--c) 22%, transparent), rgb(var(--well-rgb) / .9) 70%); border: 2px solid color-mix(in srgb, var(--c) 50%, transparent); }
+#pagePets .node.here .pad { box-shadow: 0 0 0 3px rgb(var(--bg-rgb)), 0 0 0 5px var(--c), 0 0 22px color-mix(in srgb, var(--c) 45%, transparent); }
+#pagePets .node.done { opacity: .6; }
+#pagePets .node .pad canvas { width: 72%; height: 72%; image-rendering: pixelated; }
+/* How many such pets one Divine stands on. */
+#pagePets .node .many { position: absolute; right: -14px; bottom: -2px; padding: 0 5px; border-radius: 6px; border: 1px solid var(--c); background: rgb(var(--bg-rgb)); color: var(--c); font-size: var(--xs); font-weight: 700; line-height: 1.45; }
+#pagePets .node .tagx { position: absolute; top: -7px; z-index: 1; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; background: var(--c); color: #111; padding: 0 6px; line-height: 1.4; border-radius: 6px; font-weight: 800; }
+/* Every line of a phase is one line of one height, whatever it says: the road is exactly as tall in every state,
+   so the chart under it keeps its size while you drag. */
+#pagePets .node > b, #pagePets .node > span:not(.tagx) { max-width: 100%; height: 1.4em; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: var(--sm); }
+#pagePets .node > b { display: flex; align-items: center; gap: 5px; color: var(--c); font-size: var(--u); }
+#pagePets .node > span.looks:not(.tagx) { font-size: var(--xs); }
+#pagePets .node > span.unlock:not(.tagx) { display: flex; gap: 0 8px; font-size: var(--xs); }
+#pagePets .node .unlock em { font-style: normal; font-weight: 600; color: var(--fame); }
+#pagePets .node .unlock.g em { color: var(--gold); }
+#pagePets .node > span.whole:not(.tagx) { color: var(--text); }
+#pagePets .node .whole i { font-style: normal; color: var(--muted); }
+#pagePets .node > span.cost:not(.tagx) { font-size: var(--xs); }
+#pagePets .node.here > span.cost:not(.tagx) { color: var(--text-strong); font-weight: 600; }
+#pagePets .chart { flex: 1; min-height: 90px; position: relative; }
+/* Dragging the white line or a level must not select the text it passes over. */
+#pagePets .chart, #pagePets .chart svg, #pagePets .chart text, #pagePets .road, #pagePets .legend, #pagePets .readout, #pagePets .ab { user-select: none; -webkit-user-select: none; }
+body.pets-dragging, body.pets-dragging * { user-select: none !important; -webkit-user-select: none !important; cursor: ew-resize !important; }
+#pagePets .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: ew-resize; border-radius: 6px; }
+#pagePets .chart text { fill: var(--muted); font-size: var(--xs); font-family: "Segoe UI", system-ui, sans-serif; }
+/* Which curve is which, in the corner no curve ever reaches: a pet starts at the bottom left. */
+#pagePets .legend { position: absolute; left: 6px; top: 16px; display: grid; gap: 1px; pointer-events: none; white-space: nowrap; color: var(--text); font-size: var(--xs); line-height: 1.3; }
+#pagePets .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: var(--c); vertical-align: middle; margin-right: 5px; }
+/* The sums are as tall whatever the numbers are: when a line of them wrapped, the chart above it lost that height,
+   and everything moved while you dragged. */
+#pagePets .readout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: none; }
+#pagePets .sum:only-child { grid-column: 1 / -1; }
+#pagePets .sum { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: baseline; padding: 4px 10px 5px; background: rgb(var(--well-rgb) / .55); border: 1px solid var(--line-soft); border-radius: 8px; color: var(--muted); font-size: var(--sm); font-variant-numeric: tabular-nums; }
+#pagePets .sum > * { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+#pagePets .sum > b { font-size: calc(var(--u) * 1.45); line-height: 1.2; color: var(--fame); }
+#pagePets .sum > b.g { color: var(--gold); }
+#pagePets .sum > b small { font-size: var(--sm); font-weight: 500; color: var(--muted); }
+#pagePets .sum i { font-style: normal; text-align: right; color: var(--text); max-width: 20em; }
+#pagePets .sum em { font-style: normal; }
+#pagePets .sum i em { color: var(--muted); }
+#pagePets .sum .split { grid-column: 1 / -1; display: flex; gap: 0 14px; font-size: var(--xs); }
+#pagePets .sum .split em { color: var(--text); font-weight: 600; }
+
+/* ---------------- 4 · what it does ---------------- */
+#pagePets .eff { display: grid; gap: 5px; }
+#pagePets .eff > div { border: 1px solid color-mix(in srgb, var(--c) 55%, var(--line-soft)); border-radius: 8px; padding: 3px 9px 4px; background: rgb(var(--well-rgb) / .45); min-width: 0; }
+#pagePets .eff > div.off { opacity: .55; }
+#pagePets .eff h3 { margin: 0 0 2px; font-size: var(--u); display: flex; gap: 6px; }
+#pagePets .eff h3 em { font-style: normal; color: var(--muted); font-weight: 500; font-size: var(--sm); margin-left: auto; }
+#pagePets .eff h3 em i { font-style: normal; }
+#pagePets .eff .st { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr); gap: 1px 10px; color: var(--muted); font-size: var(--sm); }
+#pagePets .eff .st > div { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 5px; align-items: baseline; min-width: 0; }
+#pagePets .eff .st span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pagePets .eff .st b { color: var(--text-strong); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+#pagePets .eff .st i { font-style: normal; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#pagePets .eff .ap { color: var(--dim); }
+
+/* ---------------- 5 · food ---------------- */
+#pagePets .sortbar { display: flex; align-items: center; gap: 8px; flex: none; color: var(--muted); font-size: var(--sm); }
+#pagePets .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 4.2), 1fr)); gap: 6px; align-content: start; padding: 6px 7px 6px 5px; }
+#pagePets .it { position: relative; aspect-ratio: 1; display: grid; place-items: center; padding: 0; font: inherit; cursor: pointer; border-radius: 8px; background: rgb(var(--tile-rgb) / .9); border: 1px solid var(--line-soft); }
+#pagePets .it:hover { border-color: var(--line); background: rgb(var(--hi-rgb) / .06); }
+#pagePets .it.on { border-color: var(--locked); box-shadow: 0 0 0 1px var(--locked), 0 0 14px rgba(255, 208, 38, .35); background: var(--locked-soft); }
+#pagePets .it .ck { position: absolute; top: -5px; right: -5px; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; background: var(--locked); color: var(--on-locked); font-size: 11px; font-weight: 900; }
+#pagePets .it.no { opacity: .3; }
+#pagePets .it canvas { width: 74%; height: 74%; margin-bottom: 8%; image-rendering: pixelated; }
+#pagePets .it .rk { position: absolute; top: -4px; left: -4px; font-size: var(--xs); font-weight: 800; background: var(--locked); color: var(--on-locked); border-radius: 6px; padding: 0 5px; }
+#pagePets .it .fp { position: absolute; right: 4px; bottom: 1px; font-size: var(--xs); font-variant-numeric: tabular-nums; color: var(--text-strong); text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+/* The food that sets every number on the page, said at the top of its list. */
+#pagePets .used { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; border: 1px solid rgb(255 208 38 / .5); background: var(--locked-soft); }
+#pagePets .used canvas { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); image-rendering: pixelated; flex: none; }
+#pagePets .used span { display: grid; min-width: 0; line-height: 1.3; }
+#pagePets .used small { color: var(--locked); font-size: var(--xs); }
+#pagePets .used b { color: var(--title); font-size: calc(var(--u) * 1.05); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pagePets .used em { font-style: normal; color: var(--muted); font-size: var(--sm); margin-left: auto; text-align: right; white-space: nowrap; line-height: 1.3; }
+#pagePets .tip { position: fixed; z-index: 60; pointer-events: none; padding: 6px 10px; max-width: 270px; border-radius: 8px; background: rgb(var(--panel-rgb) / .97); border: 1px solid var(--line); box-shadow: 0 6px 18px rgb(0 0 0 / .5); font-size: var(--sm); }
+#pagePets .tip[hidden] { display: none; }
+#pagePets .tip b { display: block; color: var(--title); }
+#pagePets .tip span { color: var(--muted); }
+
+/* ---------------- Cheapest Legendary ---------------- */
+/* A tab of its own over the same grid. The answer on top, the road picked as a tree of fusions, then every egg to start from. */
+#pagePets .pf-cheap { --pay: var(--fame); }
+#pagePets .pf-cheap.g { --pay: var(--gold); }
+#pagePets .pf-cheap .pf-body { gap: 10px; }
 #pagePets .pf-cheap > header { flex-wrap: wrap; }
-#pagePets .pf-cheap #pfGoal { margin-left: 8px; }
-#pagePets .pf-cheap .header-aside { margin-left: auto; }
-#pagePets .lc-best { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; flex: none; }
-#pagePets .lc-best > div { background: rgb(var(--well-rgb) / .55); border: 1px solid var(--line-soft); border-radius: 8px; padding: 8px 12px; display: grid; gap: 2px; }
-#pagePets .lc-best span { color: var(--muted); font-size: calc(var(--u) * .85); }
-#pagePets .lc-best b { font-size: calc(var(--u) * 1.9); font-variant-numeric: tabular-nums; line-height: 1.15; }
-#pagePets .lc-best i { font-style: normal; color: var(--text); font-size: calc(var(--u) * .9); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-#pagePets .lc-best b.f, #pagePets .lc-steps em { color: var(--fame); }
-#pagePets .lc-best b.g { color: var(--gold); }
+#pagePets .pf-cheap > header .fame-avail { margin-left: 8px; }
+#pagePets .pf-cheap canvas.px { image-rendering: pixelated; display: block; flex: none; }
+#pagePets .lc-pick { display: inline-flex; min-width: 0; }
+#pagePets .lc-pick[hidden], #pagePets #pfUpToSet[hidden] { display: none; }
+#pagePets .lc-pick + .lc-pick { margin-right: auto; }
+#pagePets .lc-pick select { max-width: 100%; padding: 2px 8px; font-size: calc(var(--u) * .92); }
+#pagePets .lc-best { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; flex: none; }
+#pagePets .lc-best > button { font: inherit; text-align: left; cursor: pointer; background: rgb(var(--well-rgb) / .55); border: 1px solid var(--line-soft); border-radius: 8px; padding: 6px 12px 7px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; align-items: center; }
+#pagePets .lc-best > button:hover { border-color: rgb(var(--s-hi) / .6); }
+#pagePets .lc-best > [aria-pressed="true"] { border-color: var(--locked); }
+#pagePets .lc-best canvas { width: 40px; height: 40px; grid-row: 1 / span 3; }
+#pagePets .lc-best span { color: var(--muted); font-size: var(--sm); }
+#pagePets .lc-best b { font-size: calc(var(--u) * 1.7); font-variant-numeric: tabular-nums; line-height: 1.15; color: var(--pay); }
+#pagePets .lc-best b small { font-size: var(--sm); font-weight: 500; color: var(--muted); }
+#pagePets .lc-best i { font-style: normal; color: var(--text); font-size: var(--sm); }
+
+/* The tree: a column for each rarity, and between two of them the fusion that joins them, under the yard that allows it. */
+#pagePets .lc-tree { flex: 1 0 auto; min-height: calc(var(--u) * 24); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr) minmax(0, .9fr)) minmax(0, 1fr); grid-template-rows: auto auto minmax(calc(var(--u) * 16), 1fr) auto; gap: 5px 0; line-height: 18px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line-soft); background: rgb(var(--well-rgb) / .35); }
+#pagePets .lc-tree button { font: inherit; color: var(--text); cursor: pointer; }
+#pagePets .lc-tree .off { opacity: .38; }
+#pagePets .lc-tree button.off:hover, #pagePets .lc-tree button.off:focus-visible { opacity: .9; }
+#pagePets .lc-tree .gate { justify-self: center; display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 6px; border-radius: 8px; border: 1px solid var(--line); background: rgb(var(--chip-rgb) / .8); font-size: var(--sm); white-space: nowrap; }
+#pagePets .lc-tree .gate canvas { width: 24px; height: 24px; }
+#pagePets .lc-tree .gate span { color: var(--c); }
+#pagePets .lc-tree .gate em { font-style: normal; font-weight: 700; color: var(--pay); font-variant-numeric: tabular-nums; }
+#pagePets .lc-tree .gate.own { border-color: var(--c); }
+#pagePets .lc-tree .gate.own em { color: var(--muted); font-weight: 500; }
+#pagePets .lc-tree .gate:hover { border-color: rgb(var(--s-hi)); }
+#pagePets .lc-tree .head { justify-self: center; display: flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 7px; border: 1px solid transparent; background: none; font-size: calc(var(--u) * .95); font-weight: 600; white-space: nowrap; }
+#pagePets .lc-tree .head span { color: var(--c); }
+#pagePets .lc-tree .head.on { border-color: var(--locked); background: var(--locked-soft); }
+#pagePets .lc-tree .head:hover { border-color: rgb(var(--s-hi) / .6); }
+/* A whole number of pixels to a pet, so the lines of a column and of a fusion meet. */
+#pagePets .lc-tree :is(.nest, .join) { height: 100%; height: round(down, 100%, 16px); }
+#pagePets .lc-tree :is(.gate, .head, .foot) i { font-style: normal; }
+#pagePets .lc-tree .nest { display: grid; grid-auto-rows: minmax(0, 1fr); place-items: center; min-height: 0; overflow: hidden; }
+/* Each pet's line runs from the fusion it came out of to the one it goes into. */
+#pagePets .lc-tree .slot::before, #pagePets .lc-tree .slot::after { content: ''; position: absolute; top: calc(50% - 1px); width: 50vw; border-top: 2px solid color-mix(in srgb, var(--c) 60%, var(--line)); }
+#pagePets .lc-tree .slot::before { right: 100%; }
+#pagePets .lc-tree .slot::after { left: 100%; border-color: color-mix(in srgb, var(--next) 60%, var(--line)); }
+#pagePets .lc-tree .n0 .slot::before, #pagePets .lc-tree .n3 .slot::after { display: none; }
+#pagePets .lc-tree .first .slot::before { opacity: .38; }
+#pagePets .lc-tree .slot { position: relative; display: grid; place-items: center; box-sizing: border-box; height: calc(100% - 4px); max-height: 48px; aspect-ratio: 1; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--c) 16%, transparent), rgb(var(--well-rgb) / .8) 72%); }
+#pagePets .lc-tree .slot canvas { width: 78%; height: auto; aspect-ratio: 1; }
+#pagePets .lc-tree .n3 .slot { max-height: 96px; border-width: 2px; background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--c) 34%, transparent), rgb(var(--well-rgb) / .8) 78%); }
+#pagePets .lc-tree .n2 .slot { max-height: 60px; }
+#pagePets .lc-tree .join { position: relative; min-height: 0; margin: 0 -1px; }
+#pagePets .lc-tree .join svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#pagePets .lc-tree .join path { fill: none; stroke: color-mix(in srgb, var(--c) 60%, var(--line)); stroke-width: 2; vector-effect: non-scaling-stroke; }
+#pagePets .lc-tree .join b { position: absolute; left: 50%; transform: translate(-50%, -50%); padding: 0 7px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--c) 60%, var(--line)); background: rgb(var(--bg-rgb)); color: var(--pay); font-size: var(--sm); line-height: 1.55; font-variant-numeric: tabular-nums; }
+#pagePets .lc-tree .foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 6px; min-height: 1.5em; font-size: var(--sm); color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+#pagePets .lc-tree .foot em { font-style: normal; font-weight: 700; color: var(--pay); }
+#pagePets .lc-tree .foot small { font-size: var(--xs); }
+
 #pagePets .lc-wrap { overflow-x: auto; flex: none; }
 #pagePets .lc-table { width: 100%; border-collapse: collapse; font-size: calc(var(--u) * .95); }
-#pagePets .lc-table th { text-align: right; font-weight: 600; color: var(--muted); font-size: calc(var(--u) * .82); padding: 4px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-#pagePets .lc-table td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--line-soft); font-variant-numeric: tabular-nums; white-space: nowrap; vertical-align: top; }
-#pagePets .lc-table th:first-child, #pagePets .lc-table td:first-child { text-align: left; }
-#pagePets .lc-table td:first-child { font-weight: 700; }
-#pagePets .lc-table td .egg { display: inline-flex; align-items: center; gap: 6px; }
-#pagePets .lc-table td small { display: block; color: var(--dim); font-size: calc(var(--u) * .78); }
+#pagePets .lc-table th { text-align: right; font-weight: 600; color: var(--muted); font-size: var(--sm); padding: 2px 10px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+#pagePets .lc-table td { text-align: right; padding: 3px 10px; border-bottom: 1px solid var(--line-soft); font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.3; }
+#pagePets .lc-table :is(th, td):first-child { text-align: left; }
+#pagePets .lc-table .egg { display: flex; align-items: center; gap: 9px; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; text-align: left; cursor: pointer; border-radius: 6px; }
+#pagePets .lc-table .egg canvas { width: 24px; height: 24px; }
+#pagePets .lc-table td small { display: block; color: var(--dim); font-size: var(--xs); font-weight: 400; }
 #pagePets .lc-table td.t { color: var(--title); font-weight: 700; }
-#pagePets .lc-table td.win { color: var(--fame); }
-#pagePets .lc-table td.win small { color: var(--fame); opacity: .8; }
+#pagePets .lc-table td.win, #pagePets .lc-table td.win small { color: var(--pay); }
 #pagePets .lc-table tbody tr { cursor: pointer; }
 #pagePets .lc-table tbody tr:hover { background: rgb(var(--hi-rgb) / .04); }
 #pagePets .lc-table tbody tr.on { background: var(--locked-soft); }
-#pagePets .lc-steps { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; flex: none; }
-#pagePets .lc-steps .st { background: rgb(var(--well-rgb) / .55); border: 1px solid var(--line-soft); border-radius: 8px; padding: 6px 10px; display: grid; gap: 2px; align-content: start; min-width: 0; }
-#pagePets .lc-steps .st b { display: flex; align-items: center; gap: 5px; color: var(--title); }
-#pagePets .lc-steps .st span { color: var(--muted); font-size: calc(var(--u) * .82); }
-#pagePets .lc-steps .st em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
-#pagePets .lc-steps .ar { font-style: normal; color: var(--dim); align-self: center; }
-#pagePets .pf-cheap .hint { white-space: normal; overflow: visible; }
-#pagePets .pf-cheap.g .lc-steps em, #pagePets .pf-cheap.g .lc-table td.win, #pagePets .pf-cheap.g .lc-table td.win small { color: var(--gold); }
-#pagePets.cheap-on .calc-only { display: none; }
-#pagePets .lc-yard { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: calc(var(--u) * .9); }
+
+/* ---------------- smaller windows ---------------- */
+/* Too short for a whole calculator: the page keeps a height it can be read at, and scrolls. */
+@media (max-height: 860px) and (min-width: 1181px) {
+  #pagePets .fam canvas { width: 27px; height: 27px; }
+}
+@media (max-height: 760px) and (min-width: 1181px) {
+  #pagePets .node > span.looks:not(.tagx) { display: none; }
+}
+@media (max-height: 699px) {
+  body[data-page="pets"] { overflow: auto; }
+  #pagePets:not([hidden]) { height: 700px; }
+}
+/* A tablet, or a narrow window: the page scrolls. The pets stand beside what is chosen from them, and everything else under it. */
+@media (max-width: 1180px) {
+  body[data-page="pets"] { overflow: auto; }
+  #pagePets:not([hidden]) { height: auto; min-height: 100vh; }
+  #pagePets .pf-grid { display: block; }
+  #pagePets .pf-main {
+    grid-template-columns: minmax(220px, .8fr) minmax(0, 1.25fr); grid-template-rows: auto 230px auto auto auto;
+    grid-template-areas: "pets pet" "pets yard" "road road" "eff eff" "food food";
+  }
+  #pagePets :is(.pf-col, .pf-top) { display: contents; }
+  #pagePets .pf-c-pets { grid-area: pets; contain: size; }
+  #pagePets .pf-c-pet { grid-area: pet; }
+  #pagePets .pf-c-yard { grid-area: yard; }
+  #pagePets .pf-c-road { grid-area: road; }
+  #pagePets .pf-c-eff { grid-area: eff; }
+  #pagePets .pf-c-food { grid-area: food; }
+  #pagePets .chart { flex: none; height: 230px; }
+  #pagePets .node .pad { width: 60px; }
+  #pagePets .eff { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #pagePets .eff .st { grid-template-columns: minmax(0, 1fr); }
+  #pagePets .eff h3 em i { display: none; }
+  #pagePets .pf-c-food .pf-scroll { max-height: 330px; }
+  #pagePets .lc-tree { min-height: 420px; }
+}
+@media (max-width: 900px) {
+  #pagePets .lc-tree .head i:last-child, #pagePets .lc-table .egg small { display: none; }
+  #pagePets .lc-table :is(th, td) { padding-left: 6px; padding-right: 6px; }
+}
+@media (max-width: 640px) {
+  #pagePets .masthead-row { margin-left: 0; }
+  #pagePets .pf-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "pets" "yard" "pet" "road" "eff" "food"; }
+  #pagePets .pf-c-pets { contain: none; }
+  #pagePets .pf-c-pets .pf-scroll { max-height: 46vh; }
+  #pagePets .arena { flex: none; height: 200px; }
+  #pagePets .who { gap: 7px; }
+  #pagePets .who .rarsel, #pagePets .who .rar:has(.gem[src*="rare"], .gem[src*="legendary"]) .rarsel { width: 10.2em; }
+  #pagePets .ab { grid-template-columns: calc(var(--u) * 2) minmax(0, 7.4em) minmax(50px, 1fr) auto; gap: 0 7px; padding: 5px 7px; }
+  #pagePets .node .pad { width: 48px; }
+  #pagePets .node .many { right: -10px; }
+  #pagePets .node > b { font-size: 11.5px; letter-spacing: -.1px; }
+  #pagePets .node > b .gem, #pagePets .node .whole i, #pagePets .node > span.looks:not(.tagx) { display: none; }
+  #pagePets .node > span.unlock:not(.tagx) { display: grid; height: 2.8em; }
+  #pagePets .chart { height: 200px; }
+  #pagePets .readout, #pagePets .eff { grid-template-columns: minmax(0, 1fr); }
+  #pagePets .eff .st { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #pagePets .eff h3 em i { display: inline; }
+  #pagePets .pf-c-food .pf-scroll { max-height: 52vh; }
+  #pagePets .pf-cheap > header .fame-avail { margin-left: 0; }
+  #pagePets .lc-pick + .lc-pick { flex: 1; }
+  #pagePets .lc-best canvas { width: 32px; height: 32px; }
+  #pagePets .lc-best > button { padding: 4px 10px 5px; }
+  /* The tree in the width of a phone: the counts and the words are in the picture already. */
+  #pagePets .lc-tree { grid-template-columns: repeat(3, minmax(0, 1fr) minmax(0, .62fr)) minmax(0, 1fr); padding: 8px 6px; }
+  #pagePets .lc-tree .gate { flex-direction: column; gap: 0; padding: 4px 6px 2px; line-height: 15px; }
+  #pagePets .lc-tree .gate span, #pagePets .lc-tree .foot :is(small, .n, i), #pagePets .lc-tree .head :is(i, .gem) { display: none; }
+  #pagePets .lc-tree .head { padding: 1px 4px; font-size: 11px; }
+  #pagePets .lc-tree .foot { flex-direction: column; align-items: center; justify-content: flex-start; line-height: 15px; }
+  #pagePets .lc-tree .join b { padding: 0 4px; font-size: 10.5px; }
+  #pagePets .lc-tree :is(.n0, .n1, .n2, .n3) .slot { max-height: 46px; }
+  #pagePets .lc-table .more, #pagePets .lc-table td.win small { display: none; }
+  #pagePets .lc-table { font-size: 11.5px; }
+  #pagePets .lc-table td small { white-space: normal; }
+  #pagePets .lc-table th { letter-spacing: 0; font-size: 10.5px; }
+  #pagePets .lc-table :is(th, td) { padding-left: 4px; padding-right: 4px; }
+  #pagePets .lc-table .egg { gap: 6px; }
+  #pagePets .lc-table .egg canvas { width: 16px; height: 16px; }
+}

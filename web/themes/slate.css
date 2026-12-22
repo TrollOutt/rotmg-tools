@@ -316,14 +316,14 @@ html[data-ui-theme="slate"] tbody tr:hover td { background: var(--b-raised); }
 html[data-ui-theme="slate"] :is(.fame-tile, .item-card, .slot-card, .tc-slot, .tc-dungeon-card, .tc-biome-rank, .tc-boss,
   .ixb-tile, .ixb-famcard, .pn-tile, .st-card, .st-tile, .pc-block, .fc-dos, .stat),
 html[data-ui-theme="slate"] .ix-folds li,
-html[data-ui-theme="slate"] #pagePets :is(.pet, .pf-tile, .it, .eff > div, .readout div) {
+html[data-ui-theme="slate"] #pagePets :is(.pf-tile, .it, .eff > div, .readout .sum) {
   background: var(--b-raised);
   border: 1px solid transparent;
   border-radius: 10px;
 }
 html[data-ui-theme="slate"] :is(.fame-tile, .tc-dungeon-card, .tc-biome-rank, .tc-boss, .ixb-tile, .ixb-famcard, .pn-tile):hover,
 html[data-ui-theme="slate"] .st-tile[data-n]:hover,
-html[data-ui-theme="slate"] #pagePets :is(.pet, .pf-tile, .it):hover {
+html[data-ui-theme="slate"] #pagePets :is(.pf-tile, .it):hover {
   background: var(--b-hover); border-color: var(--b-line-2);
 }
 /* Chosen: a clearly lighter tile inside a ring of ink - the whole edge, never one side. */
@@ -331,7 +331,7 @@ html[data-ui-theme="slate"] :is(.fame-tile.is-wanted, .tc-boss.is-on, .ixb-tile.
 html[data-ui-theme="slate"] .tc-biome-rank[aria-pressed="true"],
 html[data-ui-theme="slate"] .pm-menu button.is-on,
 html[data-ui-theme="slate"] .ixb-dd-menu > button.is-on,
-html[data-ui-theme="slate"] #pagePets :is(.pet.on, .pf-tile.is-on) {
+html[data-ui-theme="slate"] #pagePets :is(.pf-tile.is-on, .lc-tree .head.on) {
   background: var(--b-lit); border-color: var(--b-ink); color: var(--text-strong);
 }
 html[data-ui-theme="slate"] :is(.ixb-row, .ixb-fam, .picker-row):hover { background: var(--b-raised); }
@@ -533,10 +533,9 @@ html[data-ui-theme="slate"] #pagePets .fam { background: var(--b-panel); color: 
 html[data-ui-theme="slate"] #pagePets .fam.cur { color: var(--text-strong); }
 html[data-ui-theme="slate"] #pagePets .ab { background: var(--b-raised); border-color: transparent; border-radius: 10px; }
 html[data-ui-theme="slate"] #pagePets .ab input[type=number] { background: var(--b-panel); }
-html[data-ui-theme="slate"] #pagePets :is(.pet canvas, .who canvas) { background: var(--b-raised); border: 0; }
-html[data-ui-theme="slate"] #pagePets .pet { border-radius: 8px; background: transparent; }
-html[data-ui-theme="slate"] #pagePets .pet:hover { background: var(--b-raised); border-color: transparent; }
-html[data-ui-theme="slate"] #pagePets .pet.on { background: var(--b-lit); border-color: var(--b-ink); }
+html[data-ui-theme="slate"] #pagePets .who canvas { background: var(--b-raised); border: 0; }
+html[data-ui-theme="slate"] #pagePets .who .rarsel { border: 0; background: none; color: var(--c); }
+html[data-ui-theme="slate"] #pagePets .fam:hover { background: var(--b-raised); }
 html[data-ui-theme="slate"] #pagePets .eff > div { border-color: transparent; }
 html[data-ui-theme="slate"] #pagePets .arena { border: 0; border-radius: 10px; }
 html[data-ui-theme="slate"] #pagePets .who .lockbtn { background: transparent; border-color: var(--b-line); border-radius: 999px; }
@@ -546,7 +545,10 @@ html[data-ui-theme="slate"] #pagePets .used { background: var(--b-raised); borde
 html[data-ui-theme="slate"] #pagePets .used small { color: var(--muted); }
 html[data-ui-theme="slate"] #pagePets .node .pad { background: var(--b-raised); }
 html[data-ui-theme="slate"] #pagePets .node.here .pad { outline: 2px solid var(--c); outline-offset: 3px; }
-html[data-ui-theme="slate"] #pagePets :is(.detail, .lc-best > div, .lc-steps .st) { background: var(--b-raised); border-color: transparent; border-radius: 10px; }
+html[data-ui-theme="slate"] #pagePets :is(.lc-best > button, .lc-tree .gate) { background: var(--b-raised); border-color: transparent; border-radius: 10px; }
+html[data-ui-theme="slate"] #pagePets :is(.lc-best > button, .lc-tree .gate):hover { background: var(--b-hover); border-color: var(--b-line-2); }
+html[data-ui-theme="slate"] #pagePets .lc-best > [aria-pressed="true"] { background: var(--b-lit); border-color: var(--b-ink); }
+html[data-ui-theme="slate"] #pagePets .lc-tree { background: none; border-color: var(--b-line); border-radius: 10px; }
 html[data-ui-theme="slate"] #pagePets .lc-table tbody tr.on { background: var(--b-lit); }
 html[data-ui-theme="slate"] #pagePets .tip { background: var(--b-panel); border-color: var(--b-line-2); border-radius: 10px; }
 
