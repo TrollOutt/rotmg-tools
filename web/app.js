@@ -7690,6 +7690,66 @@ function tellAtlasSize(snap) {
 }
 
 /*
+ * Where the reader left each tool, in place of its slogan: the item of the
+ * open Enchant tab, the open Theory Crafting build, the dungeons ticked and the
+ * fame held. Read from what those tools keep in this browser, so nothing is
+ * loaded for it but the list of dungeons, and only once one is ticked. A tool
+ * nothing was done in keeps its line.
+ */
+let dungeonsInAll = 0, dungeonsAsked = false;
+function leftAt(go) {
+  const kept = key => { try { return JSON.parse(localStorage.getItem(key) || 'null') || {}; } catch (e) { return {}; } };
+  const openOne = (list, mine) => { const all = Array.isArray(list) ? list.filter(one => one && typeof one === 'object') : []; return all.find(mine) || all[0]; };
+  if (go === 'enchant') {
+    const was = kept(TABS_KEY), tab = openOne(was.tabs, one => one.id === was.active);
+    const said = labelForSetup(tab && tab.setup);
+    return said === labelForSetup(null) ? null : [[said]];
+  }
+  if (go === 'theory') {
+    const was = kept('rotmg.theorycraft.v1'), one = openOne(was.tabs, (tab, at) => at === was.onTab);
+    return one && typeof one.name === 'string' && one.name.trim() ? [[one.name.trim()]] : null;
+  }
+  if (go === 'fame') {
+    const was = kept('rotmg-enchant-calculator/fame/characters'), one = openOne(was.characters, each => each.id === was.active);
+    const done = one && Array.isArray(one.done) ? one.done.length : 0, base = Math.floor(Number(one && one.base)) || 0;
+    const parts = [];
+    if (done) parts.push([dungeonsInAll ? done + ' / ' + dungeonsInAll : String(done), done === 1 && !dungeonsInAll ? 'dungeon' : 'dungeons']);
+    if (base > 0) parts.push([count(base), 'fame', 'is-fame']);
+    return parts.length ? parts : null;
+  }
+  return null;
+}
+function countDungeons() {
+  dungeonsAsked = true;
+  const bundled = BUNDLE && BUNDLE.sources && BUNDLE.sources.fameText;
+  Promise.resolve(bundled || fetch(ROOT + ['Fame', 'client-fame.txt'].map(esc).join('/')).then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status))))
+    .then(text => { dungeonsInAll = EnchantFame.parse(text).dungeons.length; if (tellWhere()) fit(); })
+    .catch(() => { dungeonsAsked = false; });
+}
+function tellWhere() {
+  if (!stage) return false;
+  let changed = false;
+  for (const m of MODULES) {
+    const line = stage.querySelector('.ring-item[data-go="' + m.go + '"] .s'), mine = leftAt(m.go);
+    if (!line) continue;
+    const was = line.textContent;
+    line.classList.toggle('is-mine', Boolean(mine));
+    line.toggleAttribute('data-i18n-skip', Boolean(mine));   // the reader's own words, and the game's
+    line.replaceChildren();
+    if (!mine) line.textContent = m.line;
+    else mine.forEach(([figure, unit, kind], at) => {
+      const b = document.createElement('b');
+      b.textContent = figure;
+      if (kind) b.className = kind;
+      line.append(at ? ' \u00b7 ' : '', b, unit ? ' ' + unit : '');
+    });
+    if (mine && m.go === 'fame' && !dungeonsAsked) countDungeons();
+    changed = changed || line.textContent !== was;
+  }
+  return changed;
+}
+
+/*
  * Laying it out, which is the whole of what a resize costs.
  *
  * Which arrangement the window can have is settled first, because in the
@@ -8083,6 +8143,7 @@ function set(want, remember) {
        cursor, which is a tablet being docked. */
     window.addEventListener('resize', fit);
     if (hoverless && hoverless.addEventListener) hoverless.addEventListener('change', fit);
+    tellWhere();
     fit();
   } else {
     rest();

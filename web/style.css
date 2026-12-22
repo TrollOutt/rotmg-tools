@@ -5192,6 +5192,10 @@ body[data-ring="wheel"] .ring-atlas-card { display: none; }
   margin-top: 3px; font-size: 12.5px; line-height: 1.35; color: color-mix(in srgb, var(--muted) 60%, var(--dim));
   transition: color .22s ease;
 }
+/* Where the reader left the tool (app.js, tellWhere): one line, cut to the band. */
+.ring-copy .s.is-mine { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ring-copy .s.is-mine b { font-weight: 600; color: var(--text); }
+.ring-copy .s.is-mine b.is-fame { color: #ffcb70; }
 .ring-copy .d {
   font-size: 12px; line-height: 1.5; color: var(--muted);
 }
