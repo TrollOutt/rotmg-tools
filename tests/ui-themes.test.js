@@ -95,4 +95,32 @@ assert.match(script, /viewer\.dataset\.uiTheme = chosen\.theme; else delete view
 /* Whatever was saved, only a theme that exists is put on. */
 assert.match(script, /if \(!THEMES\.some\(one => one\.key === out\.theme\)\) out\.theme = DEFAULTS\.theme/);
 
+/* ---- the two panels of the corner ---- */
+/* A press on one button reaches the page, which is what closes the other panel; each used to stop it there. */
+const panel = script.slice(script.indexOf('function drawMenu()'));
+const opened = /open\.addEventListener\('click', \(\) => show\(menu\.hidden\)\);/;
+assert.match(panel, opened, 'Style lets the press through');
+assert.match(read('web/app.js'), opened, 'and so does Feedback');
+/* The panel is written again on every choice: whoever chose with the keyboard is put back on the choice. */
+{
+  const cut = script.slice(script.indexOf('const stopOf = '), script.indexOf('function writeMenu(menu)'));
+  assert(cut.length > 100, 'the redraw is extractable');
+  const choice = (value, on) => {
+    const one = { value, on, tabIndex: 0, matches: () => false, classList: { contains: () => one.on }, attributes: [{ name: 'data-ui-theme-pick', value }], focused: 0, focus() { this.focused++; } };
+    return one;
+  };
+  let radios = [choice('', true), choice('slate', false), choice('old-school', false)];
+  const menu = {
+    contains: one => radios.includes(one),
+    querySelectorAll: () => [{ querySelectorAll: () => radios }],
+    querySelector: wanted => radios.find(one => wanted === '[data-ui-theme-pick="' + one.value + '"]') || null
+  };
+  const page = { activeElement: radios[1], getElementById: () => menu };
+  const redraw = new Function('document', 'CSS', 'writeMenu', cut + '; return drawMenu;')(page, { escape: String },
+    () => { radios = [choice('', false), choice('slate', true), choice('old-school', false)]; });
+  redraw();
+  assert.deepEqual(radios.map(one => one.focused), [0, 1, 0], 'the keyboard is back on the choice just made');
+  assert.deepEqual(radios.map(one => one.tabIndex), [-1, 0, -1], 'and a group is one stop: the one chosen');
+}
+
 console.log('ui themes: ' + themes.join(', ') + ' ok');

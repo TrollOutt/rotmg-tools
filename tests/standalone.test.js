@@ -255,6 +255,17 @@ assert(Buffer.from(offline.data.whatsNew.art['realm-tools.png'].split(',')[1], '
   .equals(fs.readFileSync(path.join(root, 'docs/assets/ring/realm-tools.png'))), 'the name beside the served page is the kept copy\'s');
 assert(served.html.includes('<link rel="preload" as="image" href="assets/ring/realm-tools.png">'), 'the served page asks for its name early');
 assert(!offline.html.includes('rel="preload" as="image" href="assets/ring/'), 'the kept copy has nothing beside it to ask for');
+// A link to the site carries a line and a picture; both must be whole addresses in the head, and the picture there.
+{
+  const head = served.html.slice(0, served.html.indexOf('<style>'));
+  assert.match(head, /<meta name="description" content="[^"]{40,160}">/, 'the page says what it is');
+  const picture = /<meta property="og:image" content="https:\/\/[^"]+\/(assets\/share\/[^"/]+\.png)">/.exec(head);
+  assert(picture, 'and names its picture by a whole address');
+  const card = fs.readFileSync(path.join(root, 'docs', picture[1]));
+  assert.deepEqual([card.readUInt32BE(16), card.readUInt32BE(20)], [1200, 630], 'the size it says');
+  assert(card.length < 512 * 1024, 'and small enough to be asked for by a chat');
+  assert(!offline.html.includes('property="og:'), 'the kept copy has no address to be linked by');
+}
 assert.equal(Object.keys(served.data.whatsNew.art).length + 1, Object.keys(offline.data.whatsNew.art).length,
   'nothing else left the served page');
 assert(offline.data.indexSheet.startsWith('data:image/png;base64,'));

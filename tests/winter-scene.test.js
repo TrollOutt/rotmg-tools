@@ -46,6 +46,14 @@ assert.equal(new Date(Date.UTC(+end[1], +end[2], +end[3])).toISOString().slice(0
 
 // A fractional display scale (125%) must not reach the canvases: it combs the snow with seams.
 assert(/Math\.floor\(host\.devicePixelRatio/.test(source), 'the canvases use a whole pixel ratio');
+// The village stands lower where it would cover the writing, and says how tall it is so a list of cards ends above it.
+{
+  const scale = /S = (W < 700 \|\| [^;]+);/.exec(source);
+  assert(scale, 'the village has a scale by window');
+  const of = (W, H) => vm.runInNewContext(scale[1], { W, H });
+  assert.deepEqual([of(390, 844), of(1280, 720), of(768, 1024), of(1600, 900)], [2, 2, 3, 4], 'smaller on a phone and in a short window');
+  assert(/setProperty\('--village'/.test(source) && /var\(--village/.test(read('web/style.css')), 'and the page makes room for it');
+}
 // Snow comes off whatever moves, not only what changes shape: a band stepping aside sheds too,
 // and when the map opens the scene stays long enough for all of it to fall.
 assert(/Math\.abs\(ox - s\.ox\) \+ Math\.abs\(oy - s\.oy\) > JOLT/.test(source), 'a band that travels sheds its snow');
