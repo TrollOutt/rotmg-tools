@@ -3402,8 +3402,18 @@ function bind() {
     sayTabNote('');
     const fold = event.target.closest('[data-toggle-group]');
     if (fold) { toggleGroup(fold.dataset.toggleGroup); return; }
+    const sum = event.target.closest('[data-total-group]');
+    if (sum) {
+      state.openTotal = state.openTotal === sum.dataset.totalGroup ? null : sum.dataset.totalGroup;
+      state.editingGroup = null;
+      renderTabs();
+      const again = $('tabBar').querySelector('[data-total-group="' + CSS.escape(sum.dataset.totalGroup) + '"]');
+      if (again) again.focus();
+      return;
+    }
     const edit = event.target.closest('[data-edit-group]');
     if (edit) {
+      state.openTotal = null;
       state.editingGroup = state.editingGroup === edit.dataset.editGroup ? null : edit.dataset.editGroup;
       renderTabs();
       const field = $('tabBar').querySelector('[data-group-name]');
@@ -3429,6 +3439,14 @@ function bind() {
   $('tabBar').addEventListener('keydown', event => {
     // The close cross sits inside the tab's own button and takes no focus:
     // Delete on the tab is how a keyboard closes it.
+    if (event.key === 'Escape' && state.openTotal) {
+      const id = state.openTotal;
+      state.openTotal = null;
+      renderTabs();
+      const button = $('tabBar').querySelector('[data-total-group="' + CSS.escape(id) + '"]');
+      if (button) button.focus();
+      return;
+    }
     const onTab = event.key === 'Delete' && event.target.closest('[data-tab]');
     if (onTab && state.tabs.length > 1) {
       event.preventDefault();
@@ -3452,9 +3470,10 @@ function bind() {
   });
   document.addEventListener('click', event => {
     // A target the strip has just redrawn away was inside it, not outside.
-    if (!state.editingGroup || !event.target.isConnected
+    if (!(state.editingGroup || state.openTotal) || !event.target.isConnected
       || event.target.closest('#tabBar .tab-group')) return;
     state.editingGroup = null;
+    state.openTotal = null;
     renderTabs();
   });
   /*
@@ -3849,6 +3868,9 @@ function drawTabs() {
           + ` title="${group.collapsed ? 'Show' : 'Fold away'} the tabs of ${html(group.label)}">`
           + `<span class="tab-group-label">${html(group.label)}</span>`
           + `<span class="tab-group-count">${members.length}</span></button>`
+          + `<button type="button" class="tab-group-sum" data-total-group="${html(group.id)}"`
+          + ` aria-expanded="${state.openTotal === group.id ? 'true' : 'false'}"`
+          + ` title="What ${html(group.label)} takes in all">${dustIcon('Red')}Total</button>`
           + `<button type="button" class="tab-group-edit" data-edit-group="${html(group.id)}"`
           + ` aria-expanded="${state.editingGroup === group.id ? 'true' : 'false'}"`
           + ` title="Rename or recolour ${html(group.label)}" aria-label="Rename or recolour ${html(group.label)}">✎</button>`
@@ -3856,6 +3878,7 @@ function drawTabs() {
           + ` title="Close every tab of ${html(group.label)}" aria-label="Close every tab of ${html(group.label)}">×</span>`;
         box.append(head);
         if (state.editingGroup === group.id) box.append(groupMenu(group, colour));
+        if (state.openTotal === group.id) box.append(groupTotal(group));
         bar.append(box);
         into = box;
         openGroup = group.id;
@@ -4068,6 +4091,82 @@ function groupMenu(group, colour) {
       + ` title="${name}" aria-label="${name}"></button>`).join('')
     + `</div>`;
   return menu;
+}
+
+/*
+ * What the whole build takes: one row per item and the sums under them. Each
+ * item is planned as its own tab plans it, one after the other between two
+ * frames, and kept until its setup or the artifacts you may use change.
+ */
+const groupPlans = new Map();
+const planKey = setup => JSON.stringify([setup.item, setup.rarity, setup.type, setup.dust, setup.subtypes || [], setup.slots, setup.tiers,
+  state.filters, [...blacklistedArtifacts()].sort()]);
+const groupTabs = id => state.tabs.filter(tab => tab.group && tab.group.id === id);
+let totalRun = 0, totalAsked = '';
+
+async function planSetup(setup, options) {
+  const config = configOf(setup);
+  const { missing, overloaded, ready } = whatIsMissing(config);
+  if (!ready) return { why: overloaded ? 'needs more slots' : config.slots ? 'nothing wanted' : `needs ${missing[0]}` };
+  const goals = [config.desired, ...config.goals].filter(Boolean);
+  const { artifacts, unreachable } = planInputs(goals);
+  if (unreachable.length) return { why: `needs ${unreachable[0].via}` };
+  const plan = await EnchantEngine.planGoalsAsync(state.data, config, goals, Object.assign({ artifacts }, options));
+  if (!plan) return null;                                  // no longer asked for
+  return plan.feasible ? { needs: plan.needs, rerolls: plan.rerolls, own: config.dust } : { why: 'no order works' };
+}
+
+async function runGroupTotal(id) {
+  const asked = groupTabs(id).map(tab => planKey(tab.setup)).join();
+  if (asked === totalAsked) return;
+  totalAsked = asked;
+  const run = ++totalRun;
+  const cancelled = () => run !== totalRun || state.openTotal !== id || document.body.dataset.page !== 'enchant';
+  const breathe = budgetedYield(12);
+  if (groupPlans.size > 60) groupPlans.clear();
+  await yieldToUi();
+  for (const tab of groupTabs(id)) {
+    const key = planKey(tab.setup);
+    if (groupPlans.has(key)) continue;
+    const answer = cancelled() ? null : await planSetup(tab.setup, { breathe, cancelled });
+    if (!answer) { if (run === totalRun) totalAsked = ''; return; }
+    groupPlans.set(key, answer);
+    const box = $('tabBar').querySelector('[data-group-total]');
+    if (box) box.innerHTML = groupTotalRows(id);
+  }
+}
+
+function groupTotalRows(id) {
+  const sum = { needs: { dust: new Map(), artifacts: new Map() }, rerolls: 0 };
+  let waiting = 0, counted = 0;
+  const add = (into, from) => { for (const [name, amount] of from) into.set(name, (into.get(name) || 0) + amount); };
+  const rows = groupTabs(id).map(tab => {
+    const plan = groupPlans.get(planKey(tab.setup));
+    if (!plan) waiting++;
+    else if (plan.needs) { counted++; add(sum.needs.dust, plan.needs.dust); add(sum.needs.artifacts, plan.needs.artifacts); sum.rerolls += plan.rerolls; }
+    const figures = !plan ? '<span class="total-why">…</span>'
+      : !plan.needs ? `<span class="total-why">${html(plan.why)}</span>`
+        : [...plan.needs.dust].sort((a, b) => (b[0] === plan.own) - (a[0] === plan.own))
+          .map(([type, amount]) => `<span>${dustIcon(type)}${count(amount)}</span>`).join('');
+    return `<button type="button" class="total-row${tab.id === state.activeTab ? ' is-on' : ''}" data-tab="${html(tab.id)}" title="${html(`Open ${tab.label}`)}">`
+      + `<span class="total-art">${itemArt(tab.setup.item, null, 24, 'total-pic')}</span><b>${html(tab.label)}</b>`
+      + `<span class="total-dust">${figures}</span>`
+      + `<span class="total-rolls">${plan && plan.needs ? plural(count(plan.rerolls), 'reroll') : ''}</span></button>`;
+  }).join('');
+  const total = waiting ? '<p class="total-sum total-why">Adding up…</p>'
+    : counted ? `<div class="total-sum">${needsHtml(sum.needs, sum.rerolls, '')}</div>` : '';
+  return rows + total;
+}
+
+function groupTotal(group) {
+  const box = document.createElement('div');
+  box.className = 'tab-group-menu group-total';
+  box.dataset.groupTotal = group.id;
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-label', `What ${group.label} takes, on average`);
+  box.innerHTML = groupTotalRows(group.id);
+  runGroupTotal(group.id);
+  return box;
 }
 
 /* Every tab of a group carries its own copy of the group, so a change is
