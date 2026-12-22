@@ -287,6 +287,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--sk-acc
 .dye-type-box .filter-box-head { display: none; }
 .dye-type-box #dyeCategories { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .dye-type-box .filter-chip { justify-content: center; min-width: 0; padding: 2px 4px; }
+@media (min-width: 1041px) and (max-width: 1180px) { .dye-type-box .filter-chip { gap: 3px; padding: 2px; } }
 
 /* A dye is shown as the client's own item sprite, with what it does to a
    character badged onto it: the colour it lays down, or that it moves. */
@@ -406,7 +407,11 @@ a.way-from:hover { border-color: transparent; text-decoration: underline; }
 }
 .combo-saved-card:hover .combo-delete, .combo-delete:focus-visible { opacity: 1; }
 .combo-delete:hover { color: var(--sk-bad); border-color: var(--sk-bad); }
-@media (hover: none) { .combo-delete { opacity: .85; } }
+/* Under a finger the cross stands beside the picture, not on it. */
+@media (hover: none) {
+  .combo-saved-card { display: flex; }
+  .combo-delete { position: static; width: 26px; height: 46px; background: transparent; font-size: 16px; opacity: 1; }
+}
 
 /* ---------------- the stage ---------------- *
  * The reason for the page, so it has all the height the rows round it leave.
@@ -492,6 +497,12 @@ a.way-from:hover { border-color: transparent; text-decoration: underline; }
 }
 /* Too narrow for one line: always two. */
 @container stage (max-width: 480px) { .sandbox-bar { flex-wrap: wrap; } }
+/* A list dragged wide leaves this little: the skin on a line of its own, as on a phone. */
+@container stage (max-width: 400px) {
+  .selected-index-top { grid-template-columns: 1fr 1fr; }
+  .chosen-card[data-kind="skin"] { grid-column: 1 / -1; }
+  .chosen-card:not([data-kind="skin"]) { height: 48px; }
+}
 
 @container stage (max-width: 470px) { .chosen-card[data-kind="skin"] .chosen-name { font-size: 13px; } }
 
@@ -572,7 +583,7 @@ a.way-from:hover { border-color: transparent; text-decoration: underline; }
   .list-tabs button { height: 38px; padding: 0 8px; color: var(--sk-muted); font-size: 13px; font-weight: 600; }
   .list-tabs button.selected { color: var(--sk-text); border-color: var(--sk-accent); background: rgb(var(--ui-hi, 121 197 232) / .13); }
   /* Scrolled to the end, the stage, the two tabs and the list fill the screen. */
-  .catalogue, .dyes { order: 7; height: calc(100vh - var(--stage-high) - var(--nav-top, 46px) - 68px); min-height: 380px; }
+  .catalogue, .dyes { order: 7; height: calc(100vh - var(--stage-high) - var(--nav-top, 46px) - 62px); min-height: 380px; }
   .panel-title { display: none; }
   main[data-list="skins"] .dyes, main[data-list="dyes"] .catalogue { display: none; }
   .class-grid { grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); }
