@@ -104,8 +104,24 @@
   const communityRecords = () => cardData.communityRecords();
   whenWarm(() => cardData.loadForge());
   const forgeExtra = () => cardData.forgeExtra();
+  /*
+   * What an enchantment makes a weapon fire, one row per kind of shot. A combo
+   * is given by the shots of its whole cycle, one row for each.
+   */
+  function enchantFires(r) {
+    const n = v => Number.isInteger(v) ? v.toLocaleString('en-US') : String(v), span = f => n(f.low) + (f.low !== f.high ? '–' + n(f.high) : '');
+    return EnchantEngine.shotKinds(r.sub).flatMap(kind => kind.shots.map(f => {
+      const combo = kind.shots.length > 1, many = combo ? Math.round(f.many * f.volley.length) : f.volley ? f.volley.join('/') : kind.many;
+      return {
+        title: kind.set ? 'Fires instead' : 'Fires as well', damage: (many === 1 && !combo ? '' : many + ' × ') + span(f),
+        how: [combo ? 'in a combo of ' + f.volley.length + ' steps' : f.volley ? 'in turn' : '', f.burst ? 'in bursts of ' + f.burst.many : '',
+          'at ' + Math.round(f.rate * 100) + '% rate of fire', f.pierce ? 'ignores defense' : '', f.through ? 'hits multiple targets' : '',
+          (combo ? n(f.reach) : kind.near === kind.far ? n(kind.far) : n(kind.near) + '–' + n(kind.far)) + ' tiles'].filter(Boolean).join(' · ')
+      };
+    }));
+  }
   // Both card layouts read the same lazy payload, including in the kept copy.
-  window.RealmCardExtras = { forge: forgeExtra, read: readCardFile, asset: cardAssetUrl, warm, whenWarm, sharedJson, missed };
+  window.RealmCardExtras = { forge: forgeExtra, read: readCardFile, asset: cardAssetUrl, warm, whenWarm, sharedJson, missed, enchantFires };
   const index = () => window.ROTMG_SHARED_DATA && window.ROTMG_SHARED_DATA.index;
   function recs() {
     const s = index();
@@ -446,6 +462,7 @@
       const never = (r.refuses || '').split(',').filter(Boolean).map(x => chip(esc(x), 'fc2-no')).join('');
       parts.push(part('Effect', (r.about ? '<ul class="ix-does"><li>' + esc(r.about) + '</li></ul>' : '') + factsDl(rows)
         + (fits ? linkRows([['Goes on', fits]]) : '') + (never ? linkRows([['Never on', never]]) : '')));
+      if (r.sub) parts.push(part('What it fires', factsDl(enchantFires(r).map(f => [f.title, '<b>' + f.damage + '</b> ' + f.how]))));
     }
     if (r.kind === 'set') {
       if (!penaltyOf(r)) parts.push(part('Full set skin', setSkin(r, true)));
@@ -2922,11 +2939,13 @@
       if (r.weight) figs.push(figure('Rolls', rare, 'weight ' + n(r.weight) + ' in its pools'));
       if (r.pools) figs.push(figure('Pools', n(r.pools), 'that can roll it'));
       const parts = [sec('What it does', '<p class="pk-big">' + esc(r.about || '').replace(/\r?\n/g, '<br>') + '</p>')];
+      const fires = r.sub ? window.RealmCardExtras.enchantFires(r) : [];
+      if (fires.length) parts.push(sec('What it fires', '<div class="pg-figs">' + fires.map(f => figure(f.title, f.damage, f.how)).join('') + '</div>'));
       // A pool has no picture of its own: it is shown with the enchantment it favours.
       if (pools.length) parts.push(sec('Favoured by', '<div class="pg-srcs">' + pools.map(p => srcCard(p.art ? p : Object.assign({}, p, { art: r.art }), 'rolls it more often')).join('') + '</div>'));
       const awaken = linkIds(blocks, /awaken/i).filter(x => x.kind === 'item');
       if (awaken.length) parts.push(sec('Awakens on', tilesOf(awaken)));
-      return { eyebrow: ['Enchantment'].concat((r.labels || []).includes('UNIQUE') ? ['Unique'] : []), chips: '', figs, parts, quiet: true, keep: [/^Effect|^Links|^Tags/] };
+      return { eyebrow: ['Enchantment'].concat((r.labels || []).includes('UNIQUE') ? ['Unique'] : []), chips: '', figs, parts, quiet: true, keep: [/^Effect|^What it fires|^Links|^Tags/] };
     },
     status(r, root, blocks) {
       const bad = r.tone === 'bad';

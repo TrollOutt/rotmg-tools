@@ -435,7 +435,9 @@ async function loadItemOptimizerTheory() {
       (out.items || []).map(one => [one.name, one])
     );
 
+    // Under each name the best tier first, then the others and what the same name does on other gear.
     out.byCharm = new Map();
+    out.charmOf = new Map();
     // What the client says of each tier, for the values on the tier keys.
     out.byTier = new Map();
 
@@ -446,12 +448,10 @@ async function loadItemOptimizerTheory() {
         if (!out.byTier.has(key)) out.byTier.set(key, []);
         out.byTier.get(key)[tier - 1] = one.says;
       }
-      const had = out.byCharm.get(key);
-
-      if (!had || itemOptimizerWorth(one) > itemOptimizerWorth(had)) {
-        out.byCharm.set(key, one);
-      }
+      if (!out.byCharm.has(key)) out.byCharm.set(key, []);
+      out.byCharm.get(key).push(one);
     }
+    for (const kin of out.byCharm.values()) kin.sort((a, b) => itemOptimizerWorth(b) - itemOptimizerWorth(a));
 
     return out;
   } catch (error) {
@@ -478,12 +478,24 @@ async function ensureItemOptimizerTheory() {
   return itemOptimizerTheoryPromise;
 }
 
-function itemOptimizerCharm(name) {
+/*
+ * An enchantment as this item carries it: the Path of the Magus is one on a
+ * staff and another on a bow. The client says which by the item's labels.
+ */
+const itemOptimizerLabels = said => String(said || '').split(',').map(one => one.trim()).filter(Boolean);
+function itemOptimizerCharm(name, item) {
   if (!state.theory || !state.theory.byCharm) return null;
 
-  return state.theory.byCharm.get(
-    itemOptimizerEnchantKey(name)
-  ) || null;
+  const at = name + '\n' + (item ? item.name : '');
+  let found = state.theory.charmOf.get(at);
+  if (found === undefined) {
+    const kin = state.theory.byCharm.get(itemOptimizerEnchantKey(name)) || [];
+    const labels = new Set(itemOptimizerLabels(item && item.labels));
+    found = kin.find(one => itemOptimizerLabels(one.fits).every(label => labels.has(label))
+      && !itemOptimizerLabels(one.notFits).some(label => labels.has(label))) || kin[0] || null;
+    state.theory.charmOf.set(at, found);
+  }
+  return found;
 }
 
 /*
@@ -564,7 +576,7 @@ function itemOptimizerStats(item, names) {
   addWorn(item && item.worn);
 
   const charms = names
-    .map(itemOptimizerCharm)
+    .map(name => itemOptimizerCharm(name, item))
     .filter(Boolean);
 
   for (const charm of charms) {
@@ -619,7 +631,7 @@ function itemOptimizerStats(item, names) {
   return out;
 }
 
-function itemOptimizerScale(names) {
+function itemOptimizerScale(names, item) {
   const out = {
     dmg: 1,
     rate: 1,
@@ -628,7 +640,7 @@ function itemOptimizerScale(names) {
   };
 
   for (const name of names) {
-    const charm = itemOptimizerCharm(name);
+    const charm = itemOptimizerCharm(name, item);
 
     if (!charm || !charm.mul) continue;
 
@@ -642,11 +654,11 @@ function itemOptimizerScale(names) {
   return out;
 }
 
-function itemOptimizerSubs(names) {
+function itemOptimizerSubs(names, item) {
   const out = [];
 
   for (const name of names) {
-    const charm = itemOptimizerCharm(name);
+    const charm = itemOptimizerCharm(name, item);
 
     for (const part of (charm && charm.sub) || []) {
       out.push(part);
@@ -654,260 +666,6 @@ function itemOptimizerSubs(names) {
   }
 
   return out;
-}
-
-const ITEM_OPTIMIZER_SHOTS_AT =
-  dex => 1.5 + 6.5 * (dex / 75);
-
-function itemOptimizerLanded(roll, att, def, pierce) {
-  const dealt = roll * (0.5 + att / 50);
-
-  if (pierce) return dealt;
-
-  return Math.max(
-    dealt * 0.15,
-    dealt - def
-  );
-}
-
-function itemOptimizerBurstCycle(burst, rate, dex) {
-  if (!burst || !(burst.many > 1) || !(rate > 0)) {
-    return null;
-  }
-
-  const quick =
-    Math.max(0, Math.min(1, dex / 75));
-
-  const wait =
-    burst.wait +
-    (burst.rush - burst.wait) * quick;
-
-  const run = burst.many / rate;
-
-  return {
-    every: Math.max(run, wait),
-    shots: burst.many
-  };
-}
-
-function itemOptimizerWeaponDps(
-  item,
-  stats,
-  scale,
-  extra
-) {
-  if (!item || !item.shots || !item.shots.length) {
-    return 0;
-  }
-
-  const by =
-    scale || {
-      dmg: 1,
-      rate: 1,
-      life: 1,
-      fast: 1
-    };
-
-  const swaps =
-    (extra || []).filter(one => one.how === 'set');
-
-  const channels = !swaps.length
-    ? item.shots.filter(one => one.subattack)
-    : [];
-
-  if (channels.length) {
-    let dps = 0;
-    let firstCycle = null;
-
-    for (const shot of channels) {
-      const roll =
-        (
-          shot.low +
-          (
-            shot.high === undefined
-              ? shot.low
-              : shot.high
-          )
-        ) / 2 * by.dmg;
-
-      const each =
-        itemOptimizerLanded(
-          roll,
-          stats.att,
-          0,
-          shot.pierce
-        );
-
-      const ownRate =
-        shot.rate === undefined
-          ? (
-              item.rate === undefined
-                ? 1
-                : item.rate
-            )
-          : shot.rate;
-
-      const rate =
-        ITEM_OPTIMIZER_SHOTS_AT(stats.dex) *
-        ownRate *
-        by.rate;
-
-      const many =
-        shot.many ||
-        item.many ||
-        1;
-
-      const cycle =
-        itemOptimizerBurstCycle(
-          shot.burst || item.burst,
-          rate,
-          stats.dex
-        );
-
-      if (!firstCycle && cycle) {
-        firstCycle = cycle;
-      }
-
-      dps += cycle
-        ? each * many * cycle.shots / cycle.every
-        : each * many * rate;
-    }
-
-    let along = 0;
-
-    for (const one of extra || []) {
-      if (one.how !== 'add') continue;
-
-      const shot = one.shots && one.shots[0];
-      if (!shot) continue;
-
-      const roll =
-        (
-          shot.low +
-          (
-            shot.high === undefined
-              ? shot.low
-              : shot.high
-          )
-        ) / 2 * by.dmg;
-
-      along +=
-        itemOptimizerLanded(
-          roll,
-          stats.att,
-          0,
-          shot.pierce
-        ) *
-        (one.many || 1);
-    }
-
-    if (along) {
-      const first = channels[0];
-
-      const ownRate =
-        first.rate === undefined
-          ? (
-              item.rate === undefined
-                ? 1
-                : item.rate
-            )
-          : first.rate;
-
-      const rate =
-        ITEM_OPTIMIZER_SHOTS_AT(stats.dex) *
-        ownRate *
-        by.rate;
-
-      dps += firstCycle
-        ? along * firstCycle.shots / firstCycle.every
-        : along * rate;
-    }
-
-    return dps;
-  }
-
-  const shot =
-    swaps.length
-      ? swaps[swaps.length - 1].shots[0]
-      : item.shots[0];
-
-  const roll =
-    (
-      shot.low +
-      (
-        shot.high === undefined
-          ? shot.low
-          : shot.high
-      )
-    ) / 2 * by.dmg;
-
-  const each =
-    itemOptimizerLanded(
-      roll,
-      stats.att,
-      0,
-      shot.pierce
-    );
-
-  const rate =
-    ITEM_OPTIMIZER_SHOTS_AT(stats.dex) *
-    (
-      item.rate === undefined
-        ? 1
-        : item.rate
-    ) *
-    by.rate;
-
-  const many =
-    (
-      swaps.length
-        ? swaps[swaps.length - 1].many
-        : item.many
-    ) || 1;
-
-  const cycle =
-    itemOptimizerBurstCycle(
-      item.burst,
-      rate,
-      stats.dex
-    );
-
-  let along = 0;
-
-  for (const one of extra || []) {
-    if (one.how !== 'add') continue;
-
-    const added =
-      one.shots && one.shots[0];
-
-    if (!added) continue;
-
-    const middle =
-      (
-        added.low +
-        (
-          added.high === undefined
-            ? added.low
-            : added.high
-        )
-      ) / 2 * by.dmg;
-
-    along +=
-      itemOptimizerLanded(
-        middle,
-        stats.att,
-        0,
-        added.pierce
-      ) *
-      (one.many || 1);
-  }
-
-  const perShot =
-    each * many + along;
-
-  return cycle
-    ? perShot * cycle.shots / cycle.every
-    : perShot * rate;
 }
 
 const ITEM_OPTIMIZER_REFERENCE_WEAPON = {
@@ -938,15 +696,17 @@ function itemOptimizerScore(goalId, item, names) {
       ? item
       : ITEM_OPTIMIZER_REFERENCE_WEAPON;
 
-  return itemOptimizerWeaponDps(
+  // Theory Crafting's own count, against no armour (web/theory-engine.js).
+  return TheoryEngine.weaponRate(
     weapon,
     {
       att: 75 + (stats.att || 0),
       dex: 75 + (stats.dex || 0)
     },
-    itemOptimizerScale(names),
-    itemOptimizerSubs(names)
-  );
+    0,
+    itemOptimizerScale(names, item),
+    itemOptimizerSubs(names, item)
+  ).dps;
 }
 
 function itemOptimizerFits(
@@ -1097,17 +857,17 @@ async function optimizeItemRun(stale) {
     return;
   }
 
-  if (!state.theory) {
+  if (!state.theory || typeof TheoryEngine === 'undefined') {
     state.itemOptimizeRunning = true;
     state.itemOptimizeSaid = '';
     renderItemOptimizer(config);
 
-    const theory = await ensureItemOptimizerTheory();
+    const [theory, engine] = await Promise.all([ensureItemOptimizerTheory(), ensureTheoryEngine().catch(() => false)]);
 
     if (stale()) return;
     state.itemOptimizeRunning = false;
 
-    if (!theory) {
+    if (!theory || !engine) {
       state.itemOptimizeSaid =
         'The figures could not be loaded. Try again.';
       renderItemOptimizer(config);
@@ -1157,7 +917,7 @@ async function optimizeItemRun(stale) {
         poolConfig
       )
       .filter(mod =>
-        itemOptimizerCharm(mod.name)
+        itemOptimizerCharm(mod.name, item)
       )
       .sort((a, b) =>
         a.name.localeCompare(b.name)
@@ -6328,6 +6088,20 @@ function ensureTheoryPage() {
   }
 
   return theoryScriptLoading.then(run);
+}
+
+/* Theory Crafting's arithmetic alone, for a page that counts with it but does not show it. */
+let theoryEngineLoading = null;
+function ensureTheoryEngine() {
+  if (typeof TheoryEngine !== 'undefined') return Promise.resolve(true);
+  if (!theoryEngineLoading) {
+    theoryEngineLoading = new Promise((resolve, reject) => {
+      const placeholder = document.querySelector('script[data-lazy-src="theory-engine.js"]');
+      const failed = () => { theoryEngineLoading = null; reject(new Error('Could not load the Theory engine.')); };
+      if (placeholder) loadLateScript(placeholder, () => resolve(true), failed); else failed();
+    });
+  }
+  return theoryEngineLoading;
 }
 
 /*

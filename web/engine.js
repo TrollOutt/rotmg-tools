@@ -2468,8 +2468,35 @@ var EnchantEngine = (function () {
       'the pool.'
   };
 
+  /*
+   * What an enchantment makes the weapon fire, one entry per kind of shot:
+   * those alike counted together (Artificial Core's six), a combo as one kind
+   * with its several shots. `set` says they take the place of the weapon's own
+   * and are not fired beside them.
+   */
+  /** @typedef {{low: number, high: number, many: number, rate: number, reach?: number, pierce?: boolean, through?: boolean, volley?: number[], burst?: {many: number, wait: number, rush: number}}} FiredShot */
+  /** @param {{how: string, shots: FiredShot[]}[] | undefined} sub
+   * @returns {{set: boolean, many: number, near: number, far: number, shots: FiredShot[]}[]} */
+  function shotKinds(sub) {
+    /** @type {Map<string, {set: boolean, many: number, near: number, far: number, shots: FiredShot[]}>} */
+    const kinds = new Map();
+    for (const part of sub || []) {
+      const shots = part.shots.filter(shot => shot.low || shot.high);
+      if (!shots.length) continue;
+      const reach = shots.map(shot => shot.reach || 0);
+      const key = JSON.stringify(shots.map(shot => [shot.low, shot.high, shot.pierce, shot.through, shot.rate, shot.burst, shot.volley]));
+      const kind = kinds.get(key) || { set: false, many: 0, near: Infinity, far: 0, shots };
+      kind.set = kind.set || part.how === 'set';
+      kind.many += shots.reduce((sum, shot) => sum + shot.many, 0);
+      kind.near = Math.min(kind.near, ...reach);
+      kind.far = Math.max(kind.far, ...reach);
+      kinds.set(key, kind);
+    }
+    return [...kinds.values()].sort((a, b) => Number(b.set) - Number(a.set));
+  }
+
   const engine = {
-    readBracketGroups, splitSet, parseMods, parseClientMods, parseClientArtifacts, parseClientItems, parseAwakenings, buildDataset,
+    shotKinds, readBracketGroups, splitSet, parseMods, parseClientMods, parseClientArtifacts, parseClientItems, parseAwakenings, buildDataset,
     lockCount, rollsRemaining, lockedLabels, subtypesForItem, itemAllows, eligibleForItem, missingBase, follows, conflictWith,
     eligiblePool, isNaturallyRollable, rollablePool, engravingsFor, isObtainable, obtainablePool, weightFor, weightedPool,
     goalDistribution, distributionFor, oddsAny, oddsAll, tradeoffFamilies, membersOf, choiceGoal, resolveGoal, tierMultiplier, tierMass, tierRules,

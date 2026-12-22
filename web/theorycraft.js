@@ -2471,6 +2471,14 @@ const TINT = {
     return (chance ? chance[1] + '% ' : '') + when[1] + ': ' + (gives.length ? gives.slice(0, 3).join(' ') : '…');
   }
 
+  /* A kind of shot an enchantment gives: "2 x 40-60", "700-800 at 15% rate", "1/2/3/2 x 10-20", three shots in a combo. */
+  function kindSays({ many, shots }) {
+    const [{ rate, burst, volley }] = shots, combo = shots.length > 1;
+    return (volley ? (combo ? '' : volley.join('/') + ' x ') : many > 1 ? many + ' x ' : '')
+      + shots.map(shot => shot.low + (shot.high === shot.low ? '' : '-' + shot.high)).join('/') + (combo ? ' in a combo' : '')
+      + (burst ? ' in bursts of ' + burst.many : '') + (rate === 1 ? '' : ' at ' + Math.round(rate * 100) + '% rate');
+  }
+
   /* Everything an enchantment does, in figures: what it adds, what it scales, what it shoots, what it sets off. */
   function doesEnch(one, bonus) {
     const out = [];
@@ -2500,15 +2508,10 @@ const TINT = {
      * volleys was reading "adds 50-70 adds 50-70 adds 50-70..." right out of
      * its own chip and off the side of the card.
      */
-    const set = (one.sub || []).filter(sub => sub.how === 'set');
-    // One that hurts nobody - snowflakes that slow - adds no damage to speak of.
-    const add = (one.sub || []).filter(sub => sub.how === 'add' && sub.shots[0].high > 0);
-    const span = shot => shot.low + (shot.high === shot.low ? '' : '-' + shot.high);
-    if (set.length) out.push('shoots ' + span(set[set.length - 1].shots[0]));
-    if (add.length) {
-      const most = add.reduce((a, b) => ((b.shots[0].high || 0) > (a.shots[0].high || 0) ? b : a));
-      out.push('adds ' + (add.length > 1 ? add.length + ' x ' : '') + span(most.shots[0]));
-    }
+    const kinds = one.sub ? EnchantEngine.shotKinds(one.sub) : [];
+    const shoots = kinds.filter(kind => kind.set), adds = kinds.filter(kind => !kind.set);
+    if (shoots.length) out.push('shoots ' + shoots.map(kindSays).join(', '));
+    if (adds.length) out.push('adds ' + adds.map(kindSays).join(', '));
     const mod = /(increases|decreases) Stat Mod value\D*(\d+(?:\.\d+)?)%/i.exec(one.says || '');
     if (mod) out.push((mod[1][0].toLowerCase() === 'i' ? '+' : '-') + mod[2] + '% stat mod');
     const off = setsOff(one);
@@ -3076,6 +3079,22 @@ const TINT = {
     box.innerHTML = '<div class="tc-fx-row">' + rows + '</div>';
   }
 
+  /*
+   * The shots of a weapon whose enchantments change them, kind by kind: those
+   * that land alike and leave together counted as one kind, a combo as its
+   * average shot. What each does times how often it leaves is the damage.
+   */
+  function firedKinds(fires) {
+    const kinds = [];
+    for (const one of fires || []) {
+      const kin = kinds.find(kind => kind.turn === one.turn && kind.often === one.often && (one.turn || kind.each === one.each));
+      if (!kin) { kinds.push({ ...one }); continue; }
+      if (one.turn) kin.each = (kin.each * kin.many + one.each * one.many) / (kin.many + one.many);
+      kin.many += one.many;
+    }
+    return kinds.map(kind => (kind.turn ? { each: kind.each, many: 1, often: kind.often * kind.many } : kind));
+  }
+
   let moreOpen = false;
   function drawNumbers() {
     const box = el('tcNumbers');
@@ -3101,9 +3120,10 @@ const TINT = {
      */
     const spellOnly = build.using === 'spell';
     const hand = spellOnly ? numbers.spell : numbers.gun;
+    const kinds = spellOnly ? [] : firedKinds(hand.fires);
     const often = spellOnly
       ? (hand.every ? round(1 / hand.every) : 0)
-      : round(hand.rate);
+      : kinds.length ? kinds.map(kind => round(kind.often)).join(' · ') : round(hand.rate);
     // A nought that comes from standing too far away says so, rather than reading as a broken figure.
     const tooFar = !(numbers.chosen > 0) && distanceOf(build) > 0
       ? ' · nothing reaches at ' + esc(distanceText(distanceOf(build))) : '';
@@ -3120,8 +3140,8 @@ const TINT = {
     const rows = [
       [(DAMAGE_SAYS[build.damage] || DAMAGE_SAYS.weapon) + ' a second' + tooFar, commas(numbers.chosen), true, held('damage', commas)],
       [spellOnly ? 'casts a second' : 'shots a second', often],
-      [spellOnly ? 'each cast' : 'each shot', commas(hand.each)
-        + (hand.many > 1 ? ' x ' + hand.many : '')]
+      [spellOnly ? 'each cast' : 'each shot', (kinds.length ? kinds : [hand])
+        .map(one => commas(one.each) + (one.many > 1 ? ' x ' + one.many : '')).join(' · ')]
     ];
     /*
      * And where it fires in runs, what the run is - since the shots a second
