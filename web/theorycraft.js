@@ -95,28 +95,24 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
   let access = null, profile = null, profileDraft = null, profileSaved = true;
   let itemSearchAliases = new Map();
 
-  /*
-   * The Index owns item identity. TheoryCraft displays the canonical name,
-   * but somebody debugging a new client build may still type the raw client
-   * id or alias they saw in the update data.
-   */
-  function indexItemAliases(index) {
-    const out = new Map();
-    for (const record of (index && index.records) || []) {
-      if (record.kind !== 'item' || !record.name) continue;
-      const names = [...new Set([record.alias, record.clientId]
-        .filter(name => name && name !== record.name))];
-      if (names.length) {
-        out.set(record.name, [...new Set([
-          ...(out.get(record.name) || []),
-          ...names
-        ])]);
-      }
-    }
-    return out;
-  }
+  // What else the client calls an item, and which ones are Limited (web/progression.js).
+  const { itemAliases: indexItemAliases, limitedFrom } = BuildProgression;
 
-  async function loadAccess() {
+  /*
+   * The built site has all of this worked out ahead of time, in one small
+   * file (BuildProgression.pack, tools/build-standalone.js). The page read
+   * from web/ has only what it is worked out from, and does it here.
+   */
+  // A file of this page's own, counted under the loading picture as it comes in (app.js).
+  const readFile = url => (typeof window.readCounted === 'function' ? window.readCounted(url)
+    : fetch(url).then(r => (r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)))));
+  async function readyAccess() {
+    const bundle = window.ROTMG_BUNDLE, sources = (bundle && bundle.sources) || {};
+    if (sources.theoryAccessText) return BuildProgression.unpack(JSON.parse(sources.theoryAccessText));
+    if (!bundle || sources.indexText) return null;
+    return BuildProgression.unpack(JSON.parse(await readFile('assets/theory/access.json')));
+  }
+  async function loadAccess(asked = readyAccess()) {
     async function read(key, paths, asText = false) {
       const shared = window.ROTMG_SHARED_DATA
         || (window.ROTMG_SHARED_DATA = {});
@@ -148,6 +144,11 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
       throw new Error('Progression data unavailable');
     }
     try {
+      const ready = await asked;
+      if (ready) {
+        itemSearchAliases = ready.aliases; limitedNames = ready.limited; access = ready.catalogue;
+        return;
+      }
       const [index, wiki, realm, ratings, community] = await Promise.all([
         read('indexText', ['assets/index/index.json', '../data/Index/index.json']),
         read('wikiText', ['assets/index/wiki.json', '../data/Index/wiki.json']),
@@ -1500,18 +1501,6 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
    * read for the progression, and the names are taken from there.
    */
   let limitedNames = new Set();
-  function limitedFrom(community) {
-    const records = community && community.records;
-    const list = Array.isArray(records) ? records : Object.values(records || {});
-    const out = new Set();
-    for (const one of list) {
-      const tier = one && one.facts && one.facts.tier;
-      if (typeof tier === 'string' && /\(Limited\)/.test(tier) && /^item:/.test(one.id || '')) {
-        out.add(one.id.slice(5));
-      }
-    }
-    return out;
-  }
   /*
    * Only the items I have.
    *
@@ -3019,12 +3008,16 @@ const TINT = {
   /*
    * A full set wears its own look, as it does on the set's Index card: the
    * skin the card extras give the set, side-on, standing and swinging, off
-   * the skins sheet. Read once, the first time a fight is drawn; until then,
-   * and for any build that is not one whole set, the class stands there.
+   * the skins sheet. Read once, the first time a build is one whole set; until
+   * then, and for any other build, the class stands there.
    */
   let setLooks = null;
   const setFrames = new Map();
   function setLookOf(state) {
+    if (!state || !state.gear) return null;
+    const names = HANDS.map(([hand]) => state.gear[hand] && state.gear[hand].name);
+    const kit = (data.sets || []).find(set => names.every(name => name && set.pieces.includes(name)));
+    if (!kit) return null;
     if (setLooks === null) {
       setLooks = false;
       const read = window.RealmCardExtras && window.RealmCardExtras.read;
@@ -3041,10 +3034,8 @@ const TINT = {
           .catch(() => {});
       }
     }
-    if (!setLooks || !state || !state.gear) return null;
-    const names = HANDS.map(([hand]) => state.gear[hand] && state.gear[hand].name);
-    const kit = (data.sets || []).find(set => names.every(name => name && set.pieces.includes(name)));
-    const extra = kit && setLooks.sets['set:' + kit.name];
+    if (!setLooks) return null;
+    const extra = setLooks.sets['set:' + kit.name];
     const skin = extra && extra.skin && setLooks.skins[extra.skin];
     if (!skin) return null;
     if (!setFrames.has(kit.name)) {
@@ -5145,63 +5136,43 @@ const TINT = {
   let started = false;
   let startPromise = null;
   /*
-   * And the page's own markup, kept before anything is written over it.
-   *
-   * Saying "the data is not here yet" replaces the whole of the body - which
-   * is also every element the working page is built out of. Say it once and
-   * the pickers, the lists and the boxes this fills in are gone; a later
-   * attempt that succeeds then goes looking for them and throws on the first
-   * one, leaving the page stuck on a message about a file that is present.
-   *
-   * A load can fail for a moment and be worth trying again - a server that
-   * blinked, a connection that dropped - so the message has to be undoable.
-   * The markup is put back before anything is filled in.
+   * One of the files this page cannot open without did not come: said to the
+   * router, which puts its note and its "Try again" on the page (app.js,
+   * lateToolFailed). Nothing here has been written over, so a second try
+   * starts from the same page as the first.
    */
-  let shell = null;
+  function missing(what) {
+    const error = new Error(what);
+    error.missingData = true;
+    return error;
+  }
   async function runStart() {
     const bundled = window.ROTMG_BUNDLE && window.ROTMG_BUNDLE.sources
       && window.ROTMG_BUNDLE.sources.theoryText;
     let raw = bundled;
+    // Asked for together, and waited for one after the other below: none of them needs another to be read.
+    const asked = readyAccess(), effects = loadStatusInfo(), pieces = loadGearInfo();
+    asked.catch(() => {});
     if (!raw) {
       for (const url of ['assets/theory/theorycraft.json', '../data/TheoryCraft/theorycraft.json']) {
-        raw = await fetch(url).then(r => r.ok ? r.text() : '').catch(() => '');
+        raw = await readFile(url).catch(() => '');
         if (raw) break;
       }
     }
-    if (!raw) {
-      el('tcWelcome').hidden = true;
-      el('tcBody').hidden = false;
-      const box = el('tcBody');
-      if (box) {
-        if (shell === null) shell = box.innerHTML;
-        box.innerHTML = '<p class="tc-missing">The build data is not here yet. '
-          + 'Run <code>node tools/build-theorycraft.js</code>.</p>';
-      }
-      return false;
-    }
+    if (!raw) throw missing('Theory Crafting could not read theorycraft.json (written by tools/build-theorycraft.js).');
     data = JSON.parse(raw);
     data.byClass = {}; data.byItem = {}; data.byEnch = {}; data.byBoss = {};
     for (const one of data.classes) data.byClass[one.name] = one;
     for (const one of data.items) data.byItem[one.name] = one;
     for (const one of data.enchants) data.byEnch[one.id] = one;
     for (const one of data.bosses) data.byBoss[one.name] = one;
-    statusInfo = await loadStatusInfo();
-    gearInfo = await loadGearInfo();
-    await loadAccess();
+    statusInfo = await effects;
+    gearInfo = await pieces;
+    await loadAccess(asked);
     try { profile = BuildProgression.normalize(JSON.parse(localStorage.getItem(PROFILE_STORE)), access); }
     catch (_) { profile = null; }
-    if (!(await loadRules())) {
-      el('tcWelcome').hidden = true;
-      el('tcBody').hidden = false;
-      const box = el('tcBody');
-      if (box) box.textContent = 'The enchanting data could not be loaded. Reload this page before planning a build.';
-      return false;
-    }
+    if (!(await loadRules())) throw missing('The enchanting data could not be loaded. Reload this page before planning a build.');
     started = true;
-    {
-      const box = el('tcBody');
-      if (shell !== null && box) { box.innerHTML = shell; shell = null; }
-    }
 
     // The sheet's address, once, for every icon on the page to point at.
     {
