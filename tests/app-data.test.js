@@ -24,10 +24,16 @@ const source = read('web/app.js').replace(/\r\n/g, '\n');
 const adapters = [source, source.replace(/\n/g, '\r\n')].map(text => harness(state, () => catalogue, text));
 const [adapter] = adapters;
 let cases = 0;
+// The corpus predates the tier a sent enchantment now carries: everything else
+// about a hand-over is compared with it, and the tiers are checked below.
+function apart(answer) {
+  for (const slot of (answer.value && answer.value.setup.slots) || []) delete slot.tiers;
+  return answer;
+}
 function parity(actual, expected, label) { assert.deepEqual(actual, expected, label); cases++; }
 for (const [name, expected] of corpus.resolve) parity(capture(() => api.resolveItem(name)), expected, 'item: ' + name);
 for (const [name, expected] of corpus.enchant) parity(capture(() => api.handoverEnchantName(name)), expected, 'enchant: ' + name);
-for (const [said, expected] of corpus.handover) parity(capture(() => api.handoverSetup(said)), expected, 'handover: ' + said.item);
+for (const [said, expected] of corpus.handover) parity(apart(capture(() => api.handoverSetup(said))), expected, 'handover: ' + said.item);
 parity(plain(api.knownItemNames()), corpus.names, 'ordered, deduplicated picker names');
 // Both line endings retain all frozen results and exactly one shared factory.
 for (const adapter of adapters) {
@@ -35,7 +41,7 @@ for (const adapter of adapters) {
     assert.deepEqual(capture(() => adapter.resolveItem(name)), expected);
   }
   for (const [said, expected] of corpus.handover) {
-    assert.deepEqual(capture(() => adapter.handoverSetup(said)), expected);
+    assert.deepEqual(apart(capture(() => adapter.handoverSetup(said))), expected);
   }
   for (const [name, expected] of corpus.enchant) {
     assert.deepEqual(capture(() => adapter.handoverEnchantName(name)), expected);
@@ -60,6 +66,20 @@ const repeated = api.handoverSetup({ item: wikiOnly, slots: [name, name, name, n
 assert.equal(repeated.setup.slots.length, 4);
 assert(repeated.setup.slots.every(s => s.name === name && s.locked === false));
 assert.notStrictEqual(repeated.setup.slots[0], repeated.setup.slots[1]);
+
+// A build sent with its tiers is asked for with them: this one, or better.
+{
+  const slots = api.handoverSetup({ item: 'Staff of the Cosmic Whole',
+    slots: ['Attack Bonus IV', 'Dexterity Bonus II', 'Attack -Mana Tradeoff I', 'Unholy Spirits'] }).setup.slots;
+  assert.deepEqual(slots, [
+    { name: 'Attack Bonus', locked: false, tiers: [4] },
+    { name: 'Dexterity Bonus', locked: false, tiers: [2, 3, 4] },
+    { name: 'Attack -Mana Tradeoff', locked: false, tiers: [1, 2, 3, 4] },
+    { name: 'Unholy Spirits', locked: false }
+  ], 'the tier of a sent enchantment is the lowest its slot accepts');
+  assert.deepEqual(api.handoverSetup({ item: 'Staff of the Cosmic Whole', slots: ['Attack Bonus'] }).setup.slots,
+    [{ name: 'Attack Bonus', locked: false }], 'a name without a tier asks for any of them');
+}
 
 const edgeCases = [
   ['missing', null, null], ['empty', { awakenings: new Map(), byName: new Map() }, null], ['partial', {}, null],

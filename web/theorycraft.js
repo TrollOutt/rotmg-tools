@@ -1373,8 +1373,10 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
           if (plainly(other) === bare) { name = other; break; }
         }
       }
-      /* Without the rules, or with no match, the client's name goes as it is: the calculator recognises it. */
-      wanted.push(name || one.name);
+      /* Without the rules, or with no match, the client's name goes as it is: the calculator recognises it.
+         The tier goes with the name, so the calculator prices the tier the build wears and not just any. */
+      const tier = (NUMERAL.exec(one.name) || [''])[0];
+      wanted.push(name ? (NUMERAL.test(name) ? name : name + tier) : one.name);
     }
     return { item: worn.name, slots: wanted };
   }

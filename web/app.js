@@ -43,7 +43,8 @@ const html = value => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '
 const state = {
   data: null,
   ready: false,
-  slots: [1, 2, 3, 4].map(index => ({ index, name: '', locked: false })),
+  // tiers: the tiers a wanted slot accepts, null for any.
+  slots: [1, 2, 3, 4].map(index => ({ index, name: '', locked: false, tiers: null })),
   lastResults: null,
   picker: null,
   tabs: [],
@@ -148,19 +149,20 @@ function enchantIconHtml(mod, className) {
  */
 const STAT_SPELLINGS = {
   life: ['Life', 'Health', 'HP'], mana: ['Mana', 'MP'], attack: ['Attack', 'Att'],
-  defense: ['Defense', 'Defence', 'Def'], speed: ['Speed'], dexterity: ['Dexterity', 'Dex'],
-  vitality: ['Vitality'], wisdom: ['Wisdom']
+  defense: ['Defense', 'Defence', 'Def'], speed: ['Speed', 'Spd'], dexterity: ['Dexterity', 'Dex'],
+  vitality: ['Vitality', 'Vit'], wisdom: ['Wisdom', 'Wis']
 };
 const STAT_OF_WORD = new Map(Object.entries(STAT_SPELLINGS)
   .flatMap(([stat, words]) => words.map(word => [word.toLowerCase(), stat])));
 // Full words in any case ("+3 attack"); abbreviations only as the client
 // writes them, so a stray "def" is never taken for a stat.
 const STAT_WORD = new RegExp(`\\b(${Object.values(STAT_SPELLINGS).flat().join('|')})\\b`, 'gi');
-const STAT_ABBREVIATIONS = new Set(['HP', 'hp', 'MP', 'mp', 'Att', 'Def', 'Dex']);
+const STAT_ABBREVIATIONS = new Set(['HP', 'hp', 'MP', 'mp', 'Att', 'Def', 'Dex', 'ATT', 'DEF', 'SPD', 'DEX', 'VIT', 'WIS']);
+const statOfWord = word => word.length > 3 || STAT_ABBREVIATIONS.has(word) ? STAT_OF_WORD.get(word.toLowerCase()) || '' : '';
 function tintedName(name) {
   return html(name).replace(STAT_WORD, word => {
-    if (word.length <= 3 && !STAT_ABBREVIATIONS.has(word)) return word;
-    return `<span class="tint-${STAT_OF_WORD.get(word.toLowerCase())}">${word}</span>`;
+    const stat = statOfWord(word);
+    return stat ? `<span class="tint-${stat}">${word}</span>` : word;
   });
 }
 // One accepted option on its chip: a tradeoff by the two stats it moves,
@@ -255,9 +257,37 @@ function rerollCostsOf(name) {
   return item && Array.isArray(item.costs) && item.costs.length === 4 ? item.costs : null;
 }
 
+/*
+ * The tiers a slot accepts. A tiered enchantment comes up in one of four
+ * strengths; a slot says the lowest it would settle for, and one build may
+ * want a IV here and anything there. Null stands for all four, which is also
+ * what an enchantment without tiers has.
+ */
+const ALL_TIERS = [1, 2, 3, 4];
+const TIER_NUMERAL = ['', 'I', 'II', 'III', 'IV'];
+function cleanTiers(tiers) {
+  const kept = Array.isArray(tiers) ? ALL_TIERS.filter(tier => tiers.some(one => Number(one) === tier)) : [];
+  return kept.length && kept.length < 4 ? kept : null;
+}
+const tiersOf = slot => (slot && slot.tiers) || ALL_TIERS;
+/* "IV", "III+", or nothing when any tier will do. */
+function tierMark(tiers) {
+  if (!tiers || tiers.length === 4) return '';
+  const lowest = tiers[0];
+  if (lowest + tiers.length !== 5) return tiers.map(tier => TIER_NUMERAL[tier]).join(', ');
+  return TIER_NUMERAL[lowest] + (lowest < 4 ? '+' : '');
+}
+
+/* A wanted enchantment as the answers name it: its stat coloured, and the tier asked for. */
+const wantedName = (name, tiers) => {
+  const mark = tiers ? tierMark([...tiers]) : '';
+  return tintedName(name) + (mark ? ` <em class="tier-mark">${mark}</em>` : '');
+};
+
 function cfg() {
   const filled = filledSlots();
-  const wanted = filled.filter(slot => !slot.locked).map(slot => slot.name);
+  const open = filled.filter(slot => !slot.locked);
+  const wanted = open.map(slot => slot.name);
   return {
     slots: Number($('rarity').value) || 0,
     type: $('itemType').value,
@@ -265,7 +295,8 @@ function cfg() {
     item: $('awakenedItem').value.trim(),
     costs: rerollCostsOf($('awakenedItem').value.trim()),
     subtypes: new Set([...document.querySelectorAll('#subtypePanel input:checked')].map(box => box.value)),
-    tiers: new Set([...document.querySelectorAll('#tiers input:checked')].map(box => Number(box.value))),
+    tiers: new Set(tiersOf(open[0])),
+    goalTiers: open.map(slot => new Set(tiersOf(slot))),
     locks: filled.filter(slot => slot.locked).map(slot => slot.name),
     desired: wanted[0] || '',
     goals: wanted.slice(1)
@@ -371,9 +402,16 @@ async function loadItemOptimizerTheory() {
     );
 
     out.byCharm = new Map();
+    // What the client says of each tier, for the values on the tier keys.
+    out.byTier = new Map();
 
     for (const one of out.enchants || []) {
       const key = itemOptimizerEnchantKey(one.name);
+      const tier = TIER_NUMERAL.indexOf((/\s(IV|I{1,3})$/.exec(one.name) || [])[1] || '');
+      if (tier > 0 && one.says) {
+        if (!out.byTier.has(key)) out.byTier.set(key, []);
+        out.byTier.get(key)[tier - 1] = one.says;
+      }
       const had = out.byCharm.get(key);
 
       if (!had || itemOptimizerWorth(one) > itemOptimizerWorth(had)) {
@@ -412,6 +450,60 @@ function itemOptimizerCharm(name) {
   return state.theory.byCharm.get(
     itemOptimizerEnchantKey(name)
   ) || null;
+}
+
+/*
+ * What each tier of an enchantment gives, read off the client's own sentences:
+ * "Increases Attack by 1.4" to "by 3.8". The figures that change from tier to
+ * tier are the ones worth showing, each with its sign and its stat's colour.
+ */
+const A_NUMBER = /(\d+(?:\.\d+)?)/;
+function tierSentences(name) {
+  const said = state.theory && state.theory.byTier && state.theory.byTier.get(itemOptimizerEnchantKey(name));
+  return said && said.length === 4 && said.every(Boolean) ? said.map(one => one.split(A_NUMBER)) : null;
+}
+function tierFigures(name) {
+  const said = tierSentences(name);
+  if (!said) return null;
+  const moving = [];
+  for (let at = 1; at < said[0].length; at += 2) if (said.some(one => one[at] !== said[0][at])) moving.push(at);
+  return said.map(parts => moving.slice(0, 2).map(at => {
+    const before = parts[at - 1], after = parts[at + 1] || '';
+    const next = /^\s*([A-Za-z]+)/.exec(after);
+    const stat = (next && !/^\s*%/.test(after) && statOfWord(next[1]))
+      || [...before.matchAll(/[A-Za-z]+/g)].map(one => statOfWord(one[0])).filter(Boolean).pop() || '';
+    const unit = /^%/.test(after) ? '%' : /^\/s/.test(after) ? '/s' : '';
+    return { text: (/decreas|reduc/i.test(before) ? '−' : '+') + parts[at] + unit, stat };
+  }));
+}
+/* A choice of several shows the figure its options share: every Dexterity
+   tradeoff gives the same Dexterity, whatever it costs. */
+function tierFiguresOf(name) {
+  const all = EnchantEngine.membersOf(state.data, name)
+    .filter(member => { const mod = state.data.byName.get(member); return mod && mod.tags.has('TIERED'); })
+    .map(tierFigures);
+  if (!all.length || all.some(one => !one)) return null;
+  if (all.length === 1) return all[0];
+  return ALL_TIERS.map((_, tier) => {
+    const first = all[0][tier][0];
+    return first && all.every(one => one[tier][0] && one[tier][0].text === first.text && one[tier][0].stat === first.stat) ? [first] : [];
+  });
+}
+/* The share of its rolls each tier takes, over the options that have tiers. */
+function tierShares(name) {
+  const tiered = EnchantEngine.membersOf(state.data, name).map(member => state.data.byName.get(member))
+    .filter(mod => mod && mod.tags.has('TIERED'));
+  const weight = tiered.reduce((sum, mod) => sum + mod.weight, 0);
+  return ALL_TIERS.map((_, at) => tiered.reduce((sum, mod) => sum + mod.weight * (mod.distribution[at] || 0), 0) / (weight || 1));
+}
+const isTiered = name => EnchantEngine.membersOf(state.data, name)
+  .some(member => { const mod = state.data.byName.get(member); return Boolean(mod && mod.tags.has('TIERED')); });
+/* The description over the tiers a slot accepts: "Increases Attack by 1.4–3.8". */
+function describedOver(mod, tiers) {
+  const said = !mod.members && mod.tags.has('TIERED') ? tierSentences(mod.name) : null;
+  if (!said) return mod.description;
+  const low = said[tiers[0] - 1], high = said[tiers[tiers.length - 1] - 1];
+  return low.map((part, at) => at % 2 && part !== high[at] ? `${part}–${high[at]}` : part).join('');
 }
 
 function itemOptimizerStats(item, names) {
@@ -1338,16 +1430,50 @@ function candidatesFor(slot, config) {
  * Rendering: configuration                                            *
  * ------------------------------------------------------------------ */
 
+/* The client's labels as a player reads them: "PROCATTACK" is "Proc attack". */
+const LABEL_WORDS = {
+  SINGLESTAT: 'Single stat', DUALSTAT: 'Dual stat', WEAPONDAMAGE: 'Weapon damage', WEAPONFIRERATE: 'Fire rate',
+  WEAPONRANGE: 'Weapon range', ONSHOOTSTAT: 'On shoot stat', ONHITSTAT: 'On hit stat', ONABILITYSTAT: 'On ability stat',
+  DAMAGERESISTANCE: 'Damage resistance', REWARDBONUS: 'Reward', DUALREWARDBONUS: 'Dual reward', LIFEREGEN: 'Life regen',
+  MANAREGEN: 'Mana regen', MPCOSTREDUCTION: 'MP cost', BULLETCREATE: 'Extra shots', STATMODMULT: 'Wisdom modifier',
+  AWAKENED: 'Awoken', AWAKENEDABILITY: 'Awoken ability'
+};
+const labelWord = tag => LABEL_WORDS[tag]
+  || (word => word.charAt(0) + word.slice(1).toLowerCase())(tag.replace(/^PROC(?=.)/, 'PROC ').replace(/_/g, ' '));
+
 function labelChips(mod) {
   const blocking = state.data.blockingLabels;
-  const tags = [...mod.tags].filter(tag => blocking.has(tag));
-  const excludes = [...mod.excludes];
+  const tags = [...mod.tags].filter(tag => blocking.has(tag)).sort();
+  const excludes = [...mod.excludes].sort();
+  const chip = (kind, mark, tag) => `<i class="chip ${kind}">${mark ? `<b>${mark}</b>` : ''}${html(labelWord(tag))}</i>`;
+  // Nearly always the labels it brings are the ones it refuses: one of a kind per item.
+  if (tags.length && tags.join() === excludes.join()) {
+    return `<span class="chips" title="One of each on an item: it brings these Labels, and cannot be rolled beside them.">${tags.map(tag => chip('one', '', tag)).join('')}</span>`;
+  }
   const parts = [];
-  // The two lists very often hold the same words, so each chip is prefixed:
-  // "+" for a Label this enchantment brings, "⊘" for one it refuses.
-  if (tags.length) parts.push(`<span class="chips" title="Labels this enchantment brings. They remove future candidates that refuse them.">${tags.map(tag => `<i class="chip give"><b>+</b>${html(tag)}</i>`).join('')}</span>`);
-  if (excludes.length) parts.push(`<span class="chips" title="Incompatible Labels: this enchantment cannot be rolled once any of these Labels is already on the item.">${excludes.map(tag => `<i class="chip refuse"><b>⊘</b>${html(tag)}</i>`).join('')}</span>`);
+  if (tags.length) parts.push(`<span class="chips" title="Labels this enchantment brings. They remove future candidates that refuse them.">${tags.map(tag => chip('give', '+', tag)).join('')}</span>`);
+  if (excludes.length) parts.push(`<span class="chips" title="Incompatible Labels: this enchantment cannot be rolled once any of these Labels is already on the item.">${excludes.map(tag => chip('refuse', '⊘', tag)).join('')}</span>`);
   return parts.join('');
+}
+
+/*
+ * The four tiers of a wanted enchantment, as keys: what each gives, in its
+ * stat's colour, and its share of the rolls. Pressing one says "this or
+ * better", so at least one tier is always accepted.
+ */
+function tierKeys(slot) {
+  if (!slot.name || slot.locked || !isTiered(slot.name)) return '';
+  const tiers = tiersOf(slot), figures = tierFiguresOf(slot.name), shares = tierShares(slot.name);
+  const said = tierSentences(slot.name);
+  return `<div class="tier-keys" role="group" aria-label="Lowest tier accepted in slot ${slot.index}">${ALL_TIERS.map(tier => {
+    const share = `${RealmI18n.number(shares[tier - 1] * 100, { maximumFractionDigits: 1 })}%`;
+    const worth = figures ? figures[tier - 1].map(one => `<i${one.stat ? ` class="tint-${one.stat}"` : ''}>${html(one.text)}</i>`).join('') : '';
+    const on = tiers.includes(tier);
+    return `<button type="button" class="tier-key${on ? ' on' : ''}" data-tier="${tier}" data-tier-slot="${slot.index}" aria-pressed="${on}"`
+      + ` title="${html(`Accept ${TIER_NUMERAL[tier]}${tier < 4 ? ' or better' : ' only'} · ${share} of its rolls are ${TIER_NUMERAL[tier]}`
+        + (said ? ` · ${said[tier - 1].join('')}` : ''))}">`
+      + `<span class="tier-top"><b>${TIER_NUMERAL[tier]}</b><small>${share}</small></span>${worth ? `<span class="tier-worth">${worth}</span>` : ''}</button>`;
+  }).join('')}</div>`;
 }
 
 function renderSlots() {
@@ -1374,7 +1500,6 @@ function drawSlots() {
     card.className = `slot-card ${!slot.name ? 'is-empty' : slot.locked ? 'is-locked' : 'is-wanted'}`;
     card.dataset.slot = String(index);
 
-    const stateLabel = !slot.name ? 'Empty' : slot.locked ? 'On the item' : 'Wanted';
     /*
      * Any one of several. A wanted slot may accept more than one enchantment,
      * and the odds are then those of landing any of them; a tradeoff family
@@ -1383,33 +1508,37 @@ function drawSlots() {
      */
     const members = mod && !slot.locked ? EnchantEngine.membersOf(state.data, mod.name) : [];
     const many = members.length > 1;
-    const orRow = mod && !slot.locked ? `
-        <div class="slot-or" role="group" aria-label="Accepted in slot ${index}">
-          ${many ? `<span class="or-lead">Any of</span>${members.map(name => `<span class="or-chip" title="${html(name)}">${optionChipHtml(name)}<button type="button" data-drop-member="${index}" data-member="${html(name)}" aria-label="Stop accepting ${html(name)}">×</button></span>`).join('')}` : ''}
-          <button type="button" class="or-add" data-or="${index}" title="Accept other enchantments in this slot too. The odds become those of landing any one of them.">${many ? '+ Add' : '+ Accept another'}</button>
-        </div>` : '';
     const isChoice = Boolean(mod && mod.choice);
+    const said = mod ? describedOver(mod, slot.locked ? ALL_TIERS : tiersOf(slot)) : '';
+    // A tradeoff family is one gain at several prices: its options are named by the price alone.
+    const gains = new Set(members.map(name => (/^(.+?) -.+ Tradeoff$/.exec(name) || [])[1] || name));
+    const optionName = name => (many && gains.size === 1 ? tintedName(name.replace(/^.+? -(.+) Tradeoff$/, '−$1')) : optionChipHtml(name));
+    const orChips = many ? `
+        <div class="slot-or" role="group" aria-label="Accepted in slot ${index}">
+          <span class="or-lead">Any of</span>${members.map(name => `<span class="or-chip" title="${html(name)}">${optionName(name)}<button type="button" data-drop-member="${index}" data-member="${html(name)}" aria-label="Stop accepting ${html(name)}">×</button></span>`).join('')}
+        </div>` : '';
     card.innerHTML = `
       <div class="slot-index">${index}</div>
-      <div class="slot-body">
-        <button class="slot-pick" type="button" data-pick="${index}">
-          ${mod ? enchantIconHtml(mod, 'slot-icon') : '<span class="slot-icon empty">+</span>'}
-          <span class="slot-text">
-            <b${isChoice ? ` title="${html(mod.name)}"` : ''}>${mod ? tintedName(mod.name) : 'Choose an enchantment'}</b>
-            <small>${mod ? tintedName(mod.description) : 'Click to browse everything this item can roll'}</small>
-          </span>
-        </button>
-        ${mod && !isChoice ? `<div class="slot-labels">${labelChips(mod)}</div>` : ''}
-        ${orRow}
+      <button class="slot-pick" type="button" data-pick="${index}">
+        ${mod ? enchantIconHtml(mod, 'slot-icon') : '<span class="slot-icon empty">+</span>'}
+        <span class="slot-text">
+          <b${mod ? ` title="${html(mod.name)}"` : ''}>${mod ? tintedName(mod.name) : 'Choose an enchantment'}</b>
+          ${mod ? `<small title="${html(said)}">${tintedName(said)}</small>` : ''}
+        </span>
+      </button>
+      ${mod ? `<div class="toggle" role="group" aria-label="Slot ${index} state">
+        <button type="button" data-mode="wanted" data-slot="${index}" class="${slot.locked ? '' : 'on'}" aria-pressed="${!slot.locked}" title="Not on the item yet: you want to roll it.">Wanted</button>
+        <button type="button" data-mode="locked" data-slot="${index}" class="${slot.locked ? 'on' : ''}" aria-pressed="${slot.locked}" ${isChoice ? 'disabled' : ''} title="${isChoice ? 'An item carries one enchantment per slot: keep only the one it has to mark it On item.' : 'Already on the item and kept. It costs a slot and doubles every reroll.'}">On item</button>
       </div>
-      <div class="slot-actions">
-        <span class="slot-state">${stateLabel}</span>
-        <div class="toggle" role="group" aria-label="Slot ${index} state">
-          <button type="button" data-mode="wanted" data-slot="${index}" class="${slot.name && !slot.locked ? 'on' : ''}" ${slot.name ? '' : 'disabled'} title="This enchantment is not on the item yet — you want to roll it.">🎯 Wanted</button>
-          <button type="button" data-mode="locked" data-slot="${index}" class="${slot.locked ? 'on' : ''}" ${slot.name && !isChoice ? '' : 'disabled'} title="${isChoice ? 'An item carries one enchantment per slot: keep only the one it has to mark it On item.' : 'This enchantment is already on the item and you keep it. It removes candidates, costs a slot and doubles every reroll.'}">🔒 On item</button>
+      <button type="button" class="ghost-x" data-remove="${index}" aria-label="Clear slot ${index}">×</button>
+      <div class="slot-more">
+        ${tierKeys(slot)}
+        ${orChips}
+        <div class="slot-foot">
+          ${slot.locked ? '' : `<button type="button" class="or-add" data-or="${index}" title="Accept other enchantments in this slot too. The odds become those of landing any one of them.">${many ? '+ Add' : '+ Accept another'}</button>`}
+          ${isChoice ? '' : `<span class="slot-labels">${labelChips(mod)}</span>`}
         </div>
-        ${slot.name ? `<button type="button" class="ghost-x" data-remove="${index}" aria-label="Clear slot ${index}">×</button>` : ''}
-      </div>`;
+      </div>` : ''}`;
     list.append(card);
   }
 }
@@ -1609,7 +1738,7 @@ function refresh() {
     hint.className = 'note warn';
     hint.textContent = `Removed from the slots — no longer possible with this configuration: ${dropped.join(', ')}.`;
   }
-  renderTiers(config);
+  loadTierValues();
   const ready = renderCalculateState(config);
   saveSetup();
 
@@ -1633,20 +1762,14 @@ function scheduleCalculation() {
   state.calcTimer = setTimeout(() => { runCalculation(); }, 90);
 }
 
-function renderTiers(config) {
-  // One tier selection applies to every tiered enchantment still wanted.
-  // Looking only at the first target hid this constraint whenever a later
-  // wanted enchantment was tiered.
-  const goals = [config.desired, ...config.goals].filter(Boolean);
-  // A choice of several is tiered as soon as one of its options is: the
-  // engine applies the ticked tiers option by option, so hiding the control
-  // for a mixed choice left a restriction at work that nobody could see.
-  const tiered = goals.some(name => EnchantEngine.membersOf(state.data, name).some(member => {
-    const target = state.data.byName.get(member);
-    return Boolean(target && target.tags.has('TIERED'));
-  }));
-  $('tiers').hidden = !tiered;
-  $('tiers').disabled = !tiered;
+/*
+ * The tier values come with the Theory Crafting data, which is only asked for
+ * once a tiered enchantment is on screen; until it lands the keys show their
+ * numerals and shares.
+ */
+function loadTierValues() {
+  if (state.theory || !state.slots.some(slot => slot.name && isTiered(slot.name))) return;
+  ensureItemOptimizerTheory().then(theory => { if (theory) { renderSlots(); renderItemOptimizer(cfg()); } });
 }
 
 /*
@@ -2474,8 +2597,8 @@ function renderSummary(rows, config) {
   }
 
   const title = multi
-    ? `Targets: <b>${goals.map(name => html(name)).join(' + ')}</b>`
-    : `Target: ${enchantIconHtml(state.data.byName.get(config.desired), 'inline-icon')} <b>${html(config.desired)}</b>`;
+    ? `Targets: <b>${goals.map((name, index) => wantedName(name, config.goalTiers[index])).join(' + ')}</b>`
+    : `Target: ${enchantIconHtml(state.data.byName.get(config.desired), 'inline-icon')} <b>${wantedName(config.desired, config.tiers)}</b>`;
 
   panel.innerHTML = `
     <div class="summary-head">
@@ -2733,26 +2856,9 @@ async function renderBuildPlan(config) {
   }
 
   const dust = amount => `${dustIcon(config.dust)}${count(amount)}`;
+  const tiersByGoal = new Map(goals.map((goal, index) => [goal, config.goalTiers[index]]));
 
   const steps = plan.path.map((step, index) => {
-    const hasDirectHunt = step.hunt && step.hunt.length;
-    const huntNames = hasDirectHunt ? step.hunt : (step.likelyGain || []);
-
-    const tieredHunt = huntNames.some(name => {
-      const members = EnchantEngine.membersOf(state.data, name);
-      return members.some(member => {
-        const mod = state.data.byName.get(member);
-        return Boolean(mod && mod.tags.has('TIERED'));
-      });
-    });
-
-    const tierLabel = [...config.tiers]
-      .sort((a, b) => a - b)
-      .map(tier => ['I', 'II', 'III', 'IV'][tier - 1])
-      .join(', ');
-
-    const tierHint = tieredHunt ? `<small>accepted tier${config.tiers.size === 1 ? '' : 's'} ${tierLabel}</small>` : '';
-
     const sameDustArtifact = step.artifactCharge > 0
       && step.artifactDustType === config.dust;
     const primaryAttempt = step.perReroll
@@ -2787,7 +2893,7 @@ async function renderBuildPlan(config) {
       const mod = !reroll && state.data.byName.get(name);
       return `
         <div class="plan-action-row">
-          <span class="plan-action-name">${mod ? enchantIconHtml(mod, 'inline-icon') : ''}${html(name)}${reroll ? '<i> alone</i>' : ''}</span>
+          <span class="plan-action-name">${mod ? enchantIconHtml(mod, 'inline-icon') : ''}<span>${wantedName(name, tiersByGoal.get(name))}${reroll ? '<i> alone</i>' : ''}</span></span>
           <span class="plan-action-chance">${percent(decision.chance)}</span>
         </div>`;
     };
@@ -2799,7 +2905,7 @@ async function renderBuildPlan(config) {
     const policy = `
       <div class="plan-policy">
         <section class="plan-policy-group lock">
-          <h4><span aria-hidden="true">✓</span> ${lockFinishes ? 'Lock &amp; finish' : 'Lock &amp; continue'}${tierHint}</h4>
+          <h4><span aria-hidden="true">✓</span> ${lockFinishes ? 'Lock &amp; finish' : 'Lock &amp; continue'}</h4>
           ${lockDecisions.length
             ? lockDecisions.map(decision => decisionRow(decision, false)).join('')
             : '<div class="plan-action-empty">No single enchantment to lock here</div>'}
@@ -3037,8 +3143,6 @@ function bind() {
     }
     refresh();
   });
-  $('tiers').addEventListener('change', () => { saveSetup(); if (state.lastResults) runCalculation(); });
-
   $('itemOptimizeGoals').addEventListener('click', event => {
     const goal = event.target.closest('[data-item-goal]');
     if (!goal) return;
@@ -3057,6 +3161,13 @@ function bind() {
   $('slotList').addEventListener('click', event => {
     const pick = event.target.closest('[data-pick]');
     if (pick) { openPicker(Number(pick.dataset.pick)); return; }
+    const tier = event.target.closest('[data-tier]');
+    if (tier) {
+      const lowest = Number(tier.dataset.tier);
+      state.slots[Number(tier.dataset.tierSlot) - 1].tiers = cleanTiers(ALL_TIERS.filter(one => one >= lowest));
+      refresh();
+      return;
+    }
     const or = event.target.closest('[data-or]');
     if (or) { openPicker(Number(or.dataset.or), true); return; }
     const drop = event.target.closest('[data-drop-member]');
@@ -3076,6 +3187,7 @@ function bind() {
       const slot = state.slots[Number(remove.dataset.remove) - 1];
       slot.name = '';
       slot.locked = false;
+      slot.tiers = null;
       refresh();
       return;
     }
@@ -3414,10 +3526,10 @@ function captureSetup() {
     dust: $('dustType').value,
     item: $('awakenedItem').value,
     subtypes: [...document.querySelectorAll('#subtypePanel input:checked')].map(box => box.value),
-    tiers: [...document.querySelectorAll('#tiers input:checked')].map(box => box.value),
     artifactBlacklist: [...blacklistedArtifacts()],
     optimizeGoal: state.itemOptimizeGoal,
-    slots: state.slots.map(slot => ({ name: slot.name, locked: slot.locked }))
+    slots: state.slots.map(slot => (slot.tiers
+      ? { name: slot.name, locked: slot.locked, tiers: slot.tiers } : { name: slot.name, locked: slot.locked }))
   };
 }
 
@@ -3444,9 +3556,11 @@ function applySetup(saved) {
   renderSubtypes();
   const subtypes = saved.subtypes || [];
   for (const box of document.querySelectorAll('#subtypePanel input')) box.checked = typeof subtypes.includes === 'function' && subtypes.includes(box.value);
-  for (const box of document.querySelectorAll('#tiers input')) box.checked = !Array.isArray(saved.tiers) || saved.tiers.includes(box.value);
   state.artifactBlacklist = new Set(Array.isArray(saved.artifactBlacklist) ? saved.artifactBlacklist : []);
-  state.slots.forEach(slot => { slot.name = ''; slot.locked = false; });
+  // One list of tiers used to stand for every slot (saved.tiers); a slot that
+  // says nothing of its own still follows it.
+  const everySlot = cleanTiers(saved.tiers);
+  state.slots.forEach(slot => { slot.name = ''; slot.locked = false; slot.tiers = null; });
   if (Array.isArray(saved.slots)) {
     saved.slots.slice(0, 4).forEach((entry, index) => {
       // A choice of several is saved by its spelling and made again from it.
@@ -3455,6 +3569,7 @@ function applySetup(saved) {
       const mod = state.data.byName.get(name);
       state.slots[index].name = name;
       state.slots[index].locked = Boolean(entry.locked) && !(mod && mod.choice);
+      state.slots[index].tiers = Array.isArray(entry.tiers) ? cleanTiers(entry.tiers) : everySlot;
     });
   }
   state.lastCardItem = saved.item || '';
@@ -3898,7 +4013,7 @@ function clearItem() {
   $('itemType').value = '';
   $('dustType').value = '';
   for (const box of document.querySelectorAll('#subtypePanel input')) box.checked = false;
-  state.slots.forEach(slot => { slot.name = ''; slot.locked = false; });
+  state.slots.forEach(slot => { slot.name = ''; slot.locked = false; slot.tiers = null; });
   state.lastCardItem = null;
   clearResults();
   refresh();

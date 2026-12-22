@@ -24,9 +24,8 @@ module.exports.storage = function (initial = {}, options = {}) {
   const fields = Object.fromEntries(['rarity', 'itemType', 'dustType', 'awakenedItem']
     .map(id => [id, { value: '' }]));
   const subtypes = ['SUMMONPOWERED', 'ALIEN', 'NEO_ALIEN'].map(value => ({ value, checked: false }));
-  const tiers = ['1', '2', '3'].map(value => ({ value, checked: false }));
   const state = { ready: true, loadingTab: false, tabs: [], activeTab: null,
-    slots: [1, 2, 3, 4].map(index => ({ index, name: '', locked: false })),
+    slots: [1, 2, 3, 4].map(index => ({ index, name: '', locked: false, tiers: null })),
     data: { byName: new Map([['Known', {}]]) }, filters: { tarot: true, engraving: false },
     itemOptimizeGoal: 'dps' };
   const context = { state, module: { exports: {} },
@@ -40,8 +39,7 @@ module.exports.storage = function (initial = {}, options = {}) {
     document: {
       querySelector: () => ({ style: { setProperty() {} }, classList: { add() {}, remove() {} } }),
       querySelectorAll: query => {
-        const boxes = query.startsWith('#tiers') ? tiers : subtypes;
-        return query.endsWith(':checked') ? boxes.filter(box => box.checked) : boxes;
+        return query.endsWith(':checked') ? subtypes.filter(box => box.checked) : subtypes;
       }
     },
     renderSubtypes() {}, renderTabs() {}, clearResults() {},
@@ -65,11 +63,12 @@ module.exports.storage = function (initial = {}, options = {}) {
   // refresh's calculation/rendering is out of scope here; retain its real save
   // boundary. The HTTP checks exercise the full refresh with the real DOM.
   context.refresh = () => context.module.exports.saveSetup();
-  vm.runInNewContext(slice('function captureSetup()', 'function renderTabs()')
+  vm.runInNewContext(slice('const ALL_TIERS = [1, 2, 3, 4];', 'function cfg()')
+    + slice('function captureSetup()', 'function renderTabs()')
     + slice('const TAB_SWAP_MS = 190;', 'function addTab()')
     + slice('function resetSetup()', 'function onFieldChange(element)')
     + '\nmodule.exports = { loadTabs, loadFilters, applySetup, captureSetup, saveSetup, persistTabs, resumeTabSaving, resetSetup, switchTab, newTab };', context);
-  return { ...context.module.exports, state, values, calls, fields, subtypes, tiers, timers,
+  return { ...context.module.exports, state, values, calls, fields, subtypes, timers,
     refresh: context.refresh,
     restore() {
       context.module.exports.loadFilters(); context.module.exports.loadTabs();

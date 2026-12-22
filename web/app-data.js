@@ -98,10 +98,13 @@ var AppData = (function () {
     function handoverSetup(said) {
       const resolved = resolveItem(said.item);
       const slots = (said.slots || [])
-        .map(handoverEnchantName)
-        .filter(/** @returns {name is string} */ (name => Boolean(name)))
-        .slice(0, 4)
-        .map(name => ({ name, locked: false }));
+        .flatMap(asked => {
+          const name = handoverEnchantName(asked);
+          if (!name) return [];
+          const tiers = handoverTiers(asked, name);
+          return [tiers ? { name, locked: false, tiers } : { name, locked: false }];
+        })
+        .slice(0, 4);
       return {
         resolved,
         setup: {
@@ -112,6 +115,20 @@ var AppData = (function () {
           slots
         }
       };
+    }
+
+    /*
+     * The tier a sent name carries ("Attack Bonus III"), as the tiers the slot
+     * then accepts: that one or a better one. Nothing for a name without a
+     * tier, or for an enchantment that has none.
+     */
+    /** @param {string | null | undefined} asked @param {string} name @returns {number[] | null} */
+    function handoverTiers(asked, name) {
+      const numeral = (/\s(I{1,3}|IV)$/.exec(String(asked)) || [])[1];
+      const mod = data().byName.get(name);
+      if (!numeral || name === asked || !mod || !mod.tags || !mod.tags.has('TIERED')) return null;
+      const lowest = ['I', 'II', 'III', 'IV'].indexOf(numeral) + 1;
+      return [1, 2, 3, 4].filter(tier => tier >= lowest);
     }
 
     /* An enchantment's name as this page knows it: exact, without its rank numeral, or up to spelling. */

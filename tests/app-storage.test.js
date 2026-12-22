@@ -19,7 +19,8 @@ for (const text of [source, source.replace(/\n/g, '\r\n')]) {
   assert.equal(h.state.loadingTab, false);
   assert.equal(h.state.activeTab, 'a');
   assert.equal(h.fields.awakenedItem.value, 'Saved item');
-  assert.deepEqual(plain(h.state.slots[0]), { index: 1, name: 'Known', locked: true });
+  assert.deepEqual(plain(h.state.slots[0]), { index: 1, name: 'Known', locked: true, tiers: [1, 3] },
+    'the one list of tiers a setup used to have is read into its slots');
   assert.equal(h.state.filters.tarot, false);
   assert.equal(h.values.get(L), 'legacy untouched');
   assert.equal(h.values.has(B), false);
@@ -40,6 +41,17 @@ for (const text of [source, source.replace(/\n/g, '\r\n')]) {
   assert.equal(historical.values.get(L), JSON.stringify(setup));
   assert.equal(JSON.parse(historical.values.get(T)).tabs[0].setup.item, 'Saved item');
   assert.notEqual(saved, good, 'normal save still normalizes active setup as before');
+
+  // Every slot keeps its own tiers; all four, or none at all, is any tier.
+  for (const [said, kept] of [[[4], [4]], [['3', '4'], [3, 4]], [[1, 2, 3, 4], null], [[], null], ['4', [1, 3]], [undefined, [1, 3]]]) {
+    const value = JSON.stringify({ tabs: [{ id: 'a', setup: { ...setup, slots: [{ name: 'Known', locked: false, tiers: said }] } }], active: 'a' });
+    const s = make({ [T]: value }); s.restore();
+    assert.deepEqual(plain(s.state.slots[0].tiers), kept);
+    const slot = JSON.parse(s.values.get(T)).tabs[0].setup.slots[0];
+    assert.deepEqual(slot, kept ? { name: 'Known', locked: false, tiers: kept } : { name: 'Known', locked: false });
+    const again = make(Object.fromEntries(s.values)); again.restore();
+    assert.deepEqual(plain(again.state.slots[0].tiers), kept, 'the tiers of a slot survive a reload');
+  }
 
   for (const subtypes of [3, {}, true, 'ALIEN', null, false, 0, ['ALIEN']]) {
     const value = JSON.stringify({ tabs: [{ id: 'a', setup: { ...setup, subtypes } }], active: 'a' });
