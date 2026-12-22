@@ -254,7 +254,7 @@ function knownItemNames() { return appData.knownItemNames(); }
  * from another page, or from a tab saved without it, gets it back.
  */
 function baseOf(item) {
-  const resolved = item ? resolveItem(item) : null;
+  const resolved = item ? resolveItem(String(item)) : null;
   return resolved && resolved.special ? [resolved.special] : [];
 }
 
