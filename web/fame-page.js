@@ -887,8 +887,14 @@ var FamePage = (function () {
     held.key = '';
     save();
     render();
-    offerUndo(`Cleared ${cleared} dungeon${cleared === 1 ? '' : 's'}.`, () => {
-      Object.assign(one, before);
+    const many = cleared || before.skipped.length;
+    offerUndo(`${cleared ? 'Cleared' : 'Put back'} ${many} dungeon${many === 1 ? '' : 's'}.`, () => {
+      // Beside what has been run since, which taking a clear back must not lose.
+      Object.assign(one, {
+        done: [...new Set([...before.done, ...one.done])],
+        runs: { ...one.runs, ...before.runs },
+        skipped: [...new Set([...before.skipped, ...one.skipped])]
+      });
       if (one.id === state.active) wear(one);
       held.key = '';
     });

@@ -288,8 +288,10 @@ function fameHarness(localStorage, nodes = {}) {
   fame.clearTicks();
   assert.equal(fame.state.done.size, 0, 'FAME-001 the ticks are cleared');
   assert(!note.hidden && /data-undo/.test(note.innerHTML), 'FAME-001 and an undo is offered');
+  fame.state.done.add('Lost Halls');
   note.onclick({ target: { closest: () => true } });
-  assert.deepEqual([...fame.state.done], ['Snake Pit', 'Sprite World'], 'FAME-001 which brings the ticks back');
+  assert.deepEqual([...fame.state.done], ['Snake Pit', 'Sprite World', 'Lost Halls'],
+    'FAME-001 which brings the ticks back beside the one made since');
   assert.equal(JSON.stringify([...fame.state.runs]), '[["Snake Pit",40]]', 'FAME-001 with their runs');
   assert.deepEqual([...fame.state.skipped], ['The Shatters'], 'FAME-001 and what was set aside');
 }
