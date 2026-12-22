@@ -100,7 +100,7 @@ html[data-ui-nav="menu"] .site-nav.is-open .site-nav-list { display: grid; }
 html[data-ui-nav="menu"] body:not([data-page="home"]) .app { padding-top: 60px; }
 html[data-ui-nav="menu"] body:not([data-page="home"]) { --page-head: 122px; }
 /* The title is the button: the page's own would only say it again (What's New's names the update). */
-html[data-ui-nav="menu"] .masthead > :is(.back, h1:not(#newsTitle)) { display: none; }
+html[data-ui-nav="menu"] .masthead > :is(.back, h1:not(#newsTitle, .home-mark)) { display: none; }
 html[data-ui-nav="menu"] body:not([data-page="home"]) .masthead { padding-right: 0; margin-bottom: 12px; }
 
 /* ================ on a phone, all three are a button and a panel ================ */

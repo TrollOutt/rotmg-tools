@@ -145,6 +145,8 @@ html[data-ui-nav="menu"] #pagePets:not([hidden]) { padding-top: 60px; }
 #pagePets .node > b { display: flex; align-items: center; gap: 5px; color: var(--c); font-size: var(--u); }
 #pagePets .node > span.looks:not(.tagx) { font-size: var(--xs); }
 #pagePets .node > span.unlock:not(.tagx) { display: flex; gap: 0 8px; font-size: var(--xs); }
+/* Beside the side menu a phase is narrower than its two prices: one under the other, neither cut. */
+@media (min-width: 761px) and (max-width: 1420px) { html[data-ui-nav="side"] #pagePets .node > span.unlock:not(.tagx) { display: grid; height: 2.8em; } }
 #pagePets .node .unlock em { font-style: normal; font-weight: 600; color: var(--fame); }
 #pagePets .node .unlock.g em { color: var(--gold); }
 #pagePets .node > span.whole:not(.tagx) { color: var(--text); }

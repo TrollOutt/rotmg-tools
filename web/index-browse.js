@@ -550,7 +550,7 @@
   const kept = store(HANDS), hands = new Set(Array.isArray(kept) ? kept : []);
 
   /* ---------------- rail ---------------- */
-  const HAND_SAY ={ weapon: 'Weapons', ability: 'Abilities', armor: 'Armour', ring: 'Rings' };
+  const HAND_SAY ={ weapon: 'Weapons', ability: 'Abilities', armor: 'Armor', ring: 'Rings' };
   /*
    * What a dungeon gives, by class and by hand. RealmEye's word, like every
    * drop here: the gear its page lists among the notable drops, and the gear
@@ -987,7 +987,7 @@
       : (n.sort === 'class' ? IX.art(IX.records.get(n.id), 18) : n.sort === 'slot' ? IX.art(IX.records.get(IX.slots[n.id][1]), 16) : '') + esc(n.say)) + '</span>').join('');
     const many = shownHits.length < hits.length ? n0(shownHits.length) + ' of ' + n0(hits.length) : hits.length >= 800 ? 'The first 800' : n0(hits.length);
     box.innerHTML = '<div class="ixb-head"><div><h2>“' + esc(S.q.trim()) + '”' + (S.qf && fams.includes(S.qf) ? ' <small>in ' + esc(title(S.qf)) + '</small>' : '') + '</h2><p>'
-      + (hits.length ? meant + '<span>' + many + (hits.length === 1 ? ' match' : ' matches') + '</span><span class="ixb-keys"> <kbd>Enter</kbd> opens the first, <kbd>↓</kbd> walks them</span>' : 'Nothing has that name.' + (asked.near.length ? ' The nearest:' : '')) + '</p></div>'
+      + (hits.length ? meant + '<span>' + many + (hits.length === 1 ? ' match' : ' matches') + '</span><span class="ixb-keys"> <kbd>Enter</kbd> opens the first, <kbd>↓</kbd> walks them</span>' : '<span>Nothing has that name.</span>' + (asked.near.length ? ' The nearest:' : '')) + '</p></div>'
       + '<div class="ixb-right"><button type="button" class="ixb-chip" data-unsearch>Clear</button></div></div>'
       + '<div id="ixbList"></div><div class="ixb-sentinel" id="ixbSentinel"></div>';
     const parts = new Map();

@@ -847,6 +847,8 @@ async function optimizeCurrentItem() {
       state.itemOptimizeSaid = '';
       renderItemOptimizer(cfg());
     }
+    // Greyed out while it worked, the button lost the keyboard's place to the page.
+    if (!stale() && document.activeElement === document.body && !$('itemOptimizeRun').disabled) $('itemOptimizeRun').focus({ preventScroll: true });
   }
 }
 
@@ -1168,7 +1170,7 @@ const LABEL_WORDS = {
   WEAPONRANGE: 'Weapon range', ONSHOOTSTAT: 'On shoot stat', ONHITSTAT: 'On hit stat', ONABILITYSTAT: 'On ability stat',
   DAMAGERESISTANCE: 'Damage resistance', REWARDBONUS: 'Reward', DUALREWARDBONUS: 'Dual reward', LIFEREGEN: 'Life regen',
   MANAREGEN: 'Mana regen', MPCOSTREDUCTION: 'MP cost', BULLETCREATE: 'Extra shots', STATMODMULT: 'Wisdom modifier',
-  AWAKENED: 'Awoken', AWAKENEDABILITY: 'Awoken ability'
+  AWAKENED: 'Awakened', AWAKENEDABILITY: 'Awakened ability'
 };
 const labelWord = tag => LABEL_WORDS[tag]
   || (word => word.charAt(0) + word.slice(1).toLowerCase())(tag.replace(/^PROC(?=.)/, 'PROC ').replace(/_/g, ' '));
@@ -1405,7 +1407,7 @@ function renderItemCard(config) {
       <b>${html(resolved.name)}</b>
       <span class="fact-row">${facts.join('')}</span>
       ${awoken.length
-        ? `<span class="item-awoken">Unlocks ${awoken.map(name => `${enchantIconHtml(state.data.byName.get(name), 'awoken-icon')}<b>${html(name)}</b>`).join(', ')} — and no other Awoken enchantment.</span>`
+        ? `<span class="item-awoken">Unlocks ${awoken.map(name => `${enchantIconHtml(state.data.byName.get(name), 'awoken-icon')}<b>${html(name)}</b>`).join(', ')} — and no other Awakened enchantment.</span>`
         : ''}
       ${resolved.note ? `<span class="muted">${html(resolved.note)}</span>` : ''}
     </div>
@@ -1728,7 +1730,7 @@ function renderPickerKinds() {
     button.classList.toggle('on', on);
     button.setAttribute('aria-pressed', String(on));
     button.hidden = counts[kind] === 0;
-    button.innerHTML = `${kind === 'AWAKENED' ? 'Awoken' : 'Unique'} <b>${counts[kind]}</b>`;
+    button.innerHTML = `${kind === 'AWAKENED' ? 'Awakened' : 'Unique'} <b>${counts[kind]}</b>`;
   }
   // The separator only between two groups; the bar as long as one has a chip.
   const kinds = bar.querySelector('[data-kind]:not([hidden])'), statChips = bar.querySelector('[data-stat]:not([hidden])');
@@ -1925,7 +1927,8 @@ window.enchantThis = function (said) {
   finishTabSwap();
   const setup = handoverSetup(said).setup;
   const current = state.tabs.find(tab => tab.id === state.activeTab);
-  const blank = !current || (!(current.setup && current.setup.item) && !$('awakenedItem').value);
+  // Enchantments chosen before the item are work too.
+  const blank = !current || (!(current.setup && current.setup.item) && !$('awakenedItem').value && state.slots.every(slot => !slot.name));
   if (blank) {
     applySetup(setup);
     refresh();
@@ -2179,7 +2182,8 @@ function drawItemWall(show) {
     $('wallSearch').value = '';
     clearItemFilters();
     renderWallList();
-  }
+  } else if (state.itemArt && wall.dataset.bare) renderWallList();   // the pictures, read since
+  wall.dataset.bare = state.itemArt ? '' : '1';
   renderWallMine();
   renderWallShelf();
 }
@@ -2980,11 +2984,13 @@ async function renderBuildPlan(config) {
     const otherDust = step.artifactCharge > 0 && !sameDustArtifact;
     const uses = stepRerolls * (step.artifact.consumeProb || 0);
 
-    // Combined wanted-enchantment outcomes are handled by the planner but not
-    // listed here: the useful player instruction is what to do when one wanted
-    // enchantment appears by itself.
+    // What to do with one wanted enchantment by itself; the several that land
+    // together and are all locked are one line, the odds of any of them. They
+    // skip a step, which is why the total is a little under the sum of the steps.
     const simpleDecisions = (step.decisions || [])
       .filter(decision => decision.rolled.length === 1);
+    const together = (step.decisions || [])
+      .filter(decision => decision.rolled.length > 1 && decision.action === 'lock' && decision.chance > 0);
 
     // What you keep carries its sprite, so it is recognised on the item the
     // moment it lands; what you throw back stays plain text.
@@ -3009,6 +3015,10 @@ async function renderBuildPlan(config) {
           ${lockDecisions.length
             ? lockDecisions.map(decision => decisionRow(decision, false)).join('')
             : '<div class="plan-action-empty">No single enchantment to lock here</div>'}
+          ${together.length ? `<div class="plan-action-row fallback" title="${html(together.map(decision => decision.rolled.join(' + ') + ': ' + percent(decision.chance)).join('\n') + '\nThey skip a step, so the total is a little under the sum of the steps.')}">
+            <span class="plan-action-name">Several at once</span>
+            <span class="plan-action-chance">${percent(together.reduce((sum, decision) => sum + decision.chance, 0))}</span>
+          </div>` : ''}
         </section>
 
         <section class="plan-policy-group reroll">
@@ -4625,7 +4635,7 @@ function ensureItemArt() {
       if (mark) document.documentElement.style.setProperty('--sheet', 'url(assets/index/sheet.png?v=' + encodeURIComponent(mark) + ')');
       return art;
     })
-    .catch(() => { state.itemArtFailed = true; return null; });
+    .catch(() => { state.itemArtFailed = true; itemArtLoading = null; return null; });
 
   return itemArtLoading;
 }
@@ -6253,6 +6263,7 @@ window.readCounted = readCounted;
 const LATE_TOOLS = {
   index: { name: 'The Index', here: () => typeof RealmIndex !== 'undefined' && typeof RealmIndexBrowse !== 'undefined' },
   theory: { name: 'Theory Crafting', here: () => typeof TheoryCraft !== 'undefined' },
+  news: { name: 'What’s New', here: () => false },
   pets: { name: 'The Pet Fame Calculator', here: () => typeof PetFame !== 'undefined' },
   /* Its script can be here and its pictures not. A module that failed is asked for again only by a new page. */
   skins: { name: 'The Skin Viewer', here: () => skinViewerUp, again: () => (window.SkinViewer ? routeFromHash() : location.reload()) }
@@ -6488,6 +6499,8 @@ function ensurePetsPage() {
       if (holder.dataset.lazySrc === 'pet-fame-engine.js' && petEngineLoading) { petEngineLoading.then(resolve, reject); return; }
       loadLateScript(holder, resolve, () => { petsScriptLoading = null; reject(new Error('Could not load the Pet Fame Calculator.')); });
     })), Promise.resolve());
+    // Whichever of the three failed, the next opening asks again.
+    petsScriptLoading.catch(() => { petsScriptLoading = null; });
   }
   return petsScriptLoading.then(run);
 }
@@ -6632,7 +6645,11 @@ function standAt(page) {
 
 function showPage(name) {
   if (state.picker) closePicker();
-  const wideOpen = name === 'realm';
+  // Theory's first question is a modal window: left open behind another page, it kept that page from the mouse and the keyboard.
+  const asking = $('tcWelcome');
+  if (name !== 'theory' && asking && asking.open) asking.close();
+  // The kept copy has no map in it to open.
+  const wideOpen = name === 'realm' && !(BUNDLE && BUNDLE.cardImages);
   const here = key => Boolean(PAGES[key]) && Boolean($(PAGES[key]));
   const page = wideOpen ? 'home' : (here(name) ? name : 'home');
   for (const [key, id] of Object.entries(PAGES)) {
@@ -6672,10 +6689,7 @@ function showPage(name) {
   // Fame Sweep does: it is a megabyte of pictures and nobody who came for the
   // calculator should pay for it.
   if (page === 'news') {
-    pageLoading = ensureNewsPage().catch(error => {
-      console.error(error);
-      return false;
-    });
+    pageLoading = ensureNewsPage().catch(lateToolFailed('news'));
   }
   /*
    * And the same for theory crafting, which is most of a megabyte of items,
@@ -6843,7 +6857,11 @@ function trainingFromHash() {
   if (BUNDLE && !document.querySelector('a.training-entry')) return false;
   let asked = location.hash.slice('#training'.length);
   try { asked = decodeURIComponent(asked); } catch (error) { asked = ''; }
-  openTrainingOverlay(trainingPage() + 'bosses/' + (/^[?#]/.test(asked) ? asked : ''), true);
+  // An address that names no character brings the one in hand, as every other door does.
+  const roster = typeof Roster === 'undefined' ? null : Roster.store(), one = roster && (roster.active() || roster.list()[0]);
+  if (!/^[?#]/.test(asked)) asked = '';
+  if (one && asked[0] !== '?') asked = '?character=' + encodeURIComponent(one.id) + asked;
+  openTrainingOverlay(trainingPage() + 'bosses/' + asked, true);
   return true;
 }
 window.addEventListener('hashchange', event => {
@@ -7959,7 +7977,7 @@ function leftAt(go) {
     const done = Array.isArray(one.done) ? new Set(one.done.filter(name => typeof name === 'string')).size : 0, base = Math.floor(Number(one.base)) || 0;
     const parts = [];
     if (done) parts.push([dungeonsInAll ? done + ' / ' + dungeonsInAll : String(done), done === 1 && !dungeonsInAll ? 'dungeon' : 'dungeons']);
-    if (base > 0) parts.push([count(base), 'fame', 'is-fame']);
+    if (base > 0) parts.push([count(base), 'base fame', 'is-fame']);
     return parts.length ? parts : null;
   }
   return null;

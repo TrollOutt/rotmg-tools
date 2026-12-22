@@ -123,7 +123,7 @@ if (require.main === module) {
   });
   same(mine('enchant'), [['Doom Bow']], 'The item of the open tab');
   same(mine('theory'), [['Glass cannon']], 'The open build');
-  same(mine('fame'), [['3 / 77', 'dungeons'], ['4300', 'fame', 'is-fame']], 'The active character\'s sweep');
+  same(mine('fame'), [['3 / 77', 'dungeons'], ['4300', 'base fame', 'is-fame']], 'The active character\'s sweep');
   same(left({ tabs: '{"tabs":[{"id":"a","setup":{}}]}', [sweep]: '{"characters":[{"id":"c","done":[],"base":0}]}' })('fame'), null, 'A sweep not begun says nothing');
   const starter = more => ({ [bench]: JSON.stringify({ onTab: 0, tabs: [{ name: 'Wizard build', klass: 'Wizard', gear: { weapon: { name: 'Energy Staff', ench: [null, null] } }, ...more }] }) });
   same(left(starter())('theory'), null, 'The build that opening Theory Crafting saves by itself is nobody\'s');
@@ -131,7 +131,7 @@ if (require.main === module) {
   same(left(starter({ gear: { weapon: { name: 'Energy Staff', ench: ['x', null] } } }))('theory'), [['Wizard build']], 'or enchanted, it is the reader\'s');
   same(left({ [sweep]: '{"characters":[{"id":"c","done":["x","x",null,"y"]}]}' })('fame'), [['2 / 77', 'dungeons']], 'Counted as Fame Sweep counts it: no dungeon twice');
   same(left({ setup: '{"item":"Leaf Bow"}' })('enchant'), [['Leaf Bow']], 'The one setup kept before there were tabs');
-  same(left({ 'rotmg-enchant-calculator/fame/done': '["x","y"]', 'rotmg-enchant-calculator/fame/base': '1500' })('fame'), [['2 / 77', 'dungeons'], ['1500', 'fame', 'is-fame']],
+  same(left({ 'rotmg-enchant-calculator/fame/done': '["x","y"]', 'rotmg-enchant-calculator/fame/base': '1500' })('fame'), [['2 / 77', 'dungeons'], ['1500', 'base fame', 'is-fame']],
     'And the one sweep kept before there were characters');
 
   /* ---- less motion asked of the system ---- */

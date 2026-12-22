@@ -44,13 +44,18 @@
   const $ = id => doc.getElementById(id);
 
   /* ---------------- where a tool is ---------------- */
-  const trainingHref = () => (typeof host.trainingPage === 'function' ? host.trainingPage() : 'training/') + 'bosses/';
+  /* The character in hand goes with it, as from the front page's own card. */
+  const trainingHref = () => {
+    const roster = host.Roster ? host.Roster.store() : null, one = roster && (roster.active() || roster.list()[0]);
+    return (typeof host.trainingPage === 'function' ? host.trainingPage() : 'training/') + 'bosses/' + (one ? '?character=' + encodeURIComponent(one.id) : '');
+  };
   /** @param {string} go */
   const hrefOf = go => (go === 'training' ? trainingHref() : '#' + go);
-  // The kept single-file copy carries neither the Skin Viewer nor the Training Ground.
+  // The kept single-file copy carries neither the Skin Viewer, the Training Ground nor the Atlas.
+  const kept = Boolean(host.ROTMG_BUNDLE && host.ROTMG_BUNDLE.sources && host.ROTMG_BUNDLE.sources.indexText);
   /** @param {Tool} tool */
-  const present = tool => tool.go === 'training' ? !host.ROTMG_BUNDLE || !host.ROTMG_BUNDLE.sources || !host.ROTMG_BUNDLE.sources.indexText
-    : tool.go === 'realm' ? Boolean($('realmFrame'))
+  const present = tool => tool.go === 'training' ? !kept
+    : tool.go === 'realm' ? !kept && Boolean($('realmFrame'))
     : Boolean($('page' + tool.go[0].toUpperCase() + tool.go.slice(1)));
   const tools = TOOLS.filter(present);
   /** @param {string} go */
@@ -153,7 +158,7 @@
   doc.body.append(box);
   const input = box.querySelector('input'), list = box.querySelector('.site-search-list');
 
-  /** @type {{ said: any, search: (term: string, limit?: number) => any[] } | null} */
+  /** @type {{ said: any, ask: (term: string, limit?: number) => { hits: any[] } } | null} */
   let names = null;
   /** @type {Promise<void> | null} */
   let reading = null;
@@ -170,10 +175,10 @@
       .then((/** @type {any} */ r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))));
     reading = Promise.all([text, model]).then(([said]) => {
       const records = said.rows.map((/** @type {any[]} */ row) => ({ id: row[0], name: row[1], say: said.kinds[row[2]], kind: FILED[said.kinds[row[2]]] || 'item', art: row.length > 3 ? row.slice(3) : null }));
-      names = { said, search: host.IndexSearch.createSearch({
+      names = { said, ask: host.IndexSearch.createSearch({
         getRecords: () => records, isTechnical: () => false,
         kindSay: (/** @type {any} */ r) => r.say, isGear: (/** @type {any} */ r) => r.say === 'Gear'
-      }).search };
+      }).ask };
     }).finally(() => { reading = null; });
     return /** @type {Promise<void>} */ (reading);
   }
@@ -216,12 +221,17 @@
         const name = r.name.toLowerCase(), said = name.replace(/['’]s\b/g, '').split(/[^a-z0-9']+/);
         return name === t ? 0 : !words.every(w => said.includes(w)) ? 3 : r.say === 'Item' || r.say === 'Enemy' ? 2 : 1;
       };
-      const found = names ? names.search(t, 400).map((/** @type {any} */ r) => ({ r, n: place(r) })).sort((/** @type {any} */ a, /** @type {any} */ b) => a.n - b.n).map((/** @type {any} */ x) => x.r) : [];
+      const found = names ? names.ask(t, 400).hits.map((/** @type {any} */ r) => ({ r, n: place(r) })).sort((/** @type {any} */ a, /** @type {any} */ b) => a.n - b.n).map((/** @type {any} */ x) => x.r) : [];
       const open = (/** @type {string} */ id) => { host.location.hash = host.RealmRoutes.indexHash(id); };
       groups.push({ head: 'Index', rows: found.slice(0, 14).map(r => ({ html: face(r) + '<b>' + esc(r.name) + '</b><small>' + esc(r.say) + '</small>', run: () => open(r.id) }))
-        .concat(found.length > 14 ? [{ html: '<span class="site-search-art is-letter">⌕</span><b>All ' + (found.length > 399 ? '400+' : found.length) + ' in the Index</b><small>' + esc(term.trim()) + '</small>',
+        .concat(found.length > 14 ? [{ html: '<span class="site-search-art is-letter">⌕</span><b>All of them in the Index</b><small>' + esc(term.trim()) + '</small>',
           run: () => { host.location.hash = 'index?q=' + encodeURIComponent(term.trim()); } }] : []) });
-      if (!names) readNames().then(() => { if (box.open && input.value === term) answer(term); }, () => { names = null; });
+      if (!names) readNames().then(() => { if (box.open && input.value === term) answer(term); }, () => {
+        names = null;
+        if (!box.open || input.value !== term) return;
+        const said = list.querySelector('p') || list.appendChild(doc.createElement('p'));
+        said.textContent = 'The Index could not be read. Type again to retry.';
+      });
     }
     // A tool the words only describe ("shatters" and the Training Ground) comes after what is called that.
     const about = tools.filter(tool => t && !named.includes(tool) && has(tool.words));

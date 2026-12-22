@@ -3436,7 +3436,7 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 /* The window is the frame: the card inside it wears none of its own. */
 .pm-drawer .ix-card, .pm-drawer .ix-card.ui-host { max-height: none; overflow: visible; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0; margin: 0; }
 .pm-drawer .ix-card::before, .pm-drawer .ix-card::after { display: none !important; }
-.pm-drawer .ix-doors { display: none; }
+.pm-drawer :is(.ix-doors, .ix-love) { display: none; }
 /* The card and the skin to try side by side when there is room, one over the other when not. */
 @media (min-width: 1200px) {
   .pm-dbody.has-skin { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); }
@@ -4188,7 +4188,7 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .enchant-optimizer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 7px 8px 7px 14px; }
 .enchant-optimizer h2 { margin: 0; font-size: 14px; font-weight: 650; white-space: nowrap; }
 .item-goals { display: flex; flex-wrap: wrap; gap: 5px; }
-.item-goals .tc-goal { --tint: var(--accent); padding: 4px 10px; font-weight: 600; }
+.item-goals .tc-goal { --tint: #e08a3c; padding: 4px 10px; font-weight: 600; }
 .optimize-said { flex: 1 1 200px; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0 8px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .optimize-said.warn { display: block; text-align: right; font-size: 12.5px; color: var(--locked); }
 .optimize-said b { color: var(--title); }
@@ -6903,7 +6903,8 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
 .tc-next[hidden] { display: none; }
 .tc-next.is-waiting > :not(.tc-alts-label) { opacity: .45; }
 .tc-gear-card .tc-gear-foot:has(.tc-alts:not([hidden]) + .tc-next:not([hidden])) { flex-wrap: wrap; row-gap: 10px; }
-@container (min-width: 760px) { .tc-gear-foot .tc-alts:not([hidden]) { flex-basis: 0; } }
+/* As wide as the four of them: what no longer fits beside them goes under, not over the last one. */
+@container (min-width: 760px) { .tc-gear-foot .tc-alts:not([hidden]) { flex-basis: 0; min-width: max-content; } }
 @container (max-width: 759px) { .tc-gear-card .tc-next { flex: 1 1 100%; } }
 @container (max-width: 480px) { .tc-next:has(.tc-next-one) > .tc-alts-label { flex: 1 1 100%; } .tc-next { gap: 9px 8px; } }
 /* Each card says it cannot be enchanted; the line is for what comes next. */
@@ -6993,6 +6994,8 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
   .tc-target .tc-bosses { flex: none; height: auto; }
   /* Brought into view when a search ends, under the site's own bar and not behind it. */
   .tc-gear-card { scroll-margin-top: calc(var(--nav-top, 0px) + 6px); }
+  /* The title that opens the menu stands over the page on its own strip. */
+  @media (min-width: 761px) { html[data-ui-nav="menu"] .tc-gear-card { scroll-margin-top: 68px; } }
   /* The page scrolls here, so what is not found leaves rather than dims. */
   .tc-bosses.is-searching :is(.tc-boss:not(.is-found), .tc-target-group:not(.has-found)) { display: none; }
   .tc-char .tc-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -8191,7 +8194,7 @@ button.sheet-stage:is(:hover, :focus-visible) .sheet-look { opacity: 1; }
 /* A part of the sheet: a well inside the box, not a box of its own. */
 .sheet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .sheet-block {
-  display: grid; gap: 12px; align-content: start; padding: 12px 14px 14px; border-radius: 10px; min-width: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; padding: 12px 14px 14px; border-radius: 10px; min-width: 0;
   background: rgb(0 0 0 / .24); box-shadow: inset 0 0 0 1px rgb(var(--s-lo) / .32);
 }
 .sheet-block-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }

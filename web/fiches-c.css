@@ -231,7 +231,7 @@
 .fc2-wave + .fc2-wave { border-top: 1px solid var(--line); }
 .fc2-wave h5 { margin: 0; font-size: .8em; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .fc2-wave > small { color: var(--dim); }
-@media (max-width: 640px) { .fc2-score, .fc2-spawn { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+@media (max-width: 640px) { .fc2-score, .fc2-spawn { grid-template-columns: minmax(0, 1fr); gap: 6px; } .fc2-score:not(.is-axis) { row-gap: 26px; } }
 
 /* Set : skin final et pièces */
 .fc2-setskin { display: flex; gap: 14px; align-items: center; }
@@ -430,9 +430,9 @@
 
 /* The numbers that decide it, each set against the rest of its kind. */
 .pg-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-.pg-fig { display: grid; align-content: start; gap: 3px; padding: 12px 14px; border-radius: 14px; background: rgb(0 0 0 / .24); border: 1px solid var(--line-soft); }
+.pg-fig { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 3px; padding: 12px 14px; border-radius: 14px; background: rgb(0 0 0 / .24); border: 1px solid var(--line-soft); }
 .pg-fig-l { font-size: .74em; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); font-weight: 650; }
-.pg-fig > b { font: 400 2.5em/1 var(--ixb-pixel, "Jersey 10", monospace); color: var(--title, #fff); }
+.pg-fig > b { min-width: 0; overflow-wrap: anywhere; font: 400 2.5em/1 var(--ixb-pixel, "Jersey 10", monospace); color: var(--title, #fff); }
 .fc2-range { white-space: nowrap; }
 .pg-fig > b small { font-size: .5em; color: var(--muted); }
 .pg-fig-s { font-size: .82em; color: var(--muted); }

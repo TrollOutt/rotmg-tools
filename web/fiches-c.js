@@ -1610,7 +1610,7 @@
   }
 
   /* ---------- la fiche d'un statut ---------- */
-  const MODEL_SAY = { def: 'Defence', taken: 'Damage taken', damage: 'Weapon damage', rate: 'Attack speed', bleed: 'Life lost a second',
+  const MODEL_SAY = { def: 'Defense', taken: 'Damage taken', damage: 'Weapon damage', rate: 'Attack speed', bleed: 'Life lost a second',
     range: 'Shot range', speed: 'Walking speed', shots: 'Shots a volley', dealt: 'Damage dealt', hpregen: 'Life a second', mpregen: 'Magic a second' };
   const modelSays = m => (MODEL_SAY[m.what] || m.what) + (m.op === 'zero' ? ' counts as 0' : m.op === 'x' ? ' ×' + m.value : ' ' + (m.value > 0 ? '+' : '') + m.value);
   // What Theory Crafting's damage figures take into account.
@@ -2854,7 +2854,7 @@
       const chips = homes.slice(0, 3).map(p => chipOf(p)).join('') + immune.map(s => '<span class="pg-chip">' + statusArt(s, 16) + '<span>Immune to ' + esc(s) + '</span></span>').join('');
       const figs = [];
       if (r.hp) figs.push(figure('Life', n(r.hp) + '<small> HP</small>', 'before the party scales it', null, TINT.MAXHP));
-      if (r.def !== undefined) figs.push(figure('Defense', n(r.def), r.def >= 100 ? 'only armour-piercing shots get through' : r.def ? 'taken off every hit' : 'every hit lands in full', null, TINT.DEF));
+      if (r.def !== undefined) figs.push(figure('Defense', n(r.def), r.def >= 100 ? 'only armor-piercing shots get through' : r.def ? 'taken off every hit' : 'every hit lands in full', null, TINT.DEF));
       if (exp) figs.push(figure('Experience', exp, 'shared by who hits it'));
       // What its own page lists as dropping (the potions) and what the items' pages say drop from it.
       const drops = [...new Map(linkIds(blocks, /dropping/i).filter(x => x.kind === 'item').concat(dropsOf(r.id)).map(x => [x.id, x])).values()];

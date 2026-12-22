@@ -31,7 +31,7 @@ var WhatsNew = (function () {
   const GROUPS = [
     ['weapons', 'Weapons'],
     ['abilities', 'Abilities'],
-    ['armour', 'Armour'],
+    ['armour', 'Armor'],
     ['rings', 'Rings'],
     ['skins', 'Skins'],
     ['consumables', 'Consumables'],
@@ -116,7 +116,7 @@ var WhatsNew = (function () {
       if (r.kind === 'enemy') return 'Creature';
       if (r.kind === 'set') return 'Set';
       if (r.hand) {
-        const slot = ((index.slots || {})[r.slot] || [])[0] || ({ weapon: 'Weapon', ability: 'Ability', armor: 'Armour', ring: 'Ring' })[r.hand];
+        const slot = ((index.slots || {})[r.slot] || [])[0] || ({ weapon: 'Weapon', ability: 'Ability', armor: 'Armor', ring: 'Ring' })[r.hand];
         const labels = r.labels || [];
         return slot + (r.tier !== undefined ? ' · T' + r.tier : labels.includes('UT') ? ' · UT' : labels.includes('ST') ? ' · ST' : '');
       }
@@ -1433,6 +1433,8 @@ var WhatsNew = (function () {
         return;
       }
       if (menuOpen) return menuKey(event);
+      // An arrow the site's menu or the Style panel has used is not a page to turn.
+      if (event.defaultPrevented) return;
       const field = document.activeElement && document.activeElement.tagName;
       if (/INPUT|TEXTAREA|SELECT/.test(field || '') || (drawer && !drawer.hidden)) return;
       // Alt+Left is the browser's Back, and Page Up/Down scroll: both stay theirs.
@@ -1494,8 +1496,8 @@ var WhatsNew = (function () {
       .catch(error => {
         started = false;
         const box = $('newsApp');
-        if (box) box.innerHTML = '<p class="pm-wait">Nothing to show just now.</p>';
-        return false;
+        if (box) box.innerHTML = '';
+        throw error;                       // said by the page, with a way to try again (app.js, lateToolFailed)
       })
       .finally(() => {
         if (!started) startPromise = null;

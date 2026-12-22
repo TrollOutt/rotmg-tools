@@ -557,7 +557,13 @@
       if (event.target.matches('[data-ui-slide], [data-ui-custom]')) redraw = setTimeout(apply, 0);
     });
     document.addEventListener('click', event => { if (!menu.hidden && !event.target.closest('#styleBox')) show(false); });
-    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !menu.hidden) { show(false); open.focus(); } });
+    // First in line, so that Escape closes this panel and not also what is open under it; a window over it goes first.
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || menu.hidden || document.querySelector('dialog[open]')) return;
+      event.stopPropagation();
+      show(false);
+      open.focus();
+    }, true);
   }
 
   /* ---------------- start ---------------- */

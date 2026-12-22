@@ -60,8 +60,8 @@ var TheoryCraft = (function () {
   const COMBAT_SECONDS = 7, COMBAT_PER_VIT = 0.04, COMBAT_LEAST = 1;
 
   const STATS = [
-    ['hp', 'Life', 'HP'], ['mp', 'Magic', 'MP'], ['att', 'Attack', 'ATT'],
-    ['def', 'Defence', 'DEF'], ['spd', 'Speed', 'SPD'], ['dex', 'Dexterity', 'DEX'],
+    ['hp', 'Life', 'HP'], ['mp', 'Mana', 'MP'], ['att', 'Attack', 'ATT'],
+    ['def', 'Defense', 'DEF'], ['spd', 'Speed', 'SPD'], ['dex', 'Dexterity', 'DEX'],
     ['vit', 'Vitality', 'VIT'], ['wis', 'Wisdom', 'WIS']
   ];
   const OF_STAT = {};
@@ -69,7 +69,7 @@ var TheoryCraft = (function () {
   // Sets say MAXHP and MAXMP where an item says HP and MP.
   OF_STAT.MAXHP = 'hp'; OF_STAT.MAXMP = 'mp';
   const HANDS = [['weapon', 'Weapon'], ['ability', 'Ability'],
-    ['armor', 'Armour'], ['ring', 'Ring']];
+    ['armor', 'Armor'], ['ring', 'Ring']];
   const statistics = TheoryEngine.createStatistics({ stats: STATS, hands: HANDS, ofStat: OF_STAT });
 /*
  * Exaltations. Five of each statistic, and what one is worth depends on the
@@ -491,7 +491,7 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
   function drawProgress() {
     const editing = !!profileDraft || !profile;
     el('tcWelcome').hidden = !editing;
-    if (editing && !el('tcWelcome').open) el('tcWelcome').showModal();
+    if (editing && theoryOpen() && !el('tcWelcome').open) el('tcWelcome').showModal();
     if (!editing && el('tcWelcome').open) el('tcWelcome').close();
     el('tcProgress').hidden = editing;
     if (editing) el('tcProgressNote').hidden = true;
@@ -526,6 +526,7 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
       + '<button type="button" data-access-mode="personal" aria-pressed="' + personal + '">Personalized</button>'
       + '<button type="button" data-access-mode="best" aria-pressed="' + !personal + '">Best possible</button></span>';
     const notes = [
+      brokenLink ? 'The link that brought you here is incomplete, so its build could not be opened. This is your own.' : '',
       !access && personal ? 'Loot sources are unavailable. Edit progression to retry.' : '',
       !profileSaved ? 'Browser storage is unavailable. This profile lasts for this visit only.' : ''
     ].filter(Boolean);
@@ -556,7 +557,7 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     el('tcWelcome').addEventListener('close', () => {
       // Native dialogs may still close on Escape in some embedded browsers.
       // First-time setup remains required; editing an existing profile may close.
-      if (!profile && profileDraft && !el('tcWelcome').open) el('tcWelcome').showModal();
+      if (!profile && profileDraft && theoryOpen() && !el('tcWelcome').open) el('tcWelcome').showModal();
     });
     el('tcWelcome').addEventListener('click', async event => {
       const target = event.target.closest('button');
@@ -4713,6 +4714,7 @@ const TINT = {
 
   /* The address without its build. Replaced in place, so nothing else on the site takes it for a move. */
   let inAddress = '';
+  let brokenLink = false;
   function writeAddress(token) {
     inAddress = token || '';
     try { history.replaceState(history.state, '', '#theory' + (token ? '?build=' + token : '')); }
@@ -4732,7 +4734,15 @@ const TINT = {
   function takeAddress(alone) {
     let shared = null;
     try { shared = buildFromAddress(); } catch (e) { shared = null; }
-    if (!shared) return false;
+    if (!shared) {
+      // A link cut short on its way here would pass whatever is on show for the build it was meant to bring.
+      if (!/[?&]build=[^&]/.test(String(location.hash || ''))) return false;
+      brokenLink = true;
+      writeAddress('');
+      if (profile) drawProgress();
+      return false;
+    }
+    brokenLink = false;
     const token = packBuild(shared);
     const had = tabs.findIndex(one => { try { return packBuild(one) === token; } catch (e) { return false; } });
     if (alone) { tabs = [shared]; onTab = 0; }
@@ -4757,6 +4767,9 @@ const TINT = {
       if (!one.id || ids.has(one.id)) one.id = buildId();
       ids.add(one.id);
     }
+    // Kept with the build, so that a character joined to it on another page has them at once.
+    const totals = data && statsOf(build);
+    if (totals) build.totals = Object.fromEntries(STATS.map(([key]) => [key, Math.round(totals.now[key])]));
     noteBuildStats();
     // A link left in the address for want of a clipboard is of the build as it was: gone once that changes.
     if (inAddress && packBuild(build) !== inAddress) writeAddress('');
@@ -4889,6 +4902,7 @@ const TINT = {
       });
       // A build joined to a character gives it its totals at once, not at the next change.
       Roster.store().subscribe(noteBuildStats);
+      noteBuildStats();
       // A tab and the portrait wear the character's look: drawn again when a character changes.
       Roster.store().subscribe(() => { if (build && data) { drawTabs(); paintFace(); } });
     }
@@ -4905,15 +4919,17 @@ const TINT = {
     return true;
   }
 
-  // What the build on show gives, written to the character that wears it, for the other tools.
+  // What each build a character wears gives, written to that character for the other tools.
   function noteBuildStats() {
-    if (typeof Roster === 'undefined' || !build || !build.id || !data) return;
+    if (typeof Roster === 'undefined' || !build || !data) return;
     const roster = Roster.store();
-    if (!roster.linkedTo('theory', build.id)) return;
-    const stats = statsOf(build);
-    const gear = {};
-    for (const [hand] of HANDS) if (build.gear && build.gear[hand] && build.gear[hand].name) gear[hand] = build.gear[hand].name;
-    if (stats) roster.noteStats('theory', build.id, stats.now, build.name, { klass: build.klass, gear });
+    for (const one of tabs) {
+      if (!one || !one.id || !roster.linkedTo('theory', one.id)) continue;
+      const stats = statsOf(one);
+      const gear = {};
+      for (const [hand] of HANDS) if (one.gear && one.gear[hand] && one.gear[hand].name) gear[hand] = one.gear[hand].name;
+      if (stats) roster.noteStats('theory', one.id, stats.now, one.name, { klass: one.klass, gear });
+    }
   }
 
   /* A character opened from the Characters page: its own build, or a new one in its class. */
@@ -5996,6 +6012,8 @@ const TINT = {
 
           el('tcRun').disabled =
             false;
+          // Greyed out while it worked, it lost the keyboard's place to the page.
+          if (document.activeElement === document.body) el('tcRun').focus({ preventScroll: true });
         }
       }, 20);
     });
@@ -6121,6 +6139,8 @@ const TINT = {
         paint();
       }
       openWantedBuild();
+      // Left on the question about dungeons: it is asked again, or the page would stand empty.
+      if (profileDraft) drawProgress();
       return Promise.resolve(true);
     }
     if (startPromise) return startPromise;
@@ -6158,6 +6178,7 @@ const TINT = {
    * checked against this page's own catalogue rather than trusted, since the
    * index holds things this page deliberately does not offer.
    */
+  /* Whether it was taken in, not whether it changed anything: whoever hands it over asks again until then. */
   function put(said) {
     if (!data || !build || !said) return false;
     let moved = false;
@@ -6185,7 +6206,7 @@ const TINT = {
     }
     if (known(data.byBoss, said.target)) { build.boss = said.target; moved = true; }
     if (moved) { keep(); paint(); }
-    return moved;
+    return true;
   }
 
   return { start, share, open, put };

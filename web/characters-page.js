@@ -100,7 +100,7 @@ var CharactersPage = (function () {
     if (module === 'theory') {
       return (kept && Array.isArray(kept.tabs) ? kept.tabs : [])
         .filter((/** @type {any} */ build) => build && build.id).map((/** @type {any} */ build) => ({
-          ref: build.id, label: build.name || 'Build', klass: build.klass,
+          ref: build.id, label: build.name || 'Build', klass: build.klass, stats: build.totals || null,
           gear: Object.fromEntries(Object.entries(build.gear || {}).map(([hand, worn]) => [hand, worn && /** @type {any} */ (worn).name])),
           worn: build.gear
         }));
@@ -306,7 +306,7 @@ var CharactersPage = (function () {
   function abilitySaid(ability) {
     const engine = host.PetFameEngine;
     if (!engine || !ability || !engine.ABILITIES.includes(ability.name)) return '';
-    return engine.effect(ability.name, ability.level).map((/** @type {any} */ e) => html(e.label) + ' <b>'
+    return engine.effect(ability.name, ability.level).map((/** @type {any} */ e) => html(e.label) + (e.mapped ? '' : ' <span title="Between the levels the game states">≈</span>') + ' <b>'
       + Number(e.value.toFixed(e.digits)) + '</b>' + (e.unit ? '\u00a0' + tinted(e.unit) : '')).join('\u00a0· ');
   }
   /** A stat's name in its colour, and any other word as it is. @param {string} word */
@@ -406,15 +406,14 @@ var CharactersPage = (function () {
     const cells = STATS.map(([key, name, colour]) => {
       const top = (kind && Number(kind[key + 'Top'])) || 0;
       const value = own ? own[key] : top;
-      const over = top ? value - top : 0;
       const whole = Math.max(value, top, 1);
-      const said = !own || !top ? '' : over > 0 ? `<small>+${over}</small>` : over < 0 ? `<small>/ ${top}</small>` : '';
+      const said = own && top ? `<small>/${top}</small>` : '';
       const title = top ? `${name} ${value} - a ${one.klass}'s maximum is ${top}` : `${name} ${value}`;
       return `<li class="sheet-stat" style="--c:${colour};--in:${(Math.min(value, top || value) / whole * 100).toFixed(1)}%;--all:${(value / whole * 100).toFixed(1)}%" title="${html(title)}">`
         + `<b>${name}</b><strong>${value}</strong>${said}<i aria-hidden="true"></i></li>`;
     }).join('');
     return `<div class="sheet-stats${own ? '' : ' is-bare'}"><ul role="list" aria-label="Stats">${cells}</ul>`
-      + (own ? '' : `<p>${html(one.klass)} maximums, before gear</p>`) + '</div>';
+      + (own ? '' : `<p>${html(one.klass)} maximums, before gear${one.links.theory ? ': open its build once for its own' : ''}</p>`) + '</div>';
   }
 
   /** What the game writes on an item's corner: its tier, or that it has none. @param {any} item */
@@ -430,6 +429,8 @@ var CharactersPage = (function () {
     const slots = worn ? Math.max(0, Math.min(4, Number(worn.slots) || 0)) : 0;
     if (!slots) return '';
     const on = (Array.isArray(worn.ench) ? worn.ench : []).slice(0, slots).filter(Boolean).length;
+    // None on: it may be an item the game does not enchant at all, and there is nothing to say of it here.
+    if (!on) return '';
     return `<span class="sheet-gems" title="${on} of ${slots} enchantment slots used">`
       + Array.from({ length: slots }, (_, i) => `<i${i < on ? ' class="is-on"' : ''}></i>`).join('') + '</span>';
   }
@@ -443,9 +444,10 @@ var CharactersPage = (function () {
       const said = HAND_NAMES[/** @type {'weapon'} */ (hand)];
       const kept = record && record.worn && record.worn[hand];
       const worn = kept && kept.name === name ? kept : null;
-      const inside = `<span class="roster-item"${worn && worn.slots ? ` data-lit="${html(worn.slots)}"` : ''}>${name ? itemSprite(name, 32) || (art.items ? html(name.slice(0, 2)) : '') : ''}</span>`
+      const lit = gems(worn);
+      const inside = `<span class="roster-item"${lit ? ` data-lit="${html(worn.slots)}"` : ''}>${name ? itemSprite(name, 32) || (art.items ? html(name.slice(0, 2)) : '') : ''}</span>`
         + `<span class="sheet-item-words"><small>${said}${name ? mark(art.items && art.items.byName.get(name)) : ''}</small>`
-        + (name ? `<span>${html(name)}</span>${gems(worn)}` : bare ? '' : '<span>Empty</span>') + '</span>';
+        + (name ? `<span>${html(name)}</span>${lit}` : bare ? '' : '<span>Empty</span>') + '</span>';
       return '<li>' + (name
         ? `<button type="button" class="sheet-item" data-index-open="item:${html(name)}" title="${html(name)} in the Index">${inside}</button>`
         : `<span class="sheet-item is-empty">${inside}</span>`) + '</li>';
@@ -970,6 +972,12 @@ var CharactersPage = (function () {
   /** @param {Options} [given] */
   function start(given) {
     options = given || options;
+    // Joined to a build before builds brought their gear and totals along (roster.js, link).
+    const roster = Roster.store();
+    for (const one of roster.list()) {
+      const { record } = linkOf(one, 'theory');
+      if (record && (!Object.keys(one.gear || {}).length || (!one.stats && record.stats))) roster.link(one.id, 'theory', record.ref, record);
+    }
     wire();
     render();
     return ready().then(() => { render(); return true; });

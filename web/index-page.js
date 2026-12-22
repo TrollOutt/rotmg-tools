@@ -748,7 +748,7 @@ const RealmIndex = (function () {
 
     const byHand = group('Gears', t('index.group.gears'), 'client');
     for (const [hand, say] of [['weapon', 'Weapon'], ['ability', 'Ability'],
-      ['armor', 'Armour'], ['ring', 'Ring']]) {
+      ['armor', 'Armor'], ['ring', 'Ring']]) {
       /* Pictured by the plainest of its kind, the way the finer ones are. */
       let plainest = null;
       for (const one of all.values()) {
@@ -1585,7 +1585,7 @@ const RealmIndex = (function () {
     return out;
   }
 
-  const STAT_SAY = { hp: 'Life', mp: 'Magic', att: 'Attack', def: 'Defence',
+  const STAT_SAY = { hp: 'Life', mp: 'Mana', att: 'Attack', def: 'Defense',
     spd: 'Speed', dex: 'Dexterity', vit: 'Vitality', wis: 'Wisdom' };
   /* The client's own stat names, in the words the game's own tooltips use. */
   /* Where a picture came from, said the way a reader would ask it. */

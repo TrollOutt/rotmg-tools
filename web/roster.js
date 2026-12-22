@@ -284,10 +284,10 @@
       },
       /*
        * Joins a tool's record to a character; the record leaves whoever had it.
-       * A build can bring the class and the gear it is known by (`also`), until
-       * Theory Crafting opens it and writes its totals.
+       * A build brings the class, the gear and the totals it was saved with
+       * (`also`); said again of a character that has none yet, it fills them in.
        */
-      /** @param {string} id @param {string} module @param {unknown} record @param {{ klass?: string, gear?: any }} [also] */
+      /** @param {string} id @param {string} module @param {unknown} record @param {{ klass?: string, gear?: any, stats?: any, label?: string }} [also] */
       link(id, module, record, also) {
         if (!TOOLS.includes(module)) return false;
         const one = find(id);
@@ -295,14 +295,17 @@
         for (const other of data.characters) {
           if (at && other.links[module] === at && other !== one) letGo(other, module);
         }
-        if (one && one.links[module] !== at) {
+        const fresh = Boolean(one && one.links[module] !== at);
+        if (one && fresh) {
           letGo(one, module);
           one.links[module] = at;
-          if (module === 'theory' && at && also) {
-            const klass = text(also.klass, 40);
-            if (klass && klass !== one.klass) { one.klass = klass; one.skin = ''; }
-            one.gear = gearOf(also.gear);
-          }
+        }
+        if (one && module === 'theory' && at && also && (fresh || !Object.keys(one.gear).length || !one.stats)) {
+          const klass = text(also.klass, 40);
+          if (klass && klass !== one.klass) { one.klass = klass; one.skin = ''; }
+          one.gear = gearOf(also.gear);
+          one.stats = statsOf(also.stats);
+          one.statsFrom = one.stats ? text(also.label) : '';
         }
         save();
         return Boolean(one);

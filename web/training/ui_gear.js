@@ -65,7 +65,7 @@ function chooseClass(id){if(!whoCharacter()&&id===SETTINGS.classId)return;keepWh
 function chooseCharacter(id){const roster=Roster.store(),one=roster.get(id);if(!one)return false;
  keepWho(one.id);selectionMessage='';const c=TRAINING_CATALOG.classes.find(c=>c.name===one.klass);if(c)SETTINGS.classId=c.id;
  if(one.stats)for(const key of ['hp','def','spd'])SETTINGS[key]=one.stats[key];
- else{const capped=c&&applyCaps();selectionMessage=!c?one.name+' has no class yet: choose one in Characters, or a class alone.':capped?'No build in Theory Crafting yet: the caps of its class.':''}
+ else{const capped=c&&applyCaps();selectionMessage=!c?one.name+' has no class yet: choose one in Characters, or a class alone.':capped?(one.links.theory?'Open its build in Theory Crafting once to bring its stats: the caps of its class until then.':'No build in Theory Crafting yet: the caps of its class.'):''}
  const said=selectionMessage;if(validateSelections().length)selectionMessage=(said+' '+selectionMessage).trim();
  roster.setActive(one.id);refreshMenu();return true}
 // Its class changed in Characters since it last trained: the class, its items and its stats follow.
