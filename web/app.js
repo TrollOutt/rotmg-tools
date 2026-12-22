@@ -7727,16 +7727,21 @@ function leftAt(go) {
   const openOne = (list, mine) => { const all = Array.isArray(list) ? list.filter(one => one && typeof one === 'object') : []; return all.find(mine) || all[0]; };
   if (go === 'enchant') {
     const was = kept(TABS_KEY), tab = openOne(was.tabs, one => one.id === was.active);
-    const said = labelForSetup(tab && tab.setup);
-    return said === labelForSetup(null) ? null : [[said]];
+    const said = labelForSetup(tab ? tab.setup : kept(SAVE_KEY));
+    return typeof said !== 'string' || said === labelForSetup(null) ? null : [[said]];
   }
   if (go === 'theory') {
     const was = kept('rotmg.theorycraft.v1'), one = openOne(was.tabs, (tab, at) => at === was.onTab);
-    return one && typeof one.name === 'string' && one.name.trim() ? [[one.name.trim()]] : null;
+    // Opening the page is enough to save its starter Wizard: alone, under its own name and bare of enchantments, it is nobody's build yet.
+    const starter = one && was.tabs.length === 1 && one.klass === 'Wizard' && one.name === 'Wizard build'
+      && !Object.values(one.gear || {}).some(worn => worn && Array.isArray(worn.ench) && worn.ench.some(Boolean));
+    return one && !starter && typeof one.name === 'string' && one.name.trim() ? [[one.name.trim()]] : null;
   }
   if (go === 'fame') {
-    const was = kept('rotmg-enchant-calculator/fame/characters'), one = openOne(was.characters, each => each.id === was.active);
-    const done = one && Array.isArray(one.done) ? one.done.length : 0, base = Math.floor(Number(one && one.base)) || 0;
+    // Counted as the page counts it (fame-page.js, load), the one sweep kept before there were characters included.
+    const was = kept('rotmg-enchant-calculator/fame/characters'), one = openOne(was.characters, each => each.id === was.active)
+      || { done: kept('rotmg-enchant-calculator/fame/done'), base: kept('rotmg-enchant-calculator/fame/base') };
+    const done = Array.isArray(one.done) ? new Set(one.done.filter(name => typeof name === 'string')).size : 0, base = Math.floor(Number(one.base)) || 0;
     const parts = [];
     if (done) parts.push([dungeonsInAll ? done + ' / ' + dungeonsInAll : String(done), done === 1 && !dungeonsInAll ? 'dungeon' : 'dungeons']);
     if (base > 0) parts.push([count(base), 'fame', 'is-fame']);

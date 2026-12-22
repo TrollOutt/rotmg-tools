@@ -92,7 +92,7 @@ if (require.main === module) {
 
   /* ---- where the reader left each tool ---- */
   const left = kept => vm.runInNewContext(cut('let dungeonsInAll = 0', 'function countDungeons() {') + '\ndungeonsInAll = 77; leftAt', {
-    TABS_KEY: 'tabs', count: String, localStorage: { getItem: key => (key in kept ? kept[key] : null) },
+    TABS_KEY: 'tabs', SAVE_KEY: 'setup', count: String, localStorage: { getItem: key => (key in kept ? kept[key] : null) },
     labelForSetup: setup => (setup && setup.item) || 'Empty setup'
   });
   const sweep = 'rotmg-enchant-calculator/fame/characters', bench = 'rotmg.theorycraft.v1';
@@ -108,6 +108,14 @@ if (require.main === module) {
   same(mine('theory'), [['Glass cannon']], 'The open build');
   same(mine('fame'), [['3 / 77', 'dungeons'], ['4300', 'fame', 'is-fame']], 'The active character\'s sweep');
   same(left({ tabs: '{"tabs":[{"id":"a","setup":{}}]}', [sweep]: '{"characters":[{"id":"c","done":[],"base":0}]}' })('fame'), null, 'A sweep not begun says nothing');
+  const starter = more => ({ [bench]: JSON.stringify({ onTab: 0, tabs: [{ name: 'Wizard build', klass: 'Wizard', gear: { weapon: { name: 'Energy Staff', ench: [null, null] } }, ...more }] }) });
+  same(left(starter())('theory'), null, 'The build that opening Theory Crafting saves by itself is nobody\'s');
+  same(left(starter({ name: 'Mine' }))('theory'), [['Mine']], 'Named,');
+  same(left(starter({ gear: { weapon: { name: 'Energy Staff', ench: ['x', null] } } }))('theory'), [['Wizard build']], 'or enchanted, it is the reader\'s');
+  same(left({ [sweep]: '{"characters":[{"id":"c","done":["x","x",null,"y"]}]}' })('fame'), [['2 / 77', 'dungeons']], 'Counted as Fame Sweep counts it: no dungeon twice');
+  same(left({ setup: '{"item":"Leaf Bow"}' })('enchant'), [['Leaf Bow']], 'The one setup kept before there were tabs');
+  same(left({ 'rotmg-enchant-calculator/fame/done': '["x","y"]', 'rotmg-enchant-calculator/fame/base': '1500' })('fame'), [['2 / 77', 'dungeons'], ['1500', 'fame', 'is-fame']],
+    'And the one sweep kept before there were characters');
 
   /* ---- less motion asked of the system ---- */
   const press = reduce => {
