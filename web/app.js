@@ -3981,13 +3981,15 @@ function onFieldChange(element) {
  */
 
 /*
- * Reading that index also settles when the update it describes went out,
- * which the status line wants and has no other cheap way to learn. Kept
- * here so that the line costs no fetch of its own.
+ * Reading that index also settles which client the data was read from, which
+ * the status line wants and has no other cheap way to learn. Kept here so
+ * that the line costs no fetch of its own. The day of that client comes
+ * first: the notes carry the day their season began, and a fix shipped two
+ * weeks later is in the data all the same (the Index says the same day).
  */
 function newsMadeOn(index) {
   if (!index) return null;
-  return (index.notes && index.notes.date) || index.made || null;
+  return index.made || (index.notes && index.notes.date) || null;
 }
 
 /*
