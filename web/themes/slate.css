@@ -508,7 +508,8 @@ html[data-ui-theme="slate"] .pm-nav .arrow:hover:not(:disabled) { background: va
 html[data-ui-theme="slate"] .pm-title { font-family: var(--b-display) !important; font-weight: 600; letter-spacing: -.025em !important; line-height: 1.02; }
 html[data-ui-theme="slate"] .pm-kick { color: var(--muted); font-size: .86em; }
 html[data-ui-theme="slate"] .pm-tabs { gap: 6px; }
-html[data-ui-theme="slate"] .pl-table th { background: var(--b-panel); border-bottom: 1px solid var(--b-line); font-size: 12.5px; color: var(--muted); }
+/* The head holds still over the rows that scroll under it, so it cannot be clear as the other tables' are. */
+html[data-ui-theme="slate"] .pl-table thead tr th { background: var(--b-panel); border-bottom: 1px solid var(--b-line); font-size: 12.5px; color: var(--muted); }
 html[data-ui-theme="slate"] .pl-story > nav { border-right-color: var(--b-line); }
 html[data-ui-theme="slate"] .pl-story nav button { background: var(--b-raised); border-color: transparent; border-radius: 10px; }
 html[data-ui-theme="slate"] .pl-story nav button:hover { background: var(--b-hover); border-color: var(--b-line-2); }
