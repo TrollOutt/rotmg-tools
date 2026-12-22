@@ -2871,3 +2871,5 @@ async function optimiserParity() {
   }
 }
 optimiserParity().catch(error => { console.error(error); process.exitCode = 1; });
+
+require('./theory-build-cases')();

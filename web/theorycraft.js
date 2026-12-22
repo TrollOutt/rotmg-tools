@@ -1427,10 +1427,26 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     return n;
   };
 
+  /*
+   * Whether the game lets an item carry enchantments at all.
+   *
+   * The client marks the ones that can; the starter gear, the Void weapons,
+   * fishing rods and a few reskins are not among them. The list is the enchant
+   * calculator's own (web/items.js), loaded with the rules; without it nothing
+   * is refused.
+   */
+  const enchantable = new Map();
+  function canEnchant(name) {
+    if (!rulesFor() || typeof EnchantItems === 'undefined' || !EnchantItems.size) return true;
+    let can = enchantable.get(name);
+    if (can === undefined) enchantable.set(name, can = !!EnchantItems.lookup(name));
+    return can;
+  }
+
   const { charmNamed, charmFor, locksOn, rollableEnchantsFor, enchantsFor, enchantFitsItem } =
     TheoryEngine.createEnchants({
       getData: () => data, plainly, enchantKey, worth, numeral: NUMERAL,
-      getEngine: () => EnchantEngine, rulesFor, ofHand: OF_HAND
+      getEngine: () => EnchantEngine, rulesFor, ofHand: OF_HAND, canEnchant
     });
 
   const itemSearch = TheoryEngine.createItemSearch({
@@ -1805,7 +1821,7 @@ const TINT = {
   const { optimiseSteps } = TheoryEngine.createOptimiser({
     getProfile: () => profile, getAccess: () => access, getData: () => data,
     hands: HANDS, gatherKeep: GATHER_KEEP, byScoreThenSignature, gearSignature,
-    prepareSearchable, searchItems, searchEnchants, enchantFitsItem, worth, scoreOf
+    prepareSearchable, searchItems, searchEnchants, enchantFitsItem, worth, scoreOf, canEnchant
   });
 
   /*
@@ -2372,7 +2388,9 @@ const TINT = {
 
       /* And its enchantments, as chips rather than as a faint list. */
       const chips = [];
-      for (let at = 0; at < worn.slots; at++) {
+      // The game puts nothing on some items: no slots to count, no rows to fill.
+      const never = !!worn.name && !canEnchant(worn.name);
+      for (let at = 0; at < (never ? 0 : worn.slots); at++) {
         const id = worn.ench[at];
         const one = id && data.byEnch[id];
         const held = !!build.locked[hand + ':' + at];
@@ -2446,7 +2464,9 @@ const TINT = {
        * said nothing about what it counted. Pressing a gem sets that many;
        * pressing the last lit one again takes it away, down to none.
        */
-      const rarity = '<span class="tc-slots-pick" role="group" aria-label="Enchantment slots"'
+      const rarity = never
+        ? '<span class="tc-never" title="The game does not let this item be enchanted">Not enchantable</span>'
+        : '<span class="tc-slots-pick" role="group" aria-label="Enchantment slots"'
         + ' data-lit="' + worn.slots + '" title="' + worn.slots + ' enchantment slot'
         + (worn.slots === 1 ? '' : 's') + '">'
         + [1, 2, 3, 4].map(n => '<button type="button" class="tc-gem' + (n <= worn.slots ? ' is-lit' : '') + '"'
@@ -3893,7 +3913,7 @@ const TINT = {
   function openEnchants(hand, at) {
     picking = { kind: 'ench', hand, at };
     const worn = build.gear[hand];
-    if (!worn.name) return;
+    if (!worn.name || !canEnchant(worn.name)) return;
 
     /*
      * The calculator's own dialogue, where it exists. It already shows an
@@ -4099,6 +4119,7 @@ const TINT = {
         ench: [0, 1, 2, 3].map(at => {
           const name = renamedEnch((Array.isArray(one[1]) ? one[1] : [])[at]);
           if (typeof name !== 'string' || !data.enchants.some(e => e.name === name)) return null;
+          if (!canEnchant(one[0])) return null;
           // The name alone can be several enchantments; the item says which.
           const found = charmFor(name, one[0]);
           return found ? found.id : null;
@@ -4177,7 +4198,12 @@ const TINT = {
       const kept = Array.isArray(worn.ench) ? worn.ench : [];
       worn.ench = [0, 1, 2, 3].map(at => {
         const id = kept[at];
-        if (!worn.name || typeof id !== 'string') return null;
+        // An enchantment on a slot the copy does not have, or on an item the
+        // game does not let be enchanted, was counted and could not be seen.
+        if (!worn.name || typeof id !== 'string' || at >= worn.slots || !canEnchant(worn.name)) {
+          if (one.locked && typeof one.locked === 'object') delete one.locked[hand + ':' + at];
+          return null;
+        }
         // "n:" ids name an enchantment the page shows without counting it.
         if (id.startsWith('n:')) return id;
         if (!known(data.byEnch, id)) return null;
