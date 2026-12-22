@@ -267,7 +267,9 @@ var CharactersPage = (function () {
     const roster = Roster.store();
     for (const one of roster.list()) {
       const now = artFor(one);
-      if (!now.hero && one.klass && one.skin && !art.looks) continue; // the skins could not be read: keep what it had
+      // A sheet that could not be read: keep the picture it had.
+      if (one.art.hero && one.klass && one.skin && !art.looks) now.hero = one.art.hero;
+      if (one.art.pet && one.pet && one.pet.look && !art.pets) now.pet = one.art.pet;
       if (JSON.stringify(Roster.character({ art: now }).art) === JSON.stringify(one.art)) continue;
       quiet = true;
       try { roster.update(one.id, { art: now }); } finally { quiet = false; }
