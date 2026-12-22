@@ -81,6 +81,24 @@ assert.notStrictEqual(repeated.setup.slots[0], repeated.setup.slots[1]);
     [{ name: 'Attack Bonus', locked: false }], 'a name without a tier asks for any of them');
 }
 
+// What the client says an item is, and what a search finds it by.
+{
+  const of = name => { const { rank, tier, family, familyName } = api.itemKind(name); return [rank, tier, family, familyName]; };
+  assert.deepEqual(of('Staff of the Cosmic Whole'), ['T12', 12, 'STAFF', 'Staves'], 'a tiered item is its tier, not "Untiered"');
+  assert.deepEqual(of('Abyssal Insignia').slice(0, 2), ['ST', -1], 'a set item is ST');
+  assert.deepEqual(of('Acidic Slasher').slice(0, 2), ['UT', -1], 'an untiered item is UT');
+  assert.deepEqual(of('Tier 9 Weapon'), ['T9', 9, '', 'Other weapons'], 'a placeholder is the tier in its name');
+  const seen = { T: 0, ST: 0, UT: 0, '': 0 };
+  for (const item of api.knownItemNames()) { const kind = api.itemKind(item); seen[kind.tier >= 0 ? 'T' : kind.rank]++; }
+  assert(seen.T > 300 && seen.ST > 300 && seen.UT > 300 && seen[''] < 5, 'nearly every item has a tier or a kind');
+
+  const finds = query => api.knownItemNames().filter(item => AppData.itemMatches(api.itemKind(item), query));
+  assert.deepEqual(finds('t12 staff'), ['Staff of the Cosmic Whole', 'Staff of the Cosmic Whole (SB)']);
+  assert(finds('ut bow').length > 20 && finds('UT bow').every(item => api.itemKind(item).rank === 'UT'), '"ut" is a kind, not letters in a name');
+  assert(finds('t1').every(item => api.itemKind(item).rank === 'T1'), '"t1" is not T12');
+  assert(finds('cosmic').includes('Staff of the Cosmic Whole') && finds('red staff').includes('Staff of the Cosmic Whole'));
+}
+
 const edgeCases = [
   ['missing', null, null], ['empty', { awakenings: new Map(), byName: new Map() }, null], ['partial', {}, null],
   ['fallback', { awakenings: new Map([['Neo Épée', ['alien']], ['Épée', []], ['épée', ['missing']], ['Empty', null], ['Duplicate', ['alien', 'alien']]]),

@@ -3,6 +3,13 @@
  * @typedef {Object} AppResolutionData
  * @property {ReadonlyMap<string, string[]>} awakenings
  * @property {ReadonlyMap<string, { itemTags: ReadonlySet<string>, tags: ReadonlySet<string> }>} byName
+ * @property {ReadonlyMap<string, { labels: ReadonlySet<string> }>} [itemsByName] The client's own item records.
+ * @typedef {Object} AppItemKind
+ * @property {string} rank 'T12' for a tiered item, 'ST', 'UT', or nothing.
+ * @property {number} tier The tier of a tiered item, -1 for the others.
+ * @property {string} family 'STAFF', 'ROBE'...; empty for a ring and for the few items the client gives no family.
+ * @property {string} familyName As a heading: 'Staves', 'Robes', 'Rings', 'Other weapons'.
+ * @property {string} words Everything a search may find the item by, in lower case.
  * @typedef {Object} AppItemCatalogue
  * @property {ReadonlyMap<string, unknown>} index
  * @property {(name: string) => import('./items').EnchantItemDetails | null | undefined} lookup
@@ -24,6 +31,32 @@
  */
 var AppData = (function () {
   'use strict';
+
+  /* The families the client labels its equipment with, each beside the ones worn by the same classes. */
+  /** @type {Record<string, Record<string, string>>} */
+  const FAMILIES = {
+    WEAPON: { SWORD: 'Swords', FLAIL: 'Flails', DAGGER: 'Daggers', DUALBLADE: 'Dual blades', BOW: 'Bows', LONGBOW: 'Longbows',
+      STAFF: 'Staves', SPELLBLADE: 'Spellblades', WAND: 'Wands', MORNINGSTAR: 'Morning stars', KATANA: 'Katanas', TACHI: 'Tachis' },
+    ABILITY: { CLOAK: 'Cloaks', QUIVER: 'Quivers', SPELL: 'Spells', TOME: 'Tomes', HELM: 'Helms', SHIELD: 'Shields', SEAL: 'Seals',
+      POISON: 'Poisons', SKULL: 'Skulls', TRAP: 'Traps', ORB: 'Orbs', PRISM: 'Prisms', SCEPTER: 'Scepters', SHURIKEN: 'Stars',
+      WAKIZASHI: 'Wakizashi', LUTE: 'Lutes', MACE: 'Maces', SHEATH: 'Sheaths', SIGIL: 'Sigils' },
+    ARMOR: { HEAVY: 'Heavy armor', LEATHER: 'Leather armor', ROBE: 'Robes' },
+    RING: {}
+  };
+  /** @type {Record<string, string>} */
+  const UNSORTED = { WEAPON: 'Other weapons', ABILITY: 'Other abilities', ARMOR: 'Other armor', RING: 'Rings' };
+
+  /*
+   * One word of a search against one item. A tier or a kind is that tier or
+   * kind and nothing else: "t1" is not T12, and "ut" is not Mutilator. The
+   * other words may stand anywhere in what the item is called and what it is.
+   */
+  /** @param {AppItemKind} kind @param {string} query @returns {boolean} */
+  function itemMatches(kind, query) {
+    return query.toLowerCase().split(/\s+/).filter(Boolean).every(word =>
+      (/^(t\d+|st|ut)$/.test(word) ? kind.rank.toLowerCase() === word : kind.words.includes(word)));
+  }
+
   /**
    * Create once for the calculator. No names or results are cached: every call
    * reads the current sources. Resolved objects and picker lists are fresh,
@@ -151,9 +184,35 @@ var AppData = (function () {
       }
       return fallback;
     }
-    return { resolveItem, knownItemNames, handoverEnchantName, handoverSetup };
+
+    /*
+     * What the client says an item is: its tier, or ST or UT, and its family.
+     * The "Tier 9 Weapon" placeholders have no record; their name says it all.
+     */
+    /** @param {string} name @returns {AppItemKind} */
+    function itemKind(name) {
+      const resolved = resolveItem(name);
+      const type = (resolved && resolved.type) || '';
+      const records = data().itemsByName;
+      const record = records && records.get(resolved ? resolved.name : name);
+      const labels = record ? [...record.labels].map(label => label.toUpperCase()) : [];
+      const tiered = labels.map(label => /^T(\d+)$/.exec(label)).find(Boolean) || (record ? null : /^Tier (\d+) /.exec(name));
+      const rank = tiered ? 'T' + tiered[1]
+        : labels.includes('ST') || labels.includes('TAB_ST') ? 'ST'
+          : labels.includes('UT') || labels.includes('TAB_UT') ? 'UT' : '';
+      const known = FAMILIES[type] || {};
+      const family = labels.find(label => known[label]) || '';
+      const familyName = known[family] || UNSORTED[type] || '';
+      const base = resolved && resolved.special ? resolved.special.toLowerCase().replace('_', ' ') : '';
+      return {
+        rank, tier: tiered ? Number(tiered[1]) : -1, family, familyName,
+        words: [name, rank, type, family, familyName, resolved && resolved.dust, base, ...((resolved && resolved.awoken) || [])]
+          .filter(Boolean).join(' ').toLowerCase()
+      };
+    }
+    return { resolveItem, knownItemNames, handoverEnchantName, handoverSetup, itemKind };
   }
-  return { createItemResolver };
+  return { createItemResolver, itemMatches };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = AppData;

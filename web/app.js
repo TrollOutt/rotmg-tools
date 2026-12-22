@@ -96,7 +96,7 @@ function percent(value) {
   if (value < 0.0001) return `<${RealmI18n.number(0.0001, { maximumFractionDigits: 4 })}%`;
   return `${RealmI18n.number(value, { maximumSignificantDigits: 4 })}%`;
 }
-function plural(value, word) { return `${value} ${word}${value === 1 ? '' : 's'}`; }
+function plural(value, word) { return `${value} ${word}${String(value) === '1' ? '' : 's'}`; }
 
 // Hand control back to the browser between chunks of work. A timer is used
 // rather than requestAnimationFrame, which never fires while the tab is hidden
@@ -1419,7 +1419,7 @@ function eligibleForItem(mod, config) {
  * list, with nothing to say why. The catalogue does know each item's family
  * now, so this only comes up when the slot, dust and base were set by hand.
  */
-const BASE_LABEL = { ALIEN: 'Alien', NEO_ALIEN: 'Neo Alien', SUMMONPOWERED: 'summon-powered' };
+const BASE_LABEL = { ALIEN: 'Alien', NEO_ALIEN: 'Neo Alien', SUMMONPOWERED: 'Summon-powered' };
 
 function missingBase(mod, config) {
   return EnchantEngine.missingBase(state.data, config, mod);
@@ -1582,7 +1582,7 @@ function renderSubtypes() {
     for (const subtype of SUBTYPES) {
       const label = document.createElement('label');
       label.className = 'chip-toggle';
-      label.innerHTML = `<input type="checkbox" value="${subtype}"><img src="${asset('GUI Files', 'Item Types', `${subtype}.png`)}" alt="" onerror="this.remove()"><span>${subtype.replace('_', ' ')}</span>`;
+      label.innerHTML = `<input type="checkbox" value="${subtype}"><img src="${asset('GUI Files', 'Item Types', `${subtype}.png`)}" alt="" onerror="this.remove()"><span>${BASE_LABEL[subtype]}</span>`;
       panel.append(label);
     }
   }
@@ -1684,8 +1684,9 @@ function renderItemCard(config) {
   else facts.push('<i class="fact todo">slot unknown</i>');
   if (resolved.dust) facts.push(`<i class="fact dust ${html(resolved.dust.toLowerCase())}">${dustIcon(resolved.dust)}${html(resolved.dust)} dust</i>`);
   else facts.push('<i class="fact todo">dust unknown</i>');
-  if (resolved.special) facts.push(`<i class="fact special">${html(resolved.special.replace('_', ' '))}</i>`);
-  facts.push(`<i class="fact plain">${resolved.tiered ? 'Tiered' : 'Untiered'}</i>`);
+  if (resolved.special) facts.push(`<i class="fact special">${html(BASE_LABEL[resolved.special] || resolved.special)}</i>`);
+  const { rank } = appData.itemKind(resolved.name);
+  if (rank) facts.push(`<i class="fact plain">${rank}</i>`);
 
   const awoken = resolved.awoken;
   card.className = `item-card${missing.length ? ' partial' : ''}`;
@@ -1989,6 +1990,8 @@ function renderPickerKinds() {
     bar.insertAdjacentHTML('beforeend', '<span class="picker-kinds-gap" aria-hidden="true"></span>'
       + PICKER_STATS.map(([stat, word]) => `<button type="button" class="filter-chip stat-chip" data-stat="${stat}" aria-pressed="false"><span class="tint-${word.toLowerCase()}">${word}</span> <b></b></button>`).join(''));
   }
+  const own = bar.querySelector('.item-filters');
+  if (own) own.hidden = true;
   const stats = state.picker.stats || (state.picker.stats = new Set());
   for (const button of bar.querySelectorAll('[data-stat]')) {
     const stat = button.dataset.stat;
@@ -2305,54 +2308,109 @@ function itemArtHtml(resolved, name) {
   return '<span class="picker-icon empty">?</span>';
 }
 
+/*
+ * Every item once, with what the client says it is. Made on the first ask and
+ * kept: the picker and the wall read the same list. An "(SB)" copy hangs from
+ * its original instead of doubling the list.
+ */
+let itemList = null;
+function itemEntries() {
+  if (itemList) return itemList;
+  const names = knownItemNames(), known = new Set(names);
+  itemList = names.map(name => ({ name, resolved: resolveItem(name), kind: appData.itemKind(name), copy: '' }));
+  const byName = new Map(itemList.map(entry => [entry.name, entry]));
+  for (const entry of itemList) {
+    const original = / \(SB\)$/.test(entry.name) ? entry.name.slice(0, -5) : '';
+    if (original && known.has(original)) { entry.copyOf = original; byName.get(original).copy = entry.name; }
+  }
+  return itemList;
+}
+
+/* The filters over the items: within a group either one will do, two groups narrow. */
+const itemFilters = { type: new Set(), rank: new Set(), dust: new Set() };
+const ITEM_RANKS = [['T', 'T', 'Tiered'], ['ST', 'ST', 'Set items'], ['UT', 'UT', 'Untiered']];
+const ITEM_DUSTS = ['Green', 'Red', 'Purple'];
+
+function itemFilterHtml() {
+  const chip = (group, value, inside, title) => {
+    const on = itemFilters[group].has(value);
+    return `<button type="button" class="filter-chip${on ? ' on' : ''}" data-item-filter="${group}" data-value="${value}" aria-pressed="${on}"`
+      + `${title ? ` title="${title}" aria-label="${title}"` : ''}>${inside}</button>`;
+  };
+  return Object.entries(TYPE_LABEL).map(([type, word]) =>
+    chip('type', type, `<img class="chip-pic" src="${asset('GUI Files', 'Item Types', `${type.toLowerCase()}.png`)}" alt="">${word}`)).join('')
+    + '<span class="picker-kinds-gap" aria-hidden="true"></span>'
+    + ITEM_RANKS.map(([value, word, title]) => chip('rank', value, word, title)).join('')
+    + '<span class="picker-kinds-gap" aria-hidden="true"></span>'
+    + ITEM_DUSTS.map(dust => chip('dust', dust, `<img class="chip-pic" src="${asset('GUI Files', 'Dust Types', `${dust}-div2.png`)}" alt="">`, `${dust} dust`)).join('');
+}
+function toggleItemFilter(button) {
+  const group = itemFilters[button.dataset.itemFilter], value = button.dataset.value;
+  if (group.has(value)) group.delete(value); else group.add(value);
+}
+
+function matchingItems(query) {
+  const term = RealmI18n.canonicalSearch(query);
+  const { type, rank, dust } = itemFilters;
+  // The copies answer only when they are asked for by name.
+  const copies = /\bsb\b/.test(term);
+  return itemEntries().filter(({ resolved, kind, copyOf }) => (!copyOf || copies)
+    && (!type.size || type.has(resolved && resolved.type))
+    && (!rank.size || rank.has(kind.tier >= 0 ? 'T' : kind.rank))
+    && (!dust.size || dust.has(resolved && resolved.dust))
+    && (!term || AppData.itemMatches(kind, term.replace(/[()]/g, ' '))));
+}
+/* The best tiers first, then the sets, then the untiered, each by name. */
+const byRank = (a, b) => b.kind.tier - a.kind.tier || a.kind.rank.localeCompare(b.kind.rank) || a.name.localeCompare(b.name);
+const rankMark = kind => (kind.rank ? `<i class="rank rank-${kind.tier >= 0 ? 't' : kind.rank.toLowerCase()}">${kind.rank}</i>` : '');
+
 async function openItemPicker() {
   await ensureItemArt();
   rememberPickerOpener();
-  const entries = knownItemNames().map(name => ({ name, resolved: resolveItem(name) }));
-  state.picker = { kind: 'item', entries };
-  // The dialog is shared with the enchantment picker; its two toggles mean
-  // nothing here.
-  $('pickerKinds').hidden = true;
+  state.picker = { kind: 'item' };
+  drawItemFilters();
   $('pickerTitle').textContent = 'Choose your item';
-  $('pickerSub').textContent = `${entries.length} items · slot, dust and base come with the choice`;
+  $('pickerSub').textContent = '';
   $('pickerSearch').value = '';
-  $('pickerSearch').placeholder = 'Search by name, slot or dust…';
+  $('pickerSearch').placeholder = 'Name, family or kind: t12 staff, ut bow, alien…';
   $('pickerBackdrop').hidden = false;
   renderItemPickerList('');
   $('pickerSearch').focus();
 }
 
-function renderItemPickerList(query) {
-  const term = RealmI18n.canonicalSearch(query);
-  const matches = entry => {
-    if (!term) return true;
-    const resolved = entry.resolved;
-    return entry.name.toLowerCase().includes(term)
-      || (resolved && resolved.type && resolved.type.toLowerCase().includes(term))
-      || (resolved && resolved.dust && resolved.dust.toLowerCase().includes(term))
-      || (resolved && resolved.awoken || []).some(name => name.toLowerCase().includes(term));
-  };
-  // Items with their own artwork first: they are the ones worth recognising.
-  const shown = state.picker.entries.filter(matches).sort((a, b) => {
-    const artA = hasItemArt(a.name, a.resolved && a.resolved.awokenKey) ? 0 : 1;
-    const artB = hasItemArt(b.name, b.resolved && b.resolved.awokenKey) ? 0 : 1;
-    return artA - artB || a.name.localeCompare(b.name);
-  }).slice(0, 400);
+/* The bar is the enchantment picker's too: its chips are put back when that one opens. */
+function drawItemFilters() {
+  const bar = $('pickerKinds');
+  bar.hidden = false;
+  bar.querySelectorAll('[data-stat], [data-kind], .picker-kinds-gap').forEach(one => { one.hidden = true; });
+  let own = bar.querySelector('.item-filters');
+  if (!own) {
+    own = document.createElement('span');
+    own.className = 'item-filters';
+    bar.append(own);
+  }
+  own.hidden = false;
+  own.innerHTML = itemFilterHtml();
+}
 
-  $('pickerList').innerHTML = shown.length ? shown.map(entry => {
-    const resolved = entry.resolved;
-    const bits = [];
-    if (resolved && resolved.type) bits.push(TYPE_LABEL[resolved.type] || resolved.type);
-    if (resolved && resolved.dust) bits.push(`${resolved.dust} dust`);
-    else bits.push('dust unknown');
-    if (resolved && resolved.special) bits.push(resolved.special.replace('_', ' '));
-    const awoken = resolved && resolved.awoken && resolved.awoken.length ? ` · unlocks ${html(resolved.awoken[0])}` : '';
-    return `<button type="button" class="picker-row" data-item="${html(entry.name)}">
-      ${itemArtHtml(resolved, entry.name)}
-      <span class="picker-text"><b>${html(entry.name)}</b><small>${html(bits.join(' · '))}${awoken}</small></span>
-    </button>`;
+const ITEM_ROWS = 400;
+function renderItemPickerList(query) {
+  const found = matchingItems(query);
+  // Without a word typed, the list goes by name; a search or a filter puts the best tiers first.
+  const shown = found.slice().sort(query.trim() || Object.values(itemFilters).some(group => group.size) ? byRank : (a, b) => a.name.localeCompare(b.name))
+    .slice(0, ITEM_ROWS);
+  $('pickerList').innerHTML = shown.length ? shown.map(({ name, resolved, kind, copy }) => {
+    const says = [];
+    if (resolved && resolved.special) says.push(BASE_LABEL[resolved.special] || resolved.special);
+    if (resolved && resolved.awoken && resolved.awoken.length) says.push(`unlocks ${resolved.awoken[0]}`);
+    if (resolved && !resolved.dust) says.push('dust unknown');
+    return `<div class="item-line"><button type="button" class="picker-row item-row" data-item="${html(name)}">
+      ${itemArtHtml(resolved, name)}
+      <b>${html(name)}</b><small>${html(says.join(' · '))}</small>
+      ${resolved && resolved.dust ? dustIcon(resolved.dust) : ''}${rankMark(kind) || '<i class="rank"></i>'}
+    </button>${copy ? `<button type="button" class="item-copy" data-item="${html(copy)}" title="${html(copy)}">SB</button>` : ''}</div>`;
   }).join('') : '<div class="picker-empty">Nothing matches that search.</div>';
-  $('pickerFooter').textContent = `${shown.length} shown${shown.length === 400 ? ' (refine to see more)' : ''}`;
+  $('pickerFooter').textContent = `${plural(count(found.length), 'item')}${found.length > ITEM_ROWS ? `, the first ${ITEM_ROWS} listed` : ''}`;
 }
 
 /* ------------------------------------------------------------------ *
@@ -3333,7 +3391,14 @@ function bind() {
     const stat = event.target.closest('[data-stat]');
     if (stat) { togglePickerStat(stat.dataset.stat); return; }
     const button = event.target.closest('[data-kind]');
-    if (button) togglePickerKind(button.dataset.kind);
+    if (button) { togglePickerKind(button.dataset.kind); return; }
+    const filter = event.target.closest('[data-item-filter]');
+    if (!filter) return;
+    toggleItemFilter(filter);
+    drawItemFilters();
+    renderItemPickerList($('pickerSearch').value);
+    const again = $('pickerKinds').querySelector(`[data-item-filter="${filter.dataset.itemFilter}"][data-value="${filter.dataset.value}"]`);
+    if (again) again.focus();
   });
   // From the search box, Enter takes the first row and the arrows walk the list.
   $('pickerBackdrop').addEventListener('keydown', event => {
@@ -3353,12 +3418,10 @@ function bind() {
     else renderPickerList(event.target.value);
   });
   $('pickerList').addEventListener('click', event => {
-    const itemRow = event.target.closest('.picker-row[data-item]');
+    const itemRow = event.target.closest('[data-item]');
     if (itemRow) {
-      const field = $('awakenedItem');
-      field.value = itemRow.dataset.item;
       closePicker();
-      onFieldChange(field);
+      chooseItem(itemRow.dataset.item);
       return;
     }
     const row = event.target.closest('.picker-row[data-name]');
@@ -4302,6 +4365,18 @@ function resetSetup() {
     localStorage.removeItem(SAVE_KEY);
     localStorage.removeItem(TABS_KEY);
   } catch (error) { /* nothing to clear */ }
+}
+
+function chooseItem(name) {
+  const field = $('awakenedItem');
+  field.value = name;
+  onFieldChange(field);
+  // What asked for the item is gone from the page: the next question takes the focus.
+  setTimeout(() => {
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const next = $('raritySection').querySelector('button, select');
+    if (isFocusable(next)) next.focus();
+  }, 0);
 }
 
 function onFieldChange(element) {
