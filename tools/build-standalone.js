@@ -595,7 +595,7 @@ const cardCss = readWeb('fiches-c.css');
 // The redesigned cards read these alongside the Index. The kept HTML needs
 // their exact committed bytes too; the served startup pays for none of them.
 const cardFiles = Object.fromEntries([
-  'assets/index/projectiles.json', 'assets/index/collection-icons.json',
+  'assets/index/quick.json', 'assets/index/projectiles.json', 'assets/index/collection-icons.json',
   'assets/realm-monster-animations/index.json',
   'assets/skins/generated/looks.json', 'assets/skins/generated/skins.json',
   'assets/skins/generated/dyes.json', 'assets/realm-biomes/index.json'
@@ -630,6 +630,12 @@ const lookCss = readWeb('ui-style.css');
 const lookSource = readWeb('ui-style.js');
 const lookStyleTag = '<link rel="stylesheet" href="ui-style.css" data-ui-style>';
 const lookScriptTag = '<script src="ui-style.js"></script>';
+// The menu of the tools and the search box over any page. Its pictures are one small strip, written into its style.
+const navCss = readWeb('site-nav.css').replace('url(assets/ui/nav.png)', () => 'url(data:image/png;base64,'
+  + fs.readFileSync(path.join(web, 'assets', 'ui', 'nav.png')).toString('base64') + ')');
+const navSource = readWeb('site-nav.js');
+const navStyleTag = '<link rel="stylesheet" href="site-nav.css">';
+const navScriptTag = '<script src="site-nav.js"></script>';
 // The themes it can switch to (web/themes): whole stylesheets, each under html[data-ui-theme]. They
 // keep the data-ui-theme-sheet mark, from which the script copies them into the Skin Viewer's shadow root.
 const themeNames = ['old-school', 'slate'];
@@ -641,7 +647,7 @@ const styleTag = '<link rel="stylesheet" href="style.css">';
 const scriptTags = "<script src=\"locales.js\"></script>\n<script src=\"i18n.js\"></script>\n<script src=\"outline.js\"></script>\n<script src=\"sprite-animation.js\"></script>\n<script src=\"engine.js\"></script>\n<script src=\"items.js\"></script>\n<script src=\"fame.js\"></script>\n<script src=\"fame-page.js\"></script>\n<script src=\"whats-new.js\"></script>\n<script src=\"progression.js\"></script>\n<script data-lazy-src=\"theory-engine.js\"></script>\n<script data-lazy-src=\"theorycraft.js\"></script>\n<script data-lazy-src=\"index-search.js\"></script>\n<script data-lazy-src=\"index-filter.js\"></script>\n<script data-lazy-src=\"index-grouping.js\"></script>\n<script data-lazy-src=\"index-families.js\"></script>\n<script data-lazy-src=\"index-page.js\"></script>\n<script data-lazy-src=\"index-browse.js\"></script>\n<script data-lazy-src=\"pet-fame-engine.js\"></script>\n<script data-lazy-src=\"pet-fame-data.js\"></script>\n<script data-lazy-src=\"pet-fame.js\"></script>\n<script src=\"roster.js\"></script>\n<script src=\"characters-page.js\"></script>\n<script src=\"router-contract.js\"></script>\n<script src=\"app-data.js\"></script>\n<script src=\"app.js\"></script>\n<script src=\"home-snake.js\"></script>";
 if (!page.includes(styleTag) || !page.includes(scriptTags)
   || !page.includes(cardDataTag) || !page.includes(cardStyleTag) || !page.includes(cardScriptTag)
-  || !page.includes(lookStyleTag) || !page.includes(lookScriptTag) || !page.includes(petStyleTag)
+  || !page.includes(lookStyleTag) || !page.includes(lookScriptTag) || !page.includes(navStyleTag) || !page.includes(navScriptTag) || !page.includes(petStyleTag)
   || !page.includes(snakeStyleTag) || !page.includes(snakeScriptTag)
   || !page.includes(winterStyleTag) || !page.includes(winterScriptTag)) {
   console.error('Build failed: web/index.html no longer contains the tags this script replaces.');
@@ -867,6 +873,8 @@ const dress = (bundleSources, { skins = true } = {}) =>
   .replace(winterScriptTag, () => `<script>\n${safe(winterSource)}\n</script>`)
   .replace(cardDataTag, () => `<script>\n${safe(cardDataSource)}\n</script>`)
   .replace(cardScriptTag, () => `<script>\n${safe(cardSource)}\n</script>`)
+  .replace(navStyleTag, () => `<style>\n${navCss}\n</style>`)
+  .replace(navScriptTag, () => `<script>\n${safe(navSource)}\n</script>`)
   .replace(lookStyleTag, () => `<style data-ui-style>\n${lookCss}\n</style>`)
   .replace(themeStyleTag('old-school'), () => `<style data-ui-theme-sheet>\n${themeCss['old-school']}\n</style>`)
   .replace(themeStyleTag('slate'), () => `<style data-ui-theme-sheet>\n${themeCss.slate}\n</style>`)

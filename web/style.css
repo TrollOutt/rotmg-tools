@@ -3868,7 +3868,7 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
   display: grid;
   grid-template-columns: minmax(280px, 14vw) minmax(300px, 26vw) minmax(280px, 100%);
   gap: clamp(10px, 1.2vw, 20px); align-items: stretch;
-  height: calc(100vh - 118px); min-height: 420px;
+  height: calc(100vh - var(--page-head, 118px)); min-height: 420px;
 }
 .ix-layout > .card { min-height: 0; max-height: 100%; }
 /* Responsive stacking is defined after the state-specific Index layouts
@@ -6779,7 +6779,7 @@ button.tc-fx { cursor: pointer; }
  * ======================================================================= */
 #pageIndex { --ixb-gold: #e0a24a; --ixb-pixel: "Jersey 10", var(--mono); --ixb-rail: clamp(264px, 15vw, 360px); }
 /* Two columns until a card is open; the card takes a third only then, most of the room when made wide. */
-.ixb-layout { display: grid; grid-template-columns: var(--ixb-rail) minmax(0, 1fr); gap: 14px; height: calc(100vh - 118px); min-height: 420px; }
+.ixb-layout { display: grid; grid-template-columns: var(--ixb-rail) minmax(0, 1fr); gap: 14px; height: calc(100vh - var(--page-head, 118px)); min-height: 420px; }
 .ixb-layout.has-card { grid-template-columns: var(--ixb-rail) minmax(0, 1fr) minmax(420px, 42%); }
 .ixb-layout.has-card.is-wide { grid-template-columns: var(--ixb-rail) minmax(260px, 24%) minmax(0, 1fr); }
 .ixb-layout > .card { min-height: 0; overflow: auto; padding: 12px; margin: 0; }
