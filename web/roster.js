@@ -192,6 +192,7 @@
     /** @type {Set<(api: any) => void>} */
     const listeners = new Set();
     let data = load();
+    let turns = 0;
 
     function load() {
       let raw = null;
@@ -220,8 +221,11 @@
       /** @param {string | null} id */
       setActive(id) {
         data.active = find(id) ? id : null;
+        turns++;
         save();
       },
+      /* How many times one was chosen here: choosing the active one again is still a choice, to a page that shows another. */
+      turns: () => turns,
       /** @param {any} [fields] */
       add(fields) {
         const one = character({ ...(fields || {}), id: freshId(),

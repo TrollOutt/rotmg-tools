@@ -79,6 +79,11 @@ function memory(initial) {
   store.setActive(second.id);
   store.restore(gone);
   assert.equal(store.active().id, second.id, 'unless another was chosen since');
+  const turns = store.turns();
+  store.update(second.id, { fame: 3 });
+  assert.equal(store.turns(), turns, 'a change is not a choice');
+  store.setActive(second.id);
+  assert.equal(store.turns(), turns + 1, 'the active one chosen again is');
 }
 
 {

@@ -66,8 +66,8 @@ var CharactersPage = (function () {
   let shown = null;
   /** @type {string | null} the one the list was last brought to */
   let reached = null;
-  /** @type {string | null} the active character as last seen: chosen anywhere else (a tool, the search), the page shows it */
-  let followed = null;
+  /** the last choice of an active character seen: one made anywhere else (a tool, the search) is shown by the page */
+  let followed = '';
   /** @type {string | null} the character whose form is open */
   let editing = null;
   /** the class select is open, for a character still to be made */
@@ -714,8 +714,9 @@ var CharactersPage = (function () {
     /** @type {any[]} */
     const list = roster.list();
     const active = roster.active();
-    if (active && active.id !== followed) { shown = active.id; picking = false; }
-    followed = active ? active.id : null;
+    const choice = active ? active.id + ' ' + roster.turns() : '';
+    if (active && choice !== followed) { shown = active.id; picking = false; }
+    followed = choice;
     if (!list.some(one => one.id === shown)) shown = active ? active.id : (list[0] ? list[0].id : null);
     if (picking || editing !== shown) editing = null;
     const one = shown ? roster.get(shown) : null;
@@ -877,7 +878,6 @@ var CharactersPage = (function () {
         removed = null;
         quiet = true;
         try { shown = roster.add({ klass: made.dataset.new }).id; } finally { quiet = false; }
-        followed = shown;
         // The class is chosen: its skins are next, and its name is there to type over - but not by raising a phone's keyboard.
         const touch = host.matchMedia && host.matchMedia('(pointer: coarse)').matches;
         startEditing(/** @type {string} */ (shown), touch ? 'skin' : '', touch ? '' : '.roster-name');
