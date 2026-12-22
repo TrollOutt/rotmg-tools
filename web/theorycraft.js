@@ -2579,6 +2579,19 @@ const TINT = {
     + '</svg>';
   const lockSays = held => (held ? 'Kept - click to let it change' : 'Keep this one');
 
+  /*
+   * How many it fires: a cycle as the cycle (the Phantom Sickle's
+   * 1 / 3 / 5), several Subattacks as what they fire together (the
+   * Shortbow's three arrows), and otherwise the weapon's own count.
+   */
+  function firesAtOnce(item) {
+    const channels = (item.shots || []).filter(one => one.subattack);
+    const volley = (channels.find(one => one.volley) || {}).volley;
+    const many = channels.reduce((sum, one) => sum + (one.many || 1), 0);
+    return volley ? volley.map(n => n || 'pause').join(' / ') + ' shots in turn'
+      : many > 1 ? many + ' shots' : item.many > 1 ? item.many + ' shots' : '';
+  }
+
   function drawSlots() {
     /* The build as it stands, once, so every share on the page is measured
        against the same bonus rather than four slightly different ones. */
@@ -2620,17 +2633,8 @@ const TINT = {
           if (gun.reach) bits.push(gun.reach + ' tiles');
           if (gun.pierce) bits.push('pierces');
         }
-        /*
-         * How many it fires: a cycle as the cycle (the Phantom Sickle's
-         * 1 / 3 / 5), several Subattacks as what they fire together (the
-         * Shortbow's three arrows), and otherwise the weapon's own count.
-         */
-        const channels = (item.shots || []).filter(one => one.subattack);
-        const volley = (channels.find(one => one.volley) || {}).volley;
-        const together = channels.reduce((sum, one) => sum + (one.many || 1), 0);
-        if (volley) bits.push(volley.map(n => n || 'pause').join(' / ') + ' shots in turn');
-        else if (together > 1) bits.push(together + ' shots');
-        else if (item.many > 1) bits.push(item.many + ' shots');
+        const fires = firesAtOnce(item);
+        if (fires) bits.push(fires);
         if (item.rate !== undefined && item.rate !== 1) {
           bits.push(Math.round(item.rate * 100) + '% rate');
         }
@@ -4282,7 +4286,7 @@ const TINT = {
       const gun = one.shots && one.shots[0];
       const bits = [];
       if (gun) bits.push(gun.low + (gun.high !== gun.low ? '–' + gun.high : '') + ' dmg');
-      if (one.many > 1) bits.push('×' + one.many);
+      if (firesAtOnce(one)) bits.push(firesAtOnce(one));
       if (one.mp) bits.push(one.mp + ' MP');
       if (one.worn) {
         for (const t of Object.keys(one.worn)) bits.push(plus(one.worn[t]) + ' ' + statTag(t));
