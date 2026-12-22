@@ -537,7 +537,7 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     profileSaved = true;
     try { localStorage.setItem(PROFILE_STORE, JSON.stringify(profile)); }
     catch (_) { profileSaved = false; }
-    before = null;
+    dropUndo();
     el('tcSaid').textContent = '';
     beatenSearch.invalidate();
   }
@@ -2948,7 +2948,7 @@ const TINT = {
         ? many + (many === 1 ? ' thing kept' : ' things kept')
         : '';
     }
-    for (const id of ['tcUndo', 'tcUndoGear']) if (el(id)) el(id).hidden = !before;
+    for (const id of ['tcUndo', 'tcUndoGear']) if (el(id)) el(id).hidden = !undo.length;
     // What the last search reported is about the build it found: gone once that is not the build on screen.
     if (el('tcSaid') && saidFor !== readAs(build)) el('tcSaid').textContent = '';
   }
@@ -2980,11 +2980,30 @@ const TINT = {
     return commas(value);
   }
 
-  /* The build on screen before the last thing that replaced or emptied part of it: what "Put it back" puts back. */
-  let before = null;
-  const noteUndo = () => { before = JSON.parse(JSON.stringify(build)); };
-  // What the next search should hand back instead of what it finds on the page.
-  let undoKept = null;
+  /*
+   * What "Put it back" puts back: the gear, its padlocks and its class as they
+   * were before each thing that replaced or emptied some of it, the last one
+   * first. One copy taken by some of them and not by others put a build from
+   * long before over the one on screen. What was changed since and is none of
+   * it - the target, the goals, the name - stays as it is.
+   */
+  const undo = [], UNDO_MOST = 30;
+  function noteUndo(...also) {
+    undo.push(JSON.parse(JSON.stringify(Object.fromEntries(['klass', 'gear', 'locked', ...also].map(key => [key, build[key]])))));
+    if (undo.length > UNDO_MOST) undo.shift();
+  }
+  const dropUndo = () => { undo.length = 0; };
+  function undoLast() {
+    if (!undo.length) return false;
+    // A step that changed nothing, like a search that found the same build, is not one to go back over.
+    const same = was => Object.keys(was).every(key => JSON.stringify(was[key]) === JSON.stringify(build[key]));
+    let was = undo.pop();
+    while (undo.length && same(was)) was = undo.pop();
+    Object.assign(build, was);
+    return true;
+  }
+  // The search that follows a blacklisted item is one thing with it: put back together.
+  let undoNoted = false;
   // The build the search's report is about, with everything its figures were read with; its name is not one of them.
   let saidFor = '';
   const readAs = state => packBuild({ ...state, name: '' });
@@ -4224,6 +4243,20 @@ const TINT = {
       ench: had.map((id, at) => (id && name && enchantFitsItem(name, had, at) ? id : null)) };
     return { ...state, gear: { ...state.gear, [hand]: next } };
   }
+  /*
+   * It is worn: what no longer fits comes off, rather than being counted
+   * anyway, and takes its padlock with it. One left behind on a card with no
+   * rows could not be seen or lifted, and held its slot empty in every search.
+   */
+  function putOn(hand, name) {
+    const had = build.gear[hand];
+    if ((name || null) === had.name) return;
+    noteUndo();
+    build.gear[hand] = wearing(build, hand, name).gear[hand];
+    for (let at = 0; at < 4; at++) {
+      if (!name || !canEnchant(name) || (had.ench[at] && !build.gear[hand].ench[at])) delete build.locked[hand + ':' + at];
+    }
+  }
   /* What was asked for, with that build worn now: the figure, and how far it is from the build on screen. */
   function gainOf(measure, other) {
     const lead = measure.goals[0].goal;
@@ -4331,6 +4364,7 @@ const TINT = {
         ...rankedCharms(pool, hand, at),
         onPick: name => {
           const mine = charmFor(name, worn.name);
+          noteUndo();
           build.gear[hand].ench[at] = mine ? mine.id : null;
           picking = null;
           keep();
@@ -4501,11 +4535,9 @@ const TINT = {
   function chose(id) {
     if (!picking) return;
     if (picking.kind === 'item') {
-      // What no longer fits comes off, rather than being counted anyway.
-      const next = wearing(build, picking.hand, id).gear[picking.hand];
-      if (next.ench.filter(Boolean).length < build.gear[picking.hand].ench.filter(Boolean).length) noteUndo();
-      build.gear[picking.hand] = next;
+      putOn(picking.hand, id);
     } else {
+      noteUndo();
       build.gear[picking.hand].ench[picking.at] = id || null;
     }
     shutPicker();
@@ -4668,7 +4700,7 @@ const TINT = {
     else if (had >= 0) onTab = had;
     else { tabs.push(shared); onTab = tabs.length - 1; }
     build = tabs[onTab];
-    before = null;
+    dropUndo();
     writeAddress('');
     keep();
     return true;
@@ -4727,7 +4759,7 @@ const TINT = {
    */
   function setSlots(state, hand, slots) {
     const worn = state.gear[hand];
-    if ((worn.ench || []).slice(slots).some(Boolean)) noteUndo();
+    noteUndo();
     worn.slots = slots;
     worn.ench = [0, 1, 2, 3].map(at => (at < slots ? (worn.ench || [])[at] || null : null));
     for (let at = slots; at < 4; at++) delete state.locked[hand + ':' + at];
@@ -4825,7 +4857,7 @@ const TINT = {
   function showBuild(id) {
     const to = tabs.findIndex(one => one.id === id);
     if (to < 0) return false;
-    if (to !== onTab) before = null;
+    if (to !== onTab) dropUndo();
     onTab = to;
     build = tabs[onTab];
     keep(); paint();
@@ -4855,7 +4887,7 @@ const TINT = {
         tabs.push(made);
         onTab = tabs.length - 1;
         build = made;
-        before = null;
+        dropUndo();
         keep(); paint();
         return made.id;
       }
@@ -5197,6 +5229,7 @@ const TINT = {
   function wearAlternative(index) {
     if (!alternativesLive() || !alternatives.list[index]) return;
     alternatives.at = index;
+    noteUndo();
     build.gear = JSON.parse(JSON.stringify(alternatives.list[index].gear));
     tabs[onTab] = build;
     keep(); paint();
@@ -5287,8 +5320,7 @@ const TINT = {
   function wearNext(index) {
     const one = next.list[index];
     if (!one || !el('tcNext') || el('tcNext').classList.contains('is-waiting')) return;
-    noteUndo();
-    build.gear = JSON.parse(JSON.stringify(wearing(build, one.hand, one.name).gear));
+    putOn(one.hand, one.name);
     keep(); paint();
   }
 
@@ -5381,7 +5413,7 @@ const TINT = {
     el('tcClass').addEventListener('change', event => {
       const was = build.name === (build.klass + ' build');
       // The gear of the class it was goes with it: that build can be put back.
-      noteUndo();
+      noteUndo('name');
       build.klass = event.target.value;
       const start = fresh(build.klass);
       build.gear = start.gear;
@@ -5609,10 +5641,8 @@ const TINT = {
         if (!worn || !worn.name) return;
 
         // The build as it was with the item on, kept through the search that follows.
-        noteUndo();
-        undoKept = before;
-
         build.banned = build.banned || {};
+        noteUndo('banned');
         build.banned[worn.name] = true;
 
         /*
@@ -5646,8 +5676,9 @@ const TINT = {
          * every other blacklist keep their normal meaning.
          */
         const run = el('tcRun');
+        undoNoted = true;
         if (run && !run.disabled) run.click();
-        undoKept = null;
+        undoNoted = false;
 
         return;
       }
@@ -5663,6 +5694,7 @@ const TINT = {
       const drop = event.target.closest('[data-drop]');
       if (drop) {
         const [hand, at] = drop.dataset.drop.split(':');
+        noteUndo();
         build.gear[hand].ench[Number(at)] = null;
         delete build.locked[drop.dataset.drop];
         keep(); paint();
@@ -5761,7 +5793,7 @@ const TINT = {
         // Shutting a tab before this one moves this one down a place; shutting
         // this one leaves nothing for "Put it back" to put back.
         if (i < onTab) onTab -= 1;
-        else if (i === onTab) before = null;
+        else if (i === onTab) dropUndo();
         onTab = Math.min(onTab, tabs.length - 1);
         build = tabs[onTab];
         keep(); paint();
@@ -5781,24 +5813,24 @@ const TINT = {
       if (tab.dataset.tab === 'new') {
         tabs.push(fresh(build.klass));
         onTab = tabs.length - 1;
-        before = null;
+        dropUndo();
       } else if (tab.dataset.tab === 'copy') {
         const twin = JSON.parse(JSON.stringify(build));
         twin.id = buildId();
         twin.name = build.name + ' copy';
         tabs.splice(onTab + 1, 0, twin);
         onTab += 1;
-        before = null;
+        dropUndo();
       } else if (tab.dataset.tab === 'back') {
         if (!shutTab) return;
         onTab = Math.min(shutTab.at, tabs.length);
         tabs.splice(onTab, 0, shutTab.one);
         shutTab = null;
-        before = null;
+        dropUndo();
       } else {
         const to = Number(tab.dataset.tab);
         // What a search replaced was on the tab it ran on, not on this one.
-        if (to !== onTab) before = null;
+        if (to !== onTab) dropUndo();
         // Going to the build this one is held against turns the pair round.
         if (versus && tabs[to] && tabs[to].id === versus && build.id) versus = build.id;
         onTab = to;
@@ -5808,9 +5840,7 @@ const TINT = {
     });
 
     const putBack = () => {
-      if (!before) return;
-      tabs[onTab] = build = before;
-      before = null;
+      if (!undoLast()) return;
       keep(); paint();
       el('tcSaid').textContent = 'put back the way it was';
       el('tcClass').value = build.klass;
@@ -5829,7 +5859,7 @@ const TINT = {
        * back: open another one meanwhile and the search replaced that one.
        */
       const at = onTab, mine = build;
-      if (undoKept) before = undoKept; else noteUndo();
+      if (!undoNoted) noteUndo();
       el('tcRun').disabled = true;
       said.textContent = 'trying things...';
       // Off the paint, so the button has time to say it is working.
@@ -5865,7 +5895,7 @@ const TINT = {
         got.looked = fromPlain.looked + fromHere.looked + ranked.looked;
         // Another tool can still hand a build over while this runs: the tab is
         // answered only if it is still the one that asked.
-        if (tabs[at] !== mine) { before = null; said.textContent = ''; return; }
+        if (tabs[at] !== mine) { dropUndo(); said.textContent = ''; return; }
         const name = mine.name;
         for (const one of ranked.list) one.state.name = name;
         const found = ranked.list[0].state;
@@ -5874,7 +5904,7 @@ const TINT = {
           build = found;
           alternatives = rememberAlternatives(ranked, build, aim);
         } else {
-          before = null;
+          dropUndo();
         }
         keep(); paint();
         /*
@@ -6084,6 +6114,7 @@ const TINT = {
     tabs.push(got);
     onTab = tabs.length - 1;
     build = got;
+    dropUndo();
     keep(); paint();
     return true;
   }
@@ -6105,6 +6136,7 @@ const TINT = {
       tabs.push(start);
       onTab = tabs.length - 1;
       build = start;
+      dropUndo();
       moved = true;
     }
     if (known(data.byItem, said.item)) {
@@ -6114,6 +6146,8 @@ const TINT = {
       const kind = data.byClass[build.klass];
       const takes = kind && (kind.slots || [])[HANDS.findIndex(one => one[0] === hand)];
       if (hand && build.gear[hand] && (takes === undefined || takes === item.slot)) {
+        noteUndo();
+        for (let at = 0; at < 4; at++) delete build.locked[hand + ':' + at];
         build.gear[hand] = { name: item.name, slots: 4, ench: [null, null, null, null] };
         moved = true;
       }
