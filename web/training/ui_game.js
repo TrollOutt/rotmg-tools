@@ -27,32 +27,33 @@ function dmgRows(){const d=g.dmg;const im=n=>'<img src="'+ASSETS[n]+'" alt="">';
 function bestLine(b){if(!b)return 'No best run for this setup yet';
  return b.win?'Best: won with '+b.hp+' / '+b.max+' HP ('+b.lost+' lost)':'Best: '+fmtS(b.frames)+' survived out of '+fmtS(b.goal)}
 function evHtml(){if(!g.events.length&&!g.blocked&&!(g.clipped>.5))return '';
- return '<div class="evs"><div class="evt">Prepared effects</div>'+g.events.map(e=>'<div class="ev"><b>'+fmtS(e.f)+'</b><span>'+e.text+'</span></div>').join('')+(g.blocked?'<div class="ev"><b>·</b><span>'+g.blocked+' hit'+(g.blocked>1?'s':'')+' blocked by invulnerability</span></div>':'')+(g.healed?'<div class="ev"><b>·</b><span>'+Math.round(g.healed)+' HP healed</span></div>':'')+(g.clipped>.5?'<div class="ev"><b>·</b><span>'+Math.round(g.clipped)+' HP lost to the max HP cap</span></div>':'')+'</div>'}
+ return '<div class="evs"><div class="evt">Prepared effects</div>'+g.events.map(e=>'<div class="ev"><b>'+fmtS(e.f)+'</b><span>'+tint(escapeText(e.text))+'</span></div>').join('')+(g.blocked?'<div class="ev"><b>·</b><span>'+g.blocked+' hit'+(g.blocked>1?'s':'')+' blocked by invulnerability</span></div>':'')+(g.healed?'<div class="ev"><b>·</b><span>'+Math.round(g.healed)+' '+tint('HP')+' healed</span></div>':'')+(g.clipped>.5?'<div class="ev"><b>·</b><span>'+Math.round(g.clipped)+tint(' HP lost to the max HP cap')+'</span></div>':'')+'</div>'}
 function showOverlay(kind){
  const o=g.o,goal=g.goal,frames=Math.min(g.frames,goal),lost=Math.round(g.totalLost()),hpLeft=Math.max(0,Math.round(g.hp));
  ovEl.className='ov '+kind;ovEl.hidden=false;
- const mode=(o.hard?'hard':'normal')+' · '+o.mode;let kicker,title,sub,actions;
+ const mode=(o.hard?'Hard':'Normal')+' · '+o.mode;let kicker,title,sub,actions;
  if(kind==='pause'){
   const [chase,total]=chaseAt(g);
-  kicker='Run paused';title='Pause';sub=mode+' · '+fmtS(frames)+' / '+fmtS(goal)+' · chase '+chase+' / '+total+' · '+hpLeft+' / '+g.maxHp+' HP';
+  kicker='The Shatters';title='Paused';sub=mode+' · '+fmtS(frames)+' / '+fmtS(goal)+' · chase '+chase+' / '+total+' · '+hpLeft+' / '+g.maxHp+' HP';
   actions='<button data-a="resume" class="pri">Resume <kbd>Esc</kbd></button><button data-a="retry">Restart <kbd>R</kbd></button><button data-a="menu">Menu <kbd>M</kbd></button>'}
  else if(kind==='win'){
-  kicker='Patience completed';title='Victory';sub=mode+' · '+hpLeft+' / '+g.maxHp+' HP remaining · '+g.hits+' hit'+(g.hits>1?'s':'');
+  kicker='Patience completed';title='Victory';sub=mode+' · '+hpLeft+' / '+g.maxHp+' HP remaining · '+g.hits+' hit'+(g.hits===1?'':'s');
   actions='<button data-a="retry" class="pri">Retry <kbd>R</kbd></button><button data-a="menu">Menu <kbd>Esc</kbd></button>'}
  else{
-  kicker=g.lost==='hp'?'Below the threshold of '+Math.round(o.loseAt*100)+' % HP':g.lost==='hits'?'Limit of '+o.maxHits+' hits reached':'You died';
-  title='Defeat';sub=mode+' · survived '+fmtS(frames)+' out of '+fmtS(goal)+' · '+g.hits+' hit'+(g.hits>1?'s':'');
+  kicker=g.lost==='hp'?'Under '+Math.round(o.loseAt*100)+' % HP':g.lost==='hits'?'Out of hits':'You died';
+  title='Defeat';sub=mode+' · survived '+fmtS(frames)+' out of '+fmtS(goal)+' · '+g.hits+' hit'+(g.hits===1?'':'s');
   actions='<button data-a="retry" class="pri">Retry <kbd>R</kbd></button><button data-a="menu">Menu <kbd>Esc</kbd></button>'}
  const pct=Math.round(frames/goal*100);
- document.getElementById('ovKicker').textContent=kicker;
+ document.getElementById('ovKicker').innerHTML=tint(kicker);
  document.getElementById('ovTitle').textContent=title;
- document.getElementById('ovSub').textContent=sub;
+ document.getElementById('ovSub').innerHTML=tint(sub);
  document.getElementById('ovBar').style.width=pct+'%';
  document.getElementById('ovPct').textContent=pct+' %';
  document.getElementById('ovBadge').hidden=!(kind!=='pause'&&newRecord);
- document.getElementById('ovStats').innerHTML=(kind==='pause'?'':'<div class="dr total"><span>HP lost</span><b>'+lost+'</b></div>'+dmgRows())+evHtml();
- document.getElementById('ovBest').textContent=bestLine(kind==='pause'?bestRun:loadBest(o));
+ document.getElementById('ovStats').innerHTML=(kind==='pause'?'':'<div class="dr total"><span>'+tint('HP lost')+'</span><b>'+lost+'</b></div>'+dmgRows())+evHtml();
+ document.getElementById('ovBest').innerHTML=tint(bestLine(kind==='pause'?bestRun:loadBest(o)));
  document.getElementById('ovActions').innerHTML=actions;
+ document.getElementById('gameMenu').textContent=kind==='pause'?'Resume':'Menu';
 }
 function onRunEnd(){
  if(runShown)return;runShown=true;
@@ -62,7 +63,7 @@ function onRunEnd(){
  lastResult={win:g.victory,lost:g.lost,hp:run.hp,max:g.maxHp,hits:g.hits,secs:fmtS(run.frames).replace(' s',''),hard:o.hard};
  setTimeout(()=>{if(scene==='arena'&&g.ended)showOverlay(g.victory?'win':'lose')},700);
 }
-function setPause(on){if(scene!=='arena'||!g||g.ended)return;paused=on;for(const k in keys)keys[k]=false;if(on)showOverlay('pause');else{ovEl.hidden=true;acc=0;cv.focus()}}
+function setPause(on){if(scene!=='arena'||!g||g.ended)return;paused=on;for(const k in keys)keys[k]=false;if(on)showOverlay('pause');else{document.getElementById('gameMenu').textContent='Pause';ovEl.hidden=true;acc=0;cv.focus()}}
 function overlayAction(a){if(a==='resume')setPause(false);else if(a==='retry')startGame();else if(a==='menu'){ovEl.hidden=true;paused=false;showMenu()}}
 ovEl.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)overlayAction(b.dataset.a)});
 addEventListener('blur',()=>{if(scene==='arena'&&g&&!g.ended&&countdown<=0)setPause(true)});

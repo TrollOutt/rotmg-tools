@@ -8,8 +8,12 @@ if(OVER_SITE)document.addEventListener('click',e=>{const link=e.target instanceo
  e.preventDefault();if(link.hash!=='#home')window.parent.location.hash=link.hash;closeLayer()});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();
  if(k==='f11'){e.preventDefault();if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();return}
- if(scene==='menu'){if(k==='escape'&&OVER_SITE){closeLayer();return}
-  if(k==='enter'&&!(e.target&&/^(INPUT|SELECT|BUTTON|SUMMARY)$/.test(e.target.tagName))){e.preventDefault();startGame()}return}
+ if(scene==='menu'){const at=e.target instanceof Element?e.target:document.body,own=at.closest('input,select,button,a,summary');
+  if($('dialog[open]'))return;
+  if(k==='escape'){if(drawer)openDrawer('');else if(OVER_SITE)closeLayer();return}
+  if(k==='k'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!at.matches('input:not([type=range],[type=checkbox])')){openDrawer(drawer==='keys'?'':'keys');return}
+  // Enter starts, but from a control it does what the control does; on the choice already taken there is nothing left to do but start.
+  if(k==='enter'&&!e.repeat&&(!own||own.getAttribute('aria-checked')==='true'&&!own.closest('.pop'))){e.preventDefault();startGame()}return}
  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
  if(e.repeat)return;
  if(g.ended){if(runShown&&(k==='r'||k==='enter'))startGame();else if(k==='escape')overlayAction('menu');return}
@@ -87,7 +91,7 @@ function drawArena(){
  const x2=Math.max(0,g.hp/g.maxHp)*66;
  cx.fillStyle='#010101';cx.fillRect(GW/2-30,GH/2+33+bo,66,8);
  cx.fillStyle='#62e448';cx.fillRect(GW/2-29,GH/2+34+bo,Math.max(0,x2-1),6);
- gearPump();drawGearHud();
+ gearPump();drawGearHud(hy);
  if(ho.loseAt>0){cx.fillStyle='#fff';cx.fillRect(GW/2-29+66*ho.loseAt-1,GH/2+31+bo,2,12)}
  if(countdown>0)drawText(GW/2,GH/2-120,Math.ceil(countdown/60),{sc:3,h:'c',v:'m'});
 
@@ -104,7 +108,10 @@ function loop(t){
  if(scene==='arena'&&!paused){while(acc>=.97){acc-=1;if(countdown>0){countdown--;stepGame(true)}else{stepGame();recordStep()}}if(g.ended)onRunEnd()}else acc=0;
  if(scene==='arena')drawArena();else if(scene==='menu')drawBg(t);
  requestAnimationFrame(loop)}
-Promise.all([loadAll(),document.fonts.load('700 20px Inter'),document.fonts.load('28px "Press Start 2P"')]).then(()=>{clampSettings();bindMenu();document.getElementById('loadStatus').hidden=true;requestAnimationFrame(loop)}).catch(error=>{document.getElementById('loadStatus').textContent=error.message;console.error(error)});
+Promise.all([loadAll(),document.fonts.load('700 20px Inter'),document.fonts.load('700 28px "Grenze Gotisch"')]).then(()=>{clampSettings();document.body.classList.add('ready');bindMenu();document.getElementById('loadStatus').hidden=true;requestAnimationFrame(loop);
+ // Opened straight over the site: drawn, it tells the site to show the layer.
+ if(OVER_SITE)requestAnimationFrame(()=>window.parent.postMessage({type:'realm-tools/training-ready'},location.origin))
+}).catch(error=>{document.getElementById('loadStatus').textContent=error.message+'. Reload the page to try again.';console.error(error)});
 // Touch: one pad, four arrows. The finger's direction from the pad's centre holds the arrow keys,
 // two of them on a diagonal, exactly as held keys would.
 const pad=document.getElementById('touchPad');
@@ -117,4 +124,6 @@ if(pad){let finger=null;
  pad.addEventListener('pointermove',e=>{if(e.pointerId===finger)at(e)});
  const lift=e=>{if(e.pointerId===finger){finger=null;hold(0,0)}};
  pad.addEventListener('pointerup',lift);pad.addEventListener('pointercancel',lift);pad.addEventListener('contextmenu',e=>e.preventDefault());
+ // A tap on the arena is the space bar: the prepared ability.
+ cv.addEventListener('pointerdown',()=>{if(scene==='arena'&&SETTINGS.controls==='touch'&&!paused&&countdown<=0)pressed[' ']=true});
 }
