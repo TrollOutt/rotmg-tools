@@ -111,7 +111,8 @@
  * @property {{name: string, chance: number}[]} declined
  * @property {EnchantDecision[]} decisions Non-enumerable UI metadata.
  * @property {string[]} hunt Non-enumerable UI metadata.
- * @typedef {{feasible: true, goals: string[], dust: number, rerolls: number, path: EnchantPathStep[], exact: boolean, first: EnchantPlanChoice | null}} EnchantFeasiblePlan
+ * @typedef {{dust: Map<string, number>, artifacts: Map<string, number>}} EnchantPlanNeeds
+ * @typedef {{feasible: true, goals: string[], dust: number, rerolls: number, path: EnchantPathStep[], exact: boolean, first: EnchantPlanChoice | null, needs: EnchantPlanNeeds}} EnchantFeasiblePlan
  * @typedef {EnchantFeasiblePlan | {feasible: false, reason: 'slots' | 'impossible'} | null} EnchantPlan
  */
 var EnchantEngine = (function () {
@@ -2236,7 +2237,33 @@ var EnchantEngine = (function () {
       mask = likely.next;
     }
 
-    return { feasible: true, goals, dust: value[0], rerolls: rerollValue[0], path, exact, first: choice[0] };
+    /*
+     * Everything the plan burns, on average: dust by colour and artifacts by
+     * name. Not the sum of the displayed path, which is only the likeliest
+     * one: every state counts for the chance the policy has of passing by it.
+     */
+    /** @type {EnchantPlanNeeds} */
+    const needs = { dust: new Map([[cfg.dust, value[0]]]), artifacts: new Map() };
+    const visits = new Array(states).fill(0);
+    visits[0] = 1;
+    for (let done = 0; done < count; done++) {
+      for (let state = 0; state < states; state++) {
+        const step = choice[state];
+        if (!visits[state] || !step || doneCount(state) !== done) continue;
+        const rerolls = visits[state] * 100 / step.progressChance;
+        const { artifact } = step;
+        if (artifact.consumeProb) needs.artifacts.set(artifact.name, (needs.artifacts.get(artifact.name) || 0) + rerolls * artifact.consumeProb);
+        if (step.artifactCharge && artifact.cost.dust !== cfg.dust) {
+          needs.dust.set(artifact.cost.dust, (needs.dust.get(artifact.cost.dust) || 0) + rerolls * step.artifactCharge);
+        }
+        for (const outcome of step.accepted) visits[outcome.next] += rerolls * outcome.probability;
+      }
+    }
+
+    const plan = { feasible: /** @type {true} */ (true), goals, dust: value[0], rerolls: rerollValue[0], path, exact, first: choice[0] };
+    // Off the recorded output, like the decisions of a step.
+    Object.defineProperty(plan, 'needs', { value: needs, enumerable: false });
+    return /** @type {EnchantFeasiblePlan} */ (plan);
   }
 
   /*

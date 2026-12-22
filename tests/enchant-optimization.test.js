@@ -402,4 +402,23 @@ assert(
   'OPT-043 expected remaining dust decreases along the displayed path'
 );
 
+{
+  // What a plan burns: counted over the whole policy, not over the path shown.
+  const cfg = baseCfg({ type: 'WEAPON', dust: 'Red', slots: 4, desired: 'Attack Bonus', goals: ['Dexterity -any Tradeoff', 'Unholy Spirits'] });
+  const goals = ['Attack Bonus', 'Dexterity -any Tradeoff', 'Unholy Spirits'];
+  const honeycomb = artifact('Amber Honeycomb');
+  const plan = engine.planGoals(data, cfg, goals, { artifacts: [honeycomb] });
+  assert(Math.abs(plan.needs.artifacts.get('Amber Honeycomb') - plan.rerolls * honeycomb.consumeProb) < 1e-6,
+    'OPT-037 one artifact all along is used up for its share of all the rerolls');
+  assert.equal(plan.needs.dust.get('Red'), plan.dust, 'OPT-037 the dust of the item is the plan figure');
+
+  // The second colour: priced again as if it were the main one, less the rerolls themselves.
+  const purple = plan.needs.dust.get(honeycomb.cost.dust);
+  assert(purple > 0, 'OPT-037 an artifact paid in another dust adds that dust');
+  const mixed = engine.planGoals(data, cfg, goals, { artifacts: [honeycomb, artifact('Precision Cog'), artifact('No Artifact')] });
+  const spent = [...mixed.needs.artifacts.values()].reduce((sum, one) => sum + one, 0);
+  assert(spent > 0 && spent <= mixed.rerolls, 'OPT-037 no more artifacts than rerolls');
+  assert.equal(JSON.stringify(mixed).includes('needs'), false, 'OPT-037 the recorded output of a plan has not changed');
+}
+
 console.log('enchant optimization contract: ok');
