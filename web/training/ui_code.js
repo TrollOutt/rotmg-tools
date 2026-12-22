@@ -1,5 +1,7 @@
 // ------------------------------------------------------------------ state
-const DEFAULTS={seed:'',spd:57,hp:1245,def:43,lvl:5,mode:0,hard:false,rspeed:0,chases:4,layout:'azerty',ghost:1,
+// The keys are read by the letter printed on them: Z Q S D only where the browser speaks French.
+const FRENCH_KEYS=typeof navigator==='object'&&/^fr\b/i.test(navigator.language||'');
+const DEFAULTS={seed:'',spd:57,hp:1245,def:43,lvl:5,mode:0,hard:false,rspeed:0,chases:4,layout:FRENCH_KEYS?'azerty':'qwerty',ghost:1,
  hLose:false,loseAt:20,hDmg:false,dmgMult:1.5,hHits:false,maxHits:10,
  classId:'',swaps:{},consumableId:'',
  controls:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches?'touch':'keyboard'};
@@ -20,13 +22,13 @@ let pAnim=0,ghostAnim=[0,0,0],countdown=0;
 const FIXED_LEVEL=5; // engine constant, no longer a player setting: in the engine it sets the interval and size of the tendril arrow salvos, so it stays at the historical default 5
 const LIM={spd:[0,100,1],def:[0,100,1],hp:[5,2000,1],loseAt:[5,95,5],dmgMult:[.25,4,.25],maxHits:[1,99,1],chases:[3,6,1]};
 function clampSettings(){SETTINGS.lvl=FIXED_LEVEL;for(const k in LIM){const [a,b,s]=LIM[k];let v=+SETTINGS[k];if(!isFinite(v))v=DEFAULTS[k];v=Math.round(v/s)*s;SETTINGS[k]=Math.round(Math.max(a,Math.min(b,v))*100)/100}
- if(SETTINGS.layout!=='qwerty')SETTINGS.layout='azerty';if(SETTINGS.controls!=='touch')SETTINGS.controls='keyboard';validateSelections()}
+ if(!Object.hasOwn(KEYMAPS,SETTINGS.layout))SETTINGS.layout=DEFAULTS.layout;if(SETTINGS.controls!=='touch')SETTINGS.controls='keyboard';validateSelections()}
 function save(){try{localStorage.setItem('rotmg:training:patience:settings:v3',JSON.stringify(SETTINGS))}catch(e){}}
 // key map, by the letter printed on the key (event.key)
 const KEYMAPS={
  azerty:{up:'z',left:'q',down:'s',right:'d',rotL:'a',rotR:'e',resetAll:'w',resetRot:'c',offset:'x',zoomIn:'p',zoomOut:'o'},
  qwerty:{up:'w',left:'a',down:'s',right:'d',rotL:'q',rotR:'e',resetAll:'z',resetRot:'c',offset:'x',zoomIn:'p',zoomOut:'o'}};
-let KM=KEYMAPS[SETTINGS.layout]||KEYMAPS.azerty;
+let KM=KEYMAPS[SETTINGS.layout]||KEYMAPS[DEFAULTS.layout];
 function startGame(){clampSettings();save();KM=KEYMAPS[SETTINGS.layout];
  if(!chosenClass()){selectionMessage='Choose a ROTMG class in Character before starting training.';refreshMenu();showStep(1);$('#trainingClass').focus();return false}
  const rawSeed=String(SETTINGS.seed ?? '').trim();
