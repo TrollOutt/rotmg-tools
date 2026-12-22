@@ -284,7 +284,7 @@ var FamePage = (function () {
       `<tr class="${className || ''}" style="--i:${index++}"><th>${html(label)}</th>`
       + `<td class="fame-num">${value}</td><td class="fame-note">${note || ''}</td></tr>`;
 
-    const chosen = view.collections.filter(entry => state.focus.has(entry.id));
+    const chosen = view.collections.filter(entry => state.focus.has(entry.id) && !entry.done);
     const aiming = chosen.length
       ? chosen
       : view.collections.filter(entry => !entry.done && reachable(entry));
@@ -475,8 +475,9 @@ var FamePage = (function () {
   function renderGrid(view) {
     const term = state.search.trim().toLowerCase();
     // Several collections can be the goal at once; the grid lights up
-    // everything any of them still wants.
-    const chosen = view.collections.filter(entry => state.focus.has(entry.id));
+    // everything any of them still wants. One already finished wants nothing,
+    // and lights nothing: the page would go dark at the moment it succeeds.
+    const chosen = view.collections.filter(entry => state.focus.has(entry.id) && !entry.done);
     const wanted = chosen.length ? new Set(chosen.flatMap(entry => entry.missing)) : null;
 
     const rows = state.data.dungeons
