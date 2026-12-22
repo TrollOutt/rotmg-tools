@@ -138,6 +138,9 @@ html[data-ui-theme="slate"] :is(a, button, input, select, textarea, summary, [ta
 html[data-ui-theme="slate"] body, html[data-ui-theme="slate"] body * { scrollbar-color: var(--b-line-2) transparent; }
 html[data-ui-theme="slate"] a { color: var(--b-blue); text-underline-offset: 3px; }
 html[data-ui-theme="slate"] a:hover { color: var(--b-blue-hi); }
+/* The tools of the menu are places, not links in a sentence. */
+html[data-ui-theme="slate"] .site-nav-item:not([aria-current]) { color: var(--muted); }
+html[data-ui-theme="slate"] .site-nav-item:is(:hover, [aria-current]) { color: var(--text); }
 
 /* ---- type: a large light title, a clear panel title, plain labels ---- */
 html[data-ui-theme="slate"] .masthead h1 {
