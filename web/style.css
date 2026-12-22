@@ -2631,8 +2631,8 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .pn-seg button:hover { color: var(--text); }
 .pn-seg button.is-on { background: rgb(var(--s-hi)); color: #10141c; font-weight: 650; }
 .pn-seg small { opacity: .65; margin-left: 4px; }
-.pn-find { padding: 6px 13px; border-radius: 999px; border: 1px solid rgb(var(--s-lo) / .6); background: rgb(0 0 0 / .3); color: var(--text); font: inherit; font-size: .9em; min-width: 0; }
-.pn-find:focus { outline: none; border-color: rgb(var(--s-hi)); }
+.pn input.pn-find { flex: 0 1 220px; padding: 6px 13px; border-radius: 999px; border: 1px solid rgb(var(--s-lo) / .6); background: rgb(0 0 0 / .3); color: var(--text); font: inherit; font-size: .9em; min-width: 0; }
+.pn input.pn-find:focus { outline: none; border-color: rgb(var(--s-hi)); }
 
 /* A picture and a name, for a wall of them. */
 .pn-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px 7px; border-radius: 11px; cursor: pointer; text-align: center; min-width: 0;
@@ -2711,16 +2711,19 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .pl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; flex: none; }
 .pl-tools .grow { flex: 1; }
 .pl-count { opacity: .6; font-size: .9em; }
-.pl-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 14px 14px; }
+.pl-scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--s-lo) / .7) transparent; padding: 0 14px 14px; }
 .pl-table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
 .pl-table th { position: sticky; top: 0; z-index: 2; text-align: right; font-size: .76em; letter-spacing: .07em; text-transform: uppercase; color: var(--dim); font-weight: 600;
-  padding: 9px 10px; background: rgb(var(--bg-rgb) / .97); border-bottom: 1px solid rgb(var(--s-lo) / .6); cursor: pointer; white-space: nowrap; user-select: none; }
-.pl-table th:hover { color: var(--text); }
-.pl-table th.is-sorted::after { content: " ▾"; }
-.pl-table th.is-sorted.is-asc::after { content: " ▴"; }
+  padding: 0; background: rgb(var(--bg-rgb) / .97); border-bottom: 1px solid rgb(var(--s-lo) / .6); white-space: nowrap; user-select: none; }
+.pl-table th span { display: block; padding: 9px 10px; cursor: default; }
+.pl-table th button { width: 100%; padding: 9px 10px; border: 0; background: none; box-shadow: none; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: inherit; color: inherit; cursor: pointer; }
+.pl-table th button:hover { color: var(--text); }
+.pl-table th.is-sorted button::after { content: " ▾"; }
+.pl-table th.is-sorted.is-asc button::after { content: " ▴"; }
 .pl-table th.l { text-align: left; }
-.pl-table td { padding: 7px 10px; text-align: right; border-bottom: 1px solid rgb(var(--hi-rgb) / .06); vertical-align: middle; }
-.pl-table td.l { text-align: left; }
+.pl-table td { padding: 7px 10px; text-align: right; border-bottom: 1px solid rgb(var(--hi-rgb) / .06); vertical-align: middle; white-space: nowrap; }
+.pl-table td.l { text-align: left; white-space: normal; }
+.pl-table td.is-stat { color: var(--c); }
 .pl-table td.art { width: 1%; padding-right: 2px; }
 .cellart { display: inline-grid; place-items: center; width: 48px; height: 48px; overflow: hidden; }
 .pl-row { cursor: pointer; }
@@ -2731,7 +2734,8 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .pl-name { display: flex; flex-direction: column; gap: 1px; min-width: 9em; }
 .pl-name b { font-weight: 600; overflow-wrap: anywhere; }
 .pl-name .pn-diff { margin-top: 2px; }
-.pl-cut { color: #ff8a80; }
+.pl-table td.pl-cut { color: #ff8a80; }
+.pl-none td { padding: 22px 10px; color: var(--muted); }
 .pl-dim { opacity: .3; }
 .pl-about { font-size: .88em; opacity: .75; max-width: 46em; line-height: 1.4; }
 .pl-more td { text-align: left; padding: 6px 14px 16px 14px; background: rgb(var(--s-glow) / .07); }
@@ -3027,6 +3031,25 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
   .pm-cover, .pl-story, .pl-read { grid-template-columns: minmax(0, 1fr); }
   .pl-story > nav { border-right: 0; }
   .pm-drawer { top: 62px; right: 6px; bottom: 6px; width: calc(100vw - 12px); }
+}
+/* On a tablet or a phone a row is a block: the thing, then its figures with their names, and the headings a strip to sort by. */
+@media (max-width: 900px) {
+  .pl-scroll { padding: 0 10px 10px; }
+  .pl-table, .pl-table tbody { display: block; }
+  .pl-table thead { display: block; overflow-x: auto; scrollbar-width: none; border: 1px solid rgb(var(--s-lo) / .4); border-radius: 10px; background: rgb(var(--bg-rgb) / .6); }
+  .pl-table thead tr { display: flex; }
+  .pl-table thead tr th { position: static; flex: none; background: none; border: 0; }
+  .pl-table.is-words thead, .pl-table th.is-plain { display: none; }
+  .pl-row { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; min-height: 64px; padding: 10px 4px 10px 62px; border-bottom: 1px solid rgb(var(--hi-rgb) / .08); }
+  .pl-table .pl-row td { padding: 0; border: 0; background: none; }
+  .pl-table .pl-row td.art { position: absolute; left: 4px; top: 8px; width: 48px; }
+  .pl-table .pl-row td:is(.art + td, .pl-about) { flex: 1 0 100%; }
+  .pl-table .pl-row td.pl-dim { display: none; }
+  .pl-row td[data-say]:not(.is-stat, .pl-about)::before { content: attr(data-say) " "; font-size: .84em; opacity: .6; }
+  .pl-row td.is-stat::after { content: " " attr(data-say); font-size: .84em; }
+  .pl-row:hover { background: rgb(var(--s-glow) / .09); }
+  .pl-name { min-width: 0; }
+  .pl-none td { display: block; }
 }
 @media (max-width: 620px) {
   .news-head { grid-template-columns: minmax(0, 1fr); }
@@ -6447,7 +6470,7 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
 :root[data-theme="light"] .pm-upd em,
 :root[data-theme="light"] .pm-menu em { color: #1d8a55; }
 :root[data-theme="light"] .pn-fx.is-bad,
-:root[data-theme="light"] .pl-cut { color: #b8332d; }
+:root[data-theme="light"] .pl-table td.pl-cut { color: #b8332d; }
 :root[data-theme="light"] .tc-setline b,
 :root[data-theme="light"] .tc-stat.is-over b,
 :root[data-theme="light"] .ix-warn { color: #9a6408; }

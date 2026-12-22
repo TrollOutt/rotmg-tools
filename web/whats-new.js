@@ -346,7 +346,7 @@ var WhatsNew = (function () {
   }
   const factSay = (k, v) => k === 'rate of fire' ? Math.round(v * 100) + '%' : k === 'damage' ? dmg(v) : String(v);
   const diff = t => {
-    const out = [];
+    const out = [], f = t.facts || {};
     for (const m of t.moved || []) {
       const k = m.fact, stat = k.startsWith('on equip ') && (TAG[k.slice(9)] || k.slice(9));
       if (k === 'labels') out.push(...labelDiff(m));
@@ -910,29 +910,38 @@ var WhatsNew = (function () {
         if (nx !== ny) return nx ? 1 : -1;
         if (!nx && x !== y) return (typeof x === 'string' ? x.localeCompare(y) : x - y) * (sort.dir === 'asc' ? 1 : -1);
       }
-      return rank[a.why] - rank[b.why] || nameOf(a.t).localeCompare(nameOf(b.t));
+      return rank[a.why] - rank[b.why] || (g === 'consumables' ? kindOf(a.t).localeCompare(kindOf(b.t)) : 0) || nameOf(a.t).localeCompare(nameOf(b.t));
     });
+    // Words the client repeats on every emote say nothing the kind beside the name has not said.
+    const words = new Map();
+    for (const i of list0) if (i.t.description) words.set(i.t.description, (words.get(i.t.description) || 0) + 1);
     const count = { all: list0.length };
     for (const w of ['added', 'changed', 'gone']) count[w] = list0.filter(i => i.why === w).length;
-    const head = '<tr><th class="l" colspan="2" data-sort="name">Name</th>' + cols.map(k => {
-      const c = COL[k];
-      return '<th data-sort="' + k + '" class="' + (c.left ? 'l ' : '') + (sort && sort.col === k ? 'is-sorted' + (sort.dir === 'asc' ? ' is-asc' : '') : '') + '"' + (c.tint ? ' style="color:' + TINT[c.tint] + '"' : '') + '>' + c.say + '</th>';
+    // Words are read, not ranked: only a figure's heading sorts.
+    const ranks = cols.some(k => !COL[k].about);
+    const head = '<tr><th class="l" colspan="2">' + (ranks ? '<button type="button" data-sort="name">Name</button>' : '<span>Name</span>') + '</th>' + cols.map(k => {
+      const c = COL[k], on = sort && sort.col === k;
+      if (c.about) return '<th class="l is-plain"><span>' + c.say + '</span></th>';
+      return '<th class="' + (c.left ? 'l ' : '') + (on ? 'is-sorted' + (sort.dir === 'asc' ? ' is-asc' : '') : '') + '"' + (on ? ' aria-sort="' + (sort.dir === 'asc' ? 'ascending' : 'descending') + '"' : '')
+        + (c.tint ? ' style="color:' + TINT[c.tint] + '"' : '') + '><button type="button" data-sort="' + k + '">' + c.say + '</button></th>';
     }).join('') + '</tr>';
+    // On a phone a row is a block and a figure stands without its column: each cell carries what it is.
     const cell = (k, t) => {
       const c = COL[k], v = c.get(t);
-      if (v === undefined || v === null) return '<td class="' + (c.left ? 'l ' : '') + 'pl-dim">·</td>';
-      return '<td class="' + (c.left ? 'l' : '') + (c.stat && v < 0 ? ' pl-cut' : '') + (c.about ? ' pl-about' : '') + '">' + c.fmt(v) + '</td>';
+      if (v === undefined || v === null || v === '' || (k === 'about' && words.get(t.description) > 3)) return '<td class="' + (c.left ? 'l ' : '') + 'pl-dim">' + (c.about ? '' : '·') + '</td>';
+      return '<td data-say="' + c.say + '" class="' + (c.left ? 'l' : '') + (c.stat ? ' is-stat' + (v < 0 ? ' pl-cut' : '') : '') + (c.about ? ' pl-about' : '') + '"' + (c.tint ? ' style="--c:' + TINT[c.tint] + '"' : '') + '>'
+        + (c.about ? tint(c.get(t)) : c.fmt(v)) + '</td>';
     };
     const rows = list.map(i => {
-      return '<tr class="pl-row pn-row' + (i.t.__id ? ' has-card' : '') + (i.why === 'gone' ? ' is-gone' : '') + '" data-n="' + i.n + '"><td class="art"><span class="cellart">' + picture(i.t, 40, 5) + '</span></td>'
+      return '<tr class="pl-row pn-row' + (i.t.__id ? ' has-card' : '') + (i.why === 'gone' ? ' is-gone' : '') + '"' + (i.t.__id ? ' tabindex="0"' : '') + ' data-n="' + i.n + '"><td class="art"><span class="cellart">' + picture(i.t, 40, 5) + '</span></td>'
         + '<td class="l"><span class="pl-name"><b class="nm">' + esc(nameOf(i.t)) + (i.why === 'added' ? '' : whyBadge(i.why)) + '</b><span class="pn-kind">' + esc(kindOf(i.t)) + '</span>'
         + (i.why === 'changed' ? '<span class="pn-diffs">' + diffHtml(i.t) + '</span>' : '') + '</span></td>' + cols.map(k => cell(k, i.t)).join('') + '</tr>'
         ;
-    }).join('');
+    }).join('') || '<tr class="pl-none"><td class="l" colspan="' + (cols.length + 2) + '">Nothing here is called “' + esc(q) + '”.</td></tr>';
     return '<section class="card pm-card"><div class="pl-tools">' + (['added', 'changed', 'gone'].filter(k => count[k]).length > 1 ? '<span class="pn-seg">' + [['all', 'All'], ['added', 'New'], ['changed', 'Changed'], ['gone', 'Gone']].filter(([k]) => k === 'all' || count[k]).map(([k, say]) =>
       '<button type="button" data-why="' + k + '" class="' + (why === k ? 'is-on' : '') + '">' + say + '<small>' + count[k] + '</small></button>').join('') + '</span>' : '')
-      + '<input class="pn-find" id="newsFind" type="search" placeholder="Search" value="' + esc(q) + '" autocomplete="off"><span class="grow"></span><span class="pl-count">' + list.length + ' of ' + list0.length + '</span></div>'
-      + '<div class="pl-scroll pn-hide" id="newsScroll"><table class="pl-table"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div></section>';
+      + '<input class="pn-find" id="newsFind" type="search" placeholder="Search" value="' + esc(q) + '" autocomplete="off" aria-label="Search ' + esc(saidPage(g).toLowerCase()) + '"><span class="grow"></span>' + (list.length < list0.length ? '<span class="pl-count" role="status">' + list.length + ' of ' + list0.length + '</span>' : '') + '</div>'
+      + '<div class="pl-scroll" id="newsScroll"><table class="pl-table' + (ranks ? '' : ' is-words') + '"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div></section>';
   }
 
   function navHtml() {
@@ -1167,6 +1176,11 @@ var WhatsNew = (function () {
   const POINT = '.pm-mosaic [data-n], .pl-read [data-n]';
   function onOver(e) { const el = e.target.closest(POINT); if (el && el !== tipOn && app.contains(el)) showTip(el); }
   function onOut(e) { const el = e.target.closest(POINT); if (el && !el.contains(e.relatedTarget)) hideTip(); }
+  /* A picture or a row opens as a button does. */
+  function onKey(e) {
+    const el = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('tr[data-n], span[data-n], article[data-n]');
+    if (el && el === e.target) { e.preventDefault(); el.click(); }
+  }
   function onInput(e) { if (e.target.id === 'newsFind') { q = e.target.value; draw(true); } }
   function onClick(e) {
     const el = e.target.closest('[data-skin-launch],[data-skin-pick],[data-menu],[data-upd],[data-card],[data-page],[data-at],[data-step],[data-story],[data-why],[data-sort],tr.pl-row,' + POINT);
@@ -1215,6 +1229,7 @@ var WhatsNew = (function () {
     bound = true;
     app.addEventListener('input', onInput);
     app.addEventListener('click', onClick);
+    app.addEventListener('keydown', onKey);
     app.addEventListener('mouseover', onOver);
     app.addEventListener('mouseout', onOut);
     const top = $('newsTop');
