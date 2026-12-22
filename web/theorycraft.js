@@ -2587,8 +2587,10 @@ const TINT = {
     const box = el('tcGear');
     if (!box) return;
     const measure = goalMeasure(build);
+    const other = against();
     box.innerHTML = HANDS.map(([hand, say]) => {
       const worn = build.gear[hand];
+      const apart = other && slotApart(worn, other.gear[hand]);
       const item = data.byItem[worn.name];
       const locked = !!build.locked[hand];
 
@@ -2712,7 +2714,7 @@ const TINT = {
           + ' aria-label="' + n + ' slot' + (n === 1 ? '' : 's') + '"></button>').join('')
         + '</span>';
 
-      return '<div class="tc-slot' + (locked ? ' is-held' : '') + '">'
+      return '<div class="tc-slot' + (locked ? ' is-held' : '') + (apart ? ' is-apart' : '') + '">'
         + '<div class="tc-slot-head">'
         + '<button type="button" class="tc-item-pick" data-item="' + hand + '">'
         + itemIcon(worn.name)
@@ -2745,6 +2747,11 @@ const TINT = {
          * off mid-sentence while the width beneath those buttons sat empty.
          * On its own line it has the whole card and says all of it.
          */
+        // What the build it is held against wears there, when that is something else.
+        + (apart ? '<span class="tc-vs-item" title="In ' + esc(other.name) + '"><i>vs</i>' + (apart.many
+          ? apart.many + (apart.many === 1 ? ' other enchantment' : ' other enchantments')
+          : ((data.byItem[apart.item] && data.byItem[apart.item].icon && indexIcon(data.byItem[apart.item].icon, 18, '')) || '')
+            + '<b>' + esc(apart.item || 'nothing') + '</b>') + '</span>' : '')
         + (bits.length ? '<span class="tc-bits" title="' + esc(bits.join(' · ')) + '">'
           // A figure keeps its statistic: never the number at the end of a line and its name on the next.
           + tintStats(esc(bits.map(bit => (bit.length < 20 ? bit.replace(/ /g, '\u00a0') : bit)).join(' · '))) + '</span>' : '')
@@ -2761,6 +2768,7 @@ const TINT = {
     const box = el('tcStats');
     if (!box) return;
     const got = statsOf(build);
+    const other = against(), held = other && statsOf(other);
     box.innerHTML = STATS.map(([key, say]) => {
       const now = got.now[key];
       const top = got.top[key] || now || 1;
@@ -2786,7 +2794,10 @@ const TINT = {
         + '<span class="tc-bar-got" style="width:' + (Math.abs(gotPart) * 100).toFixed(1) + '%"></span>'
         + '</span>'
         + '<b>' + round(now) + '<u>/' + top + '</u>'
-        + (Math.abs(given) > 0.05
+        // What the gear gives it, or while another build is held against this one, how far it is from it.
+        + (held ? (Math.abs(now - held.now[key]) > 0.05 ? '<em class="tc-vs-by ' + (now > held.now[key] ? 'is-up' : 'is-down') + '" title="'
+            + esc(round(held.now[key]) + ' in ' + other.name) + '">' + plus(now - held.now[key]) + '</em>' : '<em class="tc-vs-by">=</em>')
+          : Math.abs(given) > 0.05
           ? '<em>' + (given > 0 ? '+' : '') + round(given) + '</em>' : '')
         + '</b>'
         + '</div>';
@@ -3064,8 +3075,18 @@ const TINT = {
     // A nought that comes from standing too far away says so, rather than reading as a broken figure.
     const tooFar = !(numbers.chosen > 0) && distanceOf(build) > 0
       ? ' · nothing reaches at ' + esc(distanceText(distanceOf(build))) : '';
+    const other = against(), theirs = other && fightFigures(other), ours = other && fightFigures(build);
+    // The other build's figure and how far this one is from it; less is better for how long a target lasts.
+    const held = (what, say, less) => {
+      if (!other) return '';
+      const mine = ours[what], was = theirs[what];
+      const level = mine === was || (mine !== null && was !== null && Math.abs(mine - was) < 0.05);
+      const better = less ? (was === null || (mine !== null && mine < was)) : mine > was;
+      return '<i class="tc-vs-line" title="' + esc(other.name) + '">vs ' + (was === null ? '—' : say(was))
+        + (level ? '' : ' <em class="tc-vs-by ' + (better ? 'is-up' : 'is-down') + '">' + (mine === null || !was ? (better ? '▲' : '▼') : movedBy(was, mine) || (mine > was ? '+' : '') + round(mine - was)) + '</em>') + '</i>';
+    };
     const rows = [
-      [(DAMAGE_SAYS[build.damage] || DAMAGE_SAYS.weapon) + ' a second' + tooFar, commas(numbers.chosen), true],
+      [(DAMAGE_SAYS[build.damage] || DAMAGE_SAYS.weapon) + ' a second' + tooFar, commas(numbers.chosen), true, held('damage', commas)],
       [spellOnly ? 'casts a second' : 'shots a second', often],
       [spellOnly ? 'each cast' : 'each shot', commas(hand.each)
         + (hand.many > 1 ? ' x ' + hand.many : '')]
@@ -3080,13 +3101,13 @@ const TINT = {
         + ', then ' + round(hand.burst.wait) + 's']);
     }
     if (kill !== null) {
-      rows.push([esc(boss.name) + ' dies in', lasting(kill), true]);
+      rows.push([esc(boss.name) + ' dies in', lasting(kill), true, held('kill', lasting, true)]);
     }
     // What the build gets back, in combat and out of it (Vital Combat halves what VIT and WIS bring).
     if (numbers.regen) {
       const back = numbers.regen;
-      rows.push([tintStats('HP a second, in combat'), round(back.hp.combat), 'main']);
-      rows.push([tintStats('MP a second, in combat'), round(back.mp.combat), 'main']);
+      rows.push([tintStats('HP a second, in combat'), round(back.hp.combat), 'main', held('hp', round)]);
+      rows.push([tintStats('MP a second, in combat'), round(back.mp.combat), 'main', held('mp', round)]);
       rows.push([tintStats('HP / MP a second, out of combat'), round(back.hp.calm) + ' / ' + round(back.mp.calm)]);
     }
     // What the worn gear costs in combat, and what its effects add that the weapon's own shots do not.
@@ -3120,8 +3141,8 @@ const TINT = {
      * site already had.
      */
     // The essentials first - the damage, how long the target lasts, what you get back - and the rest one click away.
-    const tile = ([say, was, loud]) => '<span class="figure' + (loud === true ? ' is-loud' : '') + '"><b>' + was
-      + '</b><small>' + say + '</small></span>';
+    const tile = ([say, was, loud, beside]) => '<span class="figure' + (loud === true ? ' is-loud' : '') + '"><b>' + was
+      + '</b><small>' + say + '</small>' + (beside || '') + '</span>';
     const main = rows.filter(row => row[2]), more = rows.filter(row => !row[2]);
     box.innerHTML = main.map(tile).join('')
       + (more.length ? '<details class="tc-more"' + (moreOpen ? ' open' : '') + '><summary>All the figures</summary><div class="tc-facts">'
@@ -3148,6 +3169,34 @@ const TINT = {
   /* Another build measured the way the one on screen is: the same target, distance, damage and effects. */
   const measuredLike = other => ({ ...other, boss: build.boss, against: build.against, range: build.range,
     damage: build.damage, using: build.using, assume: build.assume });
+  /*
+   * The build this one is held against, by the "vs" on its tab: the stats, the
+   * fight and the gear each say how far they are from it, until it is pressed
+   * again or its tab is shut.
+   */
+  let versus = null;
+  function against() {
+    const other = versus && tabs.find(one => one.id === versus && one !== build);
+    return other ? measuredLike(other) : null;
+  }
+  /* The four figures a fight is read by: the damage, how long the target lasts, and what comes back. */
+  function fightFigures(state) {
+    const boss = data.byBoss[state.boss];
+    const numbers = numbersFor(state, state.against), onBoss = boss && numbersFor(state, boss.def);
+    return { damage: numbers.chosen, kill: onBoss && onBoss.chosen ? boss.hp / onBoss.chosen : null,
+      hp: numbers.regen ? numbers.regen.hp.combat : null, mp: numbers.regen ? numbers.regen.mp.combat : null };
+  }
+  /* How two copies of a slot differ: another item, or the same one enchanted another way. */
+  function slotApart(mine, theirs) {
+    if (mine.name !== theirs.name) return { item: theirs.name };
+    const left = (theirs.ench || []).filter(Boolean), gone = [];
+    for (const id of (mine.ench || []).filter(Boolean)) {
+      const at = left.indexOf(id);
+      if (at < 0) gone.push(id); else left.splice(at, 1);
+    }
+    const many = Math.max(left.length, gone.length);
+    return many ? { many } : null;
+  }
   let graphed = { key: '' }, graphWatch = null;
   function drawGraph() {
     const box = el('tcGraph');
@@ -4733,9 +4782,13 @@ const TINT = {
   function drawTabs() {
     const box = el('tcTabs');
     if (!box) return;
+    const held = against();
     box.innerHTML = tabs.map((one, i) =>
       '<span class="tc-tab" role="presentation"><button type="button" role="tab" class="tab' + (i === onTab ? ' is-active' : '')
       + '" data-tab="' + i + '" aria-selected="' + (i === onTab) + '">' + rosterTabLook('theory', one.id) + esc(one.name) + '</button>'
+      + (i !== onTab ? '<button type="button" class="tc-tab-vs' + (held && one.id === versus ? ' is-on' : '') + '" data-versus="' + i
+        + '" aria-pressed="' + !!(held && one.id === versus) + '" title="' + (held && one.id === versus ? 'Stop comparing with ' : 'Compare the build on screen with ')
+        + esc(one.name) + '" aria-label="Compare with ' + esc(one.name) + '">vs</button>' : '')
       + (tabs.length > 1 ? '<button type="button" class="tc-tab-x" data-shut="' + i + '" title="Close" aria-label="Close '
         + esc(one.name) + '">×</button>' : '')
       + '</span>').join('')
@@ -5707,6 +5760,15 @@ const TINT = {
         keep(); paint();
         return;
       }
+      const beside = event.target.closest('[data-versus]');
+      if (beside) {
+        const other = tabs[Number(beside.dataset.versus)];
+        // A build gets its id when it is saved, which a new one may not have been yet.
+        if (other && !other.id) keep();
+        versus = other && versus !== other.id ? other.id : null;
+        paint();
+        return;
+      }
       const tab = event.target.closest('[data-tab]');
       if (!tab) return;
       if (tab.dataset.tab === 'new') {
@@ -5730,6 +5792,8 @@ const TINT = {
         const to = Number(tab.dataset.tab);
         // What a search replaced was on the tab it ran on, not on this one.
         if (to !== onTab) before = null;
+        // Going to the build this one is held against turns the pair round.
+        if (versus && tabs[to] && tabs[to].id === versus && build.id) versus = build.id;
         onTab = to;
       }
       build = tabs[onTab];

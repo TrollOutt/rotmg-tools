@@ -3601,7 +3601,7 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .tc-fight-read { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 18px; margin-top: 13px; border-top: 1px solid var(--line); }
 .tc-fight-read > .tc-facts { margin-top: 0; border-top: 0; }
 .tc-graph { position: relative; min-width: 0; margin: 0; padding-top: 11px; }
-@container (min-width: 470px) {
+@container (min-width: 420px) {
   .tc-fight-read { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
   /* Every figure asked for: they take the width, the curve goes under them. */
   .tc-fight-read:has(.tc-more[open]) { grid-template-columns: minmax(0, 1fr); }
@@ -5840,6 +5840,30 @@ body[data-ring="list"] .ring-copy .d { margin-top: 6px; }
   display: grid; place-items: center; font: inherit; font-size: 14px; line-height: 1; cursor: pointer;
   color: var(--dim); background: none; border: 1px solid transparent; border-radius: 4px;
 }
+/* "vs": hold that build against the one on screen. */
+.tc-tab .tab:has(+ .tc-tab-vs) { padding-right: 52px; }
+.tc-tab-vs {
+  position: absolute; right: 25px; top: 50%; transform: translateY(-50%); height: 19px; padding: 0 4px; font: inherit; font-size: 10.5px;
+  font-weight: 700; line-height: 1; color: var(--dim); background: none; border: 1px solid transparent; border-radius: 4px; cursor: pointer;
+}
+.tc-tab-vs:hover { color: var(--text); border-color: var(--line); }
+.tc-tab-vs:focus-visible { outline: none; border-color: var(--accent); color: var(--text); }
+.tc-tab-vs.is-on { color: var(--on-accent); background: var(--accent); }
+/* How far something is from the build it is held against. */
+.tc-vs-by { font-style: normal; font-weight: 650; color: var(--dim); font-variant-numeric: tabular-nums; }
+#tcBody .tc-stat .tc-vs-by { color: var(--dim); }
+.tc-vs-by.is-up, #tcBody .tc-stat .tc-vs-by.is-up { color: var(--good); }
+.tc-vs-by.is-down, #tcBody .tc-stat .tc-vs-by.is-down { color: var(--bad); }
+.tc-vs-line { font-style: normal; font-size: calc(var(--tc-text) - 1px); color: var(--muted); font-variant-numeric: tabular-nums; }
+.tc-slot-head > .tc-vs-item {
+  flex: 1 1 100%; display: flex; align-items: center; gap: 5px; min-width: 0; margin-top: 3px;
+  font-size: calc(var(--tc-text) - .5px); color: var(--muted);
+}
+.tc-vs-item > i {
+  flex: none; font-style: normal; font-size: 9.5px; font-weight: 700; line-height: 14px; padding: 0 4px; border-radius: 3px;
+  color: var(--on-accent); background: var(--accent);
+}
+.tc-vs-item > b { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tc-tab-x:hover { color: var(--bad); background: rgba(255, 69, 66, .14); }
 .tc-tab-x:focus-visible { outline: none; border-color: var(--accent); color: var(--text); }
 
@@ -6287,7 +6311,7 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
    three with the fourth left alone underneath. */
 #pageTheory .tc-fight #tcNumbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #pageTheory .tc-fight #tcNumbers > .tc-more { grid-column: 1 / -1; }
-@container (min-width: 620px) {
+@container (min-width: 960px) {
   #pageTheory .tc-fight #tcNumbers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
@@ -6387,7 +6411,7 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
 .tc-gear-card .tc-gear-foot:has(.tc-alts:not([hidden]) + .tc-next:not([hidden])) { flex-wrap: wrap; row-gap: 10px; }
 @container (min-width: 760px) { .tc-gear-foot .tc-alts:not([hidden]) { flex-basis: 0; } }
 @container (max-width: 759px) { .tc-gear-card .tc-next { flex: 1 1 100%; } }
-@container (max-width: 480px) { .tc-next > .tc-alts-label { flex: 1 1 100%; } .tc-next { gap: 9px 8px; } }
+@container (max-width: 480px) { .tc-next:has(.tc-next-one) > .tc-alts-label { flex: 1 1 100%; } .tc-next { gap: 9px 8px; } }
 /* Each card says it cannot be enchanted; the line is for what comes next. */
 .tc-next:not([hidden]) + .tc-take-note { display: none; }
 .tc-gear-foot .tc-alts:not([hidden]) + .tc-next { order: 5; flex: 1 1 100%; }
