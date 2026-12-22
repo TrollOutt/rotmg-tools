@@ -10,13 +10,16 @@
  * @property {number} [high]
  * @property {boolean} [pierce]
  * @property {boolean} [subattack]
+ * @property {number[]} [volley]
  * @property {number} [rate]
  * @property {number} [many]
  * @property {TheoryBurst} [burst]
- * @property {number} [reach]
+ * @property {number} [reach] tiles it flies
+ * @property {number} [ahead] tiles in front of the fighter where it starts, when not from him
  * @property {number} [fast]
  * @typedef {{shots?: TheoryShot[], rate?: number, many?: number, burst?: TheoryBurst, fan?: number}} TheoryWeapon
- * @typedef {{how: string, shots: TheoryShot[], many?: number}} TheorySubattack
+ * @typedef {{how: string, at?: number, shots: TheoryShot[]}} TheorySubattack What an enchantment sets at a place of the weapon's, or adds.
+ * @typedef {{each: number, many: number, hits: number, often: number, turn: boolean}} TheoryFired One kind of shot: what one lands for, how many leave and how many of them hit, how often a second (pauses included); `turn` when a combo fires it only at times.
  * @typedef {{att: number, dex: number}} TheoryWeaponStats
  * @typedef {{dmg: number, rate: number, life: number, fast: number}} TheoryScale
  * @typedef {(roll: number, att: number, def: number, pierce?: boolean) => number} TheoryOnShot
@@ -27,7 +30,8 @@
  * @property {number} dps
  * @property {number} [many]
  * @property {TheoryBurstCycle | null} [burst]
- * @property {number} [along]
+ * @property {number} [along] damage a second of what enchantments add beside the weapon's own shots
+ * @property {TheoryFired[]} [fires] every kind of shot, when an enchantment changes them
  * @property {number} [reach]
  * @property {number} [fast]
  */
@@ -287,6 +291,16 @@ var TheoryEngine = (function () {
     return !(gap !== undefined && gap !== null && gap > 0) || reach === undefined || reach >= gap;
   };
   /*
+   * The same of a shot that an enchantment may start in front of the fighter: Fractured Blade's splinters leave from
+   * three tiles ahead of him. They get that much further, and are past a target that stands nearer.
+   */
+  /** @param {TheoryShot} shot @param {TheoryScale} by @param {TheoryAim} [aim] @returns {boolean} */
+  const arrives = (shot, by, aim) => {
+    const ahead = shot.ahead || 0;
+    if (ahead && aim && typeof aim === 'object' && aim.d > 0 && aim.d + aim.radius < ahead) return false;
+    return reaches(shot.reach === undefined ? undefined : ahead + shot.reach * by.life * by.fast, aim);
+  };
+  /*
    * A volley is not a wall: its shots leave at angles, and one aimed at the middle of a target that is far off may
    * pass either side of it. Of `many` shots, those whose line is no more than the target's radius from its middle when
    * it gets there (distance times the tangent of the angle) hit; a round volley is spread over the whole circle, a
@@ -305,6 +319,30 @@ var TheoryEngine = (function () {
     return hit;
   }
 
+  /*
+   * The weapon's own channels, once its enchantments have had their say.
+   *
+   * An enchantment that "sets" puts a sub-attack of its own in the place of
+   * the weapon's sub-attack `at`: Spellsword Mastery the Rapier's lunge, and
+   * not its slash. A weapon with a single plain shot has it at 0. A place the
+   * weapon holds empty is filled - the Aspirant's Staff keeps one for the
+   * meteor of the Magus - and the blank some put there (Bar Brawler's second)
+   * is no shot. The catalogue lists a weapon's channels in the order of their
+   * places (tests/enchant-shots.test.js holds it to that).
+   */
+  /** @param {TheoryWeapon} item @param {TheorySubattack[] | null} [extra] @returns {TheoryShot[]} */
+  function channelsOf(item, extra) {
+    const shots = item.shots || [], own = shots.filter(one => one.subattack);
+    const sets = (extra || []).filter(one => one.how === 'set');
+    if (!sets.length) return own;
+    const places = (own.length ? own : [{ ...shots[0], subattack: true, rate: item.rate, many: item.many }]).map(one => [one]);
+    for (const one of sets) places[one.at || 0] = one.shots;
+    const all = places.flat(), harmful = all.filter(harms);
+    return harmful.length ? harmful : all;
+  }
+  /** @param {TheoryShot} shot @returns {boolean} */
+  const harms = shot => !!(shot.low || shot.high);
+
   /**
    * @param {TheoryWeapon | null | undefined} item
    * @param {TheoryWeaponStats} stats @param {number} def
@@ -319,30 +357,40 @@ var TheoryEngine = (function () {
     const by = scale || { dmg: 1, rate: 1, life: 1, fast: 1 };
     // Berserk, when it is up: the weapon fires that much faster.
     const haste = (fx && fx.haste) || 1;
+    // Said only of a weapon whose enchantments change what it fires; the search does not pay for it otherwise.
+    /** @type {TheoryFired[] | undefined} */
+    const fires = extra && extra.length ? [] : undefined;
+    /** @param {TheoryShot} shot @param {number} each @param {number} many @param {number} rate @param {TheoryBurstCycle | null} cycle @param {number} [hits] */
+    const note = (shot, each, many, rate, cycle, hits = many) => {
+      if (fires) fires.push({ each, many, hits, often: cycle ? cycle.shots / cycle.every : rate, turn: !!shot.volley });
+    };
     /*
-     * A sub-attack that says "set" is the shot now; the weapon's own is gone.
+     * And what "add" fires beside the weapon: a sub-attack like any other,
+     * with its own damage, at its own rate and in its own bursts. Soul
+     * Collector's ghost leaves at 45% whatever the weapon does.
      */
-    const swaps = (extra || []).filter(one => one.how === 'set');
+    const beside = () => {
+      let along = 0;
+      for (const one of extra || []) {
+        if (one.how !== 'add') continue;
+        for (const shot of one.shots) {
+          if (!harms(shot) || !arrives(shot, by, gap)) continue;
+          const each = landed((shot.low + (shot.high === undefined ? shot.low : shot.high)) / 2 * by.dmg, stats.att, def, shot.pierce, fx);
+          const rate = SHOTS_AT(stats.dex) * (shot.rate === undefined ? 1 : shot.rate) * by.rate * haste, many = shot.many || 1;
+          const cycle = burstCycle(shot.burst, rate, stats.dex);
+          along += cycle ? each * many * cycle.shots / cycle.every : each * many * rate;
+          note(shot, each, many, rate, cycle);
+        }
+      }
+      return along;
+    };
 
     /*
      * Some weapons are made from several Subattack channels rather than one
      * top-level projectile. Each channel has its own projectile, rate and
      * burst. They fire together and their damage must be added.
      */
-    const own = item.shots.filter(one => one.subattack);
-    /*
-     * One shot swapped for another brings its own rate of fire: a Doom Bow's
-     * soul arrow lands for 1111, at 18% of the usual pace. It takes the place
-     * of the only shot there is, or of the one that hits as hard: the Rapier
-     * keeps its slash when its lunge comes more often. Of a swap that lists
-     * several shots, the catalogue does not say which ones are fired.
-     */
-    const swap = swaps[swaps.length - 1];
-    const place = !swap || swap.shots.length > 1 ? -1
-      : own.length === 1 ? 0
-        : own.findIndex(one => one.low === swap.shots[0].low && one.high === swap.shots[0].high);
-    const channels = !swap ? own
-      : place < 0 ? [] : own.map((one, i) => i === place ? swap.shots[0] : one);
+    const channels = channelsOf(item, extra);
 
     if (channels.length) {
       let dps = 0;
@@ -354,7 +402,7 @@ var TheoryEngine = (function () {
       let fast = 0;
 
       for (const shot of channels) {
-        if (!reaches(shot.reach === undefined ? undefined : shot.reach * by.life * by.fast, gap)) continue;
+        if (!arrives(shot, by, gap)) continue;
         const roll = (shot.low + (shot.high === undefined ? shot.low : shot.high)) / 2
           * by.dmg;
         const each = landed(roll, stats.att, def, shot.pierce, fx);
@@ -367,8 +415,9 @@ var TheoryEngine = (function () {
           * by.rate * haste;
 
         const many = shot.many || item.many || 1;
+        // An enchantment's shot has its own bursts or none; the weapon's are not its.
         const cycle = burstCycle(
-          shot.burst || item.burst,
+          shot.burst || (shot.subattack ? item.burst : undefined),
           rate,
           stats.dex
         );
@@ -380,41 +429,18 @@ var TheoryEngine = (function () {
         totalRate += rate * many;
         totalMany += many;
         totalEach += each * many;
+        note(shot, each, many, rate, cycle);
 
         if (!burst && cycle) burst = cycle;
         reach = Math.max(reach, (shot.reach || 0) * by.life * by.fast);
         fast = Math.max(fast, (shot.fast || 8) * by.fast);
       }
 
-      /*
-       * Added enchantment volleys still happen once for the weapon firing
-       * event. Use the first real channel as that trigger.
-       */
-      let along = 0;
-      for (const one of (extra || [])) {
-        if (one.how !== 'add') continue;
-        const its = one.shots[0];
-        if (!reaches(its.reach === undefined ? undefined : its.reach * by.life * by.fast, gap)) continue;
-        const mid = (its.low + (its.high === undefined ? its.low : its.high)) / 2
-          * by.dmg;
-        along += landed(mid, stats.att, def, its.pierce, fx) * (one.many || 1);
-      }
+      const along = beside();
+      dps += along;
 
-      if (along && channels.length) {
-        const first = channels[0];
-        const triggerOwnRate = first.rate === undefined
-          ? (item.rate === undefined ? 1 : item.rate)
-          : first.rate;
-
-        const triggerRate = SHOTS_AT(stats.dex)
-          * triggerOwnRate
-          * by.rate * haste;
-
-        if (burst) dps += along * burst.shots / burst.every;
-        else dps += along * triggerRate;
-      }
-
-      return {
+      /** @type {TheoryWeaponResult} */
+      const out = {
         each: totalMany ? totalEach / totalMany : 0,
         rate: totalMany ? totalRate / totalMany : 0,
         many: totalMany || 1,
@@ -424,15 +450,17 @@ var TheoryEngine = (function () {
         reach,
         fast
       };
+      if (fires) out.fires = fires;
+      return out;
     }
 
-    const shot = swaps.length ? swaps[swaps.length - 1].shots[0] : item.shots[0];
+    const shot = item.shots[0];
     const roll = (shot.low + (shot.high === undefined ? shot.low : shot.high)) / 2
       * by.dmg;
     const each = landed(roll, stats.att, def, shot.pierce, fx);
     const rate = SHOTS_AT(stats.dex) * (item.rate === undefined ? 1 : item.rate)
       * by.rate * haste;
-    const many = (swaps.length ? swaps[swaps.length - 1].many : item.many) || 1;
+    const many = item.many || 1;
     /*
      * A burst weapon does not fire steadily.
      *
@@ -446,29 +474,23 @@ var TheoryEngine = (function () {
      * these weapons with about twice what they do.
      */
     const cycle = burstCycle(item.burst, rate, stats.dex);
-    /*
-     * And one that says "add" throws its own volley alongside, at the same
-     * rate the weapon fires, with its own damage and its own count.
-     */
-    let along = 0;
-    for (const one of (extra || [])) {
-      if (one.how !== 'add') continue;
-      const its = one.shots[0];
-      if (!reaches(its.reach === undefined ? undefined : its.reach * by.life * by.fast, gap)) continue;
-      const mid = (its.low + (its.high === undefined ? its.low : its.high)) / 2 * by.dmg;
-      along += landed(mid, stats.att, def, its.pierce, fx) * (one.many || 1);
-    }
     // Out of reach of the target, the weapon's own shot does nothing.
     const near = reaches(shot.reach === undefined ? undefined : shot.reach * by.life * by.fast, gap);
-    const perShot = (near ? each * (curves ? many : fanHits(many, item.fan, false, gap)) : 0) + along;
-    const dps = cycle
+    const hits = near ? (curves ? many : fanHits(many, item.fan, false, gap)) : 0;
+    const perShot = near ? each * hits : 0;
+    if (near) note(shot, each, many, rate, cycle, hits);
+    const along = beside();
+    const dps = (cycle
       ? perShot * cycle.shots / cycle.every
-      : perShot * rate;
-    return {
+      : perShot * rate) + along;
+    /** @type {TheoryWeaponResult} */
+    const out = {
       each, rate, many, dps, burst: cycle, along,
       reach: (shot.reach || 0) * by.life * by.fast,
       fast: (shot.fast || 8) * by.fast
     };
+    if (fires) out.fires = fires;
+    return out;
   }
 
   /**
@@ -810,7 +832,8 @@ var TheoryEngine = (function () {
       const gun = using === 'spell' ? NONE
         : weaponRate(weapon, fought.now, def, scale, subOf(state), fx, gap);
       // The ability is worked out, but kept apart from the total: see the note above on what the page judges a build by.
-      const spell = abilityRate(ability, fought.now, def, fx, regen.mp.combat, cost, gun.each > 0 ? gun.dps / gun.each : 0, gap);
+      const struck = gun.fires ? gun.fires.reduce((all, one) => all + one.hits * one.often, 0) : gun.each > 0 ? gun.dps / gun.each : 0;
+      const spell = abilityRate(ability, fought.now, def, fx, regen.mp.combat, cost, struck, gap);
       const bleed = effects ? effects.bleed : 0;
       const special = specialsOf(state, fought.now, def, gun.rate, effects && effects.up, spell.every > 0 ? 1 / spell.every : 0, gap);
       // Where the damage a second comes from: each worn piece's own shots and what they set off, and all of it together.
@@ -1942,7 +1965,7 @@ var TheoryEngine = (function () {
       alternativeContext, alternativesLive, describeAlternative, goalChange, rememberAlternatives };
   }
 
-  return { SHOTS_AT, landed, burstCycle, reaches, fanHits, weaponRate, createStatistics, createSets, createNumbers, createScore, createResults, createOptimiser, createShares, createGoals, createBeaten, createItemSearch, createEnchants };
+  return { SHOTS_AT, landed, burstCycle, reaches, arrives, fanHits, weaponRate, createStatistics, createSets, createNumbers, createScore, createResults, createOptimiser, createShares, createGoals, createBeaten, createItemSearch, createEnchants };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = TheoryEngine;

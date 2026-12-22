@@ -2468,8 +2468,39 @@ var EnchantEngine = (function () {
       'the pool.'
   };
 
+  /*
+   * What an enchantment makes the weapon fire, one entry per kind of shot:
+   * those alike counted together (Artificial Core's six), a combo as one kind
+   * with its several shots. `set` says they take the place of the weapon's own
+   * and are not fired beside them, `at` of which: from the weapon's first shot
+   * on, or only its second (Spellsword Mastery, and the Rapier keeps its slash).
+   * `near` and `far` are how far they get, `ahead` where they start when that
+   * is in front of the fighter.
+   */
+  /** @typedef {{low: number, high: number, many: number, rate: number, reach?: number, ahead?: number, pierce?: boolean, through?: boolean, volley?: number[], burst?: {many: number, wait: number, rush: number}}} FiredShot */
+  /** @param {{how: string, at?: number, shots: FiredShot[]}[] | undefined} sub
+   * @returns {{set: boolean, at: number, many: number, ahead: number, near: number, far: number, shots: FiredShot[]}[]} */
+  function shotKinds(sub) {
+    /** @type {Map<string, {set: boolean, at: number, many: number, ahead: number, near: number, far: number, shots: FiredShot[]}>} */
+    const kinds = new Map();
+    const at = Math.min(...(sub || []).filter(part => part.how === 'set').map(part => part.at || 0));
+    for (const part of sub || []) {
+      const shots = part.shots.filter(shot => shot.low || shot.high);
+      if (!shots.length) continue;
+      const reach = shots.map(shot => Math.round(((shot.ahead || 0) + (shot.reach || 0)) * 10) / 10);
+      const key = JSON.stringify(shots.map(shot => [shot.low, shot.high, shot.pierce, shot.through, shot.rate, shot.burst, shot.volley, shot.ahead]));
+      const kind = kinds.get(key) || { set: false, at, many: 0, ahead: shots[0].ahead || 0, near: Infinity, far: 0, shots };
+      kind.set = kind.set || part.how === 'set';
+      kind.many += shots.reduce((sum, shot) => sum + shot.many, 0);
+      kind.near = Math.min(kind.near, ...reach);
+      kind.far = Math.max(kind.far, ...reach);
+      kinds.set(key, kind);
+    }
+    return [...kinds.values()].sort((a, b) => Number(b.set) - Number(a.set));
+  }
+
   const engine = {
-    readBracketGroups, splitSet, parseMods, parseClientMods, parseClientArtifacts, parseClientItems, parseAwakenings, buildDataset,
+    shotKinds, readBracketGroups, splitSet, parseMods, parseClientMods, parseClientArtifacts, parseClientItems, parseAwakenings, buildDataset,
     lockCount, rollsRemaining, lockedLabels, subtypesForItem, itemAllows, eligibleForItem, missingBase, follows, conflictWith,
     eligiblePool, isNaturallyRollable, rollablePool, engravingsFor, isObtainable, obtainablePool, weightFor, weightedPool,
     goalDistribution, distributionFor, oddsAny, oddsAll, tradeoffFamilies, membersOf, choiceGoal, resolveGoal, tierMultiplier, tierMass, tierRules,

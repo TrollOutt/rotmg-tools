@@ -2,7 +2,7 @@
 // Mechanical extraction moved unchanged from build-theorycraft.js.
 // Only build-index supplies source text; this module never opens source files.
 const fs = require('fs'), path = require('path');
-module.exports = function extractMechanics({root, byType, byName, documents}) {
+const conditionsOf = require('./item-conditions');
 /*
  * What the game calls a thing on screen.
  *
@@ -371,6 +371,67 @@ function wornOf(body) {
   return Object.keys(out).length ? out : undefined;
 }
 
+/*
+ * What an enchantment makes a weapon fire.
+ *
+ *   <SetSubAttack subAttackIndex="4" subAttackObject="X">0</SetSubAttack>
+ *
+ * The attribute is where X files the sub-attack, the number in the middle is
+ * the weapon's: X's sub-attack 4 takes the place of the weapon's sub-attack 0.
+ * That is how the twenty-four Paths share a few objects, and how Spellsword
+ * Mastery touches the Rapier's lunge (its sub-attack 1) and not its slash.
+ * <AddSubAttack> fires beside everything the weapon has, so it takes no place.
+ *
+ * One entry per tag, with the shots of that one sub-attack: how many, at what
+ * rate, in what bursts. Reading every shot of the object and the object's own
+ * rate gave Consuming Void's 700-800 shot the pace of the two small ones.
+ *
+ * A combo (Bar Brawler) is a cycle of patterns: `many` is what one attack
+ * fires on average and `volley` the cycle, a nought where it fires nothing.
+ * Two projectiles alike in everything (the Stone Guardian's left and right
+ * slashes) are one shot.
+ *
+ * `ahead` is how many tiles in front of the fighter it starts, where the
+ * client puts it there (PosOffset is "sideways,forward"): Fractured Blade's
+ * splinters leave from three tiles ahead, and `reach` is counted from there.
+ * `conditions` is what the shot itself puts on whom it hits, as the client
+ * says it of a weapon's: Bone Claws bleeds for 30 a second.
+ */
+function enchantShots(mutators, byName) {
+  const attr = (attrs, name) => (new RegExp('\\b' + name + '="([^"]+)"').exec(attrs) || [])[1];
+  const out = [];
+  for (const [, tag, attrs, at] of mutators.matchAll(/<(Add|Set)SubAttack\b([^>]*)>([^<]*)<\/\1SubAttack>/g)) {
+    const from = byName.get(attr(attrs, 'subAttackObject'));
+    if (!from) continue;
+    const wanted = Number(attr(attrs, 'subAttackIndex') || 0);
+    const one = [...from.body.matchAll(/<Subattack\b([^>]*)>[\s\S]*?<\/Subattack>/g)]
+      .find(([, said], i) => Number(attr(said, 'index') ?? i) === wanted);
+    if (!one) continue;
+    let unnamed = 0;
+    const flies = new Map([...from.body.matchAll(/<Projectile\b([^>]*)>[\s\S]*?<\/Projectile>/g)]
+      .map(([body, said]) => [attr(said, 'id') ?? String(unnamed++), body]));
+    const ahead = Number((/<PosOffset>[^<,]*,([^<]*)</.exec(one[0].replace(/<ProjectilePattern\b[\s\S]*?<\/ProjectilePattern>/g, '')) || [])[1]);
+    const shots = [];
+    for (const { subattack, projectile, volley, ...shot } of shotOf(withoutSubattacks(from.body) + one[0]) || []) {
+      // The exact share of the cycle, where a weapon's record keeps three decimals of it.
+      if (volley) shot.many = Math.round(shot.many * volley.length) / volley.length;
+      if (shot.rate === undefined) shot.rate = 1;
+      if (ahead) shot.ahead = ahead;
+      const puts = conditionsOf(flies.get(projectile) || '').map(({ projectile: its, ...one }) => one);
+      if (puts.length) shot.conditions = puts;
+      const same = other => JSON.stringify({ ...other, many: 0, volley: 0 }) === JSON.stringify({ ...shot, many: 0, volley: 0 });
+      const twin = shots.find(same);
+      if (twin) twin.many += shot.many;
+      else shots.push(volley ? { ...shot, volley } : shot);
+    }
+    // One kind of shot, as many every time: not a cycle after all.
+    if (shots.length === 1 && shots[0].volley && shots[0].volley.every(n => n === shots[0].many)) delete shots[0].volley;
+    if (shots.length) out.push({ how: tag === 'Set' ? 'set' : 'add', at: tag === 'Set' ? Number(at) || 0 : undefined, shots });
+  }
+  return out.length ? out : undefined;
+}
+
+module.exports = function extractMechanics({root, byType, byName, documents}) {
 /* ---------------- the six classes ---------------- */
 const GROWN = {
   MaxHitPoints: 'hp', MaxMagicPoints: 'mp', Attack: 'att', Defense: 'def',
@@ -766,43 +827,8 @@ for (const m of enchantText.matchAll(
      * BonusStatRelative and takes its share of the bonus. Two rules, two
      * names, and the client keeps them apart.
      */
-    /*
-     * The ones that change what the weapon fires.
-     *
-     * Twenty-six enchantments carry a sub-attack: an object of their own with
-     * its own projectile, which either joins what the weapon throws or takes
-     * its place. Buzzing Bullets adds a burst of bees to every shot; Venom
-     * Coating replaces the shot outright. They are the whole reason a player
-     * puts an awakened enchantment on a weapon, and read as nothing they were
-     * an enchantment that did nothing at all.
-     */
-    sub: (() => {
-      const out = [];
-      for (const one of inner.matchAll(
-        /<(Add|Set)SubAttack([^>]*)>[^<]*<\/\1SubAttack>/g)) {
-        const where = /subAttackObject="([^"]+)"/.exec(one[2]);
-        const from = where && byName.get(where[1]);
-        if (!from) continue;
-        const shots = shotOf(from.body);
-        if (!shots || !shots.length) continue;
-        out.push({
-          how: one[1] === 'Set' ? 'set' : 'add',
-          shots,
-          many: num(from.body, 'NumProjectiles') || 1,
-          rate: num(from.body, 'RateOfFire'),
-          burst: (() => {
-            const runs = num(from.body, 'BurstCount');
-            if (!runs || runs < 2) return undefined;
-            const most = num(from.body, 'BurstDelay');
-            const least = num(from.body, 'BurstMinDelay');
-            if (most === undefined && least === undefined) return undefined;
-            return { many: runs, wait: most === undefined ? least : most,
-              rush: least === undefined ? most : least };
-          })()
-        });
-      }
-      return out.length ? out : undefined;
-    })(),
+    // The ones that change what the weapon fires.
+    sub: enchantShots(inner, byName),
     rel: (() => {
       const out = [];
       for (const one of inner.matchAll(
@@ -1071,3 +1097,4 @@ bosses.sort((a, b) => b.hp - a.hp);
 
 return { classes, items, enchants, sets, bosses, itemOf, shotOf, wornOf };
 };
+module.exports.enchantShots = enchantShots;

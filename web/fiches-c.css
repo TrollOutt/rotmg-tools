@@ -433,6 +433,7 @@
 .pg-fig { display: grid; align-content: start; gap: 3px; padding: 12px 14px; border-radius: 14px; background: rgb(0 0 0 / .24); border: 1px solid var(--line-soft); }
 .pg-fig-l { font-size: .74em; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); font-weight: 650; }
 .pg-fig > b { font: 400 2.5em/1 var(--ixb-pixel, "Jersey 10", monospace); color: var(--title, #fff); }
+.fc2-range { white-space: nowrap; }
 .pg-fig > b small { font-size: .5em; color: var(--muted); }
 .pg-fig-s { font-size: .82em; color: var(--muted); }
 .pg-rank { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: rgb(255 255 255 / .08); overflow: hidden; }

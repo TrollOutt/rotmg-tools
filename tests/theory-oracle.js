@@ -53,6 +53,25 @@ function channelsOf(body) {
   return out.filter(c => c.shot);
 }
 
+/*
+ * The same with an enchantment's mutators applied: <SetSubAttack> puts its
+ * object's sub-attack (the attribute) in the weapon's place (the text), and
+ * <AddSubAttack> fires one beside them.
+ */
+function enchantedChannelsOf(body, mutators, objects) {
+  const placesOf = of => {
+    const subs = [...of.matchAll(/<Subattack\b([^>]*)>[\s\S]*?<\/Subattack>/g)];
+    const bare = of.replace(/<Subattack\b[\s\S]*?<\/Subattack>/g, '');
+    return new Map(subs.length ? subs.map((m, i) => [num((/index="(\d+)"/.exec(m[1]) || [])[1], i), channelsOf(bare + m[0])]) : [[0, channelsOf(of)]]);
+  };
+  const places = placesOf(body), beside = [];
+  for (const m of mutators.matchAll(/<(Set|Add)SubAttack\b([^>]*)>([^<]*)</g)) {
+    const from = placesOf(objects.get(/subAttackObject="([^"]+)"/.exec(m[2])[1])).get(num(/subAttackIndex="(\d+)"/.exec(m[2])[1]));
+    if (m[1] === 'Set') places.set(num(m[3], 0), from); else beside.push(...from);
+  }
+  return [...places.values()].flat().concat(beside);
+}
+
 /* Damage a second from those shots, by the game's formulas. */
 function dps(channels, att, dex, def) {
   const fires = 1.5 + 6.5 * dex / 75;
@@ -69,4 +88,4 @@ function dps(channels, att, dex, def) {
   return total;
 }
 
-module.exports = { available, load, channelsOf, dps };
+module.exports = { available, load, channelsOf, enchantedChannelsOf, dps };
