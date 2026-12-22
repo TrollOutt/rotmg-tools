@@ -24,7 +24,8 @@ function fameUiHarness(nodes, computedStyle = () => ({ maxHeight: '0px' })) {
       __uiTest: {
         paint,
         alreadyShowing,
-        fitGrid
+        fitGrid,
+        layGrid
       }
     };`
   );
@@ -37,7 +38,8 @@ function fameUiHarness(nodes, computedStyle = () => ({ maxHeight: '0px' })) {
         return nodes[id] || null;
       }
     },
-    getComputedStyle: computedStyle
+    getComputedStyle: computedStyle,
+    window: { innerHeight: 700, scrollY: 0, matchMedia: () => ({ matches: true }) }
   };
 
   vm.runInNewContext(script, context, {
@@ -412,6 +414,54 @@ function gridNode({
     stats.scrollReads,
     0,
     'CACHE-011 a grid with no measurable room performs no layout reads'
+  );
+}
+
+{
+  // Every click on a dungeon ends in layGrid(). The search costs a layout per
+  // step, so it runs when the room or the grid changed and not otherwise.
+  const grid = gridNode({
+    room: 0,
+    multiplier: 5
+  });
+  Object.assign(grid.node, {
+    offsetParent: null,
+    offsetTop: 221,
+    clientTop: 0,
+    clientWidth: 900,
+    childElementCount: 63,
+    getBoundingClientRect: () => ({ top: grid.node.offsetTop })
+  });
+  grid.node.offsetParent = { offsetTop: 0, clientTop: 0, offsetParent: null };
+
+  const ui = fameUiHarness(
+    { fameGrid: grid.node },
+    () => ({ maxHeight: grid.node.style.maxHeight })
+  );
+
+  ui.layGrid();
+  const first = grid.stats();
+
+  assert(
+    first.tile > 89 && first.tile <= 90.2,
+    `PERF-UI-004 the grid is fitted to the window left under it (${first.tile})`
+  );
+
+  ui.layGrid();
+  ui.layGrid();
+
+  assert.equal(
+    grid.stats().setCalls,
+    first.setCalls,
+    'PERF-UI-004 a click that moves nothing does not fit the grid again'
+  );
+
+  grid.node.offsetTop = 121;
+  ui.layGrid();
+
+  assert(
+    grid.stats().setCalls > first.setCalls,
+    'PERF-UI-004 more room is fitted again'
   );
 }
 

@@ -58,8 +58,8 @@ var FamePage = (function () {
    *
    * Everything about a tile comes off --tile, so this only has to find the
    * largest value that fits and set it. Binary search over eight steps: each
-   * one costs a layout, which is why it runs when the grid is rebuilt and on
-   * a resize, not on every tick. If even the smallest will not fit — a short
+   * one costs a layout, which is why layGrid() asks for it when the grid or
+   * its room has changed, not on every tick. If even the smallest will not fit — a short
    * window with every dungeon showing — the page scrolls, which is better
    * than tiles too small to read.
    */
@@ -107,15 +107,24 @@ var FamePage = (function () {
    * tiles and the page scrolls through them, never a box inside the page.
    */
   const FOOT = 29;              // the card's own foot and the page's under it
+  let laid = '';                // the room and the grid as the last fit left them
   function layGrid() {
     const grid = $('fameGrid');
     if (!grid.firstElementChild || grid.offsetParent === null) return;
-    grid.style.maxHeight = '';
-    if (!window.matchMedia('(min-width: 1041px)').matches) { grid.style.removeProperty('--tile'); return; }
-    const room = window.innerHeight - grid.getBoundingClientRect().top - window.scrollY - FOOT;
+    if (!window.matchMedia('(min-width: 1041px)').matches) { laid = ''; grid.style.removeProperty('--tile'); return; }
+    // Where the grid stands in the page, not where it is drawn: it is nine
+    // pixels low while it rises into place, and would be fitted twice.
+    let top = 0;
+    for (let node = grid; node; node = node.offsetParent) top += node.offsetTop + (node === grid ? 0 : node.clientTop);
+    const room = window.innerHeight - top - FOOT;
+    // Every click ends here and hardly any moves a tile, so the search, and
+    // the nine layouts it costs, is kept for when something did.
+    const stands = () => [room, grid.clientWidth, grid.scrollHeight, grid.childElementCount].join('/');
+    if (laid === stands()) return;
     grid.style.maxHeight = Math.max(room, 1) + 'px';
     fitGrid();
     grid.style.maxHeight = '';
+    laid = stands();
   }
 
   /*
@@ -1094,12 +1103,15 @@ var FamePage = (function () {
       save();
       render();
     });
-    // The box changes size with the window, so the fit has to be found again.
+    // The box changes size with the window, and with the theme and the shape of
+    // the menu, so the fit has to be found again.
     let resizeWait = 0;
-    window.addEventListener('resize', () => {
+    const refit = () => {
       cancelAnimationFrame(resizeWait);
       resizeWait = requestAnimationFrame(layGrid);
-    });
+    };
+    window.addEventListener('resize', refit);
+    new MutationObserver(refit).observe(document.documentElement, { attributeFilter: ['data-ui-theme', 'data-ui-nav'] });
 
     $('fameReset').addEventListener('click', clearTicks);
     render();
