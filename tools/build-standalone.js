@@ -603,7 +603,7 @@ const cardFiles = Object.fromEntries([
 const cardImages = Object.fromEntries([
   'assets/index/projectiles.png', 'assets/index/collection-icons.png',
   'assets/index/loot-bags.png', 'assets/index/forge-ui.png',
-  'assets/skins/textures/looks.png'
+  'assets/skins/textures/looks.png', 'assets/skins/generated/walk.png'
 ].map(file => [file, 'data:image/png;base64,' + fs.readFileSync(path.join(web, file)).toString('base64')]));
 cardImages['assets/index/status-icons.png'] = statusSheet;
 for (const [id, file] of Object.entries(JSON.parse(cardFiles['assets/realm-monster-animations/index.json']))) {
@@ -732,9 +732,9 @@ const SKIN_VIEWER_PARTS = [
 
 const SKIN_VIEWER_MOVED = `
   <!-- Put here by tools/build-standalone.js, in the kept copy only. -->
-  <p class="home-elsewhere">The <b>Skin Viewer</b> is the one tool that is not in
-  this file. It draws out of the client's own character sheets — seventy-five
-  megabytes of them — so it stays on
+  <p class="home-elsewhere">The <b>Skin Viewer</b> and the <b>Realm Atlas</b> are not in
+  this file. They draw out of the client's own sheets, far too heavy to carry,
+  so they stay on
   <a href="https://trolloutt.github.io/rotmg-tools/#skins">the website</a>.</p>
 `;
 

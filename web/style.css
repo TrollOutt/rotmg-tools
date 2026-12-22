@@ -1944,6 +1944,8 @@ body.globe-wide .home-card-film { background-position-x: 45%; }
     enchanting 4.4s ease-in-out infinite;
 }
 
+.home-card-film[data-art$="walk.png"] { image-rendering: pixelated; }
+
 @keyframes index-book {
   from { background-position-x: 0%; }
   to   { background-position-x: 100%; }

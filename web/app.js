@@ -4706,7 +4706,13 @@ function pointAtAtlas() {
     if (typeof Ring !== 'undefined') Ring.set(false, false);
   };
   // The kept HTML deliberately omits the Atlas; use its normal missing-map view.
-  if (BUNDLE && BUNDLE.cardImages) { unavailable(); return; }
+  if (BUNDLE && BUNDLE.cardImages) {
+    unavailable();
+    // And no empty box where the world would be: the note under the cards says where it is.
+    const box = document.getElementById('globeBox');
+    if (box) box.hidden = true;
+    return;
+  }
   const base = (window.ATLAS_BASE || 'assets/atlas/');
   fetch(base + 'atlas.json', { method: 'HEAD' })
     .then(response => {
@@ -6687,7 +6693,7 @@ function dressArt(image) {
        at first and the path stands as the answer when it is not there. */
     const file = path.slice(path.lastIndexOf('/') + 1);
     const kept = BUNDLE && BUNDLE.whatsNew && BUNDLE.whatsNew.art;
-    src = (kept && kept[file]) || path;
+    src = (kept && kept[file]) || (BUNDLE && BUNDLE.cardImages && BUNDLE.cardImages[path]) || path;
   } else {
     const [folder, file] = path.split('/');
     src = folder && file ? asset('GUI Files', folder, file) : '';

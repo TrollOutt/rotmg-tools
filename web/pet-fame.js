@@ -1124,7 +1124,7 @@ var PetFame = (function () {
   new ResizeObserver(entries => {
     const r = entries[entries.length - 1].contentRect;
     chartSize = { w: Math.max(100, Math.round(r.width)), h: Math.max(60, Math.round(r.height)) };
-    if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; fit(); render(); });
+    if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; if (!started) return; fit(); render(); });
   }).observe($('pfChart'));
   new ResizeObserver(() => fit()).observe(cv.parentElement);
   /*
