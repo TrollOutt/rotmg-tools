@@ -172,10 +172,29 @@ function shotOf(body) {
   const forms = formsOf(body);
   return forms ? readShots(forms[0].body, true) : readShots(body);
 }
-function otherForms(body) {
-  const forms = (formsOf(body) || []).slice(1)
-    .map(one => ({ name: one.name, fires: readShots(one.body, true) })).filter(one => one.name && one.fires);
-  return forms.length ? forms : undefined;
+/*
+ * The animal throws more than its Subattack: the Rhino's four small bolts beside the big one are BulletCreates of
+ * its Ability, and the Shark throws by those alone. `typed` gives the body of the object a type="0x..." names.
+ */
+const turns = body => /\bmeterCost="[1-9][^>]*>\s*SelfTransform\s*</.test(body);
+const abilitiesOf = body => [...body.matchAll(/<Ability\b([^>]*)>([\s\S]*?)<\/Ability>/g)]
+  .map(m => ({ at: m.index, end: m.index + m[0].length, name: (/\bname="([^"]*)"/.exec(m[1]) || [])[1], body: m[2] }));
+const alike = (a, b) => Boolean(a && b) && a.low === b.low && a.high === b.high && a.pierce === b.pierce;
+function otherForms(body, typed = () => undefined) {
+  const told = (formsOf(body) || []).slice(1), [mine] = shotOf(body) || [], out = [];
+  for (const { name, body: does } of abilitiesOf(body).slice(1)) {
+    const own = told.find(one => one.name === name);
+    const fires = own && readShots(own.body, true) || [];
+    if (own || turns(body)) for (const { attrs, verb, many, shot } of thrownIn(does, body, typed)) {
+      if (verb === 'Shoot') continue;                      // its Subattack, read already
+      const twin = fires.find(one => alike(one, shot));
+      if (twin) twin.many = (twin.many || 1) + many;
+      else fires.push({ ...shot, many, fan: numberIn(attrs, 'arcGap') || undefined });
+    }
+    // The item's own shot first, whichever line throws it.
+    if (name && fires.length) out.push({ name, fires: [...fires.filter(one => alike(one, mine)), ...fires.filter(one => !alike(one, mine))] });
+  }
+  return out.length ? out : undefined;
 }
 
 /*
@@ -194,19 +213,23 @@ const numberIn = (attrs, name) => {
   const n = got ? Number(got[1]) : undefined;
   return Number.isFinite(n) ? n : undefined;
 };
-function castBolts(body, typed) {
-  const [mine] = shotOf(body) || [];
-  const first = (/<Ability\b[^>]*>([\s\S]*?)<\/Ability>/.exec(body) || [])[1];
-  const own = [], beside = [];
-  for (const [, attrs, verb] of (first || body).matchAll(/<Activate\b([^>]*)>\s*(BulletCreate|BulletNova|Shoot)\s*</g)) {
+function thrownIn(does, body, typed) {
+  const [mine] = shotOf(body) || [], out = [];
+  for (const [, attrs, verb] of does.matchAll(/<Activate\b([^>]*)>\s*(BulletCreate|BulletNova|Shoot)\s*</g)) {
     const type = numberIn(attrs, 'type');
     const [shot] = type === undefined ? [mine] : shotOf(typed(type) || '') || [];
     if (!shot || !(shot.high > 0)) continue;
     const many = numberIn(attrs, 'numShots') ?? (verb === 'Shoot' ? shot.many ?? num(withoutSubattacks(body), 'NumProjectiles') : undefined) ?? 1;
-    const same = mine && shot.low === mine.low && shot.high === mine.high && shot.pierce === mine.pierce;
-    (same ? own : beside).push({ attrs, verb, many });
+    out.push({ attrs, verb, many, shot });
   }
-  return { own, beside: own.length ? beside : [] };       // what throws nothing of its own is read as it always was
+  return out;
+}
+function castBolts(body, typed) {
+  const [mine] = shotOf(body) || [], [first] = abilitiesOf(body);
+  const all = thrownIn(first ? first.body : body, body, typed);
+  const own = all.filter(one => alike(one.shot, mine));
+  // What throws nothing of its own is read as it always was.
+  return { own, beside: own.length ? all.filter(one => !alike(one.shot, mine)) : [] };
 }
 
 /*
@@ -1055,6 +1078,6 @@ for (const one of bosses) Object.assign(one, portrait(one));
 const boutFor = (one, role) => { const bout = asBout(factsOf(one), role); return { ...bout, ...portrait(bout) }; };
 
 
-return { classes, items, enchants, sets, bosses, boutFor, itemOf, shotOf, otherForms, wornOf };
+return { classes, items, enchants, sets, bosses, boutFor, itemOf, shotOf, otherForms: body => otherForms(body, type => (byType.get(type) || {}).body), wornOf };
 };
-Object.assign(module.exports, { enchantShots, shotOf, otherForms, formsOf, castBolts, castOf });
+Object.assign(module.exports, { enchantShots, shotOf, otherForms, formsOf, castBolts, castOf, abilitiesOf, turns });

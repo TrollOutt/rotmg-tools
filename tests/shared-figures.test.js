@@ -64,6 +64,11 @@ const sub = (index, id, many, arc) => `<Subattack index="${index}" projectileId=
   const [bees, sting] = effects(swarm).procs;
   assert.deepEqual([bees.on, bees.shots, bees.low, bees.high, bees.by, bees.per], ['ability', 4, 10, 30, 'ATT', 1]);
   assert.deepEqual([effects(swarm).procs.length, sting.on, sting.needs], [2, 'hit', { other: ['in its Bee Form'] }], 'what the animal does is not done in the hand');
+  assert.deepEqual(otherForms(swarm, typed).map(one => [one.name, one.fires.map(x => [x.low, x.many])]), [['Bee Form', [[10, 10]]]]);
+  // An animal's Subattack, and beside it what its Ability makes: more of the same are added to it, small ones stand apart.
+  const rhino = bolt(0, 100, 120) + sub(0, 0, 1) + sub(1, 0, 3) + '<Ability name="Normal Ability" attackIndex="0"><Activate x="1">Shoot</Activate></Ability>'
+    + '<Ability name="Rhino Form" attackIndex="1"><Activate x="1">Shoot</Activate>' + throws(2, 'type="0x11"') + throws(2, 'type="0x11"') + throws(1, 'type="0x10"') + '</Ability>';
+  assert.deepEqual(otherForms(rhino, typed).map(one => one.fires.map(x => [x.low, x.many])), [[[100, 4], [10, 4]]]);
   // An item whose first Ability throws nothing of its own is read as it was; a plain Shoot throws what the item says.
   assert.deepEqual(castOf(shot(100, 120) + throws(6, 'type="0x11"'), typed), { shots: 6, from: 50 });
   assert.equal(castOf(shot(100, 120) + '<Activate x="1">Shoot</Activate>', typed), undefined);
@@ -75,6 +80,7 @@ const sub = (index, id, many, arc) => `<Subattack index="${index}" projectileId=
   assert.equal(reread({ ...record, cast: castOf(cube, typed) }, cube, typed), null, 'once is enough');
   assert.match(reread({ ...record, cast: { ...record.cast, dmg: 3 } }, cube, typed).why, /dmg 3/);
   assert.match(reread({ ...record, fires: [{ ...record.fires[0], high: 130 }] }, cube, typed).why, /its shot/);
+  assert.match(reread({ ...record, forms: [{ name: 'Bee Form', fires: [{ low: 1, high: 2 }] }] }, cube, typed).why, /Bee Form/);
 }
 
 /* ---------------- the ability a second counts every bolt ---------------- */
@@ -102,11 +108,17 @@ const t = require('./theory-harness')({}, raw, true), byName = new Map(raw.items
 const slice = sourceSlice(read('web/fiches-c.js'), 'web/fiches-c.js');
 const card = vm.runInNewContext('(() => {' + slice('  const channelsOf = r =>', '  function cycleOf(')
   + slice('  const shotsOf = r =>', '  const peersMemo =').replace(/^\s*const rateOf = .*$/m, 'const rateOf = r => ownRate(r, channelsOf(r)[0]);')
-  + ' const n = v => v.toLocaleString(\'en-US\'); return { shotsSay, rateSay, castSay }; })()');
+  + ' const n = v => v.toLocaleString(\'en-US\'); return { shotsSay, rateSay, castSay, inHand }; })()');
 const effects = JSON.parse(read('web/assets/index/gear-effects.json')).items;
 for (const [name, said] of [['Hyper Sigil', '16 shots · 2,000 in all'], ['Swarmlord\'s Sigil', '2 shots +4 others · 1,880 in all'], ['Crystalline Sigil', '1 shot +2 others · 1,220 in all'],
   ['Silken Sigil', '3 shots · 1,005 in all'], ['Sigil of the Rhino', ''], ['Huntsman\'s Volley', '1 shot +21 others · 2,890 in all'], ['Wandering Souls Spell', '6 shots · 2,535 in all']]) {
-  assert.equal(card.castSay(items.get(name), (effects[name] || {}).procs), said, name + ' on its card');
+  assert.equal(card.castSay(card.inHand(items.get(name), (effects[name] || {}).procs)), said, name + ' on its card');
+}
+for (const [name, form, low, said] of [['Sigil of the Rhino', 'Rhino Form', 1140, '1 shot +4 others · 2,920 in all'], ['Sigil of the Reindeer', 'Reindeer Form', 990, '3 shots +4 others · 4,630 in all'],
+  ['Crystalline Sigil', 'Golem Form', 650, '3 shots +4 others · 3,140 in all'], ['Swarmlord\'s Sigil', 'Bee Form', 680, '4 shots +10 others · 4,000 in all'], ['Silken Sigil', 'Spider Form', 285, '6 shots · 2,010 in all'],
+  ['Hyper Sigil', 'Cube Form', 115, '16 shots · 2,000 in all']]) {
+  const [animal] = items.get(name).forms;
+  assert.deepEqual([animal.name, animal.fires[0].low, card.castSay(animal.fires)], [form, low, said], name + '\'s animal on its card');
 }
 const newsText = read('web/whats-new.js').replace(/\r\n/g, '\n'), newsMarker = '  return { init };';
 const news = { exports: {} };

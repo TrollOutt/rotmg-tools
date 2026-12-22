@@ -34,7 +34,7 @@
 const fs = require('fs');
 const path = require('path');
 const client = require('./client-objects');
-const { castBolts } = require('./extract-index-mechanics');
+const { castBolts, abilitiesOf, turns } = require('./extract-index-mechanics');
 
 const root = path.join(__dirname, '..');
 const INDEX = path.join(root, 'data', 'Index', 'index.json');
@@ -139,9 +139,8 @@ function besideOf(body, objects) {
  * written in that Ability goes off then: the fangs of the Skeletal Sigilpede are the centipede's.
  */
 function animalAt(body) {
-  if (!/\bmeterCost="[1-9][^>]*>\s*SelfTransform\s*</.test(body)) return () => undefined;
-  const [, ...later] = [...body.matchAll(/<Ability\b([^>]*)>[\s\S]*?<\/Ability>/g)];
-  return at => (later.filter(one => at >= one.index && at < one.index + one[0].length).map(one => client.attributes(one[1]).name)[0]);
+  const later = turns(body) ? abilitiesOf(body).slice(1) : [];
+  return at => (later.find(one => at >= one.at && at < one.end) || {}).name;
 }
 
 function effectsOf(body, objects, nameOfType, count) {

@@ -5,19 +5,21 @@
  *   node tools/refresh-casts.js && node tools/build-theorycraft.js
  *
  * An ability that throws in several Activates was counted by the first: four
- * bolts of the Hyper Sigil's sixteen. For the same reason as
+ * bolts of the Hyper Sigil's sixteen; and a sigil's animal by its Subattack
+ * alone: one of the Rhino's five. For the same reason as
  * tools/refresh-enchant-shots.js this reads the client for those items only,
  * by the functions the next ordinary update calls (extract-index-mechanics.js
  * for the Index, build-gear-effects.js for the bolts beside its own).
  *
  * The client at hand may be older than the one the published files were read
  * from. An item is changed only where everything they already say of its throw
- * is what this client says; one for which it is not is left as it is and named.
+ * is what this client says, down to the bolts it makes, which the Index holds as
+ * objects of their own; one for which it is not is left as it is and named.
  */
 const fs = require('fs');
 const path = require('path');
 const client = require('./client-objects');
-const { shotOf, castOf } = require('./extract-index-mechanics');
+const { shotOf, castOf, otherForms } = require('./extract-index-mechanics');
 const { effectsOf, besideOf, namesOf, OUT } = require('./build-gear-effects');
 const { parse, stringify, sorted, withField } = require('./index-json');
 
@@ -25,29 +27,41 @@ const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 // What each figure of a cast is called in an Activate.
 const SAID = { shots: 'numShots', from: 'statModScalingMin', dmg: 'statModDamage', more: 'statModNumShots' };
 
-/* The cast this client gives the item, or why it is not taken. */
+/* What this client says the item throws, in the hand and as its animal, or why it is not taken. */
 function reread(record, body, typed) {
-  const now = castOf(body, typed);
-  if (same(now, record.cast)) return null;
+  const cast = castOf(body, typed), forms = otherForms(body, typed);
+  if (same(cast, record.cast) && same(forms, record.forms)) return null;
   if (!same((shotOf(body) || [])[0], (record.fires || [])[0])) return { why: 'its shot is not the one this client has' };
   if (record.mp !== undefined && record.mp !== Number(client.tag(body, 'MpCost'))) return { why: 'it costs something else in this client' };
   const activates = [...body.matchAll(/<Activate\s+([^>]*)>/g)].map(m => client.attributes(m[1]));
-  for (const [field, tag] of Object.entries(SAID)) {
+  if (!same(cast, record.cast)) for (const [field, tag] of Object.entries(SAID)) {
     const had = (record.cast || {})[field];
     if (had !== undefined && !activates.some(one => Number(one[tag]) === had)) return { why: 'no Activate of this client says ' + field + ' ' + had };
   }
-  return { cast: now };
+  for (const form of record.forms || []) for (const one of form.fires) {
+    if (!(forms || []).some(now => now.name === form.name && now.fires.some(shot => same(shot, one)))) return { why: 'its ' + form.name + ' throws something else in this client' };
+  }
+  return { cast, forms };
 }
 
 function refresh(index, effects, objects) {
-  const changed = [], left = [], typed = type => (objects.byType.get(type) || {}).body;
+  const changed = [], left = [];
+  // An object an ability names, and whether its shot is the one the Index holds for it.
+  const held = new Map(index.records.filter(one => one.kind === 'item' && one.from).map(one => [Number(one.from[1]), one]));
+  let strange;
+  const typed = type => {
+    const { id, body } = objects.byType.get(type) || {}, [shot] = body && shotOf(body) || [];
+    if (shot && !same(shot, ((held.get(type) || {}).fires || [])[0])) strange = id;
+    return body;
+  };
   index.records = index.records.map(record => {
     const body = record.kind === 'item' && record.hand === 'ability' && objects.byId.get(record.clientId || record.name);
+    strange = undefined;
     const now = body && reread(record, body, typed);
     if (!now) return record;
-    if (now.why) { left.push(record.id + ': ' + now.why); return record; }
+    if (now.why || strange) { left.push(record.id + ': ' + (now.why || strange + ' is another bolt in this client')); return record; }
     changed.push(record.id);
-    return withField(record, 'cast', now.cast, 'activate');
+    return withField(withField(record, 'cast', now.cast, 'activate'), 'forms', now.forms, 'fires');
   });
   const nameOfType = namesOf(index, objects), count = { other: 0, noProjectile: 0 }, items = { ...effects.items };
   for (const record of index.records) {
@@ -56,6 +70,9 @@ function refresh(index, effects, objects) {
     if (!body) continue;
     const now = effectsOf(body, objects, nameOfType, count), had = effects.items[record.name] || {};
     if (same(now, had)) continue;
+    strange = undefined;
+    castOf(body, typed);
+    if (strange) { left.push(record.id + ': ' + strange + ' is another bolt in this client'); continue; }
     // Without the bolts beside its own, and without what is said of the animal, it is what is published: only those are new.
     const beside = besideOf(body, objects).length;
     const plain = ({ needs, ...one }) => {
