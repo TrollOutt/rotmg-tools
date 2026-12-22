@@ -64,6 +64,10 @@ html[data-ui-nav="bar"] body:not([data-page="home"]) .corner-button:not(.site-se
   html[data-ui-nav="bar"] .site-nav-item:not([aria-current]) .site-nav-words { display: none; }
   html[data-ui-nav="bar"] .site-nav-item:not([aria-current]) { padding: 4px 5px; }
 }
+@media (min-width: 761px) and (max-width: 900px) {
+  html[data-ui-nav="bar"] .site-nav-item .site-nav-words, html[data-ui-nav="bar"] body:not([data-page="home"]) .site-search-open :is(.corner-text, kbd) { display: none; }
+  html[data-ui-nav="bar"] .site-nav-item, html[data-ui-nav="bar"] .site-nav-item:not([aria-current]) { padding: 4px 8px; }
+}
 
 /* ================ down the left ================ */
 @media (min-width: 761px) {
@@ -120,16 +124,16 @@ html[data-ui-nav="menu"] body:not([data-page="home"]) .masthead { padding-right:
   html[data-ui-nav] body:not([data-page="home"]) .corner-button { height: 36px; min-width: 36px; padding: 0 9px; }
 }
 /* The panel itself: every tool with its picture and what it is for. */
-html[data-ui-nav="menu"] .site-nav.is-open .site-nav-list, .site-nav.is-open .site-nav-list.is-panel {
+html[data-ui-nav="menu"] .site-nav.is-open .site-nav-list {
   position: absolute; top: calc(100% + 8px); left: 0; width: 560px; grid-template-columns: 1fr 1fr; gap: 4px; padding: 8px;
-  background: rgb(var(--panel-rgb) / .985); border: 1px solid rgb(var(--s-lo) / .7); border-radius: 12px;
+  background: rgb(var(--panel-rgb)); border: 1px solid rgb(var(--s-lo) / .7); border-radius: 12px;
   box-shadow: 0 18px 44px rgb(var(--shade) / .6);
 }
 @media (max-width: 760px) {
   html[data-ui-nav] .site-nav.is-open .site-nav-list {
     position: absolute; top: calc(100% + 6px); left: 8px; right: 8px; width: auto; grid-template-columns: 1fr 1fr; gap: 4px; padding: 8px;
     max-height: calc(100dvh - 66px); overflow-y: auto;
-    background: rgb(var(--panel-rgb) / .985); border: 1px solid rgb(var(--s-lo) / .7); border-radius: 12px;
+    background: rgb(var(--panel-rgb)); border: 1px solid rgb(var(--s-lo) / .7); border-radius: 12px;
     box-shadow: 0 18px 44px rgb(var(--shade) / .6);
   }
   html[data-ui-nav] .site-nav.is-open .site-nav-item { padding: 9px 8px; height: auto; }
@@ -140,7 +144,7 @@ html[data-ui-nav="menu"] .site-nav.is-open .site-nav-art { width: 32px; height: 
 
 /* ================ the search ================ */
 .site-search-open kbd { font: 600 11px/1 var(--mono); color: var(--dim); padding: 3px 5px; border: 1px solid var(--line); border-radius: 5px; }
-@media (max-width: 760px) { .site-search-open kbd { display: none; } }
+@media (max-width: 900px) { .site-search-open kbd { display: none; } }
 .site-search {
   width: min(680px, calc(100vw - 24px)); max-height: min(640px, calc(100dvh - 96px)); margin: 72px auto auto; padding: 0;
   color: var(--text); background: var(--panel); border: 1px solid rgb(var(--s-lo) / .8); border-radius: 14px; overflow: hidden;

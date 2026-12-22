@@ -210,9 +210,13 @@
       groups.push({ head: 'Theme', rows: looks.map(([key, say]) => ({ html: '<span class="site-search-art is-letter">◐</span><b>' + say + '</b><small>Theme</small>', run: () => host.UIStyle.set({ theme: key }) })) });
     }
     if (t.length > 1) {
-      // "crown" means the Crowns before a Crowned Penguin: whole words first, the Index's order otherwise.
-      const whole = (/** @type {any} */ r) => { const said = r.name.toLowerCase().split(/[^a-z0-9']+/); return words.every(w => said.includes(w)) ? 0 : 1; };
-      const found = names ? names.search(t, 400).sort((/** @type {any} */ a, /** @type {any} */ b) => whole(a) - whole(b)) : [];
+      // "crown" means the Crowns before a Crowned Penguin, and "ogmur" the shield before its blueprint:
+      // the exact name, then whole words (what is worn, fought or visited first), then the Index's own order.
+      const place = (/** @type {any} */ r) => {
+        const name = r.name.toLowerCase(), said = name.replace(/['’]s\b/g, '').split(/[^a-z0-9']+/);
+        return name === t ? 0 : !words.every(w => said.includes(w)) ? 3 : r.say === 'Item' || r.say === 'Enemy' ? 2 : 1;
+      };
+      const found = names ? names.search(t, 400).map((/** @type {any} */ r) => ({ r, n: place(r) })).sort((/** @type {any} */ a, /** @type {any} */ b) => a.n - b.n).map((/** @type {any} */ x) => x.r) : [];
       const open = (/** @type {string} */ id) => { host.location.hash = host.RealmRoutes.indexHash(id); };
       groups.push({ head: 'Index', rows: found.slice(0, 14).map(r => ({ html: face(r) + '<b>' + esc(r.name) + '</b><small>' + esc(r.say) + '</small>', run: () => open(r.id) }))
         .concat(found.length > 14 ? [{ html: '<span class="site-search-art is-letter">⌕</span><b>All ' + (found.length > 399 ? '400+' : found.length) + ' in the Index</b><small>' + esc(term.trim()) + '</small>',
