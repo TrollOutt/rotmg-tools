@@ -342,9 +342,8 @@ var FamePage = (function () {
    * total that assumes it is a number you cannot act on. With nothing picked
    * it falls back to every collection you can currently see.
    */
-  // The sum last shown, and what the last click added to it.
+  // The sum last shown, to tell what a click added to it.
   let shownSum = null;
-  let change = { key: '', by: 0, of: 0 };
   function renderTotals(view) {
     const chosen = view.collections.filter(entry => state.focus.has(entry.id) && !entry.done);
     const aiming = chosen.length
@@ -355,18 +354,15 @@ var FamePage = (function () {
     // whatever else those same runs finish on the way.
     const wanted = new Set(aiming.flatMap(entry => entry.missing));
     const gain = EnchantFame.gainFrom(state.data, tally(), state.base, wanted);
-    const extra = gain.finishes.filter(entry => !aiming.some(one => one.id === entry.id)).length;
+    const extra = gain.finishes.filter(entry => !aiming.some(one => one.id === entry.id));
 
     // Only a click on a dungeon is news. Another character, or another base
     // fame typed, moves every figure and says nothing about a run.
     const key = state.active + '/' + view.base;
-    if (shownSum && shownSum.key === key && shownSum.total !== view.total) {
-      change = { key, by: view.total - shownSum.total, of: change.of + 1 };
-    } else if (change.key !== key) change = { key: '', by: 0, of: change.of };
+    const by = shownSum && shownSum.key === key ? view.total - shownSum.total : 0;
     shownSum = { key, total: view.total };
-    const moved = change.by
-      ? `<em class="fame-moved${change.by < 0 ? ' is-less' : ''}" data-of="${change.of}">${
-        change.by > 0 ? '+' : '−'}${count(Math.abs(change.by))}</em>` : '';
+    const moved = by
+      ? `<em class="fame-moved${by < 0 ? ' is-less' : ''}">${by > 0 ? '+' : '−'}${count(Math.abs(by))}</em>` : '';
 
     const part = (label, value, detail) =>
       `<span class="fame-part"><small>${label}</small><b>${value}</b>${detail ? `<i>${detail}</i>` : ''}</span>`;
@@ -386,8 +382,9 @@ var FamePage = (function () {
         ? `<span class="fame-sign is-arrow" aria-hidden="true">→</span>`
           + `<span class="fame-part is-goal"><small>${label}</small><b>${count(view.total + gain.fame)}</b></span>`
           + `<span class="fame-way"><b>${wanted.size} dungeon${wanted.size === 1 ? '' : 's'} to go</b>${
-            extra ? `<span title="${html(gain.finishes.map(entry => entry.name).join(', '))}">finishes ${extra} more</span>` : ''}</span>`
-        : '<span class="fame-way"><b>Every collection in reach is finished</b></span>'), '');
+            extra.length ? `<span title="${html(extra.map(entry => entry.name).join(', '))}">finishes ${extra.length} more</span>` : ''}</span>`
+        : `<span class="fame-way"><b>${view.collections.some(entry => entry.done)
+          ? 'Every collection in reach is finished' : 'No collection in reach'}</b></span>`), '');
   }
 
   /* ---------------------------------------------------------------- *
