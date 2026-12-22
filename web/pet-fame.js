@@ -39,6 +39,7 @@ var PetFame = (function () {
     fam: 'Feline', open: new Set(),                // the family followed, and the families unfolded in the list: none, at first
     abil: ['Heal', 'Magic Heal', 'Electric'],
     fp: 0, upTo: 3, pay: 'fame', mode: 'action', yard: 0,   // yard: the tier already bought
+    who: null, own: null,                          // the character whose pet this is, and that pet's rarity and levels: { k, lv }
     all: true,                                     // whether the pets eaten by the fusions are paid for too, or this one alone
     tab: 'calc',                                   // calc: the calculator; cheap: the cheapest Legendary
     // The food the whole road is priced with: a 750 feed power item to begin with (Cloak of the Planewalker).
@@ -51,7 +52,7 @@ var PetFame = (function () {
   function keepNow() {
     clearTimeout(keeping); keeping = 0;
     const text = JSON.stringify({ pet: { n: S.pet.n, f: S.pet.f, r: S.pet.r }, fam: S.fam, locked: S.locked, abil: S.abil, fp: Math.round(S.fp * 100) / 100,
-      upTo: S.upTo, all: S.all, pay: S.pay, yard: S.yard, food: S.food.name, foodSort: S.foodSort, mode: S.mode, tab: S.tab, cheap: { goal: C.goal, egg: C.pick, fam: C.fam } });
+      upTo: S.upTo, all: S.all, pay: S.pay, yard: S.yard, food: S.food.name, foodSort: S.foodSort, mode: S.mode, tab: S.tab, who: S.who, cheap: { goal: C.goal, egg: C.pick, fam: C.fam } });
     if (text === keptNow) return;
     keptNow = text;
     try { localStorage.setItem(KEPT, text); } catch (_) { /* kept for this visit only */ }
@@ -79,23 +80,31 @@ var PetFame = (function () {
     S.mode = among(['action', 'walk', 'attack'], k.mode, S.mode);
     S.tab = among(['calc', 'cheap'], k.tab, S.tab);
     const cheap = k.cheap || {};
+    S.who = typeof k.who === 'string' ? k.who : null;
     C.goal = among(['any', 'cap', 'max'], cheap.goal, C.goal); C.pick = among([0, 1, 2, 3], cheap.egg, null); C.fam = among(fams, cheap.fam, null);
     S.fp = Number.isFinite(k.fp) && k.fp >= 0 ? k.fp : S.fp;
     return Number.isFinite(k.fp);
   }
 
   /* ---------- the timeline ---------- */
-  let segs = [], total = 0;
+  /*
+   * A character's own pet (S.own: its rarity and its real levels) starts the road where it stands: `base` is that
+   * point, and nothing is before it. `std` is the road from a Common egg, which every pet eaten on the way still walks.
+   */
+  let segs = [], std = [], total = 0, base = 0, stamp = 0;
   function build() {
-    segs = PE.road(0, [1, 1, 1], S.upTo);
+    std = PE.road(0, [1, 1, 1], S.upTo);
+    segs = S.own ? PE.roadOf(S.own.k, S.own.lv, S.upTo) : std;
     total = segs.reduce((s, g) => s + g.fp, 0);
-    S.fp = Math.min(S.fp, total);
+    base = S.own ? segs.slice(0, S.own.k).reduce((s, g) => s + g.fp, 0) : 0;
+    S.fp = Math.max(base, Math.min(S.fp, total));
+    stamp++;
   }
   // Exact (fractional) levels and the stage at a point of the road.
   function at(fp) {
-    let left = fp;
+    let left = Math.max(fp, base);
     for (const g of segs) {
-      if (left <= g.fp || g.k === 4) {
+      if (!g.past && (left <= g.fp || g.k === 4)) {
         const f = Math.min(left, g.fp);
         const exact = g.start.map((l, n) => (n < g.open ? PE.levelAfter(n, l, f, PE.CAP[g.k]) : 0));
         return { k: g.k, fpIn: f, exact, lv: exact.map(Math.floor) };
@@ -106,7 +115,7 @@ var PetFame = (function () {
   // The first point of the road where ability n reaches level L.
   function fpForLevel(n, L) {
     if (at(total).lv[n] < L) return total;
-    let lo = 0, hi = total;
+    let lo = base, hi = total;
     for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (at(mid).lv[n] >= L) hi = mid; else lo = mid; }
     return hi;
   }
@@ -117,7 +126,7 @@ var PetFame = (function () {
   const fuseInto = k => PE.FUSE[k - 1][S.pay];
   const yardFor = k => (k <= S.yard ? 0 : PE.YARD[k][S.pay]);
   // What the road costs between two points of it, with a food (the chosen one): PE.bill.
-  const pricing = () => ({ pay: S.pay, food: S.food, yard: S.yard, all: S.all });
+  const pricing = () => ({ pay: S.pay, food: S.food, yard: S.yard, all: S.all, std });
   const bill = (a, b) => PE.bill(segs, a, b, pricing());
   const roadEnd = () => ({ k: 4, fp: segs[4].fp });
 
@@ -266,7 +275,7 @@ var PetFame = (function () {
         // Picking changes the marks on the tiles, not the list: nothing is rebuilt, so nothing moves.
         tile.onclick = () => {
           if (S.locked && p === S.pet) S.locked = false;
-          else { S.pet = p; S.fam = p.f || '?'; S.locked = true; }
+          else { S.pet = p; S.fam = p.f || '?'; S.locked = true; giveOwn(); }
           markPets(); render();
         };
         grid.appendChild(tile);
@@ -290,14 +299,14 @@ var PetFame = (function () {
       row.innerHTML = '<span class="ord">' + ORD[n] + '</span><select aria-label="' + ORD[n] + ' ability">' + PE.ABILITIES.map(a => '<option' + (a === name ? ' selected' : '') + (S.abil.includes(a) && a !== name ? ' disabled' : '') + '>' + a + '</option>').join('') + '</select>' +
         '<input type="range" min="0" max="100" value="0" aria-label="' + ORD[n] + ' ability, level">' +
         '<span class="lv"><input type="number" min="0" max="100" value="0" aria-label="' + ORD[n] + ' ability, level"><span class="cap"></span></span>';
-      row.querySelector('select').onchange = e => { S.abil[n] = e.target.value; buildAbilities(); render(); };
+      row.querySelector('select').onchange = e => { S.abil[n] = e.target.value; if (S.own) setOwn(); buildAbilities(); render(); };
       row.querySelectorAll('input[type=range]').forEach(i => {
         i.addEventListener('pointerdown', () => { document.body.classList.add('pets-dragging'); getSelection().removeAllRanges(); });
         ['pointerup', 'pointercancel'].forEach(n => i.addEventListener(n, () => document.body.classList.remove('pets-dragging')));
       });
       row.querySelectorAll('input').forEach(i => i.oninput = e => {
         const L = Math.max(1, Math.min(100, +e.target.value || 1));
-        S.fp = fpForLevel(n, L);
+        if (S.own) setOwn(null, n, L); else S.fp = fpForLevel(n, L);
         schedule();
       });
       $('pfAbs').appendChild(row);
@@ -307,7 +316,8 @@ var PetFame = (function () {
     [...$('pfAbs').children].forEach((row, n) => {
       const l = h.lv[n], open = n < PE.unlocked(h.k);
       row.classList.toggle('closed', !open);
-      row.querySelectorAll('input').forEach(i => { if (document.activeElement !== i || i.type === 'range') i.value = l; });
+      // A character's pet keeps its rarity: its levels stop at that rarity's cap. Anybody else's walks the road, up to 100.
+      row.querySelectorAll('input').forEach(i => { i.max = S.own ? PE.CAP[h.k] : 100; i.disabled = Boolean(S.own && !open); if (document.activeElement !== i || i.type === 'range') i.value = l; });
       // What the level is out of; a slot still shut wears the gem of the rarity that opens it.
       const opens = PE.UNLOCK[n], cap = row.querySelector('.cap');
       put(cap, open ? '/ ' + PE.CAP[h.k] : gem(opens));
@@ -316,7 +326,7 @@ var PetFame = (function () {
   }
   let whoKey = '';
   function renderWho(h) {
-    const p = shownPet(), key = [p.n, h.k, S.locked].join('|'), box = $('pfWho');
+    const p = shownPet(), key = [p.n, h.k, S.locked, S.who].join('|'), box = $('pfWho');
     if (key !== whoKey) {
       whoKey = key;
       const held = box.contains(document.activeElement) ? document.activeElement.className : '';
@@ -330,12 +340,118 @@ var PetFame = (function () {
         if (!S.locked) { S.pet = shownPet(); S.fam = S.pet.f || '?'; }
         S.locked = !S.locked; markPets(); render();
       };
-      box.querySelector('.rarsel').onchange = e => { S.fp = stageStart(+e.target.value); render(); };
+      box.querySelector('.rarsel').onchange = e => { if (S.own) setOwn(+e.target.value); else S.fp = stageStart(+e.target.value); render(); };
       if (held) box.querySelector('.' + held.split(' ')[0]).focus();
     }
-    const g = segs[h.k], done = g.fp ? Math.round(100 * h.fpIn / g.fp) : 100;
-    put($('pfHint'), '<i style="--p:' + done + '%;--c:' + RCOL(h.k) + '"></i>' + (done < 100 ? done + '% fed' : h.k < 4 ? 'Fed: fuse into ' + PE.RARITY[h.k + 1] : 'Maxed'));
+    const left = segs[h.k].fp - h.fpIn, done = left < 1 ? 100 : Math.max(0, Math.min(99, Math.round(100 * (1 - left / std[h.k].fp))));
+    put($('pfHint'), ahead() ? 'Looking ahead <button type="button" class="filter-chip" data-h="keep" title="Give the character these levels">Keep</button><button type="button" class="filter-chip" data-h="back" title="Back to the levels it has now">Back</button>'
+      : '<i style="--p:' + done + '%;--c:' + RCOL(h.k) + '"></i>' + (done < 100 ? done + '% fed' : h.k < 4 ? 'Fed: fuse into ' + PE.RARITY[h.k + 1] : 'Maxed'));
   }
+
+  /* ---------- whose pet ---------- */
+  /*
+   * The calculator can hold a pet of nobody's, or the pet of one of your characters (roster.js). A character's opens
+   * with its look, its abilities and its real levels, and the road starts there. What is changed on its card - a level,
+   * the rarity, an ability, the look - is written back to the character. The white line only looks ahead: "Keep" makes
+   * the levels it shows the pet's own.
+   */
+  const people = typeof Roster === 'undefined' ? null : Roster.store();
+  const ahead = () => Boolean(S.own) && S.fp > base + .5;
+  let owing = 0, mine = false;                             // a write to the list of characters that is waiting; one being made here
+  // The pet on the card becomes the character's: at rarity k, with ability n at level L, everything else as it shows.
+  function setOwn(k, n, L) {
+    const h = at(S.fp), rank = k ?? h.k;
+    const lv = [0, 1, 2].map(i => (i < PE.unlocked(rank) ? Math.max(1, Math.min(PE.CAP[rank], i === n ? L : h.lv[i])) : 0));
+    S.own = { k: rank, lv }; S.fp = 0;
+    build(); S.fp = base;
+    giveOwn();
+  }
+  function giveOwn() { if (!S.own) return; clearTimeout(owing); owing = setTimeout(giveNow, 250); }
+  function giveNow() {
+    clearTimeout(owing); owing = 0;
+    const one = people && people.get(S.who); if (!one || !S.own) return;
+    const look = S.locked ? S.pet.n : (one.pet && one.pet.look) || '', p = A.pets.find(x => x.n === look);
+    mine = true;
+    try {
+      people.update(one.id, { pet: { look, rarity: PE.RARITY[S.own.k], abilities: S.abil.slice(0, PE.unlocked(S.own.k)).map((name, i) => ({ name, level: S.own.lv[i] })) },
+        art: { hero: one.art.hero, pet: p ? pictureOf(p) : null } });
+    } finally { mine = false; }
+  }
+  // Where a pet walks on its sheet, the way roster.js keeps a character's pictures.
+  function pictureOf(p) {
+    const walk = framesOf(p, 1), last = Math.max(...A.pets.map(x => x.c + x.fw.length));
+    return { s: 'pets', v: D.built || '', wide: A.cols * A.cell, tall: Math.ceil(last / A.cols) * A.cell,
+      f: (walk.length ? walk : [0]).map(i => [((p.c + i) % A.cols) * A.cell, Math.floor((p.c + i) / A.cols) * A.cell + A.cell - p.ht, p.fw[i], p.ht]) };
+  }
+  // Puts a character's pet on the card; one that has none is given the pet on show. No id: a pet of nobody's, as it stands.
+  function openPet(id) {
+    if (owing) giveNow();
+    const one = id && people ? people.get(id) : null, h = at(S.fp);
+    S.who = one ? one.id : null; hero = one;
+    if (!one) {
+      S.own = null; build(); S.fp = Math.min(total, stageStart(h.k) + Math.min(h.fpIn, segs[h.k].fp));
+    } else if (!one.pet) {
+      if (!S.locked) { S.pet = shownPet(); S.fam = S.pet.f || '?'; S.locked = true; }
+      S.own = { k: h.k, lv: h.lv.slice() }; build(); S.fp = base;
+      giveNow();
+    } else {
+      const k = PE.RARITY.indexOf(one.pet.rarity), p = A.pets.find(x => x.n === one.pet.look), had = one.pet.abilities;
+      S.locked = Boolean(p); if (p) { S.pet = p; S.fam = p.f || '?'; }
+      const names = had.map(a => a.name).filter(a => PE.ABILITIES.includes(a));
+      S.abil = names.concat(S.abil.concat(PE.ABILITIES).filter((a, i, all) => !names.includes(a) && all.indexOf(a) === i)).slice(0, 3);
+      S.own = { k, lv: S.abil.map((a, i) => { const known = had.find(x => x.name === a); return i < PE.unlocked(k) ? (known ? known.level : 1) : 0; }) };
+      build(); S.fp = base;
+    }
+    stage.k = -1;
+  }
+  function redraw() { whoKey = ''; buildAbilities(); markPets(); showPicker(); render(); }
+  const safe = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const petSaid = one => (one.pet ? '<b style="color:' + RCOL(PE.RARITY.indexOf(one.pet.rarity)) + '">' + one.pet.rarity + '</b> ' + one.pet.abilities.map(a => a.level).join(' / ') : 'no pet yet');
+  function showPicker() {
+    const box = $('pfWhose'); box.hidden = !people; if (!people) return;
+    const one = people.get(S.who), list = people.list(), face = x => '<span class="roster-pick-look">' + Roster.lookHtml(x, 24) + '</span>';
+    const none = '<span class="roster-pick-look is-empty"></span>';
+    box.classList.toggle('is-joined', Boolean(one));
+    put(box.firstChild, (one ? face(one) : none) + '<span class="roster-pick-words"><span class="roster-pick-name">' + safe(one ? one.name : 'No character') + '</span></span><span class="roster-pick-caret" aria-hidden="true">▾</span>');
+    put(box.lastChild, '<p class="roster-pick-head">Whose pet is this?</p>' + list.map(x => '<button type="button" role="menuitemradio" class="roster-pick-item" aria-checked="' + (x === one) + '" data-pick="' + safe(x.id) + '">' + face(x) +
+        '<span class="roster-pick-words"><span class="roster-pick-name">' + safe(x.name) + ' <small>' + safe(x.skin || x.klass) + '</small></span><span class="roster-pick-sub">' + petSaid(x) + (x.pet ? '' : ': give it the one on show') + '</span></span>' +
+        (x === one ? '<span class="roster-pick-tick" aria-hidden="true">✓</span>' : '') + '</button>').join('') +
+      (list.length ? '<button type="button" role="menuitemradio" class="roster-pick-item is-free" aria-checked="' + !one + '" data-pick="">' + none + '<span class="roster-pick-words"><span class="roster-pick-name">No character</span><span class="roster-pick-sub">Any pet, from an egg to Divine</span></span></button>' : '<p class="roster-pick-none">No character yet.</p>') +
+      '<a class="roster-pick-manage" href="#characters">' + (list.length ? 'Make or change characters' : 'Make a character') + ' →</a>');
+  }
+  function buildPicker() {
+    const box = $('pfWhose');
+    box.className = 'roster-pick';
+    box.innerHTML = '<button type="button" class="roster-pick-button" aria-haspopup="menu" aria-expanded="false" title="Open one of your characters\' pets"></button><div class="roster-pick-menu" role="menu" hidden></div>';
+    const [button, menu] = box.children;
+    const show = open => {
+      menu.hidden = !open; button.setAttribute('aria-expanded', String(open)); box.classList.toggle('is-open', open);
+      if (open) (menu.querySelector('[aria-checked="true"]') || menu.querySelector('.roster-pick-item, a')).focus({ preventScroll: true });
+    };
+    button.onclick = () => show(menu.hidden);
+    menu.onclick = e => {
+      const item = e.target.closest('[data-pick]');
+      if (item || e.target.closest('a')) show(false);
+      if (!item) return;
+      button.focus({ preventScroll: true });
+      if (item.dataset.pick) people.setActive(item.dataset.pick);
+      openPet(item.dataset.pick); redraw();
+    };
+    box.onkeydown = e => {
+      if (menu.hidden) return;
+      if (e.key === 'Escape') { e.preventDefault(); show(false); button.focus({ preventScroll: true }); return; }
+      const way = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!way) return;
+      e.preventDefault();
+      const items = [...menu.querySelectorAll('button, a')];
+      items[(items.indexOf(document.activeElement) + way + items.length) % items.length].focus();
+    };
+    document.addEventListener('pointerdown', e => { if (!menu.hidden && !box.contains(e.target)) show(false); });
+    box.addEventListener('focusout', e => { if (!menu.hidden && e.relatedTarget && !box.contains(e.relatedTarget)) show(false); });
+    // Changed on the Characters page or in another window: the card follows, and a character that is gone leaves its pet here.
+    people.subscribe(() => { if (mine) { showPicker(); return; } if (S.who) openPet(people.get(S.who) ? S.who : null); redraw(); });
+    showPicker();
+  }
+  $('pfHint').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.h === 'keep') setOwn(); else S.fp = base; render(); };
 
   /* ---------- 3 · road ---------- */
   const pads = [];
@@ -387,11 +503,11 @@ var PetFame = (function () {
     if (!node) return;
     const g = segs[h.k], left = Math.max(0, g.fp - h.fpIn);
     const c = node.querySelector('.costnow');
-    const b = left >= 1 ? PE.short(left) + ' FP left' : h.k < 4 ? 'ready to fuse' : 'maxed';
+    const b = S.own && h.k === S.own.k && !ahead() && left >= 1 ? '' : left >= 1 ? PE.short(left) + ' FP left' : h.k < 4 ? 'ready to fuse' : 'maxed';
     if (c && c.textContent !== b) c.textContent = b;
   }
   function renderRoad(h) {
-    const key = [h.k, S.pay, S.food.name, S.upTo, S.yard, S.pet.n, S.locked, S.fam, S.all].join('|');
+    const key = [h.k, S.pay, S.food.name, stamp, S.yard, S.pet.n, S.locked, S.fam, S.all].join('|');
     if (key === roadKey) { updateNow(h); return; }
     roadKey = key;
     buildLooks();
@@ -404,16 +520,19 @@ var PetFame = (function () {
       const pad = document.createElement('div'); pad.className = 'pad';
       const c = document.createElement('canvas'); c.width = c.height = 64; pad.appendChild(c); pads.push(c);
       d.appendChild(pad);
-      if (k === h.k) d.insertAdjacentHTML('afterbegin', '<span class="tagx">you</span>');
+      const past = Boolean(segs[k].past), now = S.own ? k === S.own.k : k === h.k;
+      if (now || k === h.k) d.insertAdjacentHTML('afterbegin', '<span class="tagx">' + (!S.own ? 'you' : now ? 'now' : 'then') + '</span>');
       if (k === h.k && looks[k].length > 1) { pad.style.cursor = 'pointer'; pad.title = 'This look is kept while the line is here — click for the next one'; pad.onclick = () => { stage.i = (stage.i + 1) % looks[k].length; renderWho(curH); }; }
       // Every phase has this line, even with one look only, so no phase is taller than another and the chart below never moves.
       d.insertAdjacentHTML('afterbegin', '<span class="looks" title="' + looks[k].map(p => p.n).join(', ') + '">' + (looks[k].length > 1 ? '1 of ' + looks[k].length : looks[k][0].n) + '</span>');
       const gc = S.pay === 'gold' ? ' g' : '', n = petsAt(k);
-      if (n > 1) pad.insertAdjacentHTML('beforeend', '<span class="many" title="' + n + ' ' + name + ' pets go into one Divine">×' + n + '</span>');
+      if (n > 1 && !past) pad.insertAdjacentHTML('beforeend', '<span class="many" title="' + n + ' ' + name + ' pets go into one Divine">×' + n + '</span>');
       const unlock = k ? '<span class="unlock' + gc + '"><span title="' + (n > 1 ? n + ' fusions, ' + PE.fmt(fuseInto(k)) + ' each' : 'One fusion') + '">fuse <em>' + PE.short(n * fuseInto(k)) + '</em></span> <span>yard <em>' + (yardFor(k) ? PE.short(yardFor(k)) : 'owned') + '</em></span></span>'
         : '<span class="unlock"><span>from an egg</span></span>';
-      d.insertAdjacentHTML('beforeend', '<b>' + gem(k) + '<span>' + name + '</span></b>' + unlock + '<span class="whole">' + (n > 1 ? '<i>' + n + ' × </i>' : '') + PE.short(g.fp) + ' FP</span>' +
-        (k === h.k ? '<span class="cost costnow"></span>' : '<span class="cost">' + (k < h.k ? 'done' : '&nbsp;') + '</span>'));
+      // A character's own pet has only itself left to feed where it stands, and nothing behind it.
+      const lone = S.own && k === S.own.k, whole = '<span class="whole">' + (n > 1 && !lone ? '<i>' + n + ' × </i>' : '') + PE.short(g.fp) + ' FP' + (lone ? '<i> to feed</i>' : '') + '</span>';
+      const cost = k === h.k ? '<span class="cost costnow"></span>' : '<span class="cost">' + (k < h.k && !past ? 'done' : '&nbsp;') + '</span>';
+      d.insertAdjacentHTML('beforeend', '<b>' + gem(k) + '<span>' + name + '</span></b>' + (past ? '<span class="cost">done</span>' + cost : lone ? whole + cost + '<span>&nbsp;</span>' : unlock + whole + cost));
       $('pfRoad').appendChild(d);
     });
     updateNow(h);
@@ -422,7 +541,7 @@ var PetFame = (function () {
   function renderChart(h) {
     const svg = $('pfChart'), W = chartSize.w, H = chartSize.h, T = 16, B = 10;
     const cw = W / 5, y = l => T + (H - T - B) * (1 - l / 100);
-    const key = [W, H, S.upTo, h.k].join('|');
+    const key = [W, H, stamp, h.k].join('|');
     if (key !== chartKey) { chartKey = key; svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = '<g>' + chartCurves(h, W, H, T, B, cw, y) + '</g><g></g>'; }
     const g = segs[h.k], hx = h.k * cw + (g.fp ? cw * h.fpIn / g.fp : 0);
     let s = '<rect x="0" y="' + T + '" width="' + hx + '" height="' + (H - T - B) + '" fill="rgb(0 0 0 / .18)"/>';
@@ -442,7 +561,7 @@ var PetFame = (function () {
       s += '<line x1="' + x0 + '" x2="' + (x0 + cw) + '" y1="' + y(PE.CAP[k]) + '" y2="' + y(PE.CAP[k]) + '" stroke="' + c + '" stroke-dasharray="4 4" opacity=".6"/>';
       s += '<text x="' + (x0 + 4) + '" y="' + (y(PE.CAP[k]) - 3) + '" style="fill:' + c + '">' + PE.CAP[k] + '</text>';
       if (k) s += '<line x1="' + x0 + '" x2="' + x0 + '" y1="' + T + '" y2="' + (H - B) + '" stroke="rgb(255 255 255 / .12)"/>';
-      for (let n = 0; n < g.open; n++) {
+      for (let n = 0; n < g.open && !g.past; n++) {
         const pts = [];
         for (let i = 0; i <= 40; i++) pts.push((x0 + cw * i / 40).toFixed(1) + ',' + y(PE.levelAfter(n, g.start[n], g.fp * i / 40, PE.CAP[k])).toFixed(1));
         s += '<polyline fill="none" stroke="' + PE.SLOT_COLOR[n] + '" stroke-width="2.4" stroke-linejoin="round" points="' + pts.join(' ') + '"' + (n >= S.upTo ? ' stroke-dasharray="3 3" opacity=".65"' : '') + '/>';
@@ -454,7 +573,7 @@ var PetFame = (function () {
     const r = $('pfChart').getBoundingClientRect(), cw = r.width / 5, x = Math.max(0, Math.min(r.width, ev.clientX - r.left));
     const k = Math.min(4, Math.floor(x / cw));
     let fp = 0; for (let i = 0; i < k; i++) fp += segs[i].fp;
-    S.fp = fp + segs[k].fp * Math.min(1, (x - k * cw) / cw);
+    S.fp = Math.max(base, fp + segs[k].fp * Math.min(1, (x - k * cw) / cw) + (k ? .01 : 0));
     schedule();
   }
   const dragging = on => document.body.classList.toggle('pets-dragging', on);
@@ -473,22 +592,25 @@ var PetFame = (function () {
     if (way) S.fp += way * Math.max(1, segs[h.k].fp / 40);
     else if (e.key === 'PageUp') S.fp = h.k < 4 ? stageStart(h.k + 1) : total;
     else if (e.key === 'PageDown') S.fp = stageStart(h.fpIn > 1 ? h.k : Math.max(0, h.k - 1));
-    else if (e.key === 'Home') S.fp = 0;
+    else if (e.key === 'Home') S.fp = base;
     else if (e.key === 'End') S.fp = total;
     else return;
     e.preventDefault();
-    S.fp = Math.max(0, Math.min(total, S.fp));
+    S.fp = Math.max(base, Math.min(total, S.fp));
     schedule();
   });
 
   function renderReadout() {
-    const h = at(S.fp), spent = bill({ k: 0, fp: 0 }, { k: h.k, fp: h.fpIn }), whole = bill({ k: 0, fp: 0 }, roadEnd()), left = {};
+    const h = at(S.fp), from = { k: S.own ? S.own.k : 0, fp: 0 }, spent = bill(from, { k: h.k, fp: h.fpIn }), whole = bill(from, roadEnd()), left = {};
     for (const part of Object.keys(whole)) left[part] = Math.max(0, whole[part] - spent[part]);
     // One sum: what it costs and how that splits on the left, what is fed for it on the right.
     const sum = (name, o) => '<div class="sum"><span>' + name + '</span><i>' + PE.short(o.fp) + ' FP</i>' +
       '<b class="' + (S.pay === 'gold' ? 'g' : 'f') + '">' + PE.short(o.all) + ' <small>' + cur() + '</small></b><i>' + PE.fmt(o.items) + ' × <em>' + S.food.name + '</em></i>' +
       '<span class="split"><span>feeding <em>' + PE.short(o.feed) + '</em></span><span>fusing <em>' + PE.short(o.fuse) + '</em></span><span>yard <em>' + PE.short(o.yard) + '</em></span></span></div>';
-    put($('pfReadout'), sum('Spent so far', spent) + sum('Left to Divine', left));
+    // A character's pet has nothing spent to count: until the line looks ahead, the first sum is its next fusion.
+    const next = S.own && !ahead() && h.k < 4 ? sum('To fuse into ' + PE.RARITY[h.k + 1], bill(from, { k: h.k + 1, fp: 0 })) : '';
+    const top = S.own && S.own.k === 4;                    // a Divine of one's own has one thing left: its last levels
+    put($('pfReadout'), (top && !ahead() ? '' : next || sum(S.own ? 'From now to the line' : 'Spent so far', spent)) + sum(top ? 'Left to 100' : 'Left to Divine', left));
     put($('pfLegend'), S.abil.map((a, n) => '<span style="--c:' + PE.SLOT_COLOR[n] + '"><i></i>' + a + (n >= S.upTo ? ' (not maxed)' : '') + '</span>').join(''));
   }
 
@@ -521,7 +643,7 @@ var PetFame = (function () {
   const worth = f => PE.worth(f, segs, curH ? curH.k : 0, pricing());
   const fmtWorth = v => (v >= 100 ? Math.round(v).toLocaleString('en-US') : v >= 10 ? v.toFixed(1) : v.toFixed(2));
   function renderFood(h) {
-    const key = [S.pay, S.food.name, S.foodSort, h.k, S.upTo, S.all].join('|');
+    const key = [S.pay, S.food.name, S.foodSort, h.k, stamp, S.all].join('|');
     if (key === foodKey) return;
     foodKey = key;
     renderUsed();
@@ -987,7 +1109,7 @@ var PetFame = (function () {
     keep();
   }
   // Changing the goal changes the road: keep the 1st ability where it was.
-  $('pfUpTo').onclick = e => { if (!e.target.dataset.v) return; const l1 = at(S.fp).lv[0]; S.upTo = +e.target.dataset.v; build(); S.fp = fpForLevel(0, l1); render(); };
+  $('pfUpTo').onclick = e => { if (!e.target.dataset.v) return; const l1 = at(S.fp).lv[0]; S.upTo = +e.target.dataset.v; build(); S.fp = S.own ? base : fpForLevel(0, l1); render(); };
   // Which pets the road pays for: this one alone, or the fifteen others its fusions eat on the way to Divine as well.
   $('pfCount').innerHTML = '<button type="button" class="filter-chip" data-v="one" title="Only what is fed to this pet">This pet</button>' +
     '<button type="button" class="filter-chip" data-v="all" title="A fusion eats a second pet: sixteen Common eggs for one Divine, each one fed and fused">All 16 pets</button>';
@@ -1020,9 +1142,15 @@ var PetFame = (function () {
       const back = recall();
       build();
       if (!back) S.fp = fpForLevel(0, 42);          // the first time, on an uncommon pet at 42, mid-road
-      addEventListener('pagehide', () => { if (keeping) keepNow(); });
+      // The first time too, the pet of the character every tool opens with; after that, whoever was left open.
+      const active = !back && people && people.active();
+      hero = null;
+      if (active && active.pet) S.who = active.id;
+      if (S.who) openPet(people && people.get(S.who) && people.get(S.who).pet ? S.who : null);
+      addEventListener('pagehide', () => { if (owing) giveNow(); if (keeping) keepNow(); });
       if (S.locked) S.open.add(S.fam);              // the pet picked last time is there to be seen
       showTab(); markMode();
+      if (people) buildPicker();
       buildRarityFilter(); renderPets(); buildAbilities(); fit(); render();
       started = ready.then(() => {
         layGrass(); render(); renderPets();
@@ -1032,6 +1160,9 @@ var PetFame = (function () {
         return true;
       });
     }
+    // Asked for from the Characters page: that character's pet, whatever was open.
+    const asked = people && Roster.takeWanted('pets');
+    if (asked && people.get(asked)) { S.tab = 'calc'; showTab(); openPet(asked); redraw(); }
     if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
     fit();
     return started;

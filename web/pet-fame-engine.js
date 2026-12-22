@@ -86,6 +86,11 @@
     }
     return segs;
   }
+  /* The road of a pet that already exists: the stages it has passed are the standard ones, marked `past`, and the rest starts from its own levels. */
+  function roadOf(r, levels, upTo) {
+    const std = road(0, [1, 1, 1], upTo);
+    return road(r, levels, upTo).map((g, k) => g || Object.assign({ past: true }, std[k]));
+  }
   function fpTo(n, from, to) { let s = 0; for (let l = from; l < to; l++) s += step(n, l); return s; }
   // Subtracting a hundred steps from their own sum leaves a hair less than the last one takes: without
   // the margin a pet fed to 90 stopped at 89.999… and the next stage charged the whole level again.
@@ -116,7 +121,8 @@
   function bill(segs, a, b, { std = segs, pay = 'fame', food, yard = 0, all = false }) {
     const out = { fp: 0, items: 0, feed: 0, fuse: 0, yard: 0, all: 0 };
     for (let k = a.k; k <= b.k; k++) {
-      const fp = Math.max(0, (k === b.k ? b.fp : segs[k].fp) - (k === a.k ? a.fp : 0)), items = Math.ceil(fp / food.fp);
+      // A hair of feed power is a point just past a fusion, not one more item to buy.
+      const fp = Math.max(0, (k === b.k ? b.fp : segs[k].fp) - (k === a.k ? a.fp : 0)), items = fp < .5 ? 0 : Math.ceil(fp / food.fp);
       out.fp += fp; out.items += items; out.feed += items * feeOf(food, k, pay);
       if (k === b.k) break;
       out.fuse += FUSE[k][pay];
@@ -192,5 +198,5 @@
     : n >= 1e4 ? Math.round(n / 1e3) + 'k' : fmt(n);
   const num = (v, d) => (d ? v.toFixed(d).replace(/\.?0+$/, '') : Math.round(v).toString());
 
-  return { RARITY, CAP, UNLOCK, FEED, FUSE, YARD, COLOR, SLOT_COLOR, ABILITIES, EFFECT, step, rarityOfLevel, unlocked, effect, road, fpTo, levelAfter, bill, cheapest, worth, fmt, short, num };
+  return { RARITY, CAP, UNLOCK, FEED, FUSE, YARD, COLOR, SLOT_COLOR, ABILITIES, EFFECT, step, rarityOfLevel, unlocked, effect, road, roadOf, fpTo, levelAfter, bill, cheapest, worth, fmt, short, num };
 });

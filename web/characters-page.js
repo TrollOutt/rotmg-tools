@@ -365,7 +365,7 @@ var CharactersPage = (function () {
       + `<div class="sheet-pet-id"><span class="sheet-pet-pic">${pic || '<span class="roster-look-empty" aria-hidden="true"></span>'}</span>`
       + `<span class="sheet-pet-words"><span class="sheet-pet-name">${html(one.pet.look || 'Any look')}</span>`
       + `<span class="sheet-rarity" style="color:${rarityColour(one.pet.rarity)}">${html(one.pet.rarity)}</span></span></div>`
-      + abilities + '</section>';
+      + abilities + '<div class="sheet-row-end"><button type="button" class="act-button" data-open="pets">Open in Pet Fame</button></div></section>';
   }
 
   /** @param {any} one */
