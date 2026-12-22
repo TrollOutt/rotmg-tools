@@ -4785,6 +4785,8 @@ const TAKE = 460;                        // ms a chosen module takes to become t
 const CLOSE = 620;                       // ms the dark takes to close on a module, or to open
 const WAIT_MOST = 6000;                  // the longest the cover will ever wait for a page
 const QUIET = 80;                        // and how long nothing happening means it has arrived
+/* Less motion asked of the system: a page is changed at once, with no cover, and the map opens without the journey. */
+const lessMotion = () => Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 /*
  * How long the cover waits between the two halves of a journey: exactly as
@@ -5830,7 +5832,7 @@ function setGlobe(open) {
      * other. Nothing waits for anything: they all start now and they all land
      * at the same moment.
      */
-    dressAtlas(false, TRIP);
+    dressAtlas(lessMotion(), TRIP);
     return;
   }
 
@@ -7722,7 +7724,7 @@ function fit() {
   stage.style.setProperty('--k', geo.k.toFixed(4));
   /* The one length the stylesheet and the atlas both move over. On the body,
      because the name and the bell are outside the stage and wait on it too. */
-  document.body.style.setProperty('--trip', TRIP + 'ms');
+  document.body.style.setProperty('--trip', (lessMotion() ? 0 : TRIP) + 'ms');
   /* The three lengths of the one sideways movement: a neighbour stepping
      back, all of them standing off the world it has woken, and all of them
      leaving the window to the map. Written here because they are worked out
@@ -7842,7 +7844,7 @@ function walk(one, from, to, over, done) {
 
 function chose(go) {
   const one = parts && parts.find(part => part.go === go);
-  if (!one) { location.hash = go; routeFromHash(); return; }
+  if (!one || lessMotion()) { went = ''; location.hash = go; routeFromHash(); return; }
   went = go;
   walk(one, 0, 1, TAKE, () => {
     /* Covered. The page is changed where it cannot be seen doing it, and the
@@ -8014,7 +8016,7 @@ function aside(yes) {
   /* Dropped the moment the return has landed and not a breath later: while it
      is on, every band carries the journey's own length, so a module opened in
      the meantime stepped its neighbours aside over a second and a half. */
-  if (returning) coming = setTimeout(() => document.body.classList.remove('ring-coming'), TRIP + 80);
+  if (returning) coming = setTimeout(() => document.body.classList.remove('ring-coming'), (lessMotion() ? 0 : TRIP) + 80);
   if (yes) rest();
 }
 
@@ -8157,7 +8159,7 @@ document.addEventListener('click', event => {
   /* Not `Ring.is()`: the arrangement is off while a module has the page, and
      what says we came out of one is that a band was left standing open. */
   const back = event.target.closest('[data-go="home"]');
-  if (!back || !Ring.went()) return;
+  if (!back || !Ring.went() || lessMotion()) return;
   if (document.body.dataset.page === 'home') return;
   event.preventDefault();
   event.stopPropagation();
