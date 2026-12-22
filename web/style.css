@@ -2687,7 +2687,8 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .pw-head small { font-size: .82em; color: var(--muted); }
 .pw-head:hover b { color: var(--accent); }
 .pw-tiles { display: flex; flex-wrap: wrap; gap: 6px; }
-.pw-tile { display: grid; place-items: center; width: var(--side); height: var(--side); padding: 0; box-sizing: border-box; overflow: hidden; cursor: pointer; border: 1px solid transparent; border-radius: 10px; background: rgb(var(--hi-rgb) / .045); box-shadow: none; color: var(--muted); font: inherit; font-weight: 650; }
+.pw-tile { display: grid; place-items: center; width: var(--side); height: var(--side); padding: 0; box-sizing: border-box; overflow: hidden; cursor: pointer; border: 1px solid transparent; border-radius: 10px; background: rgb(var(--hi-rgb) / .045); box-shadow: none; }
+.pn .pw-tile { font-weight: 650; color: var(--muted); }
 .pw-tile.is-changed, .pw-key { border: 1px solid rgb(255 203 112 / .5); }
 .pw-tile:hover { border-color: rgb(var(--s-hi)); background: rgb(var(--s-glow) / .1); }
 .pw-tile.is-more:hover { color: var(--text); }
@@ -2695,10 +2696,11 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 /* The stories it tells, beside the wall. */
 .pw-tales[hidden], .pw-tale[hidden] { display: none; }
 .pw-talegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
-.pw-tale { display: flex; align-items: center; gap: 10px; min-width: 0; height: 40px; padding: 0 12px 0 6px; text-align: left; cursor: pointer; border: 1px solid rgb(var(--s-lo) / .35); border-radius: 10px; background: rgb(var(--hi-rgb) / .03); box-shadow: none; color: var(--text); font: inherit; font-size: .87em; line-height: 1.2; }
+.pw-tale { display: flex; align-items: center; gap: 10px; min-width: 0; height: 40px; padding: 0 12px 0 6px; text-align: left; cursor: pointer; border: 1px solid rgb(var(--s-lo) / .35); border-radius: 10px; background: rgb(var(--hi-rgb) / .03); box-shadow: none; }
+.pn .pw-tale { font-size: .92em; line-height: 1.2; }
 .pw-tale:hover { border-color: rgb(var(--s-hi) / .85); background: rgb(var(--s-glow) / .08); }
 .pw-tale .pic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; }
-.pw-tale.is-more { justify-content: center; padding: 0 12px; color: var(--muted); }
+.pn .pw-tale.is-more { justify-content: center; padding: 0 12px; color: var(--muted); }
 /* The announcement's pictures, standing in until the game's own are read. */
 .wn-shot, .wn-thumb { display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: rgb(var(--hi-rgb) / .045); }
 .pm-mosaic.is-shots { align-content: flex-start; }
@@ -3096,7 +3098,8 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
   .pl-story nav .sp { min-height: 34px; }
   .pl-story nav .sp > :nth-child(n + 5) { display: none; }
   .pl-story nav small { display: none; }
-  .pl-next { display: block; width: 100%; margin-top: 14px; padding: 11px 14px; text-align: left; cursor: pointer; border: 1px solid rgb(var(--s-lo) / .5); border-radius: 12px; background: rgb(var(--hi-rgb) / .03); box-shadow: none; color: var(--text); font: inherit; font-weight: 600; }
+  .pl-next { display: block; width: 100%; margin-top: 14px; padding: 11px 14px; text-align: left; cursor: pointer; border: 1px solid rgb(var(--s-lo) / .5); border-radius: 12px; background: rgb(var(--hi-rgb) / .03); box-shadow: none; }
+  .pn .pl-next { font-weight: 600; }
   .pl-next small { margin-right: .5em; font-weight: 400; color: var(--muted); }
   .pl-next:hover { border-color: rgb(var(--s-hi) / .85); }
   .pm-drawer { top: 62px; right: 6px; bottom: 6px; width: calc(100vw - 12px); }
