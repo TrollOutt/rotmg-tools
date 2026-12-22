@@ -2709,7 +2709,9 @@ const TINT = {
     return commas(value);
   }
 
+  /* The build on screen before the last thing that replaced or emptied part of it: what "Put it back" puts back. */
   let before = null;
+  const noteUndo = () => { before = JSON.parse(JSON.stringify(build)); };
 
   /*
    * What the bench is not showing you.
@@ -4181,6 +4183,20 @@ const TINT = {
     return false;
   }
 
+  /*
+   * A copy with fewer slots loses what was on the ones it no longer has.
+   *
+   * Only the count used to change: the enchantments left the card and stayed
+   * in the build, so every figure on the page went on counting them.
+   */
+  function setSlots(state, hand, slots) {
+    const worn = state.gear[hand];
+    if ((worn.ench || []).slice(slots).some(Boolean)) noteUndo();
+    worn.slots = slots;
+    worn.ench = [0, 1, 2, 3].map(at => (at < slots ? (worn.ench || [])[at] || null : null));
+    for (let at = slots; at < 4; at++) delete state.locked[hand + ':' + at];
+  }
+
   /* Their own, not inherited: "constructor" is not a class. */
   const known = (table, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(table, key);
 
@@ -4965,7 +4981,7 @@ const TINT = {
       const [hand, count] = gem.dataset.slotsSet.split(':');
       const worn = build.gear[hand];
       const n = Number(count) || 0;
-      worn.slots = worn.slots === n ? n - 1 : n;
+      setSlots(build, hand, worn.slots === n ? n - 1 : n);
       keep(); paint();
     });
 
