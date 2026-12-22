@@ -1029,7 +1029,8 @@ function lookChanged(){
   scheduleSelectedIndexPanel();
   renderWays();
   renderComboShelf();
-  renderCharacterButton();
+  /* The tick was for the look before this one. */
+  gaveTo='';renderCharacterButton();
   remember();
 }
 
@@ -1124,23 +1125,27 @@ function renderCharacterButton(){
   closeGiveMenu();
   const wearers=S.skin?.className?window.Roster.store().list().filter(one=>one.klass===S.skin.className&&one.skin===S.skin.id):[];
   characterButton.disabled=!S.skin?.className||Boolean(S.skin.hidden);
-  characterButton.title=characterButton.disabled?'No class wears this one':'';
+  characterButton.title=characterButton.disabled?'No class wears this one':gaveTo&&`${gaveTo} wears it now`;
   characterButton.classList.toggle('is-given',Boolean(gaveTo));
-  characterButton.replaceChildren(make('span','',gaveTo?`${gaveTo} wears it`:'Give to a character'));
+  if(!gaveTo)characterButton.style.width='';
+  characterButton.replaceChildren(make('span','',gaveTo?`✓ ${gaveTo}`:'Give to a character'));
   if(wearers.length&&!gaveTo)characterButton.append(make('small','',`worn by ${wearers.length}`));
 }
 function giveLook(act){
-  const one=act();
+  /* The tick and a name of any length take the room the button already has. */
+  const wide=characterButton.offsetWidth,one=act();
   if(!one)return;
   /* The Characters page draws the picture it goes by everywhere else. */
   window.CharactersPage?.fillArt?.().catch(()=>{});
   clearTimeout(gaveTimer);
   gaveTo=one.name;gaveTimer=setTimeout(()=>{gaveTo='';renderCharacterButton()},2600);
   renderCharacterButton();remember();
+  characterButton.style.width=`${wide}px`;
   characterButton.focus();
 }
 function closeGiveMenu(){$('giveMenu')?.remove();characterButton.setAttribute('aria-expanded','false')}
 function openGiveMenu(){
+  clearTimeout(gaveTimer);gaveTo='';renderCharacterButton();
   const store=window.Roster.store(),skin=S.skin,mine=store.list().filter(one=>one.klass===skin.className);
   const menu=make('div','give-menu');menu.id='giveMenu';menu.setAttribute('role','menu');
   const row=(art,name,said,act)=>{
@@ -1161,7 +1166,7 @@ function openGiveMenu(){
   characterButton.after(menu);characterButton.setAttribute('aria-expanded','true');
   menu.querySelector('.give-row').focus();
   menu.addEventListener('keydown',event=>{
-    if(event.key==='Escape'){event.stopPropagation();closeGiveMenu();characterButton.focus();return}
+    if(event.key==='Escape'||event.key==='Tab'){event.stopPropagation();closeGiveMenu();characterButton.focus();return}
     if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
     event.preventDefault();event.stopPropagation();
     const all=[...menu.querySelectorAll('.give-row')],at=all.indexOf(root.activeElement);

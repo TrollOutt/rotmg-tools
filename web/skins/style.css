@@ -456,13 +456,14 @@ a.way-from:hover { border-color: transparent; text-decoration: underline; }
 .sandbox-help.is-learnt { opacity: 0; }
 
 /* Under it: how fast it swings, and what to do with the look. */
-.sandbox-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 10px; }
-.sandbox-speed { display: flex; align-items: center; gap: 8px; color: var(--sk-muted); font-size: 11.5px; white-space: nowrap; }
+/* One line whoever wears the skin: the slider gives way, so the stage keeps its height. */
+.sandbox-bar { flex: none; display: flex; align-items: center; gap: 6px 12px; padding: 8px 10px; }
+.sandbox-speed { display: flex; align-items: center; min-width: 0; gap: 8px; color: var(--sk-muted); font-size: 11.5px; white-space: nowrap; }
 .sandbox-speed strong { font-weight: 600; }
-.sandbox-speed input { width: clamp(72px, 8vw, 130px); padding: 0; border: 0; background: transparent; accent-color: var(--sk-accent); }
+.sandbox-speed input { width: clamp(72px, 8vw, 130px); min-width: 36px; padding: 0; border: 0; background: transparent; accent-color: var(--sk-accent); }
 .sandbox-speed input:focus-visible { outline: 2px solid var(--sk-accent); outline-offset: 3px; }
 .sandbox-speed output { font: 11.5px var(--sk-mono); font-variant-numeric: tabular-nums; }
-.look-actions { position: relative; display: flex; gap: 6px; margin-left: auto; }
+.look-actions { position: relative; display: flex; flex: none; gap: 6px; margin-left: auto; }
 .look-actions > button {
   display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 11px;
   border-radius: 7px; background: rgb(var(--shade, 0 0 0) / calc(.24 * var(--shade-k, 1)));
@@ -471,6 +472,7 @@ a.way-from:hover { border-color: transparent; text-decoration: underline; }
 .look-actions > button:hover:not(:disabled) { border-color: var(--sk-accent); }
 .look-actions > button:disabled { opacity: .45; cursor: default; }
 .save-combo { color: var(--sk-gold); }
+.give-look > span { overflow: hidden; text-overflow: ellipsis; }
 .give-look small { color: var(--sk-dim); font-size: 10.5px; font-weight: 500; }
 .give-look.is-given { border-color: var(--good, #6fce7a); color: var(--good, #6fce7a); }
 
@@ -486,14 +488,17 @@ a.way-from:hover { border-color: transparent; text-decoration: underline; }
   .sandbox-speed output { font-size: 11px; letter-spacing: -.3px; }
   .look-actions { gap: 5px; }
   .look-actions > button { padding: 4px 8px; }
+  .give-look small { display: none; }
 }
+/* Too narrow for one line: always two. */
+@container stage (max-width: 480px) { .sandbox-bar { flex-wrap: wrap; } }
 
 @container stage (max-width: 470px) { .chosen-card[data-kind="skin"] .chosen-name { font-size: 13px; } }
 
 /* The characters of the skin's class, as they look now. */
 .give-menu {
   position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 20;
-  display: grid; gap: 2px; width: max-content; min-width: 210px; max-width: min(300px, 84vw); max-height: 300px; padding: 5px; overflow: auto;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; width: max-content; min-width: 210px; max-width: min(300px, 84vw); max-height: 300px; padding: 5px; overflow: auto;
   border: 1px solid var(--sk-line); border-radius: var(--sk-radius-sm); background: var(--sk-panel);
   box-shadow: 0 10px 30px rgb(var(--shade, 0 0 0) / calc(.6 * var(--shade-k, 1)));
 }
@@ -558,11 +563,11 @@ a.way-from:hover { border-color: transparent; text-decoration: underline; }
   .skin-ways { order: 2; padding: 0; }
   .combo-workbench { order: 3; padding: 0; }
   .stage-body { order: 4; position: sticky; top: var(--nav-top, 46px); z-index: 6; flex: none; height: var(--stage-high); padding: 0; }
-  .sandbox-bar { order: 5; padding: 0; }
+  .sandbox-bar { order: 5; flex-wrap: wrap; padding: 0; }
   .sandbox-speed { flex: 1 1 100%; }
   .sandbox-speed input { flex: 1; }
   .look-actions { flex: 1; margin: 0; }
-  .look-actions > button { flex: 1; justify-content: center; min-height: 36px; }
+  .look-actions > button { flex: 1; justify-content: center; min-width: 0; min-height: 36px; }
   .list-tabs { order: 6; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .list-tabs button { height: 38px; padding: 0 8px; color: var(--sk-muted); font-size: 13px; font-weight: 600; }
   .list-tabs button.selected { color: var(--sk-text); border-color: var(--sk-accent); background: rgb(var(--ui-hi, 121 197 232) / .13); }

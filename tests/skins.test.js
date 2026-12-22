@@ -895,6 +895,59 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
   assert.equal(viewerSource.split("$('clearDye').disabled").length, 2, 'and nothing else sets it');
 }
 
+/*
+ * Giving the skin to a character, run on plain objects: the tick belongs to the
+ * look it was given for, the button keeps its width under any name, and the
+ * menu does not outlive the keyboard leaving it.
+ */
+{
+  const vm = require('vm');
+  const cut = (from, to) => {
+    const at = viewerSource.indexOf(from), end = viewerSource.indexOf(to, at);
+    assert(at >= 0 && end > at, from + ' remains extractable');
+    return viewerSource.slice(at, end);
+  };
+  let menu = null, focused = null;
+  const make = (tag, className, text) => {
+    const node = { tag, className, words: text || '', kids: [], style: {}, heard: {}, offsetWidth: 119,
+      append: (...more) => node.kids.push(...more), replaceChildren: (...more) => { node.kids = more; },
+      after: one => { menu = one; }, remove: () => { menu = null; }, focus: () => { focused = node; },
+      setAttribute() {}, classList: { toggle() {} }, addEventListener: (type, act) => { node.heard[type] = act; },
+      querySelector: () => node.kids[0], querySelectorAll: () => node.kids,
+      said: () => node.words + node.kids.map(kid => kid.said()).join('') };
+    return node;
+  };
+  const people = [{ id: 'k1', name: 'Bob', klass: 'Knight', skin: '' }];
+  let told = () => {};
+  const roster = { list: () => people, subscribe: act => { told = act; }, add() {}, update: (id, patch) => { Object.assign(people[0], patch); told(); return people[0]; } };
+  const bar = make('span');
+  const context = {
+    make, ownPage: true, skins: [], classes: [], makeSpriteThumb: () => make('canvas'), makeClassThumb: () => make('canvas'),
+    S: { skin: { id: 'Oryxmas Knight', className: 'Knight' } }, root: { querySelector: () => bar, activeElement: null },
+    $: () => menu, window: { Roster: { store: () => roster } }, setTimeout: () => 1, clearTimeout() {},
+    scheduleSelectedIndexPanel() {}, renderWays() {}, renderComboShelf() {}, remember() {}
+  };
+  vm.createContext(context);
+  vm.runInContext(cut('function lookChanged(){', '\n}\n') + '\n}\n' + cut("const characterButton=make('button','give-look');", '/* Pressed anywhere else'), context);
+  const button = bar.kids[0], look = () => vm.runInContext('lookChanged()', context);
+  look();
+  assert.equal(button.said(), 'Give to a character');
+  button.onclick();
+  menu.kids[0].onclick();
+  assert.equal(people[0].skin, 'Oryxmas Knight', 'the skin is given');
+  assert(button.said().includes('Bob'), 'and the button says to whom');
+  assert.equal(button.style.width, '119px', 'in the room it had, so the stage beside it does not move');
+  context.S.skin = { id: 'Classic Knight', className: 'Knight' };
+  look();
+  assert.equal(button.said(), 'Give to a character', 'another skin has not been given to anyone');
+  assert.equal(button.style.width, '');
+  button.onclick();
+  let kept = false;
+  menu.heard.keydown({ key: 'Tab', stopPropagation() {}, preventDefault() { kept = true; } });
+  assert.equal(menu, null, 'Tab leaves the menu and closes it');
+  assert(focused === button && !kept, 'from the button it hangs on');
+}
+
 console.log('Skin Viewer: ' + catalogue.skins.length + ' skins and '
   + dyeCatalogue.dyes.length + ' dyes projected from the index, of which '
   + catalogue.skins.filter(one => one.drawn).length
