@@ -7325,7 +7325,7 @@ input.ixb-find:focus { outline: none; border-color: var(--accent); box-shadow: 0
 #ixBuilt:empty { display: none; }
 .ixb-layout.is-waiting .ixb-famcard { animation: ixb-breathe 1.6s ease-in-out infinite; min-height: 90px; }
 .ixb-layout.is-waiting .ixb-cell { animation: ixb-breathe 1.6s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .ixb-grey, .pc-grey, .ixb-layout.is-waiting :is(.ixb-famcard, .ixb-cell) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ixb-grey, .ixb-layout.is-waiting :is(.ixb-famcard, .ixb-cell) { animation: none; } }
 /* Narrower: the card comes over the list, and goes with the close button or Escape. */
 @media (max-width: 1250px) {
   .ixb-layout, .ixb-layout.has-card, .ixb-layout.has-card.is-wide { grid-template-columns: 240px minmax(0, 1fr); }

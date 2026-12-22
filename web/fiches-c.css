@@ -560,6 +560,7 @@
 /* The card's shape while its files come: grey where the figures and the parts will be. */
 .pc-grey { min-height: 62px; animation: ixb-breathe 1.6s ease-in-out infinite; }
 .pg-sec.pc-grey { min-height: 120px; }
+@media (prefers-reduced-motion: reduce) { .pc-grey { animation: none; } }
 .pg-hero.is-compact { grid-template-columns: auto minmax(0, 1fr); }
 .pg-hero.is-compact .pg-stage { width: 92px; height: 92px; }
 @container (min-width: 760px) { .pg-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
