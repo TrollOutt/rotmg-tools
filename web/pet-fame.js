@@ -996,7 +996,6 @@ var PetFame = (function () {
     put($('pfCheapFood'), foods.map(f => '<option value="' + F.items.indexOf(f) + '">' + f.name + ' · ' + PE.fmt(f.fp) + ' FP</option>').join(''));
     $('pfCheapFood').value = F.items.indexOf(S.food);
     $('pfCheapFood').parentElement.hidden = !fed;
-    $('pfUpToSet').hidden = S.tab === 'cheap' && !fed;
 
     // The answer first: the first pet, and every pet after it.
     const tile = (name, r, n, more) => '<button type="button" data-e="' + r.egg + '" aria-pressed="' + (r === pick) + '" title="Show this road">' + eggPic(r.egg) + '<span>' + name + '</span><b>' + PE.fmt(n) + ' <small>' + cur() + '</small></b><i>' + eggs(r) + more + '</i></button>';
@@ -1092,9 +1091,8 @@ var PetFame = (function () {
     curH = h;
     yardLv = h.lv;
     syncAbilities(h); renderRoad(h); renderWho(h); renderChart(h); renderReadout(); renderEffects(h); renderFood(h);
-    [...$('pfUpTo').children].forEach(b => b.classList.toggle('on', +b.dataset.v === S.upTo));
-    [...$('pfPay').children].forEach(b => b.classList.toggle('on', b.dataset.v === S.pay));
-    [...$('pfCount').children].forEach(b => { const on = (b.dataset.v === 'all') === S.all; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    const lit = (id, is) => [...$(id).children].forEach(b => { const on = is(b.dataset.v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    lit('pfUpTo', v => +v === S.upTo); lit('pfPay', v => v === S.pay); lit('pfCount', v => (v === 'all') === S.all);
     // At a stage you have at least that stage's yard, so the list shows the higher of the two
     // and cannot go below it; what you pick is the yard you had before this pet.
     // On the Cheapest Legendary tab there is no pet on the road: the yard is only the one you own.
@@ -1106,6 +1104,7 @@ var PetFame = (function () {
   }
   // Changing the goal changes the road: keep the 1st ability where it was.
   $('pfUpTo').onclick = e => { if (!e.target.dataset.v) return; const l1 = at(S.fp).lv[0]; S.upTo = +e.target.dataset.v; build(); S.fp = S.own ? base : fpForLevel(0, l1); render(); };
+    $('pfUpToSet').hidden = cheap && C.goal === 'any';       // nothing is fed: there is no level to max
   // Which pets the road pays for: this one alone, or the fifteen others its fusions eat on the way to Divine as well.
   $('pfCount').innerHTML = '<button type="button" class="filter-chip" data-v="one" title="Only what is fed to this pet">This pet</button>' +
     '<button type="button" class="filter-chip" data-v="all" title="A fusion eats a second pet: sixteen Common eggs for one Divine, each one fed and fused">All 16 pets</button>';
