@@ -6020,13 +6020,14 @@ const loadingPicture = (() => {
   const got = new Map();                 // bytes in, by file
   let box = null, timer = 0, files = [];
   /*
-   * The character played here if its picture has already come down for the
-   * front page, never one to be fetched ahead of the tool's own files; else
-   * one of the dozen that walk past the Skin Viewer's module.
+   * The character played here, without its pet, if its picture has already
+   * come down for the front page, never one to be fetched ahead of the tool's
+   * own files; else one of the dozen that walk past the Skin Viewer's module.
    */
   function walker() {
     const roster = typeof Roster !== 'undefined' ? Roster.store() : null;
-    const look = roster ? Roster.lookHtml(roster.active() || roster.list()[0], 96) : '';
+    const one = roster && (roster.active() || roster.list()[0]);
+    const look = one && one.art ? Roster.lookHtml({ art: { hero: one.art.hero } }, 64) : '';
     const sheets = [...look.matchAll(/url\('([^']+)'\)/g)].map(match => new URL(match[1], document.baseURI).href);
     return sheets.length && sheets.every(url => performance.getEntriesByName(url).length) ? look
       : '<i class="load-hero" style="--who:' + Math.floor(Math.random() * 12) + '"></i>';
@@ -6059,7 +6060,7 @@ const loadingPicture = (() => {
       box.className = 'load-picture';
       box.setAttribute('role', 'status');
       box.setAttribute('aria-label', 'Loading ' + LATE_TOOLS[page].name);
-      box.innerHTML = '<div class="load-who" aria-hidden="true">' + walker() + '</div><div class="load-bar"></div><p></p>';
+      box.innerHTML = '<div class="load-who" aria-hidden="true">' + walker() + '</div><div class="load-bar"></div><p aria-hidden="true"></p>';
       document.body.append(box);
       say();
     }, LOAD_AFTER);
