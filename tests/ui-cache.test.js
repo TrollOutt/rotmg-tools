@@ -261,7 +261,7 @@ function gridNode({
 
 {
   const grid = gridNode({
-    room: 400,
+    room: 450,
     multiplier: 5
   });
 
@@ -275,7 +275,7 @@ function gridNode({
   const stats = grid.stats();
 
   assert(
-    stats.tile > 79 && stats.tile <= 80.2,
+    stats.tile > 89 && stats.tile <= 90.2,
     `PERF-UI-001 binary search finds the largest fitting tile (${stats.tile})`
   );
 
@@ -315,7 +315,7 @@ function gridNode({
 
   assert.equal(
     stats.tile,
-    54,
+    84,
     'UX-011 a window too short to fit the grid stops at the readable minimum'
   );
 

@@ -425,9 +425,10 @@ html[data-ui-theme="slate"] .fame-collections { gap: 4px; }
 html[data-ui-theme="slate"] .fame-avail .filter-chip { border-width: 1px; color: var(--muted); }
 html[data-ui-theme="slate"] .base-fame input { border-width: 1px; border-color: var(--b-line); }
 html[data-ui-theme="slate"] .base-fame input:focus { border-color: var(--b-blue); }
-html[data-ui-theme="slate"] .fame-tally :is(.is-total th, .is-total .fame-num) { border-top-width: 1px; }
-html[data-ui-theme="slate"] .fame-tally th { font-size: inherit; font-weight: 400; }
-html[data-ui-theme="slate"] .fame-bar span { background: var(--b-ink); }
+/* The sum: a panel like the others, its tabs being pills and not standing on it. */
+html[data-ui-theme="slate"] .fame-sum { background: var(--b-panel); border-color: var(--b-line); border-radius: 12px; box-shadow: none; }
+html[data-ui-theme="slate"] .fame-sum > * { border-color: var(--b-line); }
+html[data-ui-theme="slate"] #pageFame .fame-tabs { margin-bottom: 8px; }
 
 /* ---- the Index and its cards ----
  * The cards were built on wells - a black veil sunk into the panel. Here a

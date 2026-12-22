@@ -57,13 +57,14 @@ var FamePage = (function () {
    * largest value that fits and set it. Binary search over eight steps: each
    * one costs a layout, which is why it runs when the grid is rebuilt and on
    * a resize, not on every tick. If even the smallest will not fit — a short
-   * window with every dungeon showing — the grid scrolls as it used to, which
-   * is better than tiles too small to read.
+   * window with every dungeon showing — the page scrolls, which is better
+   * than tiles too small to read.
    */
   // The size these were drawn to be looked at. Filling every last pixel of a
   // tall window is not worth a grid of tiles larger than that.
   const TILE_MAX = 104;
-  const TILE_MIN = 54;
+  // And the narrowest that still holds "Hunting Grounds" on one line of its name.
+  const TILE_MIN = 84;
   function fitGrid() {
     const grid = $('fameGrid');
     // Hidden (another tool is open), the box has no height but its cap still
@@ -95,6 +96,23 @@ var FamePage = (function () {
     }
     grid.style.setProperty('--tile', best + 'px');
     grid.style.overflowY = '';
+  }
+
+  /*
+   * The room the grid has to fit in: what is left of the window under it.
+   * Beside the collections only. In a single column the stylesheet sizes the
+   * tiles and the page scrolls through them, never a box inside the page.
+   */
+  const FOOT = 29;              // the card's own foot and the page's under it
+  function layGrid() {
+    const grid = $('fameGrid');
+    if (!grid.firstElementChild || grid.offsetParent === null) return;
+    grid.style.maxHeight = '';
+    if (!window.matchMedia('(min-width: 1041px)').matches) { grid.style.removeProperty('--tile'); return; }
+    const room = window.innerHeight - grid.getBoundingClientRect().top - window.scrollY - FOOT;
+    grid.style.maxHeight = Math.max(room, 1) + 'px';
+    fitGrid();
+    grid.style.maxHeight = '';
   }
 
   /*
@@ -293,19 +311,18 @@ var FamePage = (function () {
    * The running total, along the top                                  *
    * ---------------------------------------------------------------- */
   /*
-   * The sum, read down the way a sum is read.
+   * One line, read the way a sum is read, that stays on screen while the page
+   * scrolls: every click on this page is asking what it did to this number.
    *
-   * The last line is what the collections you picked would bring, not what
-   * sweeping all seventy-six would: nobody plans to do everything, and a
-   * total that assumes it is a number you cannot act on. With nothing
-   * picked it falls back to every collection you can currently see.
+   * It ends on what the collections you picked would bring, not on what
+   * sweeping all seventy-seven would: nobody plans to do everything, and a
+   * total that assumes it is a number you cannot act on. With nothing picked
+   * it falls back to every collection you can currently see.
    */
+  // The sum last shown, and what the last click added to it.
+  let shownSum = null;
+  let change = { key: '', by: 0, of: 0 };
   function renderTotals(view) {
-    let index = 0;
-    const row = (label, value, note, className) =>
-      `<tr class="${className || ''}" style="--i:${index++}"><th>${html(label)}</th>`
-      + `<td class="fame-num">${value}</td><td class="fame-note">${note || ''}</td></tr>`;
-
     const chosen = view.collections.filter(entry => state.focus.has(entry.id) && !entry.done);
     const aiming = chosen.length
       ? chosen
@@ -315,29 +332,39 @@ var FamePage = (function () {
     // whatever else those same runs finish on the way.
     const wanted = new Set(aiming.flatMap(entry => entry.missing));
     const gain = EnchantFame.gainFrom(state.data, state.done, state.base, wanted);
-    const goal = gain.fame;
     const extra = gain.finishes.filter(entry => !aiming.some(one => one.id === entry.id)).length;
 
-    const label = chosen.length === 1 ? chosen[0].name
-      : chosen.length ? `the ${chosen.length} you picked`
-      : aiming.length ? 'every collection left'
-      : 'a collection';
+    // Only a click on a dungeon is news. Another character, or another base
+    // fame typed, moves every figure and says nothing about a run.
+    const key = state.active + '/' + view.base;
+    if (shownSum && shownSum.key === key && shownSum.total !== view.total) {
+      change = { key, by: view.total - shownSum.total, of: change.of + 1 };
+    } else if (change.key !== key) change = { key: '', by: 0, of: change.of };
+    shownSum = { key, total: view.total };
+    const moved = change.by
+      ? `<em class="fame-moved${change.by < 0 ? ' is-less' : ''}" data-of="${change.of}">${
+        change.by > 0 ? '+' : '−'}${count(Math.abs(change.by))}</em>` : '';
 
-    // The sum runs again whenever a figure in it moves, which is the one
-    // thing a running total is for.
+    const part = (label, value, detail) =>
+      `<span class="fame-part"><small>${label}</small><b>${value}</b>${detail ? `<i>${detail}</i>` : ''}</span>`;
+    const sign = mark => `<span class="fame-sign" aria-hidden="true">${mark}</span>`;
+
     paint('fameTotals',
-      row('Base fame', view.base ? count(view.base) : '—', 'what your experience earned')
-      + row('Maxed 8/8', count(view.maxedFame),
-        `${count(view.maxed.flat)} flat + ${view.maxed.percent}%`)
-      + row('Earned from dungeons', count(view.earnedFame),
-        `${count(view.earnedFlat)} flat${view.earnedPercent ? ` + ${view.earnedPercent}%` : ''}`)
-      + row('Fame now', count(view.total), '', 'is-sum')
-      + row(`Finishing ${label}`, count(goal),
-        wanted.size ? `${wanted.size} dungeons to go${extra ? `, finishes ${extra} more` : ''}`
-        : aiming.length ? 'nothing left to do'
-        : 'none is in reach of what is showing', 'is-gap')
-      + row('You would have', count(view.total + goal), '', 'is-total'),
-      [view.base, view.earnedFame, view.total, label, goal, wanted.size].join('|'));
+      sign('+') + part('Maxed 8/8', count(view.maxedFame), `${count(view.maxed.flat)} + ${view.maxed.percent}%`)
+      + sign('+') + part('Dungeons', count(view.earnedFame),
+        view.earnedPercent ? `${count(view.earnedFlat)} + ${view.earnedPercent}%` : ''), '');
+
+    const label = chosen.length === 1 ? html(chosen[0].name)
+      : chosen.length ? `The ${chosen.length} you picked`
+      : 'Every collection left';
+    paint('fameNow',
+      sign('=') + `<span class="fame-part is-now"><small>Fame now${moved}</small><b>${count(view.total)}</b></span>`
+      + (wanted.size
+        ? `<span class="fame-sign is-arrow" aria-hidden="true">→</span>`
+          + `<span class="fame-part is-goal"><small>${label}</small><b>${count(view.total + gain.fame)}</b></span>`
+          + `<span class="fame-way"><b>${wanted.size} dungeon${wanted.size === 1 ? '' : 's'} to go</b>${
+            extra ? `<span title="${html(gain.finishes.map(entry => entry.name).join(', '))}">finishes ${extra} more</span>` : ''}</span>`
+        : '<span class="fame-way"><b>Every collection in reach is finished</b></span>'), '');
   }
 
   /* ---------------------------------------------------------------- *
@@ -459,19 +486,22 @@ var FamePage = (function () {
     // whenever the four names are not the four that were there before.
     // A row is two controls, not one: the dungeon itself, and the small refusal
     // beside it. Nested buttons are not allowed, hence the wrapper.
-    paint('fameNext', best.map((entry, index) => `
+    paint('fameNext', best.map((entry, index) => {
+      const last = entry.unlocks.length > 0;
+      const why = last ? `finishes ${said(entry.unlocks)}` : said(entry.towards);
+      return `
       <div class="fame-next-row" style="--i:${index}">
-        <button type="button" class="fame-next-pick" data-tick="${html(entry.name)}">
+        <button type="button" class="fame-next-pick" data-tick="${html(entry.name)}" title="${html(shown(entry.name))}: ${
+          last ? why : `counts for ${why}`}">
           ${tile(entry.name, 'fame-next-icon')}
           <span class="fame-next-name">${html(shown(entry.name))}</span>
+          <span class="fame-next-why${last ? ' is-last' : ''}">${why}</span>
           <span class="fame-next-gain">${count(entry.first)}<small>fame</small></span>
-          <small class="fame-next-why">${entry.unlocks.length
-            ? `finishes ${said(entry.unlocks)}`
-            : `ticks ${entry.ticks === 1 ? 'a box in' : `${entry.ticks} boxes:`} ${said(entry.towards)}`}</small>
         </button>
         <button type="button" class="fame-next-skip" data-skip="${html(entry.name)}"
           title="Not this one — take it off the list" aria-label="Take ${html(shown(entry.name))} off the list">✕</button>
-      </div>`).join('') + aside,
+      </div>`;
+    }).join('') + aside,
       // Sorted, not in the order shown: ticking a dungeon somewhere else in
       // the realm shuffles what these four are worth relative to each other,
       // and the same four in a different order is not new advice. The list
@@ -546,7 +576,6 @@ var FamePage = (function () {
         tile.classList.toggle('is-dim', Boolean(wanted) && !needed && !on);
         tile.setAttribute('aria-pressed', String(on));
       }
-      fitGrid();
       return;
     }
 
@@ -561,11 +590,10 @@ var FamePage = (function () {
             count(EnchantFame.firstCompletion(dungeon))} fame the first time${difficultyOf(dungeon.name)
             ? `, rated ${difficultyOf(dungeon.name)} out of 10` : ''}">
           ${tile(dungeon.name, 'fame-tile-art')}
-          <span class="fame-tile-name">${html(shown(dungeon.name))}</span>
+          <span class="fame-tile-name${shown(dungeon.name).length > 26 ? ' is-tight' : ''}">${html(shown(dungeon.name))}</span>
           <span class="fame-tile-check">✓</span>
         </button>`;
     }).join('') : '<p class="note">No dungeon matches that.</p>', signature);
-    fitGrid();
   }
 
   /* ---------------------------------------------------------------- *
@@ -831,6 +859,7 @@ var FamePage = (function () {
     renderCollections(view);
     renderNext(view);
     renderGrid(view);
+    layGrid();
   }
 
   function toggle(name) {
@@ -951,7 +980,7 @@ var FamePage = (function () {
     let resizeWait = 0;
     window.addEventListener('resize', () => {
       cancelAnimationFrame(resizeWait);
-      resizeWait = requestAnimationFrame(fitGrid);
+      resizeWait = requestAnimationFrame(layGrid);
     });
 
     $('fameReset').addEventListener('click', clearTicks);

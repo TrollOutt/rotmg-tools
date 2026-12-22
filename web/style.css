@@ -2050,21 +2050,64 @@ body.globe-wide .home-card-film { background-position-x: 45%; }
 .fame-tab-note .fame-undo { color: var(--accent); font-weight: 650; }
 .fame-tab-note .fame-undo:hover { color: var(--text); }
 
-.fame-summary .note { margin-top: 8px; }
-.fame-next { display: grid; gap: 4px; }
+/*
+ * The sum the page is for: base + maxed + dungeons = now, then what the goal
+ * would make it. It holds to the top of the window, under the menu, while the
+ * dungeons scroll by, so a click always shows what it paid.
+ */
+.fame-sum {
+  position: sticky; top: 46px; z-index: 6;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin-bottom: 12px; padding: 5px 14px;
+  background: linear-gradient(rgb(var(--s-glow) / .08), transparent), rgb(var(--bg-rgb) / .97);
+  border: 1px solid rgb(var(--s-lo) / .6); border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  box-shadow: 0 4px 16px rgb(var(--shade) / calc(.35 * var(--shade-k)));
+}
+/* Where the menu is not a bar, the page's floating buttons take the top of the window. */
+html:is([data-ui-nav="side"], [data-ui-nav="menu"]) .fame-sum { top: 58px; }
+.fame-parts, .fame-now { display: flex; align-items: center; gap: 12px; }
+.fame-part { position: relative; display: grid; grid-template-columns: auto auto; justify-content: start; column-gap: 7px; align-items: baseline; }
+.fame-part small { position: relative; grid-column: 1 / -1; justify-self: start; font-size: 11px; line-height: 1.3; color: var(--muted); white-space: nowrap; }
+.fame-part b { font-size: 16px; line-height: 1.25; font-weight: 650; font-variant-numeric: tabular-nums; }
+.fame-part i { font-style: normal; font-size: 11px; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fame-part.is-now b { color: var(--text-strong); font-size: 18px; line-height: 1.12; }
+.fame-part.is-goal b { color: var(--divine); font-size: 18px; line-height: 1.12; }
+.fame-sign { color: var(--dim); font-size: 16px; }
+.fame-sign.is-arrow { color: var(--divine); font-size: 20px; }
+.fame-way { display: grid; font-size: 11px; line-height: 1.35; color: var(--muted); white-space: nowrap; }
+.fame-way b { font-weight: 600; color: var(--text); }
+/* What the last click paid, over the figure it moved. */
+.fame-moved {
+  position: absolute; left: calc(100% + 5px); top: -1px; font-style: normal; font-weight: 700; font-size: 12px; white-space: nowrap;
+  color: var(--good, #6ee7a8); pointer-events: none;
+  animation: fame-moved 1.7s cubic-bezier(.16, .84, .32, 1) both;
+}
+.fame-moved.is-less { color: var(--bad); }
+@keyframes fame-moved {
+  0% { opacity: 0; transform: translateY(8px); }
+  12%, 70% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+
+.fame-next { display: grid; gap: 3px; }
 /* A row is the dungeon and, beside it, the small refusal. */
 .fame-next-row {
-  display: grid; grid-template-columns: 1fr auto; align-items: stretch;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch;
   background: rgb(var(--bg-2-rgb) / .6); border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   transition: border-color .16s, background .16s;
 }
 .fame-next-row:hover { border-color: var(--accent); background: rgb(var(--panel-2-rgb) / .7); }
 .fame-next-pick {
-  display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; text-align: left;
-  font: inherit; color: var(--text); cursor: pointer;
-  background: none; border: 0; padding: 8px 4px 8px 10px;
+  display: grid; grid-template-columns: 24px auto minmax(0, 1fr) auto; gap: 0 9px; align-items: center; text-align: left;
+  font: inherit; font-size: 13px; color: var(--text); cursor: pointer;
+  background: none; border: 0; padding: 3px 4px 3px 8px;
 }
+.fame-next-icon { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
+.fame-next-icon.no-art { background: rgb(var(--hi-rgb) / .05); border-radius: 5px; }
+.fame-next-name { white-space: nowrap; }
+.fame-next-why { color: var(--dim); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fame-next-why.is-last { color: var(--divine); }
 /*
  * Taking a dungeon off the list is a decision, not an accident, so it is its
  * own control rather than a second meaning for the row — but it is quiet until
@@ -2073,7 +2116,7 @@ body.globe-wide .home-card-film { background-position-x: 45%; }
 .fame-next-skip {
   font: inherit; font-size: 13px; line-height: 1; cursor: pointer;
   background: none; border: 0; padding: 0 10px; color: var(--dim);
-  opacity: .35; transition: opacity .16s, color .16s;
+  opacity: .45; transition: opacity .16s, color .16s;
 }
 .fame-next-row:hover .fame-next-skip { opacity: .8; }
 .fame-next-skip:hover { opacity: 1; color: var(--bad); }
@@ -2083,39 +2126,18 @@ body.globe-wide .home-card-film { background-position-x: 45%; }
   color: var(--muted); text-decoration: underline; text-underline-offset: 2px;
 }
 .fame-next-restore:hover { color: var(--accent); }
-.fame-next-gain { font-weight: 600; text-align: right; }
+.fame-next-gain { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .fame-next-gain small { margin-left: 4px; font-weight: 400; color: var(--dim); }
-.fame-next-why { grid-column: 1 / -1; color: var(--dim); }
 
-.fame-collections { display: grid; gap: 8px; }
-.fame-collection { padding: 8px 10px; background: rgb(var(--bg-2-rgb) / .5); border: 1px solid var(--line); border-radius: var(--radius-sm); }
-.fame-collection.is-done { opacity: .6; }
-.fame-collection-head, .fame-collection-foot { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
-.fame-collection-worth { font-size: 12px; color: var(--muted); }
-.fame-collection-worth em { font-style: normal; color: var(--text); }
-.fame-bar { height: 4px; margin: 6px 0; background: rgb(var(--hi-rgb) / .08); border-radius: 999px; overflow: hidden; }
-.fame-bar span { display: block; height: 100%; background: var(--accent); }
-.fame-missing { color: var(--dim); text-align: right; }
-.fame-got { color: var(--good, #6ee7a8); }
-
-.fame-dungeons { display: grid; gap: 2px; margin-top: 8px; max-height: 60vh; overflow-y: auto; }
-.fame-dungeon {
-  display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center;
-  padding: 5px 8px; border-radius: var(--radius-sm); cursor: pointer; font-size: 13px;
-}
-.fame-dungeon:hover { background: rgb(var(--panel-2-rgb) / .6); }
-.fame-dungeon.is-on { background: rgba(110, 231, 168, .07); }
-.fame-dungeon-first { color: var(--dim); font-variant-numeric: tabular-nums; }
-.fame-dungeon-tags { font-size: 11px; color: var(--accent); }
 #fameSearch {
   width: 100%; font: inherit; color: var(--text); padding: 6px 10px;
   background: rgb(var(--chip-rgb) / .8); border: 1px solid var(--line); border-radius: var(--radius-sm);
 }
 
 /* Fame Sweep: the grid of portals, and the collection you are going for. */
-.fame-totals { display: flex; gap: 18px; }
-.fame-controls { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
-.fame-controls #fameSearch { flex: 1 1 180px; min-width: 140px; }
+.fame-controls { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+#pageFame .column.results .act-button { padding: 3px 12px; font-size: 12px; }
+.fame-controls #fameSearch { flex: 1 1 140px; min-width: 120px; }
 .fame-controls select.fame-sort { flex: none; width: auto; background: rgb(var(--panel-rgb) / .9); border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
 .fame-controls select.fame-sort:focus-visible { border-color: var(--accent); }
 .fame-controls #fameHideDone { font-size: 12px; }
@@ -2128,12 +2150,7 @@ body.globe-wide .home-card-film { background-position-x: 45%; }
  */
 .fame-grid {
   --tile: 104px;
-  display: grid; gap: calc(var(--tile) * .077); max-height: 62vh;
-  /* The gutter is always reserved. Without it the box is a hair narrower the
-     moment it overflows, which changes how many tiles fit per row, which
-     changes whether it overflows — and fitGrid() would be measuring a layout
-     that depends on the answer it is looking for. */
-  overflow-y: auto; scrollbar-gutter: stable; padding-right: 2px;
+  display: grid; gap: 6px;
   grid-template-columns: repeat(auto-fill, minmax(var(--tile), 1fr));
   /* Rows are as tall as a tile and no taller. Left to itself a grid with
      spare height hands it to the rows, and seven event dungeons in a
@@ -2141,11 +2158,10 @@ body.globe-wide .home-card-film { background-position-x: 45%; }
   align-content: start;
 }
 .fame-tile {
-  position: relative; display: grid; justify-items: center; gap: 3px;
+  position: relative; display: grid; justify-items: center; gap: 3px; min-width: 0;
   font: inherit; color: var(--text); cursor: pointer; text-align: center;
   background: rgb(var(--bg-2-rgb) / .6); border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  padding: calc(var(--tile, 104px) * .06) calc(var(--tile, 104px) * .045);
+  border-radius: var(--radius-sm); padding: 5px 1px 3px;
   /* Picking a collection moves the highlight across a grid that stays put, so
      the glow arrives and leaves rather than being redrawn. */
   transition: border-color .26s ease, box-shadow .26s ease, background .26s ease,
@@ -2155,22 +2171,20 @@ body.globe-wide .home-card-film { background-position-x: 45%; }
 /*
  * The portal, with its name under it.
  *
- * The name is held to one line and cut with an ellipsis, which is the whole
- * trick: wrapped, it made every tile as tall as its longest word needed —
- * "Cave of A Thousand Treasures" over three lines — so on a short window the
- * rows grew as fast as the tiles shrank and fitGrid() could never converge.
- * One line is a known height, so the search always terminates. The name in
- * full, the fame and the rating are on the tile's title.
+ * The name has two lines, always, whether it needs them or not: a known
+ * height, so every row is as tall as the next and fitGrid() converges, and
+ * room for "Cave of A Thousand Treasures" without cutting it.
  */
 .fame-tile-art {
-  width: calc(var(--tile, 104px) * .62); height: calc(var(--tile, 104px) * .62);
+  width: calc(var(--tile, 104px) * .52); height: calc(var(--tile, 104px) * .52);
   object-fit: contain; image-rendering: pixelated;
 }
 .fame-tile-name {
-  max-width: 100%; font-size: max(8.5px, calc(var(--tile, 104px) * .105));
-  line-height: 1.25; color: var(--muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  display: grid; align-content: center; width: 100%; height: 2.3em; overflow: hidden;
+  font-size: 10.5px; line-height: 1.15; color: var(--muted); text-wrap: balance; overflow-wrap: anywhere;
 }
+/* Two of the seventy-seven are longer than two lines hold. */
+.fame-tile-name.is-tight { font-size: 10px; letter-spacing: -.45px; height: 2.415em; }
 .fame-tile.is-wanted .fame-tile-name { color: var(--text); }
 .fame-tile-art.no-art { background: rgb(var(--hi-rgb) / .05); border-radius: 6px; }
 /* Always in the markup, shown only when it is true: a tick that is added to
@@ -2230,35 +2244,9 @@ body.globe-wide .home-card-film { background-position-x: 45%; }
 .fame-coll.is-done { opacity: .45; }
 .fame-coll.is-done .fame-coll-left { color: var(--wanted); }
 
-.fame-next-pick { grid-template-columns: auto 1fr auto; align-items: center; }
-.fame-next-icon { width: 26px; height: 26px; object-fit: contain; image-rendering: pixelated; }
-.fame-next-icon.no-art { background: rgb(var(--hi-rgb) / .05); border-radius: 5px; }
-.fame-next-why { grid-column: 2 / -1; }
-
-/* Fame Sweep: which dungeons count, and the sum at the foot of the column. */
+/* Fame Sweep: which dungeons count. */
 .fame-avail { display: flex; gap: 4px; flex-wrap: wrap; }
 .fame-avail .filter-chip { font-size: 12px; }
-
-.fame-tally { padding-top: 12px; }
-.fame-tally table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.fame-tally th {
-  text-align: left; font-weight: 400; color: var(--muted); padding: 3px 0;
-}
-.fame-tally .fame-num {
-  text-align: right; padding: 3px 0 3px 12px; color: var(--text);
-  font-variant-numeric: tabular-nums; font-weight: 600;
-}
-.fame-tally .fame-note { padding-left: 12px; color: var(--dim); font-size: 11px; white-space: nowrap; }
-.fame-tally .is-sum th, .fame-tally .is-sum .fame-num { border-top: 1px solid var(--line); padding-top: 6px; }
-.fame-tally .is-gap th, .fame-tally .is-gap .fame-num { color: var(--muted); }
-.fame-tally .is-total th { color: var(--text); }
-.fame-tally .is-total .fame-num {
-  color: var(--divine); font-size: 15px;
-  border-top: 2px solid var(--line); padding-top: 6px;
-}
-.fame-tally .is-total th { border-top: 2px solid var(--line); padding-top: 6px; }
-
-/* The game's own difficulty rating, in the corner of the portal. */
 
 /* ------------------------------------------------------------------ *
  * The controls you are meant to notice                                *
@@ -2313,8 +2301,8 @@ body.globe-wide .home-card-film { background-position-x: 45%; }
   font-size: 13px; color: var(--muted);
 }
 .base-fame input {
-  width: 128px; font: inherit; font-size: 17px; font-weight: 600;
-  color: var(--locked); text-align: right; padding: 6px 11px;
+  width: 104px; font: inherit; font-size: 16px; font-weight: 650;
+  color: var(--locked); text-align: right; padding: 4px 9px;
   background: rgb(var(--chip-rgb) / .9);
   border: 2px solid rgba(255, 208, 38, .45); border-radius: var(--radius-sm);
   font-variant-numeric: tabular-nums;
@@ -2332,7 +2320,7 @@ body.globe-wide .home-card-film { background-position-x: 45%; }
   body[data-page="fame"] { overflow-y: auto; }
   #pageFame.app { height: auto; min-height: 100%; }
   #pageFame .layout { flex: none; min-height: auto; align-items: start; }
-  #pageFame .column { overflow: visible; }
+  #pageFame .column { overflow: visible; padding-right: 0; }
 
   #pageFame .column.results {
     align-self: start;
@@ -2345,13 +2333,48 @@ body.globe-wide .home-card-film { background-position-x: 45%; }
     display: flex;
     flex-direction: column;
   }
+}
 
-  #pageFame .fame-grid {
-    flex: 0 0 auto;
-    min-height: 0;
-    height: auto;
-    max-height: none;
+/* The characters stand beside the title, on the sum that is theirs. */
+#pageFame .masthead { margin-bottom: 0; }
+#pageFame .fame-tabs { margin-bottom: 0; }
+@media (min-width: 761px) {
+  #pageFame .masthead { display: flex; align-items: flex-end; gap: 4px 18px; flex-wrap: wrap; }
+  #pageFame .masthead h1 { padding-bottom: 7px; }
+  #pageFame .fame-tabs { flex: 1 1 320px; min-width: 0; }
+  #pageFame .roster-pick { margin-bottom: 5px; }
+}
+@media (min-width: 1041px) and (max-width: 1420px) {
+  #pageFame .layout { grid-template-columns: 372px minmax(0, 1fr); gap: 14px; }
+}
+/* One column: the tiles are sized here and the page scrolls through them. */
+@media (max-width: 1040px) {
+  .fame-grid { --tile: 92px; }
+  .fame-collections { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+  .fame-sum, .fame-parts, .fame-now { column-gap: 9px; }
+  .fame-part i { display: none; }
+}
+@media (max-width: 760px) {
+  #pageFame .masthead h1 { margin-bottom: 8px; }
+  /* Only the answer holds to the top; what it is made of scrolls away. */
+  .fame-sum { display: contents; }
+  .fame-sum > * { padding: 6px 10px; border: 1px solid rgb(var(--s-lo) / .6); background: rgb(var(--bg-rgb) / .97); }
+  .fame-sum > .base-fame { display: flex; justify-content: space-between; border-bottom: 0; }
+  .fame-sum > .fame-parts { border-top: 0; border-bottom: 0; gap: 9px; }
+  .fame-sum > .fame-now {
+    position: sticky; top: 46px; z-index: 6; gap: 9px; margin-bottom: 12px;
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm); box-shadow: 0 4px 12px rgb(var(--shade) / .4);
   }
+  #pageFame .roster-pick { margin-bottom: 6px; }
+  #pageFame .column.results > .card { padding-inline: 8px; }
+  .fame-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); --tile: 84px; gap: 4px; }
+  .fame-tile-name, .fame-tile-name.is-tight { height: auto; min-height: 2.3em; }
+}
+/* What was just undone is offered over the page, not by pushing it down. */
+#pageFame .fame-tab-note {
+  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 30; margin: 0; padding: 8px 16px;
+  color: var(--text); background: rgb(var(--panel-2-rgb) / .98); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  box-shadow: 0 8px 26px rgb(var(--shade) / .5); white-space: nowrap;
 }
 
 /* ---------------- things arriving ---------------- *
@@ -2400,7 +2423,7 @@ body.globe-wide .home-card-film { background-position-x: 45%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .is-fresh > *, #fameGrid.is-fresh { animation: none; }
+  .is-fresh > *, #fameGrid.is-fresh, .fame-moved { animation: none; }
   .fame-tile, .fame-tile-check { transition: none; }
   #pageHome, #pageEnchant, #pageFame, #pageRealm { transition: none; }
   #pageHome.page-entering, #pageEnchant.page-entering, #pageRealm.page-entering,
