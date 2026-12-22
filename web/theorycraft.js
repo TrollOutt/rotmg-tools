@@ -5259,6 +5259,8 @@ const TINT = {
       for (const one of searchItems(hand, state.klass, state, lead)) {
         if (one.name === state.gear[hand].name) continue;
         const next = wearing(state, hand, one.name);
+        // An enchantment under a padlock stays, so an item that cannot carry it is no answer: as in the search.
+        if (next.gear[hand].ench.some((id, at) => state.locked && state.locked[hand + ':' + at] && id !== (state.gear[hand].ench[at] || null))) continue;
         const { share, value, says } = gainOf(measure, next);
         if (share > 0.0005) mine.push({ hand, name: one.name, share, value, says, drops: dropZones(one.name).length > 0 });
       }
@@ -5274,26 +5276,31 @@ const TINT = {
 
   /*
    * A few hundred builds to score, so it is worked out after the page is drawn
-   * and a slot at a time; dragging a slider never waits for it.
+   * and a slot at a time; dragging a slider never waits for it. Under what a
+   * search has just found it is worked out at once: the row leaves when there
+   * is nothing better, and leaving a moment later moved the page under the hand.
    */
   let next = { key: '', list: [] }, nextWait = null;
   function drawNext() {
     const box = el('tcNext');
     if (!box) return;
-    const key = readAs(build) + JSON.stringify([profile, build.owned, build.banned, build.locked]);
+    // Everything the build holds: the filters of the search and the padlocks decide what is offered too.
+    const key = JSON.stringify([profile, { ...build, name: '' }]);
     if (key === next.key) return;
     clearTimeout(nextWait);
+    const done = found => { next = { key, list: found.sort(byGain).slice(0, NEXT_SHOWN) }; showNext(box); };
+    if (alternativesLive()) { done(upgradesFrom(build)); return; }
     box.classList.add('is-waiting');
     const found = [], hands = HANDS.map(([hand]) => hand);
     const step = () => {
       const hand = hands.shift();
       if (hand) { found.push(...upgradesFrom(build, [hand])); nextWait = setTimeout(step, 0); return; }
-      next = { key, list: found.sort((a, b) => b.share - a.share).slice(0, NEXT_SHOWN) };
-      showNext(box);
+      done(found);
     };
     nextWait = setTimeout(step, 160);
   }
   function showNext(box) {
+    const back = holdFocus();
     box.classList.remove('is-waiting');
     const { list } = next;
     // The best build the search knows has nothing over it: its own row says so.
@@ -5318,6 +5325,7 @@ const TINT = {
             + (zones.length > 2 ? '<i title="' + esc(zones.map(zone => zone.name).join(' · ')) + '">+' + (zones.length - 1) + '</i>' : '') + '</span>' : '')
           + '</span>';
       }).join('');
+    back();
   }
   function wearNext(index) {
     const one = next.list[index];
@@ -5713,7 +5721,7 @@ const TINT = {
          * the enchantment, so an exclusive one keeps its item by itself.
          */
         const back = holdFocus();
-        keep(); drawSlots(); drawSearch();
+        keep(); drawSlots(); drawSearch(); drawNext();
         back();
       }
     });
