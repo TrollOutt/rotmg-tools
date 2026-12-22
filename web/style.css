@@ -2762,13 +2762,14 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 
 /* The story: a list, and one chapter read in full. */
 .pl-story { flex: 1; min-height: 0; display: grid; grid-template-columns: clamp(300px, 27vw, 480px) minmax(0, 1fr); }
-.pl-story > nav { overflow: auto; padding: 12px; border-right: 1px solid rgb(var(--s-lo) / .4); display: flex; flex-direction: column; gap: 8px; }
+.pl-story > nav { overflow: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--s-lo) / .7) transparent; padding: 12px; border-right: 1px solid rgb(var(--s-lo) / .4); display: flex; flex-direction: column; gap: 8px; }
 .pl-story nav button { display: flex; flex-direction: column; gap: 7px; width: 100%; text-align: left; cursor: pointer; padding: 10px 13px 11px; border-radius: 12px;
   border: 1px solid rgb(var(--s-lo) / .4); background: rgb(var(--hi-rgb) / .03); transition: border-color .15s, background .15s; flex: none; }
 .pl-story nav button:hover { border-color: rgb(var(--s-hi) / .8); background: rgb(var(--s-glow) / .07); }
 .pl-story nav button.is-on { border-color: rgb(var(--s-hi)); background: rgb(var(--s-hi) / .16); }
 .pl-story nav .sp { display: flex; gap: 4px; align-items: center; min-height: 40px; }
 .pl-story nav .sp .pn-stage { background: rgb(var(--hi-rgb) / .05); padding: 3px; min-width: 0; min-height: 0; border-radius: 8px; }
+.pl-story nav .sp:empty { display: none; }
 .pl-story nav .sp .more { font-size: .8em; opacity: .65; padding-left: 4px; }
 .pl-story nav b { display: block; font-weight: 650; line-height: 1.25; font-size: 1.04em; }
 .pl-story nav small { display: block; opacity: .68; line-height: 1.35; margin-top: 2px; }
@@ -3070,6 +3071,7 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
   .pm-right > .pm-mosaic { flex: none; max-height: 260px; }
   .pw-wall { flex: none; overflow: visible; }
   .pl-story > nav, .pl-text, .pl-read .figs, .pl-scroll { overflow: visible; }
+  .pl-read .pl-text { -webkit-mask-image: none; mask-image: none; }
 }
 /* A low window keeps the cover's words, and gives up the air around them. */
 @media (min-width: 1041px) and (max-height: 800px) {
@@ -3084,7 +3086,15 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
   .news-head > :is(h1, p) { grid-column: 1; }
   .news-head > .pm-updwrap { grid-column: 2; grid-row: 1 / span 2; }
   .pm-cover, .pl-story, .pl-read { grid-template-columns: minmax(0, 1fr); }
-  .pl-story > nav { border-right: 0; }
+  .pl-story { scroll-margin-top: 70px; }
+  .pl-story > nav { flex-direction: row; overflow-x: auto; overscroll-behavior-x: contain; border-right: 0; border-bottom: 1px solid rgb(var(--s-lo) / .4); }
+  .pl-story nav button { flex: 0 0 auto; width: 210px; padding: 8px 11px 9px; gap: 5px; }
+  .pl-story nav .sp { min-height: 34px; }
+  .pl-story nav .sp > :nth-child(n + 5) { display: none; }
+  .pl-story nav small { display: none; }
+  .pl-next { display: block; width: 100%; margin-top: 14px; padding: 11px 14px; text-align: left; cursor: pointer; border: 1px solid rgb(var(--s-lo) / .5); border-radius: 12px; background: rgb(var(--hi-rgb) / .03); box-shadow: none; color: var(--text); font: inherit; font-weight: 600; }
+  .pl-next small { margin-right: .5em; font-weight: 400; color: var(--muted); }
+  .pl-next:hover { border-color: rgb(var(--s-hi) / .85); }
   .pm-drawer { top: 62px; right: 6px; bottom: 6px; width: calc(100vw - 12px); }
 }
 /* On a tablet or a phone a row is a block: the thing, then its figures with their names, and the headings a strip to sort by. */
@@ -3114,6 +3124,8 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
   .cr-table .pl-row.is-on { border-color: rgb(var(--s-hi) / .7); border-radius: 10px; background: rgb(var(--s-hi) / .12); }
 }
 @media (max-width: 620px) {
+  .pl-read .pl-text { padding: 0 0 6px; }
+  .st-things.is-few { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
   .news-head { grid-template-columns: minmax(0, 1fr); }
   .news-head > .pm-updwrap { grid-column: 1; grid-row: auto; margin: 8px 0 0; }
   .pm-menu { left: 0; right: auto; width: calc(100vw - 24px); max-height: 64vh; }

@@ -961,22 +961,29 @@ var WhatsNew = (function () {
       + '<button type="button" class="pw-tale is-more" data-page="summary"></button></div></section>' : '';
   }
 
+  /* A blurb says where it was read, "(hub…/decfix)", and against which build: the first becomes a link, the second is ours alone. */
+  const SOURCE = /\s*\((hub\.realmofthemadgod\.com\/[\w./-]+)\)/;
+  const blurbOf = p => String(p.blurb || '').replace(SOURCE, '').replace(/\s*\(build [0-9a-f]+\)/, '');
+  const sourceOf = p => { const m = SOURCE.exec(p.blurb || ''); return m ? ' <a href="https://' + esc(m[1]) + '" target="_blank" rel="noopener noreferrer">Patch notes</a>' : ''; };
+
   function summaryHtml() {
     const told = !upd().archived && notesOf(upd());
     const all = told ? told.parts : parts();
     if (!all.length) return '<section class="card pm-card"><p class="pm-wait">No account of this update was written.</p></section>';
-    const p = all[Math.min(story, all.length - 1)], shows = p.shows || [];
+    const p = all[Math.min(story, all.length - 1)], next = all[story + 1], shows = p.shows || [];
     staged = false;
     const found = told || shows.length ? [] : partThings(p, 30);
     return '<section class="card pm-card"><div class="pl-story"><nav class="pn-hide">' + all.map((x, i) => {
       const own = told ? [] : (x.shows || []).length ? storyThings(x) : partThings(x, 60), shots = x.images || [];
       return '<button type="button" data-story="' + i + '"' + (i === story ? ' class="is-on" aria-current="true"' : '') + '>'
         + '<span class="sp">' + shots.slice(0, 5).map(m => '<span class="wn-thumb">' + shot(m) + '</span>').join('') + own.slice(0, 5).map(t => '<span class="pn-stage">' + picture(t.t, 32, 4) + '</span>').join('') + (own.length > 5 ? '<span class="more">+' + (own.length - 5) + '</span>' : '') + '</span>'
-        + '<span><b>' + esc(x.title) + '</b><small>' + esc(x.blurb || '') + '</small></span></button>';
+        + '<span><b>' + esc(x.title) + '</b><small>' + esc(blurbOf(x)) + '</small></span></button>';
     }).join('') + '</nav>'
-      + '<div class="pl-read' + (shows.length ? ' is-told' : '') + '"><div class="pl-text pn-hide"><header class="st-head"><h2>' + esc(p.title) + '</h2><p class="pj">' + esc(p.blurb || '') + '</p></header>'
+      + '<div class="pl-read' + (shows.length ? ' is-told' : '') + '"><div class="pl-text pn-hide"><header class="st-head"><h2>' + esc(p.title) + '</h2><p class="pj">' + esc(blurbOf(p)) + sourceOf(p) + '</p></header>'
       + (p.flow ? p.flow.map(f => f.show ? (BLOCKS[f.show.kind] || (() => ''))(f.show.args || '') : '<p class="st-prose">' + point(f.point) + '</p>').join('')
-        : p.points.length ? '<div class="pts">' + p.points.map(x => '<p>' + point(x) + '</p>').join('') + '</div>' : '') + '</div>'
+        : p.points.length ? '<div class="pts">' + p.points.map(x => '<p>' + point(x) + '</p>').join('') + '</div>' : '')
+      // Where the list is a strip above the story, the end of one leads to the next.
+      + (next ? '<button type="button" class="pl-next" data-story="' + (story + 1) + '" data-from-top><small>Next</small> ' + esc(next.title) + '</button>' : '') + '</div>'
       + (found.length || (p.images || []).length ? '<div class="pl-side figs pn-hide">' + (p.images || []).map(m => '<figure class="wn-fig">' + shot(m) + (m.say ? '<figcaption>' + esc(m.say) + '</figcaption>' : '') + '</figure>').join('') + found.map(i => '<button type="button" class="pn-tile" data-n="' + i.n + '"><span class="pn-stage">'
         + picture(i.t, 64) + '</span><span class="t">' + esc(nameOf(i.t)) + '</span></button>').join('') + '</div>' : '') + '</div></div></section>';
   }
@@ -1092,7 +1099,7 @@ var WhatsNew = (function () {
     const scroller = $('newsScroll');
     const among = !!(scroller && scroller.querySelector('.cr-table')), sc = scroller && (keep || among) ? scroller.scrollTop : 0;
     const field = document.activeElement && document.activeElement.id === 'newsFind' ? document.activeElement.selectionStart : -1;
-    const nav = app.querySelector('.pl-story > nav'), navAt = keep && nav ? nav.scrollTop : 0;
+    const nav = app.querySelector('.pl-story > nav'), navAt = keep && nav ? [nav.scrollTop, nav.scrollLeft] : null;
     const p = page();
     const body = p === 'overview' ? overviewHtml() : p === 'summary' ? summaryHtml() : tableHtml(p);
     headerDraw();
@@ -1108,7 +1115,8 @@ var WhatsNew = (function () {
     // Among all the Crucibles, the season shown is in sight; from one to the next the list only moves if it has to.
     if (on && (on.offsetTop < s.scrollTop + 40 || on.offsetTop + on.offsetHeight > s.scrollTop + s.clientHeight)) s.scrollTop = on.offsetTop - s.clientHeight / 2;
     const nav2 = app.querySelector('.pl-story > nav');
-    if (nav2 && navAt) nav2.scrollTop = navAt;
+    if (nav2 && navAt) [nav2.scrollTop, nav2.scrollLeft] = navAt;
+    if (nav2) sight(nav2, nav2.querySelector('.is-on'));
     if (field >= 0) { const f = $('newsFind'); if (f) { f.focus(); f.setSelectionRange(field, field); } }
     if (focus) {
       const again = app.querySelector(focus) || $('newsUpd').querySelector('[data-menu]' + (focus.includes('data-menu') || focus.includes('data-upd') ? '' : '.none')) || app.querySelector('.pm-tabs .is-on');
@@ -1336,7 +1344,7 @@ var WhatsNew = (function () {
     if (el.dataset.at !== undefined) { e.preventDefault(); return go(+el.dataset.at); }
     if (el.dataset.page) return go(pages.indexOf(el.dataset.page));
     if (el.dataset.step) return go(at + +el.dataset.step);
-    if (el.dataset.story !== undefined) { story = +el.dataset.story; skinAt = 0; stageOn = false; pinned = null; draw(true); writeAddress(false); return; }
+    if (el.dataset.story !== undefined) { story = +el.dataset.story; skinAt = 0; stageOn = false; pinned = null; draw(el.dataset.fromTop === undefined); writeAddress(false); if (el.dataset.fromTop !== undefined) { const top = app.querySelector('.pl-story'); if (top) top.scrollIntoView({ block: 'start' }); } return; }
     if (el.dataset.tale !== undefined) { story = +el.dataset.tale; return go(pages.indexOf('summary')); }
     if (el.dataset.why) { why = el.dataset.why; draw(false); return; }
     if (el.dataset.sort) {
