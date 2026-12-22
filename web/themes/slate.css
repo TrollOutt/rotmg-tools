@@ -499,7 +499,7 @@ html[data-ui-theme="slate"] .voucher-reward.has-card:hover { background: var(--b
  * lighter than the panel, never darker.
  */
 html[data-ui-theme="slate"] .audit-steps > li,
-html[data-ui-theme="slate"] :is(.tc-alts-pick, .voucher-code, .voucher-reward, .pn-pill, .pn-fx) {
+html[data-ui-theme="slate"] :is(.tc-alts-pick, .tc-next-one, .voucher-code, .voucher-reward, .pn-pill, .pn-fx) {
   background: var(--b-raised); border-color: transparent;
 }
 html[data-ui-theme="slate"] .tc-alts-pick:hover { background: var(--b-hover); border-color: var(--b-line-2); }

@@ -6330,6 +6330,45 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
   .tc-alts > .tc-alts-label { flex: 1 1 100%; }
 }
 @container (max-width: 419px) { .tc-gear-card .tc-alts { --alt-k: .66; } .tc-gear-card .tc-alts-pick { padding: 6px 5px 4px; } .tc-gear-card .tc-alts-cells { gap: 3px; } }
+/*
+ * What to hunt next: on the button's line while no search is on screen, on one
+ * of its own under the alternatives. Each is the new item over the one it
+ * would replace, and beside them the places it drops.
+ */
+.tc-next { flex: 1 1 0; display: flex; flex-wrap: wrap; align-items: stretch; gap: 9px 12px; min-width: 0; }
+.tc-next[hidden] { display: none; }
+.tc-next.is-waiting > :not(.tc-alts-label) { opacity: .45; }
+.tc-gear-card .tc-gear-foot:has(.tc-alts:not([hidden]) + .tc-next:not([hidden])) { flex-wrap: wrap; row-gap: 10px; }
+@container (min-width: 760px) { .tc-gear-foot .tc-alts:not([hidden]) { flex-basis: 0; } }
+@container (max-width: 759px) { .tc-gear-card .tc-next { flex: 1 1 100%; } }
+@container (max-width: 480px) { .tc-next > .tc-alts-label { flex: 1 1 100%; } .tc-next { gap: 9px 8px; } }
+/* Each card says it cannot be enchanted; the line is for what comes next. */
+.tc-next:not([hidden]) + .tc-take-note { display: none; }
+.tc-gear-foot .tc-alts:not([hidden]) + .tc-next { order: 5; flex: 1 1 100%; }
+.tc-next-none { align-self: center; font-size: calc(var(--tc-text) - 1px); color: var(--dim); }
+.tc-next-one {
+  display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: center; margin-top: 5px;
+  background: rgb(var(--bg-rgb) / .45); border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.tc-next-one:hover, .tc-next-one:focus-within { border-color: rgba(121, 197, 232, .6); }
+.tc-next-wear {
+  display: flex; align-items: flex-end; padding: 7px 6px 4px 7px; margin: 0;
+  background: none; border: 0; cursor: pointer; font: inherit; color: inherit;
+}
+.tc-next-wear:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: var(--radius-sm); }
+/* In the frame's edge like the others', and no frame is narrower than what is written there. */
+.tc-next-one .tc-alts-tag {
+  position: relative; left: 0; grid-column: 1 / -1; justify-self: start; margin: 0 7px -1.2em; max-width: none;
+  overflow: visible; pointer-events: none;
+}
+.tc-next-one .tc-alts-tag u { color: var(--good); font-weight: 650; }
+.tc-next-was {
+  display: grid; place-items: center; width: 18px; height: 18px; margin-left: -5px; overflow: hidden; opacity: .6;
+  background: rgb(var(--well-rgb)); border: 1px solid rgb(var(--hi-rgb) / .14); border-radius: 3px;
+}
+.tc-next-drops { display: inline-flex; align-items: center; gap: 3px; padding: 7px 6px 4px 0; }
+.tc-next-drops .tc-loot-place { width: 22px; height: 22px; }
+.tc-next-drops i { font-style: normal; font-size: calc(var(--tc-text) - 2px); color: var(--dim); cursor: help; }
 .tc-alts-cell.is-mid { border-color: rgba(121, 197, 232, .45); }
 .tc-alts-cell.is-high { border-color: rgba(178, 132, 226, .5); }
 .tc-alts-cell.is-top { border-color: rgba(224, 161, 58, .55); }

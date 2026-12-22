@@ -175,6 +175,24 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
    * everywhere it falls. A few, then how many more.
    */
   const LOOT_SHOWN = 5;
+  /* The places an item drops, among the ones played when the build is a personal one. */
+  function dropZones(name) {
+    const sources = access && access.sources.get(name);
+    if (!sources || !sources.size) return [];
+    const personal = profile && profile.mode === 'personal';
+    const selectedIds = personal ? new Set(BuildProgression.selectedZoneIds(access, profile)) : null;
+    return access.zones.filter(zone => sources.has(zone.id) && (!selectedIds || selectedIds.has(zone.id)));
+  }
+  function lootPlace(zone) {
+    // A place with no picture of its own is said by name instead.
+    const art = zonePicture(zone, 20) || indexIcon(zone.art, 20, '');
+    const kind = art ? 'tc-loot-place' : 'tc-loot-place is-named';
+    const inner = art || esc(zone.name);
+    return zone.index
+      ? '<button type="button" class="' + kind + '" data-index-open="' + esc(zone.index) + '"'
+        + ' title="' + esc(zone.name) + ' - open it in the Index">' + inner + '</button>'
+      : '<span class="' + kind + '" title="' + esc(zone.name) + '">' + inner + '</span>';
+  }
   function lootRow(name) {
     if (!access || !name) return '';
     const sources = access.sources.get(name);
@@ -182,8 +200,7 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
       return access.starter.has(name) ? '<span class="tc-loot-note">Basic starter gear</span>' : '';
     }
     const personal = profile && profile.mode === 'personal';
-    const selectedIds = personal ? new Set(BuildProgression.selectedZoneIds(access, profile)) : null;
-    const zones = access.zones.filter(zone => sources.has(zone.id) && (!selectedIds || selectedIds.has(zone.id)));
+    const zones = dropZones(name);
     if (!zones.length) {
       return personal ? '<span class="tc-loot-note">Outside your selected loot sources</span>' : '';
     }
@@ -191,16 +208,7 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     const more = zones.length - shown.length;
     const all = zones.map(zone => zone.name).join(' · ');
     return '<span class="tc-loot" title="Loot: ' + esc(all) + '"><i>Loot</i>'
-      + shown.map(zone => {
-        // A place with no picture of its own is said by name instead.
-        const art = zonePicture(zone, 20) || indexIcon(zone.art, 20, '');
-        const kind = art ? 'tc-loot-place' : 'tc-loot-place is-named';
-        const inner = art || esc(zone.name);
-        return zone.index
-          ? '<button type="button" class="' + kind + '" data-index-open="' + esc(zone.index) + '"'
-            + ' title="' + esc(zone.name) + ' - open it in the Index">' + inner + '</button>'
-          : '<span class="' + kind + '" title="' + esc(zone.name) + '">' + inner + '</span>';
-      }).join('')
+      + shown.map(lootPlace).join('')
       + (more > 0 ? '<span class="tc-loot-more">+' + more + '</span>' : '')
       + '</span>';
   }
@@ -4925,6 +4933,7 @@ const TINT = {
     drawProgress();
     drawTakeAll();
     drawAlternatives();
+    drawNext();
     resetDuel();
     drawDuel();
   }
@@ -5102,6 +5111,95 @@ const TINT = {
 
 
   /*
+   * What to hunt next: the single items that would raise what was asked for
+   * most, put on over what is worn now with what of its enchantments they can
+   * carry. The search says what the perfect build is; this says which one drop
+   * changes the most, and where it drops.
+   *
+   * At most two for one slot - five weapons are one answer, not five - and of
+   * two that do the same, the one that is known to drop somewhere.
+   */
+  const NEXT_SHOWN = 5;
+  function upgradesFrom(state, hands = HANDS.map(([hand]) => hand)) {
+    const measure = goalMeasure(state);
+    const lead = measure.goals[0].goal;
+    const found = [];
+    for (const hand of hands) {
+      if (state.locked && state.locked[hand]) continue;
+      const mine = [];
+      for (const one of searchItems(hand, state.klass, state, lead)) {
+        if (one.name === state.gear[hand].name) continue;
+        const next = wearing(state, hand, one.name);
+        const share = measure.change(next);
+        if (share > 0.0005) mine.push({ hand, name: one.name, share, state: next, drops: dropZones(one.name).length > 0 });
+      }
+      mine.sort((a, b) => (Math.abs(b.share - a.share) > 1e-9 ? b.share - a.share : b.drops - a.drops));
+      for (const one of mine) {
+        const same = found.filter(had => had.hand === hand);
+        if (same.length === 2) break;
+        if (!same.some(had => Math.abs(had.share - one.share) < 1e-9)) found.push(one);
+      }
+    }
+    return found.sort((a, b) => b.share - a.share);
+  }
+
+  /*
+   * A few hundred builds to score, so it is worked out after the page is drawn
+   * and a slot at a time; dragging a slider never waits for it.
+   */
+  let next = { key: '', list: [] }, nextWait = null;
+  function drawNext() {
+    const box = el('tcNext');
+    if (!box) return;
+    const key = readAs(build) + JSON.stringify([profile, build.owned, build.banned, build.locked]);
+    if (key === next.key) return;
+    clearTimeout(nextWait);
+    box.classList.add('is-waiting');
+    const found = [], hands = HANDS.map(([hand]) => hand);
+    const step = () => {
+      const hand = hands.shift();
+      if (hand) { found.push(...upgradesFrom(build, [hand])); nextWait = setTimeout(step, 0); return; }
+      next = { key, list: found.sort((a, b) => b.share - a.share).slice(0, NEXT_SHOWN) };
+      showNext(box);
+    };
+    nextWait = setTimeout(step, 160);
+  }
+  function showNext(box) {
+    box.classList.remove('is-waiting');
+    const { list } = next;
+    // The best build the search knows has nothing over it: its own row says so.
+    box.hidden = !list.length && alternativesLive();
+    box.innerHTML = '<span class="tc-alts-label" title="The single items that raise it most from what is worn now">Next</span>'
+      + (list.length ? '' : '<span class="tc-next-none">No single item does better</span>')
+      + list.map((one, i) => {
+        const worn = build.gear[one.hand].name;
+        const zones = dropZones(one.name);
+        const slot = (HANDS.find(([hand]) => hand === one.hand) || [])[1] || one.hand;
+        const gain = one.share >= 10 ? '×' + RealmI18n.number(Math.round(one.share + 1)) : '+' + percent(one.share);
+        const picture = (name, side) => {
+          const item = name && data.byItem[name];
+          return (item && item.icon && indexIcon(item.icon, side, '')) || '';
+        };
+        return '<span class="tc-next-one"><span class="tc-alts-tag" aria-hidden="true">' + esc(slot) + ' <u>' + gain + '</u></span>'
+          + '<button type="button" class="tc-next-wear" data-next="' + i + '" title="'
+          + esc(one.name + (worn ? ' in the place of ' + worn : '') + '\nclick to wear it') + '" aria-label="' + esc(slot + ': ' + one.name + ' ' + gain) + '">'
+          + '<span class="tc-alts-cell ' + gradeOf(one.name) + '">' + picture(one.name, 28) + '</span>'
+          + (worn ? '<span class="tc-next-was" aria-hidden="true">' + picture(worn, 16) + '</span>' : '')
+          + '</button>'
+          + (zones.length ? '<span class="tc-next-drops">' + zones.slice(0, zones.length > 2 ? 1 : 2).map(lootPlace).join('')
+            + (zones.length > 2 ? '<i title="' + esc(zones.map(zone => zone.name).join(' · ')) + '">+' + (zones.length - 1) + '</i>' : '') + '</span>' : '')
+          + '</span>';
+      }).join('');
+  }
+  function wearNext(index) {
+    const one = next.list[index];
+    if (!one || !el('tcNext') || el('tcNext').classList.contains('is-waiting')) return;
+    noteUndo();
+    build.gear = JSON.parse(JSON.stringify(wearing(build, one.hand, one.name).gear));
+    keep(); paint();
+  }
+
+  /*
    * What the whole-build button can actually send, said before it is pressed.
    * The calculator is the one that knows what the game lets be enchanted -
    * starter gear, for one, cannot be - so it is asked, and the button says
@@ -5252,6 +5350,8 @@ const TINT = {
     el('tcBody').addEventListener('click', event => {
       const wear = event.target.closest('[data-alt-apply]');
       if (wear) { wearAlternative(Number(wear.dataset.altApply)); return; }
+      const upgrade = event.target.closest('[data-next]');
+      if (upgrade) { wearNext(Number(upgrade.dataset.next)); return; }
       // An item or a place, opened in the Index through its own checked route.
       const open = event.target.closest('[data-index-open]');
       if (open && typeof window.openIndexRecord === 'function') window.openIndexRecord(open.dataset.indexOpen);
