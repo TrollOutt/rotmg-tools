@@ -3365,15 +3365,17 @@ function landmarkKind(mark, data) {
      * binding. They still become live actors using the existing Atlas boss
      * art and roster stats, rather than remaining decorative PNGs. */
     return {
-      name: mark.name, displayName: mark.name, role: mark.role,
+      name: mark.name, displayName: mark.name, id: mark.id, role: mark.role,
       hp: mark.hp || 10000, def: mark.def || 0, exp: mark.exp || 0,
       shots: mark.shots || [],
       sprite: { file: mark.art, boss: true, frames: 1, size: 40 }
     };
   }
   return {
-    type: Number(mark.type), name: data.name || mark.name, displayName: mark.name,
-    hp: data.hp || mark.hp || 10000, def: data.def || mark.def || 0,
+    type: Number(mark.type), name: data.name || mark.name, displayName: mark.name, id: mark.id,
+    // The Index's figures where the page carries them: they are of today's client, the recording is older.
+    hp: (mark.was && mark.hp) || data.hp || mark.hp || 10000,
+    def: (mark.was ? mark.def : data.def || mark.def) || 0,
     exp: data.exp || mark.exp || 0, role: mark.role, shots: data.attacks || [],
     sprite: {
       file: data.sprite.file, combat: true,
@@ -3392,7 +3394,7 @@ function installLiveLandmarks() {
   if (!combatData || !landmarks.length) return;
   for (let i = landmarks.length - 1; i >= 0; i--) {
     const mark = landmarks[i];
-    const type = combatData.landmarkBindings && combatData.landmarkBindings[mark.name];
+    const type = combatData.landmarkBindings && combatData.landmarkBindings[mark.was || mark.name];
     const data = type && combatData.enemies[type];
     const kind = landmarkKind({ ...mark, type }, data);
     const pace = Math.max(1.4, Math.min(3.2,
@@ -4003,7 +4005,7 @@ function standUpLandmarks() {
       for (let tries = 0; tries < 400; tries++) {
         const x = x0 + roll() * (x1 - x0 + 1), y = y0 + roll() * (y1 - y0 + 1);
         if (!canStand(x, y, zone.id)) continue;
-        landmarks.push({ name: one.name, art: one.art, role, x, y, home: zone.id,
+        landmarks.push({ name: one.name, was: one.was, id: one.id, art: one.art, role, x, y, home: zone.id,
           hp: one.hp, def: one.def, exp: one.exp, shots: one.shots });
         stoodUp[role]++;
         break;
@@ -6594,6 +6596,11 @@ function drawLandmarks(box) {
 const CLASS_PICS = /*CLASSPICS*/null;
 /* The pictures on the switches, and what a player calls each wandering creature: read from the Index by the page build. */
 const INDEX_ART = /*INDEXART*/null;
+/* The cast as the Index has it today: `was` is the name the drops, the pictures and the map's own objects go by. */
+for (const zone of A.zones) for (const one of [...(zone.encounters || []), ...(zone.heroes || [])]) {
+  const now = INDEX_ART && INDEX_ART.cast && INDEX_ART.cast[one.name];
+  if (now) Object.assign(one, { was: one.name }, now);
+}
 let classSheetImg = null;
 function classSheet() {
   if (classSheetImg) return classSheetImg;
@@ -7403,14 +7410,14 @@ function lookAt(one) {
   looked = one;
   const figs = (one.hp ? '<span class="fig t-hp">' + one.hp.toLocaleString('en') + ' <u>HP</u></span>' : '')
     + (one.def !== undefined ? '<span class="fig t-def">' + one.def + ' <u>DEF</u></span>' : '');
-  return faceOf(one) + '<div class="look-text"><div class="look-name"><b>' + quoted(one.name) + '</b>' + figs + '</div>' + dropsOf(one.name) + '</div>';
+  return faceOf(one) + '<div class="look-text"><div class="look-name"><b>' + quoted(one.name) + '</b>' + figs + '</div>' + dropsOf(one.was || one.name) + '</div>';
 }
 function castPart() {
   const part = cast.find(one => one.say === castTab);
   const first = part.list.find(one => found && knownName(one.name) === found.key) || part.list[0];
   return '<div class="look" id="look">' + lookAt(first) + '</div>'
     + '<div class="beasts" role="tabpanel" aria-label="' + part.say + '">' + part.list.map((one, i) => {
-      const id = knownId(one.name, ['enemy']);
+      const id = one.id || knownId(one.name, ['enemy']);
       return '<button type="button" class="beast' + (one === first ? ' is-looked' : '') + sought(one.name) + '" data-beast="' + i + '"'
         + (id ? ' data-index="' + quoted(id) + '"' : '') + '>' + faceOf(one) + '<span>' + quoted(one.name) + '</span></button>';
     }).join('') + '</div>';
@@ -8304,6 +8311,7 @@ const fightBack = document.querySelector('[data-fight-by="-1"]');
 const lifeRow = kind => (INDEX_ART && INDEX_ART.life[kind.type]) || null;
 const lifeName = kind => kind.displayName || (lifeRow(kind) || [kind.name])[0];
 function lifeId(kind) {
+  if (kind.id) return kind.id;
   const row = lifeRow(kind);
   return (row && (row[1] || 'enemy:' + row[0])) || knownId(lifeName(kind), ['enemy']);
 }
@@ -8932,7 +8940,7 @@ function readFindables() {
     put('Zone', zone.name, zone, { rank: zone.rank });
     for (const one of (zone.loot && zone.loot.dungeons) || []) put('Dungeon', one.name, zone, { pic: 'loot/' + one.art });
     for (const [say, key] of [['Encounter', 'encounters'], ['Hero of Oryx', 'heroes'], ['Monster', 'regular'], ['Beacon guardian', 'guardians']]) {
-      for (const one of zone[key] || []) put(say, one.name, zone, { pic: one.art ? 'boss/' + one.art : '' });
+      for (const one of zone[key] || []) put(say, one.name, zone, { pic: one.art ? 'boss/' + one.art : '', was: one.was });
     }
     for (const one of (zone.loot && zone.loot.gear) || []) put('Item', one.name, zone, { pic: 'loot/' + one.art });
     for (const name of (zone.loot && zone.loot.items) || []) if (!kinOf.mundane(name)) put('Item', name, zone);
@@ -8954,7 +8962,8 @@ function matching(typed) {
   if (!words.length) return [];
   const got = [];
   readFindables().forEach((one, i) => {
-    const name = one.plain || (one.plain = plainText(one.name));
+    // Answers to both its names while the game calls it by another.
+    const name = one.plain || (one.plain = plainText(one.name + (one.was && one.was !== one.name ? ' ' + one.was : '')));
     if (!words.every(word => name.includes(word))) return;
     const rank = name === say ? 0 : name.startsWith(say) ? 1 : words.every(word => (' ' + name).includes(' ' + word)) ? 2 : 3;
     got.push([rank, i, one]);

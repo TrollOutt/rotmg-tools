@@ -3,8 +3,9 @@
  * The figures two tools of the site both print, held to the same value.
  *
  * What an item throws in one use (the Index, Theory and the News), at what
- * rate, and what a sigil throws in the hand rather than as the animal. The
- * client's own words are written out here, so nothing needs client-data/.
+ * rate, and what a sigil throws in the hand rather than as the animal; and the
+ * life of a boss, on its card, in Theory and on the map. The client's own words
+ * are written out here, so nothing needs client-data/.
  */
 const fs = require('fs'), path = require('path'), assert = require('assert/strict'), vm = require('vm');
 const root = path.join(__dirname, '..');
@@ -104,8 +105,86 @@ for (const [name, onCard, rate, inTheory, inNews] of [
   }
 }
 
+/* ---------------- a boss is one object in the Index and in Theory ---------------- */
+const { settle, boutOf, asBout } = require('../tools/index-fights');
+const { pick } = require('../tools/index-rows');
+{
+  const cast = { heroes: new Set(['shell king']), encounters: new Set() };
+  const told = (alias, hp, labels, extra) => ({ id: 'enemy:' + (extra.name || 'Kraken') + (extra.said ? '#' + alias : ''), kind: 'enemy', name: 'Kraken', alias, hp, def: 30, labels, ...extra });
+  const run = list => {
+    const records = new Map(list.map(one => [one.id, one]));
+    const facts = one => ({ id: one.alias, name: one.name, hp: one.hp, def: one.def, labels: one.labels });
+    const out = settle(records, list.map(one => boutOf(facts(one), cast)).filter(Boolean), (one, role) => asBout(facts(one), role));
+    return { out: out.map(one => [one.id, one.hp, one.variant]), doors: list.filter(one => one.fight).map(one => one.id) };
+  };
+  // The one the row is, and the harder copy beside it by name; not the weaker, the unlabelled nor Halloween's.
+  const row = 'enemy:Kraken', copy = (alias, hp, labels) => told(alias, hp, labels, { said: 'Kraken (' + alias + ')', folded: row });
+  assert.deepEqual(run([told('kr', 20000, ['BOSS'], {}), copy('hard', 80000, ['BOSS']), copy('weak', 5000, ['BOSS']),
+    copy('shell', 300000, ['ENEMY']), copy('Infested Kraken', 90000, ['BOSS']), copy('twin', 80000, ['BOSS'])]),
+  { out: [['hard', 80000, 'hard'], ['kr', 20000, undefined]], doors: [row, 'enemy:Kraken#hard'] });
+  // A row with no life to fight leaves the choice as it was: the most life there is.
+  assert.deepEqual(run([told('husk', undefined, ['BOSS'], {}), copy('a', 5000, ['BOSS']), copy('b', 9000, ['BOSS'])]),
+    { out: [['b', 9000, undefined]], doors: [row] });
+  // A hero's shell is no harder copy of it.
+  const king = { name: 'Shell King' };
+  assert.deepEqual(run([told('body', 5000, [], king), told('shell', 300000, ['BOSS'], { ...king, said: 'Shell King (shell)', folded: 'enemy:Shell King' })]).out, [['body', 5000, undefined]]);
+
+  // A New object the client does not label a boss is a part of the creature, not its replacement.
+  const part = (alias, hp, boss) => ({ id: 'enemy:Wyrm#' + alias, kind: 'enemy', name: 'Wyrm', alias, hp, boss, labels: boss ? ['BOSS'] : [] });
+  assert.equal(pick([part('Wyrm Head', 36000, 1), part('New Wyrm Body', 8000)]).alias, 'Wyrm Head');
+  assert.equal(pick([part('Wyrm Head', 36000, 1), part('New Wyrm Head', 40000, 1)]).alias, 'New Wyrm Head');
+}
+{
+  const records = new Map(index.records.map(one => [one.id, one])), offered = index.views.theory.bosses.map(id => records.get(id));
+  const rows = new Map(index.records.filter(one => one.kind === 'enemy' && !one.folded).map(one => [one.name, one]));
+  assert.equal(new Set(raw.bosses.map(one => one.name)).size, raw.bosses.length, 'a saved build finds one boss by its name');
+  assert.equal(raw.bosses.length, offered.length);
+  for (const one of raw.bosses) {
+    const row = rows.get(one.base || one.name);
+    if (!row) continue;                                    // folded under a namesake spelled otherwise
+    assert(row.fight, one.name + ' has "Fight it" on its card');
+    if (one.base) {
+      const own = offered.find(record => record.name === one.base && record.said === one.name);
+      assert(own && own.fight && own.hp === one.hp && own.said === one.base + ' (' + own.variant + ')', one.name + ' is the object whose card has that name');
+      assert(one.hp > row.hp, one.name + ' is a harder copy');
+    } else if (row.hp >= 1000) assert.deepEqual([one.hp, one.def], [row.hp, row.def || 0], one.name + ' has the life its card says');
+  }
+  const life = name => { const one = raw.bosses.find(boss => boss.name === name); return one && [one.hp, one.def]; };
+  assert.deepEqual([life('Ghost King'), life('Oryx the Mad God'), life('Davy Jones'), life('Rock Dragon')], [[5000, 7], [80000, 45], [26250, 35], [36000, 50]]);
+  // Every boss kept by the name it had: the plain ones are all still offered.
+  assert.deepEqual([life('Cube God'), life('Cube God (Rework)')], [[16000, 40], [60000, 40]]);
+}
+
+/* ---------------- and so it is on the map ---------------- */
+{
+  const page = read('web/assets/atlas/index.html');
+  const cast = JSON.parse(/const INDEX_ART = (\{.*\});/.exec(page)[1]).cast, rebuilt = ': run node tools/realm-atlas-build.js --page-only --publish';
+  const records = new Map(index.records.map(one => [one.id, one]));
+  const atlas = JSON.parse(read('web/assets/atlas/atlas.json')), bound = JSON.parse(read('web/assets/atlas/combat.json')).landmarkBindings;
+  const byType = new Map();
+  for (const one of index.records) if (one.kind === 'enemy' && one.from && (!byType.has(Number(one.from[1])) || !one.id.includes('#'))) byType.set(Number(one.from[1]), one);
+  for (const zone of atlas.zones) for (const said of [...(zone.encounters || []), ...(zone.heroes || [])]) {
+    const now = { ...said, ...cast[said.name] }, one = records.get(now.id) || byType.get(Number(bound[said.name]));
+    if (!said.hp || !one || !one.hp) continue;
+    assert.deepEqual([now.hp, now.def || 0], [one.hp, one.def || 0], now.name + ' has another life on the map than on its card' + rebuilt);
+    assert.equal(now.name.replace(/\W/g, '').toLowerCase(), one.name.replace(/\W/g, '').toLowerCase(), said.name + ' has another name on the map than on its card' + rebuilt);
+  }
+}
+
+/* ---------------- a creature the game retired is not named for the one it plays ---------------- */
+{
+  const enrichment = JSON.parse(read('data/Index/realmeye-enrichment.json')), wiki = JSON.parse(read('data/Index/wiki.json'));
+  const { pages, slugs } = require('../tools/reworked.json'), held = new Set(index.records.map(one => one.id));
+  const joined = new Set(wiki.page.map(([id]) => wiki.ids[id]));
+  for (const [was, now] of Object.entries(pages)) {
+    if (!held.has(now)) continue;
+    assert(!joined.has(was) && !(enrichment.records[was] || { pages: [] }).pages.length, was + ' still has the page of ' + now);
+  }
+  for (const [page, id] of Object.entries(slugs)) if (held.has(id) && enrichment.pageIndex[page]) assert.deepEqual(enrichment.pageIndex[page], [id], page);
+}
+
 /* ---------------- the published Index keeps its bytes ---------------- */
 assert.equal(indexJson.stringify({ b: 1e-6, a: { 11: 1, 2: 0.25, x: [null, 'é'] } }), '{"b":1e-06,"a":{"11":1,"2":0.25,"x":[null,"é"]}}\n');
 indexJson.parse(read('data/Index/index.json'));
 
-console.log('Figures two tools share: forms, bolts, rates and counts agree.');
+console.log('Figures two tools share: forms, bolts, rates, counts and lives agree.');
