@@ -40,7 +40,7 @@
 var TheoryCraft = (function () {
   'use strict';
 
-  const { SHOTS_AT, landed, reaches, fanHits } = TheoryEngine;
+  const { SHOTS_AT, landed, arrives, reaches, fanHits } = TheoryEngine;
 
   function weaponRate(item, stats, def, scale, extra, fx, gap) {
     return TheoryEngine.weaponRate(item, stats, def, scale, extra, fx, gap,
@@ -761,11 +761,19 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     const weapon = data.byItem[(state.gear.weapon || {}).name];
     const ability = data.byItem[(state.gear.ability || {}).name];
     const fires = weapon ? SHOTS_AT(stats.dex) * (weapon.rate === undefined ? 1 : weapon.rate) : 0;
-    for (const c of (weapon && weapon.conditions) || []) {
-      if (c.target !== 'enemy' || c.on !== 'hit') continue;
-      const share = durationOf(c, stats) * fires;
+    const inflict = (c, often) => {
+      if (c.target !== 'enemy' || c.on !== 'hit') return;
+      const share = durationOf(c, stats) * often;
       if (c.effect === 'Bleeding') bleed = Math.max(bleed, bleedOf(c) * Math.min(1, share));
       else take(c.effect, share, 'weapon');
+    };
+    for (const c of (weapon && weapon.conditions) || []) inflict(c, fires);
+    // And what the shots of its enchantments put on whom they hit: Bone Claws' bleed for 30 a second.
+    for (const id of (weapon && state.gear.weapon.ench) || []) {
+      const charm = id && data.byEnch[id];
+      for (const part of (charm && charm.sub) || []) for (const shot of part.shots) {
+        if (shot.conditions && arrives(shot, scaleOf(state), standOf(state))) for (const c of shot.conditions) inflict(c, SHOTS_AT(stats.dex) * shot.rate);
+      }
     }
     if (ability && ability.mp) {
       const every = Math.max(ability.mp * (cost || 1) / (mana || MANA_AT(stats.wis)), ability.cool || 0, CAST_LEAST);
@@ -2510,7 +2518,7 @@ const TINT = {
      */
     const kinds = one.sub ? EnchantEngine.shotKinds(one.sub) : [];
     const shoots = kinds.filter(kind => kind.set), adds = kinds.filter(kind => !kind.set);
-    if (shoots.length) out.push('shoots ' + shoots.map(kindSays).join(', '));
+    if (shoots.length) out.push((shoots[0].at ? 'attack ' + (shoots[0].at + 1) + ' shoots ' : 'shoots ') + shoots.map(kindSays).join(', '));
     if (adds.length) out.push('adds ' + adds.map(kindSays).join(', '));
     const mod = /(increases|decreases) Stat Mod value\D*(\d+(?:\.\d+)?)%/i.exec(one.says || '');
     if (mod) out.push((mod[1][0].toLowerCase() === 'i' ? '+' : '-') + mod[2] + '% stat mod');
@@ -3139,14 +3147,15 @@ const TINT = {
     };
     const rows = [
       [(DAMAGE_SAYS[build.damage] || DAMAGE_SAYS.weapon) + ' a second' + tooFar, commas(numbers.chosen), true, held('damage', commas)],
-      [spellOnly ? 'casts a second' : 'shots a second', often],
+      [spellOnly ? 'casts a second' : 'shots a second' + (kinds.length && hand.burst ? ', pauses included' : ''), often],
       [spellOnly ? 'each cast' : 'each shot', (kinds.length ? kinds : [hand])
         .map(one => commas(one.each) + (one.many > 1 ? ' x ' + one.many : '')).join(' · ')]
     ];
     /*
      * And where it fires in runs, what the run is - since the shots a second
      * above is the rate inside the run, and on its own it reads as a weapon
-     * that never stops.
+     * that never stops. Of a weapon with shots from its enchantments, they are
+     * counted over the whole cycle, and say so.
      */
     if (!spellOnly && hand.burst) {
       rows.push(['in bursts of', hand.burst.shots

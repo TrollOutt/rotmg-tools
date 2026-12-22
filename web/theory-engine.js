@@ -14,7 +14,8 @@
  * @property {number} [rate]
  * @property {number} [many]
  * @property {TheoryBurst} [burst]
- * @property {number} [reach]
+ * @property {number} [reach] tiles it flies
+ * @property {number} [ahead] tiles in front of the fighter where it starts, when not from him
  * @property {number} [fast]
  * @typedef {{shots?: TheoryShot[], rate?: number, many?: number, burst?: TheoryBurst, fan?: number}} TheoryWeapon
  * @typedef {{how: string, at?: number, shots: TheoryShot[]}} TheorySubattack What an enchantment sets at a place of the weapon's, or adds.
@@ -290,6 +291,16 @@ var TheoryEngine = (function () {
     return !(gap !== undefined && gap !== null && gap > 0) || reach === undefined || reach >= gap;
   };
   /*
+   * The same of a shot that an enchantment may start in front of the fighter: Fractured Blade's splinters leave from
+   * three tiles ahead of him. They get that much further, and are past a target that stands nearer.
+   */
+  /** @param {TheoryShot} shot @param {TheoryScale} by @param {TheoryAim} [aim] @returns {boolean} */
+  const arrives = (shot, by, aim) => {
+    const ahead = shot.ahead || 0;
+    if (ahead && aim && typeof aim === 'object' && aim.d > 0 && aim.d + aim.radius < ahead) return false;
+    return reaches(shot.reach === undefined ? undefined : ahead + shot.reach * by.life * by.fast, aim);
+  };
+  /*
    * A volley is not a wall: its shots leave at angles, and one aimed at the middle of a target that is far off may
    * pass either side of it. Of `many` shots, those whose line is no more than the target's radius from its middle when
    * it gets there (distance times the tangent of the angle) hit; a round volley is spread over the whole circle, a
@@ -363,7 +374,7 @@ var TheoryEngine = (function () {
       for (const one of extra || []) {
         if (one.how !== 'add') continue;
         for (const shot of one.shots) {
-          if (!harms(shot) || !reaches(shot.reach === undefined ? undefined : shot.reach * by.life * by.fast, gap)) continue;
+          if (!harms(shot) || !arrives(shot, by, gap)) continue;
           const each = landed((shot.low + (shot.high === undefined ? shot.low : shot.high)) / 2 * by.dmg, stats.att, def, shot.pierce, fx);
           const rate = SHOTS_AT(stats.dex) * (shot.rate === undefined ? 1 : shot.rate) * by.rate * haste, many = shot.many || 1;
           const cycle = burstCycle(shot.burst, rate, stats.dex);
@@ -391,7 +402,7 @@ var TheoryEngine = (function () {
       let fast = 0;
 
       for (const shot of channels) {
-        if (!reaches(shot.reach === undefined ? undefined : shot.reach * by.life * by.fast, gap)) continue;
+        if (!arrives(shot, by, gap)) continue;
         const roll = (shot.low + (shot.high === undefined ? shot.low : shot.high)) / 2
           * by.dmg;
         const each = landed(roll, stats.att, def, shot.pierce, fx);
@@ -1954,7 +1965,7 @@ var TheoryEngine = (function () {
       alternativeContext, alternativesLive, describeAlternative, goalChange, rememberAlternatives };
   }
 
-  return { SHOTS_AT, landed, burstCycle, reaches, fanHits, weaponRate, createStatistics, createSets, createNumbers, createScore, createResults, createOptimiser, createShares, createGoals, createBeaten, createItemSearch, createEnchants };
+  return { SHOTS_AT, landed, burstCycle, reaches, arrives, fanHits, weaponRate, createStatistics, createSets, createNumbers, createScore, createResults, createOptimiser, createShares, createGoals, createBeaten, createItemSearch, createEnchants };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = TheoryEngine;

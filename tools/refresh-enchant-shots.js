@@ -11,9 +11,10 @@
  * function, enchantShots.
  *
  * Nothing is taken on that client's word. An enchantment must say and fit what
- * its record says, and every shot written must already be in the record, figure
- * for figure: only which shot goes where can change. Otherwise nothing is
- * written.
+ * its record says, every shot written must already be in the record, figure for
+ * figure, and what a shot inflicts must be what the Index says of an object:
+ * only which shot goes where can change. Otherwise nothing is written. Where a
+ * shot starts is the one thing the Index does not hold elsewhere.
  */
 const fs = require('fs');
 const path = require('path');
@@ -27,8 +28,10 @@ const sorted = value => (Array.isArray(value) ? value.map(sorted)
   : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().filter(k => value[k] !== undefined).map(k => [k, sorted(value[k])]))
     : value);
 
-/* What stops `now` from replacing `before`, or nothing. */
-function objection(before, now) {
+const inflicted = ({ projectile, ...one }) => JSON.stringify(sorted(one));
+
+/* What stops `now` from replacing `before`, or nothing. `known` is what the objects of the Index inflict. */
+function objection(before, now, known = new Set()) {
   if (!now || now.map(one => one.how).join() !== before.map(one => one.how).join()) return 'other sub-attacks than the record has';
   const had = before.flatMap(one => one.shots);
   for (const shot of now.flatMap(one => one.shots)) {
@@ -38,6 +41,8 @@ function objection(before, now) {
       && JSON.stringify(sorted(old.burst)) === JSON.stringify(sorted(shot.burst))
       && (old.volley || old.many === shot.many))) return 'a shot the record does not have: ' + JSON.stringify(shot);
   }
+  const strange = now.flatMap(one => one.shots).flatMap(shot => shot.conditions || []).find(one => !known.has(inflicted(one)));
+  if (strange) return 'a status no object of the Index inflicts: ' + JSON.stringify(strange);
   return '';
 }
 
@@ -45,6 +50,7 @@ function refresh(text, enchantments, byName) {
   const index = JSON.parse(text);
   const tag = (body, name) => (new RegExp('<' + name + '[^>]*>([^<]*)</' + name + '>').exec(body) || [])[1];
   const said = new Map([...enchantments.matchAll(/<Enchantment id="([^"]+)"[^>]*>([\s\S]*?)<\/Enchantment>/g)].map(m => [m[1], m[2]]));
+  const known = new Set(index.records.flatMap(r => (r.conditions || []).map(inflicted)));
   let changed = 0;
   for (const record of index.records) {
     if (record.kind !== 'enchant' || !record.sub) continue;
@@ -54,7 +60,7 @@ function refresh(text, enchantments, byName) {
       throw new Error(record.clientId + ' does not say in this client what its record says');
     }
     const now = sorted(enchantShots((/<Mutators>([\s\S]*?)<\/Mutators>/.exec(body) || [])[1] || '', byName));
-    const why = objection(record.sub, now);
+    const why = objection(record.sub, now, known);
     if (why) throw new Error(record.clientId + ': ' + why);
     // In place, after the record's own name: the rest of the file keeps its bytes.
     const was = '"sub":' + JSON.stringify(record.sub), named = '"clientId":' + JSON.stringify(record.clientId) + ',';

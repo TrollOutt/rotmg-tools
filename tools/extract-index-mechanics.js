@@ -2,6 +2,7 @@
 // Mechanical extraction moved unchanged from build-theorycraft.js.
 // Only build-index supplies source text; this module never opens source files.
 const fs = require('fs'), path = require('path');
+const conditionsOf = require('./item-conditions');
 /*
  * What the game calls a thing on screen.
  *
@@ -389,6 +390,12 @@ function wornOf(body) {
  * fires on average and `volley` the cycle, a nought where it fires nothing.
  * Two projectiles alike in everything (the Stone Guardian's left and right
  * slashes) are one shot.
+ *
+ * `ahead` is how many tiles in front of the fighter it starts, where the
+ * client puts it there (PosOffset is "sideways,forward"): Fractured Blade's
+ * splinters leave from three tiles ahead, and `reach` is counted from there.
+ * `conditions` is what the shot itself puts on whom it hits, as the client
+ * says it of a weapon's: Bone Claws bleeds for 30 a second.
  */
 function enchantShots(mutators, byName) {
   const attr = (attrs, name) => (new RegExp('\\b' + name + '="([^"]+)"').exec(attrs) || [])[1];
@@ -400,11 +407,18 @@ function enchantShots(mutators, byName) {
     const one = [...from.body.matchAll(/<Subattack\b([^>]*)>[\s\S]*?<\/Subattack>/g)]
       .find(([, said], i) => Number(attr(said, 'index') ?? i) === wanted);
     if (!one) continue;
+    let unnamed = 0;
+    const flies = new Map([...from.body.matchAll(/<Projectile\b([^>]*)>[\s\S]*?<\/Projectile>/g)]
+      .map(([body, said]) => [attr(said, 'id') ?? String(unnamed++), body]));
+    const ahead = Number((/<PosOffset>[^<,]*,([^<]*)</.exec(one[0].replace(/<ProjectilePattern\b[\s\S]*?<\/ProjectilePattern>/g, '')) || [])[1]);
     const shots = [];
     for (const { subattack, projectile, volley, ...shot } of shotOf(withoutSubattacks(from.body) + one[0]) || []) {
       // The exact share of the cycle, where a weapon's record keeps three decimals of it.
       if (volley) shot.many = Math.round(shot.many * volley.length) / volley.length;
       if (shot.rate === undefined) shot.rate = 1;
+      if (ahead) shot.ahead = ahead;
+      const puts = conditionsOf(flies.get(projectile) || '').map(({ projectile: its, ...one }) => one);
+      if (puts.length) shot.conditions = puts;
       const same = other => JSON.stringify({ ...other, many: 0, volley: 0 }) === JSON.stringify({ ...shot, many: 0, volley: 0 });
       const twin = shots.find(same);
       if (twin) twin.many += shot.many;

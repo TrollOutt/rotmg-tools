@@ -35,7 +35,11 @@ const objects = new Map(Object.entries({
     + '<Subattack index="0" projectileId="0"><RateOfFire>0.65</RateOfFire>'
     + '<ProjectilePattern projectileId="0"><NumProjectiles>1</NumProjectiles></ProjectilePattern><ProjectilePattern projectileId="2"><NumProjectiles>0</NumProjectiles></ProjectilePattern>'
     + '<ProjectilePattern projectileId="0"><NumProjectiles>2</NumProjectiles></ProjectilePattern><ProjectilePattern projectileId="1"><NumProjectiles>1</NumProjectiles></ProjectilePattern></Subattack>'
-    + '<Subattack index="1" projectileId="2"><NumProjectiles>1</NumProjectiles><RateOfFire>0.0001</RateOfFire></Subattack>'
+    + '<Subattack index="1" projectileId="2"><NumProjectiles>1</NumProjectiles><RateOfFire>0.0001</RateOfFire></Subattack>',
+  // Fractured Blade's splinters leave from three tiles ahead; Bone Claws' claw bleeds.
+  Ahead: shot(0, 30, 45) + shot(1, 70, 105, '<ConditionEffect duration="3" bleedDamage="30">Bleeding</ConditionEffect>')
+    + '<Subattack index="0" projectileId="0"><NumProjectiles>1</NumProjectiles><PosOffset>0,3</PosOffset><RateOfFire>1</RateOfFire></Subattack>'
+    + '<Subattack index="1" projectileId="1"><NumProjectiles>1</NumProjectiles><PosOffset>0.5,0</PosOffset><RateOfFire>0.7</RateOfFire></Subattack>'
 }).map(([id, body]) => [id, { id, body }]));
 const said = mutators => enchantShots(mutators, objects);
 const brief = part => [part.how, part.at, part.shots.map(one => [one.many, one.low, one.high, one.rate])];
@@ -52,6 +56,10 @@ const brief = part => [part.how, part.at, part.shots.map(one => [one.many, one.l
   const [combo, blank] = said('<SetSubAttack subAttackIndex="0" subAttackObject="Combo">0</SetSubAttack><SetSubAttack subAttackIndex="1" subAttackObject="Combo">1</SetSubAttack>');
   assert.deepEqual(brief(combo), ['set', 0, [[0.75, 300, 400, 0.65], [0.25, 975, 1350, 0.65]]], 'three light and one heavy over four steps');
   assert.deepEqual(blank.shots.map(one => one.high), [0], 'the blank keeps its place');
+  const [splinter, claw] = said('<AddSubAttack subAttackIndex="0" subAttackObject="Ahead">0</AddSubAttack><SetSubAttack subAttackIndex="1" subAttackObject="Ahead">0</SetSubAttack>').map(one => one.shots[0]);
+  assert.deepEqual([splinter.ahead, splinter.reach, splinter.conditions], [3, 6, undefined], 'where it starts, and how far it flies from there');
+  assert.equal(claw.ahead, undefined, 'a shot beside the fighter is not ahead of him');
+  assert.deepEqual(claw.conditions, [{ on: 'hit', effect: 'Bleeding', target: 'enemy', duration: '3', bleedDamage: '30' }]);
   assert.equal(said('<Nothing/>'), undefined);
   assert.equal(said('<SetSubAttack subAttackIndex="3" subAttackObject="Void">0</SetSubAttack>'), undefined, 'a sub-attack the object does not have');
 }
@@ -107,6 +115,16 @@ near(TheoryEngine.weaponRate(weapon('Staff of Extreme Prejudice'), full, 50, nul
 // From 7.5 tiles the big shot (9.1) arrives and the two small ones (6) do not.
 near(TheoryEngine.weaponRate(weapon('Void Blade'), full, 0, null, enchant('CONSUMING_VOID').sub, null, 7.5).dps, 1800, 'Consuming Void from a distance');
 {
+  // Fractured Blade: the blade gets to 5 tiles; its splinters start 3 ahead and fly 1.8, so they are past what stands nearer.
+  const at = (d, radius) => TheoryEngine.weaponRate(weapon('Crystal Sword'), full, 0, null, enchant('FRACTURED_BLADE').sub, null, { d, radius, gap: Math.max(0, d - radius) }).dps;
+  near(at(1, 0.5), 3360, 'the splinters are past it');
+  near(at(3, 0.5), 3360 + 1200, 'where they split');
+  near(at(5.2, 0.5), 3360 + 1200, 'at 4.7 tiles they still land');
+  near(at(5.4, 0.5), 3360, 'at 4.9 tiles the blade alone does');
+  near(at(1, 2), 3360 + 1200, 'a target two tiles wide reaches out to them');
+  near(at(0, 0.5), 3360 + 1200, 'with no distance chosen every shot lands');
+}
+{
   // "MultiplyRateOfFire" and "MultiplyMinDamage" name every sub-attack (-1): the shots an enchantment gives get them too.
   const by = { dmg: 1.1, rate: 1.2, life: 1, fast: 1 };
   near(TheoryEngine.weaponRate(weapon('Void Blade'), full, 0, by, enchant('CONSUMING_VOID').sub).dps, 3400 * 1.1 * 1.2, 'scaled');
@@ -128,8 +146,27 @@ assert.equal(kinds('BAR_BRAWLER').length, 1, 'a combo is one kind, and its blank
   const t = require('./theory-harness')({}, catalogue, true);
   assert.deepEqual([...t.doesEnch(enchant('CONSUMING_VOID'))], ['shoots 700-800 at 15% rate', 'adds 2 x 40-60']);
   assert.deepEqual([...t.doesEnch(enchant('ARTIFICIAL_CORE'))], ['shoots 6 x 50-70 at 65% rate']);
+  assert.equal([...t.doesEnch(enchant('SPELLSWORD_MASTERY'))].at(-1), 'attack 2 shoots 300 at 33% rate', 'the lunge alone is replaced');
   assert.deepEqual([...t.doesEnch(enchant('CORAL_VOLLEY'))], ['+5 DEX', 'adds 1/2/3/2 x 10-20 at 125% rate']);
   assert.deepEqual([...t.doesEnch(enchant('BAR_BRAWLER'))], ['+15% of bonus VIT as ATT', 'shoots 300-400/350-450/975-1350 in a combo at 65% rate']);
+}
+
+/* ---------------- what the shots put on whom they hit ---------------- */
+{
+  const t = require('./theory-harness')({}, catalogue, true), [free, never] = catalogue.bosses.map(one => one.name);
+  t.setStatusInfo({ byName: new Map(), immune: new Map([[never, new Set(['Bleeding'])]]) });
+  const bleed = (name, id, boss = free, range = 0) => {
+    const state = t.fresh(catalogue.classes.find(one => one.slots.includes(weapon(name).slot)).name);
+    Object.assign(state, { boss, range, gear: { ...state.gear, weapon: { name, slots: 4, ench: [null, id, null, null] } } });
+    const got = t.numbersFor(state, 0);
+    near(got.total, got.gun.dps + got.spell.dps + got.bleed, 'the bleeding is in the total');
+    return got.bleed;
+  };
+  assert.equal(bleed('Bone Dagger', null), 0);
+  assert.equal(bleed('Bone Dagger', 'BONE_CLAWS'), 30, 'two claws, one bleeding');
+  assert.equal(bleed('Poison Fang Dagger', 'AWAKENED_POISON_FANG_DAGGER'), 12);
+  assert.equal(bleed('Bone Dagger', 'BONE_CLAWS', never), 0, 'a target that cannot bleed');
+  assert.equal(bleed('Bone Dagger', 'BONE_CLAWS', free, 10), 0, 'claws that do not get there');
 }
 
 /* ---------------- the Enchant tool counts the same ---------------- */
@@ -152,7 +189,11 @@ assert.equal(kinds('BAR_BRAWLER').length, 1, 'a combo is one kind, and its blank
   {
     const { run } = require('./fiches-harness');
     const { extras } = run({ bundle: {}, answer: () => Promise.reject(new Error('no file here')), dataModule: read('web/engine.js') + '\n' + read('web/fiches-data.js') });
-    const card = id => [...extras.enchantFires(enchant(id))].map(one => [one.title, one.damage, one.how]);
+    const rows = id => [...extras.enchantFires(enchant(id))], card = id => rows(id).map(one => [one.title, one.damage.replace(/<[^>]*>/g, ''), one.how]);
+    assert.equal(rows('BAR_BRAWLER')[0].damage, '3 × <span class="fc2-range">300–400</span>', 'a range is kept on one line');
+    assert.match(read('web/fiches-c.css'), /\.fc2-range \{ white-space: nowrap; \}/);
+    assert.deepEqual(card('SPELLSWORD_MASTERY').map(one => one.slice(0, 2)), [['Fires instead of its second attack', '300']], 'the slash goes on');
+    assert.deepEqual(card('FRACTURED_BLADE')[1], ['Fires as well', '2 × 30–45', 'at 100% rate of fire · ignores defense · from 3 to 4.8 tiles away']);
     assert.deepEqual(card('CONSUMING_VOID'), [['Fires instead', '700–800', 'at 15% rate of fire · hits multiple targets · 9.1 tiles'], ['Fires as well', '2 × 40–60', 'at 100% rate of fire · 6 tiles']]);
     assert.deepEqual(card('BAR_BRAWLER').map(one => one[1]), ['3 × 300–400', '5 × 350–450', '1 × 975–1,350'], 'the nine shots of its cycle');
     assert.deepEqual(card('SWARM_TREE_WRATH'), [['Fires as well', '2 × 25', 'in bursts of 4 · at 100% rate of fire · ignores defense · 7 tiles']]);
@@ -166,6 +207,12 @@ assert.equal(kinds('BAR_BRAWLER').length, 1, 'a combo is one kind, and its blank
     assert.equal(objection(all([big, small]), sub), '');
     assert.match(objection(all([{ ...big, high: 900 }]), sub), /does not have/);
     assert.match(objection([{ how: 'add', shots: [big] }], sub), /other sub-attacks/);
+    const poison = { on: 'hit', effect: 'Bleeding', target: 'enemy', duration: '4.0', bleedDamage: '12' }, bleeds = [{ ...sub[0], shots: [{ ...big, conditions: [poison] }] }];
+    assert.match(objection(all([big]), bleeds), /no object of the Index inflicts/, 'a status is not taken on the word of one client');
+    const known = JSON.stringify({ records: [{ conditions: [{ ...poison, projectile: '0' }] }, { about: 'Boom', clientId: 'X', fits: 'WEAPON', kind: 'enchant', sub: all([{ ...big }]) }] });
+    const biter = new Map([['Void', { id: 'Void', body: objects.get('Void').body.replace('</LifetimeMS>', '</LifetimeMS><ConditionEffect duration="4.0" bleedDamage="12">Bleeding</ConditionEffect>') }]]);
+    const text = '<Enchantment id="X"><Description>Boom</Description><CompatibleWithItemLabels>WEAPON</CompatibleWithItemLabels><Mutators><SetSubAttack subAttackIndex="0" subAttackObject="Void">0</SetSubAttack></Mutators></Enchantment>';
+    assert.deepEqual(JSON.parse(refresh(known, text, biter).text).records[1].sub[0].shots[0].conditions, [poison]);
     const index = JSON.stringify({ records: [{ about: 'Boom', clientId: 'X', fits: 'WEAPON', kind: 'enchant', sub: all([big, small]) }] }) + '\n';
     const client = (about, fits = 'WEAPON') => `<Enchantment id="X"><Description>${about}</Description><CompatibleWithItemLabels>${fits}</CompatibleWithItemLabels><Mutators><SetSubAttack subAttackIndex="0" subAttackObject="Void">0</SetSubAttack></Mutators></Enchantment>`;
     const done = refresh(index, client('Boom'), objects);

@@ -109,14 +109,14 @@
    * is given by the shots of its whole cycle, one row for each.
    */
   function enchantFires(r) {
-    const n = v => Number.isInteger(v) ? v.toLocaleString('en-US') : String(v), span = f => n(f.low) + (f.low !== f.high ? '–' + n(f.high) : '');
+    const n = v => Number.isInteger(v) ? v.toLocaleString('en-US') : String(v), span = f => '<span class="fc2-range">' + n(f.low) + (f.low !== f.high ? '–' + n(f.high) : '') + '</span>';
     return EnchantEngine.shotKinds(r.sub).flatMap(kind => kind.shots.map(f => {
       const combo = kind.shots.length > 1, many = combo ? Math.round(f.many * f.volley.length) : f.volley ? f.volley.join('/') : kind.many;
       return {
-        title: kind.set ? 'Fires instead' : 'Fires as well', damage: (many === 1 && !combo ? '' : many + ' × ') + span(f),
+        title: kind.set ? 'Fires instead' + (kind.at ? ' of its ' + (['', 'second', 'third'][kind.at] || kind.at + 1 + 'th') + ' attack' : '') : 'Fires as well', damage: (many === 1 && !combo ? '' : many + ' × ') + span(f),
         how: [combo ? 'in a combo of ' + f.volley.length + ' steps' : f.volley ? 'in turn' : '', f.burst ? 'in bursts of ' + f.burst.many : '',
           'at ' + Math.round(f.rate * 100) + '% rate of fire', f.pierce ? 'ignores defense' : '', f.through ? 'hits multiple targets' : '',
-          (combo ? n(f.reach) : kind.near === kind.far ? n(kind.far) : n(kind.near) + '–' + n(kind.far)) + ' tiles'].filter(Boolean).join(' · ')
+          kind.ahead ? 'from ' + n(kind.ahead) + ' to ' + n(kind.far) + ' tiles away' : (combo ? n(f.reach) : kind.near === kind.far ? n(kind.far) : n(kind.near) + '–' + n(kind.far)) + ' tiles'].filter(Boolean).join(' · ')
       };
     }));
   }
