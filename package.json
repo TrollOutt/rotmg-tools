@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "python -m http.server 5173 --bind 127.0.0.1",
     "atlas:pack": "python tools/pack-atlas.py",
+    "pack-pictures": "python tools/pack-pictures.py",
     "lint": "node tools/lint.js && node tools/check-i18n.js",
     "i18n:compile": "node tools/build-i18n.js",
     "i18n:check": "node tools/check-i18n.js",
