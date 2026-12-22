@@ -540,6 +540,10 @@ def page_owners(con: sqlite3.Connection, table=None):
     "Statue of Fate", and an arena statue is called Fate. Each entry was read
     off the page's stated life and defence. An entry naming a record the Index
     no longer holds is reported and left out.
+
+    That table has the last word: a person answers by the pictures, and two
+    objects can wear the same one. Ghost King was answered with the shell of
+    300,000 life, and the page states the 5,000 of the body inside it.
     """
     if table is None:
         table = dict(json.loads(REWORKED_FILE.read_text(encoding="utf-8")).get("slugs", {}))
@@ -547,7 +551,7 @@ def page_owners(con: sqlite3.Connection, table=None):
         if REVIEW_FILE.is_file():
             for one in json.loads(REVIEW_FILE.read_text(encoding="utf-8")).get("verdicts", {}).values():
                 if one.get("verdict") == "error" and one.get("pick") and one.get("page"):
-                    table[one["page"]] = one["pick"]
+                    table.setdefault(one["page"], one["pick"])
     by_legacy = dict(con.execute(
         "SELECT legacy_index_id,entity_uid FROM entities WHERE legacy_index_id IS NOT NULL"
     ))
