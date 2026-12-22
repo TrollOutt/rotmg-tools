@@ -179,6 +179,81 @@ function otherForms(body) {
 }
 
 /*
+ * What one use of an ability throws.
+ *
+ * It may take several Activates: the Hyper Sigil makes four bolts, then eight,
+ * then four, and the first alone was counted. `own` are the ones that throw the
+ * item's shot, by itself or by an object whose shot does the same damage;
+ * `beside` the ones that throw another, each with its own damage and the stat
+ * it grows with (the Swarmlord's four bees, tools/build-gear-effects.js).
+ * Of an item with several Abilities, those of the first, as for its shots.
+ * `typed` gives the body of the object a type="0x..." names.
+ */
+const numberIn = (attrs, name) => {
+  const got = new RegExp('\\b' + name + '="([^"]+)"').exec(attrs);
+  const n = got ? Number(got[1]) : undefined;
+  return Number.isFinite(n) ? n : undefined;
+};
+function castBolts(body, typed) {
+  const [mine] = shotOf(body) || [];
+  const first = (/<Ability\b[^>]*>([\s\S]*?)<\/Ability>/.exec(body) || [])[1];
+  const own = [], beside = [];
+  for (const [, attrs, verb] of (first || body).matchAll(/<Activate\b([^>]*)>\s*(BulletCreate|BulletNova|Shoot)\s*</g)) {
+    const type = numberIn(attrs, 'type');
+    const [shot] = type === undefined ? [mine] : shotOf(typed(type) || '') || [];
+    if (!shot || !(shot.high > 0)) continue;
+    const many = numberIn(attrs, 'numShots') ?? (verb === 'Shoot' ? shot.many ?? num(withoutSubattacks(body), 'NumProjectiles') : undefined) ?? 1;
+    const same = mine && shot.low === mine.low && shot.high === mine.high && shot.pierce === mine.pierce;
+    (same ? own : beside).push({ attrs, verb, many });
+  }
+  return { own, beside: own.length ? beside : [] };       // what throws nothing of its own is read as it always was
+}
+
+/*
+ * How an ability really fires.
+ *
+ * A spell does not declare NumProjectiles the way a weapon does; it declares
+ * an Activate, and that is where the count lives - a Fire Spray says numShots
+ * sixteen. Reading only NumProjectiles counted one bolt where the game throws
+ * sixteen, which understated every nova on the page by a factor of sixteen.
+ *
+ * An Activate also says how a stat improves it: above a stated floor, each
+ * point adds a fraction of a shot and a fraction of the damage. The stat is
+ * the client's too - wisdom for most, but the Mad Javelin grows with attack,
+ * the Tablet of the King's Avatar with dexterity. And it is not always the
+ * first Activate that says so: the Javelin's first is its boost to attack, its
+ * second the throw that scales. So the scaling comes from the one that scales
+ * a hit, and of an item that throws several things, its own shot's.
+ */
+function castOf(body, typed) {
+  const all = [...body.matchAll(/<Activate\s+([^>]*)>/g)].map(m => m[1]);
+  if (!all.length) return undefined;
+  const { own } = castBolts(body, typed);
+  const hits = a => /\bstatModScalingMin=/.test(a) && /\bstatMod(Damage|NumShots)=/.test(a);
+  const scaled = own.filter(one => hits(one.attrs));
+  const grows = scaled.length ? scaled[0].attrs : all.find(hits) || all.find(a => /\bstatModScalingMin=/.test(a));
+  // A plain Shoot throws what the item says it throws, which is on the item already.
+  const shots = own.some(one => one.verb !== 'Shoot') ? own.reduce((sum, one) => sum + one.many, 0) : numberIn(all[0], 'numShots');
+  const from = grows && numberIn(grows, 'statModScalingMin');
+  if (shots === undefined && from === undefined) return undefined;
+  const out = {};
+  if (shots !== undefined) out.shots = shots;
+  if (from !== undefined) {
+    out.from = from;
+    const dmg = numberIn(grows, 'statModDamage');
+    // Each of the Activates adds its own share of a shot.
+    const parts = (scaled.length ? scaled.map(one => one.attrs) : [grows]).map(attrs => numberIn(attrs, 'statModNumShots')).filter(n => n !== undefined);
+    const more = parts.length ? Math.round(parts.reduce((sum, n) => sum + n, 0) * 1e9) / 1e9 : undefined;
+    if (dmg !== undefined) out.dmg = dmg;
+    if (more !== undefined) out.more = more;
+    const stat = /\bscalingStat="([^"]+)"/.exec(grows);
+    // One item spells it MAHMP; it means MAXMP.
+    if (stat && stat[1] !== 'WIS') out.stat = stat[1] === 'MAHMP' ? 'MAXMP' : stat[1];
+  }
+  return out;
+}
+
+/*
  * Read projectiles and preserve the relation between every Subattack and
  * the projectileId it actually fires. `fanned`: each keeps its own arc gap,
  * the one an ability's bolts leave at (a weapon's channels are aimed down one
@@ -575,51 +650,8 @@ function itemOf(one, hand, slot, labels) {
     shots: shotOf(one.body),
     // What the ability actually does, when it is not simply a projectile.
     does: text(one.body, 'Activate'),
-    /*
-     * How an ability really fires.
-     *
-     * A spell does not declare NumProjectiles the way a weapon does; it
-     * declares an Activate, and that is where the count lives - a Fire Spray
-     * says numShots sixteen. Reading only NumProjectiles counted one bolt
-     * where the game throws sixteen, which understated every nova on the
-     * page by a factor of sixteen.
-     *
-     * An Activate also says how a stat improves it: above a stated floor,
-     * each point adds a fraction of a shot and a fraction of the damage. The
-     * stat is the client's too - wisdom for most, but the Mad Javelin grows
-     * with attack, the Tablet of the King's Avatar with dexterity. And it is
-     * not always the first Activate that says so: the Javelin's first is its
-     * boost to attack, its second the throw that scales. So the shots come
-     * from the first, as they always have, and the scaling from the one that
-     * scales a hit.
-     */
-    cast: (() => {
-      const all = [...one.body.matchAll(/<Activate\s+([^>]*)>/g)].map(m => m[1]);
-      if (!all.length) return undefined;
-      const attr = (raw, name) => {
-        const got = new RegExp('\\b' + name + '="([^"]+)"').exec(raw);
-        const n = got ? Number(got[1]) : undefined;
-        return Number.isFinite(n) ? n : undefined;
-      };
-      const grows = all.find(a => /\bstatModScalingMin=/.test(a) && /\bstatMod(Damage|NumShots)=/.test(a))
-        || all.find(a => /\bstatModScalingMin=/.test(a));
-      const shots = attr(all[0], 'numShots');
-      const from = grows && attr(grows, 'statModScalingMin');
-      if (shots === undefined && from === undefined) return undefined;
-      const out = {};
-      if (shots !== undefined) out.shots = shots;
-      if (from !== undefined) {
-        out.from = from;
-        const dmg = attr(grows, 'statModDamage');
-        const more = attr(grows, 'statModNumShots');
-        if (dmg !== undefined) out.dmg = dmg;
-        if (more !== undefined) out.more = more;
-        const stat = /\bscalingStat="([^"]+)"/.exec(grows);
-        // One item spells it MAHMP; it means MAXMP.
-        if (stat && stat[1] !== 'WIS') out.stat = stat[1] === 'MAHMP' ? 'MAXMP' : stat[1];
-      }
-      return out;
-    })(),
+    // How an ability really fires (castOf).
+    cast: castOf(one.body, type => (byType.get(type) || {}).body),
     set: text(one.body, 'SetName'),
     /*
      * How long the game makes you wait before using it again.
@@ -1025,4 +1057,4 @@ const boutFor = (one, role) => { const bout = asBout(factsOf(one), role); return
 
 return { classes, items, enchants, sets, bosses, boutFor, itemOf, shotOf, otherForms, wornOf };
 };
-Object.assign(module.exports, { enchantShots, shotOf, otherForms, formsOf });
+Object.assign(module.exports, { enchantShots, shotOf, otherForms, formsOf, castBolts, castOf });

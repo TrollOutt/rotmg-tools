@@ -2153,6 +2153,23 @@
     const few = f.volley ? Math.min(...f.volley) : 0, most = f.volley ? Math.max(...f.volley) : 0;
     return few !== most ? (few ? few + '–' : 'up to ') + most + ' shots' : shots(all);
   }
+  /*
+   * The same for one use of an ability, and what it all comes to. It throws what
+   * its activation says (Primal Arcana: eight), not what the projectile it names
+   * would on its own, and the bolts it releases when it goes off (`procs`,
+   * tools/build-gear-effects.js): the Wandering Souls Spell's five are like its
+   * first, the Huntsman's Volley's twenty-one do a quarter of its arrow.
+   */
+  function castSay(r, procs) {
+    const f = r.fires[0], mean = x => (x.low + x.high) / 2;
+    const bolts = (procs || []).filter(p => p.on === 'ability' && p.kind === 'bullets').map(p => ({ low: p.low, high: p.high, many: p.shots * (p.proc || 1) }));
+    const all = [{ low: f.low, high: f.high, many: (r.cast && r.cast.shots) || shotsOf(r) }, ...bolts];
+    const count = list => +list.reduce((sum, x) => sum + x.many, 0).toFixed(1);
+    const like = count(all.filter(x => x.low === f.low && x.high === f.high)), others = +(count(all) - like).toFixed(1);
+    if (like + others <= 1) return '';
+    return like + (like === 1 ? ' shot' : ' shots') + (others ? ' +' + others + (others === 1 ? ' other' : ' others') : '')
+      + ' · ' + n(all.reduce((sum, x) => sum + x.many * mean(x), 0)) + ' in all';
+  }
   function rateSay(r) {
     const rates = channelsOf(r).map(f => ownRate(r, f)), all = rates.length ? rates : [rateOf(r)];
     const low = Math.round(Math.min(...all) * 100), high = Math.round(Math.max(...all) * 100);
@@ -2192,12 +2209,7 @@
       out.push(figure('Range', n(f.reach) + '<small> tiles</small>', rangeWord(f.reach), standing(r, f.reach, x => ((x.fires || [])[0] || {}).reach || 0)));
     } else if (r.hand === 'ability') {
       if (r.mp) out.push(figure('Costs', r.mp + '<small> MP</small>', r.cool ? n(r.cool) + 's cooldown' : '', null, TINT.MAXMP));
-      // An ability throws what its activation says (Primal Arcana: eight), not what the projectile it names would on its own.
-      // The bolts it releases when it goes off count too (Wandering Souls Spell: six).
-      const own = (((window.RealmGearEffects || {})[r.name] || {}).procs || []).filter(p => p.on === 'ability' && p.kind === 'bullets').reduce((all, p) => all + p.shots * (p.proc || 1), 0);
-      const thrown = ((r.cast && r.cast.shots) || shotsOf(r)) + own;
-      if (f && f.high) out.push(figure('Damage', n(f.low) + (f.low !== f.high ? '–' + n(f.high) : ''),
-        thrown > 1 ? thrown + ' shots · ' + n(thrown * (f.low + f.high) / 2) + ' in all' : ''));
+      if (f && f.high) out.push(figure('Damage', n(f.low) + (f.low !== f.high ? '–' + n(f.high) : ''), castSay(r, ((window.RealmGearEffects || {})[r.name] || {}).procs)));
       // A sigil's animal throws its own, where it is not the same: the Silken Sigil's spider six for the Druid's three.
       for (const form of r.forms || []) for (const x of form.fires) if (!f || x.low !== f.low || x.high !== f.high || x.many !== f.many) {
         out.push(figure(esc(form.name), n(x.low) + (x.low !== x.high ? '–' + n(x.high) : ''),
