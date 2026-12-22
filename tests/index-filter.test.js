@@ -83,6 +83,30 @@ async function run() {
   assert.strictEqual(select().rows[1], current[0], 'duplicate IDs retain duplicate references');
   let calls = 0; deps.getState = () => { calls++; return state(); }; select(); assert.equal(calls, 1);
   assert(reads > 20);
+  /*
+   * What each menu would leave: a menu counts under the others' choices, never
+   * under its own, and a class or a ranking narrows gear alone.
+   */
+  const worn = [{ id: 'a', name: 'a', t: '0', sc: ['WIS'], by: 'mage', dps: 10 }, { id: 'b', name: 'b', t: '0', sc: ['WIS'], by: 'mage', dps: 0 },
+    { id: 'c', name: 'c', t: '14', sc: ['ATT', 'WIS'], by: 'knight', dps: 7 }];
+  const mages = [{ id: 'mage', name: 'mage' }, { id: 'knight', name: 'knight' }];
+  let L = state();
+  const menus = sandbox.IndexFilter.createFilter({ ...deps, getState: () => L, getRecord: id => worn.find(r => r.id === id), getTags: () => ({ strong: { say: '', fams: ['gear'], test: r => r.dps > 8 } }),
+    tierOf: r => r.t, scalesOf: r => r.sc, statusesOf: () => [], getClasses: () => mages, holds: (r, c) => r.by === c, figureOf: r => r.dps });
+  const gear = { id: 'gear', ids: ['a', 'b', 'c'] };
+  const left = () => menus.left(gear, menus.select(gear, null).all), got = m => Object.fromEntries(m);
+  assert.deepEqual(got(left().tier), { 0: 2, 14: 1 });
+  assert.deepEqual(got(left().scl), { WIS: 3, ATT: 1 });
+  L = state({ tier: '0' });
+  assert.deepEqual(got(left().tier), { 0: 2, 14: 1 }, 'its own choice does not empty a menu');
+  assert.deepEqual(got(left().scl), { WIS: 2 }, 'at T0 nothing scales with attack: the option would lead nowhere');
+  assert.deepEqual(got(left().hold), { mage: 2, knight: 0 });
+  assert.deepEqual(got(left().tags), { strong: 1 });
+  L = state({ hold: 'mage' }); assert.deepEqual(ids(menus.select(gear, null).rows), ['a', 'b']);
+  assert.deepEqual(ids(menus.select({ ...gear, id: 'sets' }, null).rows), ['a', 'b', 'c'], 'only gear is held');
+  L = state({ hold: 'mage', sort: 'dps' });
+  assert.deepEqual(ids(menus.select(gear, null).rows), ['a'], 'a piece with no such figure has no place in a ranking');
+  assert.deepEqual(ids(left().unranked), ['a', 'b'], 'and the page can say how many it left out');
   // Visibility belongs to family construction, not an extra filter here.
   S = state(); deps.getState = () => S;
   current = records; d.ids = ['hidden', 'community', 'unreleased', 'dev'];
