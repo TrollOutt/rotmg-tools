@@ -486,6 +486,9 @@ var WhatsNew = (function () {
     const x = ymd(a), y = ymd(b);
     return MONTH[x.m - 1] + ' ' + x.d + (x.y !== y.y ? ', ' + x.y : '') + ' – ' + MONTH[y.m - 1] + ' ' + y.d + ', ' + y.y;
   };
+  const day = (iso, year) => { const d = ymd(iso); return d.d + ' ' + MONTH[d.m - 1] + (year ? ' ' + d.y : ''); };
+  /* When an update came out, and when the client it is told from was last read, if that was later. */
+  const dated = (from, made) => day(from, true) + (made && made > from ? ' · updated ' + day(made, made.slice(0, 4) !== from.slice(0, 4)) : '');
   const label = u => u.season ? 'Season ' + u.season + (u.part ? ' · Part ' + u.part : '') : (data.notes && data.notes.title) || "What's New";
   /* The notes of an update: the account of the one the client was read for, or what was written ahead of a client not read yet. */
   const notesOf = u => (u.archived && data.notes && data.notes.date === u.from ? data.notes : null)
@@ -545,7 +548,7 @@ var WhatsNew = (function () {
     const u = upd(), notes = notesOf(u) || {};
     const h1 = $('newsTitle'), sub = $('newsHead'), sel = $('newsUpd');
     if (h1) h1.innerHTML = '<a class="title" href="' + esc(uAt > 0 ? '#news?u=' + u.from : '#news') + '" data-at="0">' + esc(titleOf(u)) + '</a>';
-    if (sub) sub.innerHTML = notesOf(u) ? esc(notes.subtitle || '') + ' <span class="wn-dim">· ' + esc(notes.date || '') + '</span>' : esc(fmt(u.from, u.to));
+    if (sub) sub.innerHTML = notesOf(u) ? esc(notes.subtitle || '') + ' <span class="wn-dim">· ' + esc(notes.date ? dated(notes.date, u.archived && data.made) : '') + '</span>' : esc(fmt(u.from, u.to));
     if (sel) {
       sel.hidden = updates.length < 2;
       sel.innerHTML = '<button type="button" class="pm-upd" data-menu aria-haspopup="listbox" aria-expanded="' + menuOpen + '">' + esc(label(u))
