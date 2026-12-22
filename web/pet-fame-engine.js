@@ -96,6 +96,39 @@
     return l + (l < cap ? Math.max(0, fp) / step(n, l) : 0);           // fractional, for drawing
   }
 
+  /*
+   * What a stretch of the road costs, from the point `a` to the point `b`, each { k, fp }: the
+   * stage, and the feed power fed inside it. Feeding is whole items, each paying the stage's fee
+   * (and its shop price in gold); every fusion passed pays its own fee, and the yard if it is not owned.
+   *
+   * A fusion eats a second pet. With `all`, that one is paid for too: hatched Common, fed and
+   * fused up to the same stage, so a Divine stands on sixteen Common eggs. `std` is that road,
+   * from a Common egg; `segs` is the one this pet is on.
+   */
+  const feeOf = (food, k, pay) => FEED[k][pay] + (pay === 'gold' ? food.gold || 0 : 0);
+  function made(std, k, food, pay) {
+    const items = Math.ceil(std[k].fp / food.fp);
+    const one = { fp: std[k].fp, items, feed: items * feeOf(food, k, pay), fuse: 0 };
+    if (!k) return one;
+    const under = made(std, k - 1, food, pay);
+    return { fp: one.fp + 2 * under.fp, items: one.items + 2 * under.items, feed: one.feed + 2 * under.feed, fuse: FUSE[k - 1][pay] + 2 * under.fuse };
+  }
+  function bill(segs, a, b, { std = segs, pay = 'fame', food, yard = 0, all = false }) {
+    const out = { fp: 0, items: 0, feed: 0, fuse: 0, yard: 0, all: 0 };
+    for (let k = a.k; k <= b.k; k++) {
+      const fp = Math.max(0, (k === b.k ? b.fp : segs[k].fp) - (k === a.k ? a.fp : 0)), items = Math.ceil(fp / food.fp);
+      out.fp += fp; out.items += items; out.feed += items * feeOf(food, k, pay);
+      if (k === b.k) break;
+      out.fuse += FUSE[k][pay];
+      if (k + 1 > yard) out.yard += YARD[k + 1][pay];
+      if (!all) continue;
+      const second = made(std, k, food, pay);
+      out.fp += second.fp; out.items += second.items; out.feed += second.feed; out.fuse += second.fuse;
+    }
+    out.all = out.feed + out.fuse + out.yard;
+    return out;
+  }
+
   /* ---------------- the cheapest Legendary ---------------- */
   /*
    * What one Legendary pet costs when it starts from eggs of rarity `egg`
@@ -137,10 +170,18 @@
   }
 
   /* ---------------- food ---------------- */
-  // Feed power per fame, or per gold with the shop price added to the fee.
-  function value(food, r, pay) {
-    if (pay === 'fame') return food.fp / FEED[r].fame;
-    return food.gold ? food.fp / (FEED[r].gold + food.gold) : null;
+  /*
+   * What a food is worth to a pet at stage k, null when it cannot be paid for.
+   * Fame: feed power over that stage's fee (the same for every item, so the order is the feed power's).
+   * Gold: feed power per gold over the road from this stage to its end, shop price and every stage's
+   * fee in it: a cheap bite is dear when each one also pays the fee, so the best of the list is
+   * the one that makes the road cheapest.
+   */
+  function worth(food, segs, k, options) {
+    if (options.pay === 'fame') return food.fp / FEED[k].fame;
+    if (!food.gold) return null;
+    const last = segs[segs.length - 1], rest = bill(segs, { k, fp: 0 }, { k: last.k, fp: last.fp }, Object.assign({}, options, { food }));
+    return rest.feed ? rest.fp / rest.feed : null;
   }
 
   const fmt = n => Math.round(n).toLocaleString('en-US');
@@ -151,5 +192,5 @@
     : n >= 1e4 ? Math.round(n / 1e3) + 'k' : fmt(n);
   const num = (v, d) => (d ? v.toFixed(d).replace(/\.?0+$/, '') : Math.round(v).toString());
 
-  return { RARITY, CAP, UNLOCK, FEED, FUSE, YARD, COLOR, SLOT_COLOR, ABILITIES, EFFECT, step, rarityOfLevel, unlocked, effect, road, fpTo, levelAfter, cheapest, value, fmt, short, num };
+  return { RARITY, CAP, UNLOCK, FEED, FUSE, YARD, COLOR, SLOT_COLOR, ABILITIES, EFFECT, step, rarityOfLevel, unlocked, effect, road, fpTo, levelAfter, bill, cheapest, worth, fmt, short, num };
 });

@@ -100,6 +100,16 @@ assert.equal(ambrosia.fp, 5000);
 assert.equal(ambrosia.gold, 1000);
 for (const file of ['pets.png', 'foods.png']) assert(fs.existsSync(path.join(root, 'web', 'assets', 'pets', file)), file + ' is next to the page');
 
+/* The food ranked first in gold is the one that makes the rest of the road cheapest, fees and all. */
+for (const all of [false, true]) for (let k = 0; k < 5; k++) {
+  const options = { pay: 'gold', all }, gold = f => E.bill(road, { k, fp: 0 }, { k: 4, fp: road[4].fp }, { pay: 'gold', all, food: f }).feed;
+  const sold = D.foods.list.filter(f => f.gold).map(f => ({ f, worth: E.worth(f, road, k, options), gold: gold(f) })).sort((a, b) => b.worth - a.worth);
+  assert.equal(sold[0].gold, Math.min(...sold.map(x => x.gold)), 'the best food at ' + E.RARITY[k] + ' is the cheapest road');
+  assert.notEqual(sold[0].f.name, 'Soft Drink', 'a 15 gold drink pays the feeding fee thousands of times');
+}
+assert.equal(E.worth({ fp: 750, gold: 0 }, road, 1, { pay: 'fame' }), 15, 'fame counts the fee of the stage the pet is at');
+assert.equal(E.worth({ fp: 750, gold: 0 }, road, 1, { pay: 'gold' }), null, 'what the shop does not sell has no worth in gold');
+
 console.log('Pet Fame: the arithmetic reproduces RealmEye\'s totals; prices, yard, skins and food match the data.');
 
 /* The cheapest Legendary: RealmEye's prices put together by hand for a 750 FP food, in fame. */

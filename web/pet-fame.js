@@ -67,24 +67,14 @@ var PetFame = (function () {
     for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (at(mid).lv[n] >= L) hi = mid; else lo = mid; }
     return hi;
   }
-  const cost = (k, items) => items * PE.FEED[k][S.pay] + (S.pay === 'gold' ? items * S.food.gold : 0);
   const cur = () => S.pay;
-  // What the road has cost up to fp: feeding with the chosen food, plus each fusion and yard passed.
   // Getting to stage k (k > 0): fusing two pets of the stage before, in a yard one tier up.
   const fuseInto = k => PE.FUSE[k - 1][S.pay];
   const yardFor = k => (k <= S.yard ? 0 : PE.YARD[k][S.pay]);
-  function spentTo(fp) {
-    let left = fp;
-    const out = { feed: 0, fuse: 0, yard: 0 };
-    for (const g of segs) {
-      if (left <= 0) break;
-      const f = Math.min(left, g.fp); left -= f;
-      out.feed += cost(g.k, Math.ceil(f / S.food.fp));
-      if (left > 0 && g.k < 4) { out.fuse += fuseInto(g.k + 1); out.yard += yardFor(g.k + 1); }
-    }
-    out.all = out.feed + out.fuse + out.yard;
-    return out;
-  }
+  // What the road costs between two points of it, with a food (the chosen one): PE.bill.
+  const pricing = () => ({ pay: S.pay, food: S.food, yard: S.yard });
+  const bill = (a, b) => PE.bill(segs, a, b, pricing());
+  const roadEnd = () => ({ k: 4, fp: segs[4].fp });
 
   /* ---------- sprites ---------- */
   const framesOf = (p, act) => p.a.map((a, i) => ({ a, i })).filter(x => x.a === act).map(x => x.i);
@@ -394,7 +384,7 @@ var PetFame = (function () {
   $('pfChart').addEventListener('selectstart', e => e.preventDefault());
 
   function renderReadout() {
-    const spent = spentTo(S.fp), all = spentTo(total), cls = S.pay === 'gold' ? 'g' : 'f';
+    const h = at(S.fp), spent = bill({ k: 0, fp: 0 }, { k: h.k, fp: h.fpIn }), all = bill({ k: 0, fp: 0 }, roadEnd()), cls = S.pay === 'gold' ? 'g' : 'f';
     const left = { feed: all.feed - spent.feed, fuse: all.fuse - spent.fuse, yard: all.yard - spent.yard };
     const split = o => 'feeding ' + PE.short(o.feed) + ' · fuses ' + PE.short(o.fuse) + ' · yard ' + PE.short(o.yard);
     put($('pfReadout'),
@@ -425,26 +415,16 @@ var PetFame = (function () {
   }
 
   /* ---------- 5 · food ---------- */
-  let hover = null;
   // The shop food whose feed power is closest to `fp`: what takes over when you pay in gold with something that cannot be bought.
   const nearestSold = fp => F.items.filter(f => f.gold).sort((a, b) => Math.abs(a.fp - fp) - Math.abs(b.fp - fp))[0];
   let scrollToFood = true;
   let foodKey = '';
   const iconOf = {};
-  /*
-   * Feed power per fame or per gold. With a rarity chosen the feeding fee is in it. With "All" no
-   * rarity is chosen, so no fee is: fame has nothing to divide by (every rarity multiplies the
-   * same fee, so the order is the feed power's), and gold is the item's own feed power per shop gold.
-   */
-  // Fame: feed power over the fee of the stage the pet is at (the same fee for every item, so the order is the feed power's).
-  // Gold: feed power over the item's own shop price, which does not depend on any rarity.
-  const stageFee = () => PE.FEED[curH ? curH.k : 0].fame;
-  const worth = (f, r) => (r < 0 ? (S.pay === 'fame' ? f.fp / stageFee() : f.gold ? f.fp / f.gold : null) : PE.value(f, r, S.pay));
+  // What a food is worth at the stage the pet is at: PE.worth.
+  const worth = f => PE.worth(f, segs, curH ? curH.k : 0, pricing());
   const fmtWorth = v => (v >= 100 ? Math.round(v).toLocaleString('en-US') : v >= 10 ? v.toFixed(1) : v.toFixed(2));
   function renderFood(h) {
-    // The list does not depend on the pet's rarity: r stays -1, every rarity at once.
-    const r = -1;
-    const key = [S.pay, S.food.name, S.foodSort, S.pay === 'fame' ? h.k : 0].join('|');
+    const key = [S.pay, S.food.name, S.foodSort, h.k, S.upTo].join('|');
     if (key === foodKey) return;
     foodKey = key;
     $('pfFoodHead').textContent = '';
@@ -453,7 +433,7 @@ var PetFame = (function () {
     [...$('pfFoodSort').children].forEach(b => { if (b.dataset.s === 'value') b.textContent = 'FP per ' + cur(); b.classList.toggle('on', b.dataset.s === S.foodSort); });
     const by = { value: (a, b) => (b.v || 0) - (a.v || 0), fp: (a, b) => b.f.fp - a.f.fp };
     const sortKey = S.foodSort;
-    const list = F.items.map(f => ({ f, v: worth(f, r) })).sort((a, b) => by[sortKey](a, b) || b.f.fp - a.f.fp);
+    const list = F.items.map(f => ({ f, v: worth(f) })).sort((a, b) => by[sortKey](a, b) || b.f.fp - a.f.fp);
     const el = $('pfFoods'); el.innerHTML = '';
     list.forEach((x, i) => {
       const d = document.createElement('div');
@@ -462,37 +442,33 @@ var PetFame = (function () {
       if (x.v && i < 3) d.insertAdjacentHTML('beforeend', '<span class="rk">' + (i + 1) + '</span>');
       // The small number is what the filter asks for: FP per fame or per gold, or the FP given.
       d.insertAdjacentHTML('beforeend', '<span class="fp">' + (S.foodSort === 'fp' ? PE.short(x.f.fp) : x.v ? fmtWorth(x.v) : '—') + '</span>');
-      d.onmouseenter = e => { hover = x; tip(e, x, r); detail(r); };
-      d.onmousemove = e => tip(e, x, r);
-      d.onmouseleave = () => { hover = null; $('pfTip').hidden = true; detail(r); };
-      d.onclick = () => { if (PE.value(x.f, Math.max(r, 0), S.pay)) { S.food = x.f; render(); } };
+      d.onmouseenter = d.onmousemove = e => tip(e, x);
+      d.onmouseleave = () => { $('pfTip').hidden = true; };
+      d.onclick = () => { if (x.v) { S.food = x.f; render(); } };
       if (x.f === S.food) d.insertAdjacentHTML('beforeend', '<span class="ck">✓</span>');
       el.appendChild(d);
     });
     // Bring the chosen food into view when the list was rearranged by a sort or a currency, not on every click.
     if (scrollToFood) { scrollToFood = false; const on = el.querySelector('.it.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }
-    detail(r);
   }
-  function line(f, r) {
-    if (r < 0) return PE.fmt(f.fp) + ' FP given · ' + (f.gold ? f.gold + ' gold in the shop' : 'not sold for gold') + ' · ' + f.where + '<br>' +
-      (S.pay === 'fame' ? '<b>' + fmtWorth(f.fp / stageFee()) + ' FP per fame</b> at ' + PE.RARITY[curH ? curH.k : 0] + ' (' + stageFee() + ' fame per item)'
-        : f.gold ? '<b>' + fmtWorth(f.fp / f.gold) + ' FP per gold</b> of shop price, before the feeding fee' : 'cannot be bought for gold');
-    const fee = PE.FEED[r][S.pay], v = PE.value(f, r, S.pay);
-    return PE.fmt(f.fp) + ' FP · ' + (f.gold ? f.gold + ' gold in the shop' : 'not sold for gold') + ' · ' + f.where +
-      '<br>' + (v ? (S.pay === 'fame' ? fee + ' fame' : (fee + f.gold) + ' gold') + ' per item → <b>' + v.toFixed(1) + ' FP per ' + cur() + '</b>' : 'cannot be bought for gold');
+  function line(f) {
+    const k = curH ? curH.k : 0, at = PE.RARITY[k], v = worth(f);
+    const rest = S.pay === 'gold' && v && PE.bill(segs, { k, fp: 0 }, roadEnd(), Object.assign(pricing(), { food: f }));
+    return PE.fmt(f.fp) + ' FP given · ' + (f.gold ? PE.fmt(f.gold) + ' gold in the shop' : 'not sold for gold') + ' · ' + f.where + '<br>' +
+      (S.pay === 'fame' ? '<b>' + fmtWorth(v) + ' FP per fame</b> at ' + at + ' (' + PE.FEED[k].fame + ' fame per item)'
+        : rest ? '<b>' + fmtWorth(v) + ' FP per gold</b>, feeding fee in · ' + at + ' to Divine: ' + PE.fmt(rest.items) + '× for ' + PE.short(rest.feed) + ' gold' : 'cannot be bought for gold');
   }
   // Which food the road is priced with, said where the eye is: above the list, and under the road.
   function renderUsed() {
     const f = S.food, box = $('pfUsed');
     box.innerHTML = '';
     box.appendChild(foodIcon(f, 32));
-    const v = worth(f, -1);
+    const v = worth(f);
     box.insertAdjacentHTML('beforeend', '<span><small>The road is priced with</small><b>' + f.name + '</b></span><em>' + PE.fmt(f.fp) + ' FP' + (v ? '<br>' + fmtWorth(v) + ' per ' + cur() : '<br>not sold for gold') + '</em>');
   }
-  const detail = () => {};   // the tooltip says what a hovered item is; the chosen one is in the banner
-  function tip(e, x, r) {
+  function tip(e, x) {
     const t = $('pfTip'); t.hidden = false;
-    t.innerHTML = '<b>' + x.f.name + '</b><span>' + line(x.f, r) + '</span>';
+    t.innerHTML = '<b>' + x.f.name + '</b><span>' + line(x.f) + '</span>';
     t.style.left = Math.min(innerWidth - t.offsetWidth - 6, e.clientX + 14) + 'px';
     t.style.top = Math.min(innerHeight - t.offsetHeight - 6, e.clientY + 14) + 'px';
   }
