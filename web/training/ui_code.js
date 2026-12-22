@@ -20,7 +20,7 @@ const VW=[18.23*8,23.5*8,31*8],VH=[12.8*8,16.5*8,21.77*8];
 const keys={},pressed={};
 let pAnim=0,ghostAnim=[0,0,0],countdown=0;
 const FIXED_LEVEL=5; // engine constant, no longer a player setting: in the engine it sets the interval and size of the tendril arrow salvos, so it stays at the historical default 5
-const LIM={spd:[0,100,1],def:[0,100,1],hp:[5,2000,1],loseAt:[5,95,5],dmgMult:[.25,4,.25],maxHits:[1,99,1],chases:[3,6,1]};
+const LIM={spd:[0,100,1],def:[0,100,1],hp:[5,2000,1],loseAt:[5,95,5],dmgMult:[.25,4,.25],maxHits:[1,99,1],chases:[3,6,1],mode:[0,2,1],rspeed:[0,2,1]};
 function clampSettings(){SETTINGS.lvl=FIXED_LEVEL;for(const k in LIM){const [a,b,s]=LIM[k];let v=+SETTINGS[k];if(!isFinite(v))v=DEFAULTS[k];v=Math.round(v/s)*s;SETTINGS[k]=Math.round(Math.max(a,Math.min(b,v))*100)/100}
  if(!Object.hasOwn(KEYMAPS,SETTINGS.layout))SETTINGS.layout=DEFAULTS.layout;if(SETTINGS.controls!=='touch')SETTINGS.controls='keyboard';validateSelections()}
 function save(){try{localStorage.setItem('rotmg:training:patience:settings:v3',JSON.stringify(SETTINGS))}catch(e){}}

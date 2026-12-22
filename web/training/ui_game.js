@@ -6,7 +6,9 @@ function recKey(o){
   Object.entries(o.swaps??o.equipment??{}).filter(([,id])=>id).sort(([a],[b])=>a.localeCompare(b)),o.consumableId||'',String(o.seedKey??''),
   !!o.hard,o.mode,o.chases||(o.hard?4:3),o.hp,o.def,o.spd,o.lvl,o.rspeed,o.loseAt||0,o.dmgMult||1,o.maxHits||0]);
  return 'rotmg:training:patience:best:v1:'+(o.hard?'hard':'normal')+':'+o.mode+':'+(o.chases||(o.hard?4:3))+':'+JSON.stringify([o.hp,o.def,o.spd,o.lvl,o.rspeed,o.loseAt||0,o.dmgMult||1,o.maxHits||0,o.gear||{},o.cur||{}])}
-function loadBest(o){try{return JSON.parse(localStorage.getItem(recKey(o))||'null')}catch(e){return null}}
+// Only figures are written on the page: a record missing one is no record.
+function loadBest(o){try{const b=JSON.parse(localStorage.getItem(recKey(o))||'null');
+ return b&&['frames','goal',...b.win?['lost','hp','max']:[]].every(k=>Number.isFinite(b[k]))?b:null}catch(e){return null}}
 // a win beats any defeat; between wins the least damage taken wins; between defeats the longest survival
 function better(a,b){if(!b)return true;if(a.win!==b.win)return a.win;return a.win?a.lost<b.lost:a.frames>b.frames}
 function beginRun(){gearReset();paused=false;runShown=false;rec=[];recIdx=0;newRecord=false;bestRun=SETTINGS.ghost?loadBest(g.o):null;ovEl.hidden=true}

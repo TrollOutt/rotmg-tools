@@ -54,6 +54,10 @@ assert(context.better({ win: true, lost: 100 }, { win: false, frames: 9999 }));
 assert(!context.better({ win: true, lost: 101 }, { win: true, lost: 100 }));
 storage.set(key, 'broken JSON');
 assert.equal(context.loadBest(plain), null, 'corrupt best result does not block launch');
+for (const broken of ['{}', '5', '[]', '{"win":true,"frames":1,"goal":1}', '{"win":true,"frames":1,"goal":1,"lost":"<img src=x>","hp":1,"max":1}']) {
+  storage.set(key, broken); assert.equal(context.loadBest(plain), null, 'only a record whose figures are figures is shown: ' + broken);
+}
+storage.set(key, '{"win":false,"frames":600,"goal":2400}'); assert.equal(context.loadBest(plain).frames, 600);
 
 // Over the site (a layer of web/app.js) a link back to it turns the page behind and closes the layer; alone, it is a plain link.
 class FakeLink { constructor(hash) { this.hash = hash; } closest(sel) { return sel === 'a[data-site]' && this.hash ? this : null; } }

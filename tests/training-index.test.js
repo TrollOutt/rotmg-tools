@@ -176,6 +176,14 @@ for (const [language, saved, expected] of [
   ['en-US', null, 'qwertyw'], ['fr-FR', null, 'azertyz'], ['fr', null, 'azertyz'], ['fy-NL', null, 'qwertyw'], [null, null, 'qwertyw'],
   ['en-US', { layout: 'azerty' }, 'azertyz'], ['fr-FR', { layout: 'qwerty' }, 'qwertyw'], ['en-US', { layout: 'dvorak' }, 'qwertyw']
 ]) assert.equal(layoutFor(language, saved), expected, language + ' / ' + (saved ? saved.layout : 'first visit'));
+const mended = settings => JSON.parse(vm.runInContext('JSON.stringify([SETTINGS.mode,SETTINGS.rspeed])', settings));
+for (const [saved, expected] of [[{ mode: 7, rspeed: -1 }, [2, 0]], [{ mode: 'zz', rspeed: 1 }, [0, 1]]]) {
+  const seen = { TRAINING_CATALOG: catalog, cv: { addEventListener() {} }, document: { getElementById() { return {}; } },
+    localStorage: { getItem: key => (key.endsWith('settings:v3') ? JSON.stringify(saved) : null), setItem() {} } };
+  vm.createContext(seen);
+  vm.runInContext(fs.readFileSync(path.join(root, 'web/training/ui_code.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'web/training/ui_gear.js'), 'utf8') + '\nclampSettings();', seen);
+  assert.deepEqual(mended(seen), expected, 'a party or a camera speed that does not exist is mended');
+}
 assert(saves.has('rotmg:training:patience:settings:v3'));
 assert(!Object.hasOwn(settingsContext.saved, 'armor'), 'archive-only equipment is not silently remapped');
 vm.runInContext("SETTINGS.classId='class:Paladin';SETTINGS.swaps={ability:'item:Seal of Blasphemous Prayer',armor:'item:Heavy Protective Matrix'};SETTINGS.classId='class:Wizard';globalThis.removed=validateSelections();", settingsContext);
