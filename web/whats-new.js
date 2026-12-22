@@ -486,7 +486,7 @@ var WhatsNew = (function () {
   const day = (iso, year) => { const d = ymd(iso); return d.d + ' ' + MONTH[d.m - 1] + (year ? ' ' + d.y : ''); };
   const fmt = (a, b) => day(a, a.slice(0, 4) !== b.slice(0, 4)) + ' – ' + day(b, true);
   /* When an update came out, and when the client it is told from was last read, if that was later. */
-  const dated = (from, made) => day(from, true) + (made && made > from ? ' · updated ' + day(made, made.slice(0, 4) !== from.slice(0, 4)) : '');
+  const dated = (from, made) => day(from, true) + (made && made > from ? ' · ' + ('updated ' + day(made, made.slice(0, 4) !== from.slice(0, 4))).replace(/ /g, '\u00a0') : '');
   const label = u => u.season ? 'Season ' + u.season + (u.part ? ' · Part ' + u.part : '') : (data.notes && data.notes.title) || "What's New";
   /* The notes of an update: the account of the one the client was read for, or what was written ahead of a client not read yet. */
   const notesOf = u => (u.archived && data.notes && data.notes.date === u.from ? data.notes : null)
