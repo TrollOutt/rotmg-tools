@@ -323,6 +323,46 @@ assert(
   );
 }
 
+{
+  // A tier per goal: one slot wants a IV, the next takes anything.
+  const goals = ['Mana -any Tradeoff', 'Attack Bonus'];
+  const only = { artifacts: [artifact('No Artifact')] };
+  const cfg = extra => baseCfg(Object.assign({
+    type: 'ARMOR', desired: goals[0], goals: [goals[1]], tiers: new Set([1, 2, 3, 4])
+  }, extra));
+  const plan = extra => engine.planGoals(data, cfg(extra), goals, only);
+  const dust = extra => plan(extra).dust;
+
+  const all = dust({});
+  const both = dust({ tiers: new Set([4]) });
+  const firstOnly = dust({ goalTiers: [new Set([4]), new Set([1, 2, 3, 4])] });
+  const secondOnly = dust({ goalTiers: [new Set([1, 2, 3, 4]), new Set([4])] });
+
+  assert.equal(dust({ goalTiers: [new Set([1, 2, 3, 4]), new Set([1, 2, 3, 4])] }), all,
+    'OPT-035 the same tiers said goal by goal give the same plan');
+  assert.equal(dust({ goalTiers: [new Set([4]), new Set([4])] }), both,
+    'OPT-035 a IV asked of every goal is the old global IV');
+  assert.equal(dust({ tiers: new Set([4]), goalTiers: [null, null] }), both,
+    'OPT-035 a goal that says nothing follows the global tiers');
+  assert(all < firstOnly && firstOnly < both && all < secondOnly && secondOnly < both
+    && firstOnly !== secondOnly,
+    'OPT-036 a IV asked of one goal costs between any tier and a IV everywhere');
+
+  // The odds of one roll, both ways: a goal with its own tiers leaves the other's alone.
+  const odds = (names, options) => engine.distributionFor(data, cfg({}), only.artifacts[0], names, options).distribution;
+  const joint = odds(goals, { goalTiers: [[1, 2, 3, 4], [4]] });
+  const alone = odds([goals[0]], { acceptedTiers: [1, 2, 3, 4] });
+  assert(Math.abs(joint[1] + joint[3] - alone[1]) < 1e-9,
+    'OPT-036 the tiers of the second goal do not move the odds of the first');
+
+  // A goal no longer in the pool must not shift the tiers of the ones after it.
+  const ring = Object.assign(cfg({}), { type: 'RING', locks: [] });
+  const gone = engine.distributionFor(data, ring, only.artifacts[0], ['FireRate Bonus', 'Attack Bonus'],
+    { goalTiers: [[1, 2, 3, 4], [4]] }).distribution;
+  const kept = engine.distributionFor(data, ring, only.artifacts[0], ['Attack Bonus'], { goalTiers: [[4]] }).distribution;
+  assert.equal(gone[2], kept[1], 'OPT-036 an impossible goal leaves the others their own tiers');
+}
+
 /* ------------------------------------------------------------------ *
  * Determinism and displayed path                                      *
  * ------------------------------------------------------------------ */

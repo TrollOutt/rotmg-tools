@@ -63,7 +63,8 @@
  * @typedef {{slots: number, locks: string[], costs?: number[] | null}} EnchantSlotCounts
  * @typedef {{item: string, type: string | null, subtypes?: Set<string> | string[] | null}} EnchantItemSelection
  * @typedef {EnchantSlotCounts & EnchantItemSelection} EnchantPoolConfig
- * @typedef {EnchantPoolConfig & {dust: string, tiers?: Set<number> | number[] | null}} EnchantPlanConfig
+ * @typedef {Set<number> | number[] | null | undefined} EnchantTiers
+ * @typedef {EnchantPoolConfig & {dust: string, tiers?: EnchantTiers, goalTiers?: EnchantTiers[] | null}} EnchantPlanConfig
  * @typedef {EnchantPlanConfig & {desired: string}} EnchantConfig
  * @typedef {{index: number, name?: string, locked: boolean}} EnchantSlotSelection
  * @typedef {{other: Enchantment, reason: 'duplicate' | 'after-lock' | 'before-wanted' | 'mutual'}} EnchantConflict
@@ -71,6 +72,7 @@
  * @property {number} [budget]
  * @property {number} [samples]
  * @property {Set<number> | number[] | null} [acceptedTiers]
+ * @property {EnchantTiers[] | null} [goalTiers] The accepted tiers goal by goal, in the order of the goals; a goal it says nothing about follows acceptedTiers.
  * @property {EnchantArtifact[]} [artifacts]
  * @property {() => void | Promise<void>} [breathe]
  * @property {() => boolean} [cancelled]
@@ -1105,6 +1107,46 @@ var EnchantEngine = (function () {
     return { classes: [...groups.values()], labelCount: labelIndex.size };
   }
 
+  /*
+   * Which bit each wanted enchantment answers, and how much of it is accepted:
+   * the share of its tiers the player would settle for. One build may want a
+   * tier IV in one slot and any tier in the next, so every goal may state its
+   * own tiers (goalTiers); the ones it leaves out follow acceptedTiers.
+   */
+  /**
+   * @param {Enchantment[][]} goalSets
+   * @param {EnchantArtifact} artifact
+   * @param {EnchantTiers} acceptedTiers
+   * @param {EnchantTiers[] | null} [goalTiers]
+   */
+  function goalAcceptance(goalSets, artifact, acceptedTiers, goalTiers) {
+    /** @type {Set<number>} */
+    const goalIds = new Set();
+    /** @type {Map<number, number>} */
+    const bitOfId = new Map();
+    /** @type {Map<number, number>} */
+    const acceptedById = new Map();
+    goalSets.forEach((set, index) => {
+      const said = (goalTiers && goalTiers[index]) || acceptedTiers;
+      const tiers = said ? asSet(said) : null;
+      for (const mod of set) {
+        goalIds.add(mod.id);
+        bitOfId.set(mod.id, 1 << index);
+        // No tier filter, or every tier selected, means the whole rolled
+        // enchantment is acceptable. This must be exactly 1 even when the
+        // client's rounded tier shares add up to 0.99999.
+        const acceptsEveryTier = !tiers || !mod.tags.has('TIERED')
+          || mod.distribution.every((_, index) => tiers.has(index + 1));
+        const share = acceptsEveryTier ? 1 : tierMultiplier(mod, artifact, tiers);
+        acceptedById.set(mod.id,
+          Math.abs(share - 1) < 1e-12 ? 1
+            : Math.abs(share) < 1e-12 ? 0
+              : Math.max(0, Math.min(1, share)));
+      }
+    });
+    return { goalIds, bitOfId, acceptedById };
+  }
+
   const DEFAULT_BUDGET = 3000000;
 
   /*
@@ -1134,32 +1176,11 @@ var EnchantEngine = (function () {
    * @param {Set<string>} blockingLabels
    * @param {number} [budget]
    * @param {Set<number> | number[] | null} [acceptedTiers]
+   * @param {EnchantTiers[] | null} [goalTiers]
    * @returns {EnchantDistribution}
    */
-  function goalDistribution(pool, artifact, rolls, goalSets, blockingLabels, budget, acceptedTiers) {
-    /** @type {Set<number>} */
-    const goalIds = new Set();
-    /** @type {Map<number, number>} */
-    const bitOfId = new Map();
-    /** @type {Map<number, number>} */
-    const acceptedById = new Map();
-    const tiers = acceptedTiers ? asSet(acceptedTiers) : null;
-    goalSets.forEach((set, index) => {
-      for (const mod of set) {
-        goalIds.add(mod.id);
-        bitOfId.set(mod.id, 1 << index);
-        // No tier filter, or every tier selected, means the whole rolled
-        // enchantment is acceptable. This must be exactly 1 even when the
-        // client's rounded tier shares add up to 0.99999.
-        const acceptsEveryTier = !tiers || !mod.tags.has('TIERED')
-          || mod.distribution.every((_, index) => tiers.has(index + 1));
-        const share = acceptsEveryTier ? 1 : tierMultiplier(mod, artifact, tiers);
-        acceptedById.set(mod.id,
-          Math.abs(share - 1) < 1e-12 ? 1
-            : Math.abs(share) < 1e-12 ? 0
-              : Math.max(0, Math.min(1, share)));
-      }
-    });
+  function goalDistribution(pool, artifact, rolls, goalSets, blockingLabels, budget, acceptedTiers, goalTiers) {
+    const { goalIds, bitOfId, acceptedById } = goalAcceptance(goalSets, artifact, acceptedTiers, goalTiers);
     const size = 1 << goalSets.length;
     const full = size - 1;
     const result = new Float64Array(size);
@@ -1292,32 +1313,11 @@ var EnchantEngine = (function () {
    * @param {string} seedText
    * @param {number} [samples]
    * @param {Set<number> | number[] | null} [acceptedTiers]
+   * @param {EnchantTiers[] | null} [goalTiers]
    * @returns {EnchantDistribution}
    */
-  function sampledDistribution(pool, artifact, rolls, goalSets, blockingLabels, seedText, samples, acceptedTiers) {
-    /** @type {Set<number>} */
-    const goalIds = new Set();
-    /** @type {Map<number, number>} */
-    const bitOfId = new Map();
-    /** @type {Map<number, number>} */
-    const acceptedById = new Map();
-    const tiers = acceptedTiers ? asSet(acceptedTiers) : null;
-    goalSets.forEach((set, index) => {
-      for (const mod of set) {
-        goalIds.add(mod.id);
-        bitOfId.set(mod.id, 1 << index);
-        // No tier filter, or every tier selected, means the whole rolled
-        // enchantment is acceptable. This must be exactly 1 even when the
-        // client's rounded tier shares add up to 0.99999.
-        const acceptsEveryTier = !tiers || !mod.tags.has('TIERED')
-          || mod.distribution.every((_, index) => tiers.has(index + 1));
-        const share = acceptsEveryTier ? 1 : tierMultiplier(mod, artifact, tiers);
-        acceptedById.set(mod.id,
-          Math.abs(share - 1) < 1e-12 ? 1
-            : Math.abs(share) < 1e-12 ? 0
-              : Math.max(0, Math.min(1, share)));
-      }
-    });
+  function sampledDistribution(pool, artifact, rolls, goalSets, blockingLabels, seedText, samples, acceptedTiers, goalTiers) {
+    const { goalIds, bitOfId, acceptedById } = goalAcceptance(goalSets, artifact, acceptedTiers, goalTiers);
     const size = 1 << goalSets.length;
     const result = new Float64Array(size);
     const { classes } = buildClasses(pool, artifact, goalIds, blockingLabels);
@@ -1614,7 +1614,9 @@ var EnchantEngine = (function () {
       const distribution = new Float64Array(size);
       const reachable = goalMods.map((set, index) => set.length ? index : -1).filter(index => index >= 0);
       if (!reachable.length) { distribution[0] = 1; return { distribution, exact: true, nodes: 0, pool, impossible: true }; }
-      const partial = distributionFor(data, cfg, artifact, reachable.map(index => goalNames[index]), settings);
+      const perGoal = settings.goalTiers;
+      const partial = distributionFor(data, cfg, artifact, reachable.map(index => goalNames[index]),
+        perGoal ? Object.assign({}, settings, { goalTiers: reachable.map(index => perGoal[index]) }) : settings);
       for (let mask = 0; mask < partial.distribution.length; mask++) {
         let mapped = 0;
         for (let bit = 0; bit < reachable.length; bit++) if (mask & (1 << bit)) mapped |= 1 << reachable[bit];
@@ -1624,11 +1626,11 @@ var EnchantEngine = (function () {
     }
     const rolls = rollsRemaining(cfg);
     try {
-      const exact = goalDistribution(pool, artifact, rolls, goalMods, data.blockingLabels, settings.budget, settings.acceptedTiers);
+      const exact = goalDistribution(pool, artifact, rolls, goalMods, data.blockingLabels, settings.budget, settings.acceptedTiers, settings.goalTiers);
       return Object.assign(exact, { pool });
     } catch (error) {
       const seed = `${artifact.name}|${goalNames.join('+')}|${cfg.item}|${cfg.locks.join('+')}|${rolls}`;
-      const sampled = sampledDistribution(pool, artifact, rolls, goalMods, data.blockingLabels, seed, settings.samples, settings.acceptedTiers);
+      const sampled = sampledDistribution(pool, artifact, rolls, goalMods, data.blockingLabels, seed, settings.samples, settings.acceptedTiers, settings.goalTiers);
       return Object.assign(sampled, { pool });
     }
   }
@@ -1984,6 +1986,9 @@ var EnchantEngine = (function () {
     const settings = options || {};
     const planSettings = Object.assign({}, settings, { acceptedTiers: cfg.tiers });
     const goals = goalNames.filter(Boolean);
+    // The tiers each goal accepts, when the goals do not all accept the same.
+    const perGoal = cfg.goalTiers || null;
+    const goalTiers = perGoal && goalNames.flatMap((name, index) => name ? [perGoal[index]] : []);
     const count = goals.length;
     if (!count) return null;
     if (lockCount(cfg) + count > cfg.slots) return { feasible: false, reason: 'slots' };
@@ -2059,6 +2064,10 @@ var EnchantEngine = (function () {
         // one bit each. For goals of one option, the pending goals themselves.
         const rolls = pendingIndex.flatMap(goal => variants[goal].map((name, option) => ({ name, goal, option })));
         const rollNames = rolls.map(entry => entry.name);
+        // Every option of a goal is held to that goal's tiers.
+        const rollSettings = goalTiers
+          ? Object.assign({}, planSettings, { goalTiers: rolls.map(entry => goalTiers[entry.goal]) })
+          : planSettings;
         const stateCfg = Object.assign({}, cfg, { locks: [...cfg.locks, ...names(mask)] });
         if (rollsRemaining(stateCfg) <= 0) continue;
 
@@ -2076,7 +2085,7 @@ var EnchantEngine = (function () {
            */
           yield;
 
-          const result = distributionFor(data, stateCfg, artifact, rollNames, planSettings);
+          const result = distributionFor(data, stateCfg, artifact, rollNames, rollSettings);
           if (result.exact === false) exact = false;
           const cost = perReroll + (artifact.cost.dust === cfg.dust ? artifact.cost.value * lockMultiplier : 0);
 
@@ -2371,7 +2380,7 @@ var EnchantEngine = (function () {
    * @returns {EnchantSimultaneousPlan | null}
    */
   function planSimultaneous(data, cfg, goalNames, options) {
-    const settings = Object.assign({}, options || {}, { acceptedTiers: cfg.tiers });
+    const settings = Object.assign({}, options || {}, { acceptedTiers: cfg.tiers }, cfg.goalTiers ? { goalTiers: cfg.goalTiers } : {});
     const artifacts = settings.artifacts || data.artifacts;
     /** @type {EnchantSimultaneousPlan | null} */
     let best = null;
