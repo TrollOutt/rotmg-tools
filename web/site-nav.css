@@ -71,7 +71,7 @@ html[data-ui-nav="bar"] body:not([data-page="home"]) .corner-button:not(.site-se
 
 /* ================ down the left ================ */
 @media (min-width: 761px) {
-  html[data-ui-nav="side"] body:not([data-page="home"]) { --nav-left: 58px; }
+  html[data-ui-nav="side"] body:not([data-page="home"]) { --nav-left: 58px; --page-head: 72px; }
   html[data-ui-nav="side"] body:not([data-page="home"]) .app { margin-left: max(var(--nav-left), calc((100vw - 1520px) / 2)); }
   html[data-ui-nav="side"] .site-nav {
     position: fixed; inset: 0 auto 0 0; z-index: 42; width: 58px; box-sizing: border-box; padding: 10px 7px;
