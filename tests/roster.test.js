@@ -159,7 +159,8 @@ function memory(initial) {
   const id = fame.sweepFor({ name: 'Bob', fame: 12345 });
   assert.equal(fame.state.characters.find(one => one.id === id).base, 12345, 'the sweep starts with it');
   assert.equal(fame.state.base, 12345, 'and shows it');
-  assert.equal(fame.state.characters.find(one => one.id === fame.sweepFor({ name: 'New', fame: 0 })).base, 0);
+  const empty = fame.sweepFor({ name: 'New', fame: 0 });
+  assert.equal(fame.state.characters.find(one => one.id === empty).base, 0, 'none held, none given');
 }
 
 {
