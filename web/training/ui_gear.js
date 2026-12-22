@@ -69,6 +69,9 @@ function chooseCharacter(id){const roster=Roster.store(),one=roster.get(id);if(!
  else{const capped=c&&applyCaps();selectionMessage=!c?one.name+' has no class yet: choose one in Characters, or a class alone.':capped?'No build in Theory Crafting yet: the caps of its class.':''}
  const said=selectionMessage;if(validateSelections().length)selectionMessage=(said+' '+selectionMessage).trim();
  roster.setActive(one.id);refreshMenu();return true}
+// Its class changed in Characters since it last trained: the class, its items and its stats follow.
+function followWho(){const one=whoCharacter(),c=one&&TRAINING_CATALOG.classes.find(c=>c.name===one.klass);
+ if(c&&c.id!==SETTINGS.classId)chooseCharacter(one.id);else refreshMenu()}
 function buildGear(){
  $('#whoList').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)chooseCharacter(b.dataset.id)});
  $('#classList').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)chooseClass(b.dataset.id)});
@@ -78,8 +81,8 @@ function buildGear(){
   let kept='';try{kept=localStorage.getItem(WHO_KEY)||''}catch(e){}
   const asked=new URLSearchParams(location.search).get('character'),active=roster.active();
   // Asked for by the link, else the one who trained last, else (a first visit) the character in use on the site.
-  if(asked&&roster.get(asked))chooseCharacter(asked);else if(kept&&roster.get(kept))whoId=kept;else if(!RETURNING&&active)chooseCharacter(active.id);
-  roster.subscribe(()=>refreshMenu())}
+  if(asked&&roster.get(asked))chooseCharacter(asked);else if(kept&&roster.get(kept)){whoId=kept;followWho()}else if(!RETURNING&&active)chooseCharacter(active.id);
+  roster.subscribe(followWho)}
  showLegacyRecords();
 }
 function refreshGear(){

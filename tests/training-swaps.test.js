@@ -169,6 +169,19 @@ for (const [hp, loseAt] of [[700, 0], [710, 0], [1420, 0], [1980, 0], [800, .2],
 // A class's frames are padded to the right: its figure alone stands on the stone and in its tile. A skin's are its own size.
 const pictured = migrated.run("[figure({s:'theory',f:[[304,829,16,8]]}),figure({s:'skins',f:[[0,0,32,16]]}),figure(null)]");
 assert.deepEqual(JSON.parse(JSON.stringify(pictured)), [{ s: 'theory', f: [[304, 829, 8, 8]] }, { s: 'skins', f: [[0, 0, 32, 16]] }, null]);
+// The character that trained last had its class changed in Characters since: the lobby follows, once.
+{
+  const one = { id: 'c1', name: 'Zed', klass: 'Wizard', skin: '', pet: null, stats: { hp: 777, def: 33, spd: 44 }, art: null };
+  const back = settings({ classId: options.classId, swaps: all, hp: 500 }, 'v3');
+  let heard = null;
+  const store = { list: () => [one], get: id => (id === one.id ? one : null), active: () => one, subscribe: run => { heard = run; }, setActive() { if (heard) heard(); } };
+  back.ctx.Roster.store = () => store; back.storage.set(prefix.replace('patience:', 'who'), one.id);
+  back.run('buildGear()');
+  assert.deepEqual([back.ctx.setup.classId, back.ctx.setup.hp, back.ctx.setup.swaps.armor], ['class:Wizard', 777, undefined]);
+  back.run('SETTINGS.hp=600'); heard(); assert.equal(back.ctx.setup.hp, 600, 'the same class leaves the stats alone');
+  one.klass = 'Knight'; heard(); assert.equal(back.ctx.setup.classId, 'class:Knight', 'changed in another window');
+  one.klass = 'Nobody'; heard(); assert.equal(back.ctx.setup.classId, 'class:Knight');
+}
 const invalid = settings({ classId: 'unavailable', equipment: all });
 assert.equal(invalid.ctx.setup.classId, ''); assert.equal(Object.keys(invalid.ctx.setup.swaps).length, 0);
 const persisted = settings({ classId: options.classId, swaps: all }, 'v3');
