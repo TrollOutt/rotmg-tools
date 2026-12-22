@@ -144,6 +144,11 @@ for (const [name, onCard, rate, inTheory, inNews] of [
   assert.equal(said.Rate, rate, name + '\'s rate in the News');
 }
 
+// An ability's count is on what it does, not on its projectile: Theory's slot says it as the Index does.
+for (const [name, said] of [['Fire Spray Spell', '16 shots'], ['Primal Arcana', '8 shots'], ["Swarmlord's Sigil", '2 shots'], ['Magic Quiver', '2 shots'], ['Bottled Medusozoan', '']]) {
+  assert.equal(t.firesAtOnce(byName.get(name)), said, name + ' in Theory');
+}
+
 /* ---------------- the rate a rework is told by ---------------- */
 {
   const own = '<RateOfFire>1</RateOfFire>', first = '<Subattack projectileId="0"><RateOfFire>0.4</RateOfFire></Subattack>';
