@@ -187,13 +187,15 @@ var FamePage = (function () {
   // The client counts Mad God Mayhem under its internal name; the player knows
   // it by the event's own name and portal.  Saved ticks stay keyed by the old one.
   const SHOWN = { 'Oryx Pandemonium Decaract': 'Mad God Mayhem' };
-  const shown = name => SHOWN[name] || name;
+  // Said as the Index says it. The key, the picture's file and the saved ticks keep the client's own capital.
+  const SAID = { ...SHOWN, 'Cave of A Thousand Treasures': 'Cave of a Thousand Treasures' };
+  const shown = name => SAID[name] || name;
 
   function spriteFor(name) {
-    const kind = SHOWN[name] ? 'png' : (state.info.get(name) || {}).picture || 'png';
-    const key = SPRITES + '/' + shown(name) + '.' + kind;
+    const kind = SHOWN[name] ? 'png' : (state.info.get(name) || {}).picture || 'png', file = SHOWN[name] || name;
+    const key = SPRITES + '/' + file + '.' + kind;
     if (state.assets) return state.assets[key] || null;
-    return '../data/' + esc(SPRITES).replace(/%2F/g, '/') + '/' + esc(shown(name)) + '.' + kind;
+    return '../data/' + esc(SPRITES).replace(/%2F/g, '/') + '/' + esc(file) + '.' + kind;
   }
 
   function difficultyOf(name) {
