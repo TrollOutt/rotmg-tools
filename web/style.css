@@ -7491,6 +7491,7 @@ button.sheet-item:hover { background: rgb(0 0 0 / .28); border-color: rgb(var(--
 }
 .roster-choice > span:not(.roster-sprite) { max-width: 100%; overflow-wrap: break-word; }
 .is-classes .roster-choice { font-size: 10.5px; padding-inline: 0; overflow-wrap: normal; }
+.is-classes .roster-choice > span { font-weight: 400; } /* bold, Necromancer is wider than its tile */
 .is-skins .roster-choice { align-content: start; min-height: 80px; }
 .is-pets .roster-choice { min-height: 44px; padding: 6px 2px; align-content: center; }
 .roster-choice:hover { border-color: rgb(var(--s-hi) / .8); color: var(--text); box-shadow: 0 0 12px rgb(var(--s-glow) / .2); }
@@ -7534,7 +7535,7 @@ button.sheet-item:hover { background: rgb(0 0 0 / .28); border-color: rgb(var(--
   .form-cols { grid-template-columns: minmax(0, 1fr); }
   .roster-choices.is-classes { grid-template-columns: repeat(10, minmax(0, 1fr)); }
 }
-@container sheet (max-width: 700px) { .roster-choices.is-classes { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+@container sheet (max-width: 860px) { .roster-choices.is-classes { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
 @container sheet (max-width: 640px) {
   .sheet-head, .sheet-head.form-head { gap: 12px; }
   .sheet-head:not(.form-head) .sheet-stage { grid-row: 1; width: 104px; min-height: 104px; height: 104px; padding-bottom: 14px; }
@@ -7551,7 +7552,7 @@ button.sheet-item:hover { background: rgb(0 0 0 / .28); border-color: rgb(var(--
   .class-say { grid-column: 1 / -1; grid-template-columns: 1fr auto; align-items: center; padding: 0 2px 4px; }
   .roster .class-say h2 { font-size: 30px; }
   .class-say p { grid-column: 1 / -1; }
-  .class-name { font-size: 12px; }
+  .class-name { font-size: 11.5px; }
   .class-kit { gap: 4px; }
   .is-first .class-stage { height: 88px; }
   .form-head .sheet-stage { width: 72px; height: 72px; }
@@ -7563,6 +7564,7 @@ button.sheet-item:hover { background: rgb(0 0 0 / .28); border-color: rgb(var(--
   .form-field { grid-template-columns: minmax(0, 1fr) auto; }
   .form-field .form-label { grid-column: 1 / -1; }
 }
+@container sheet (max-width: 380px) { .roster-choices.is-classes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 900px) {
   .roster-layout { grid-template-columns: minmax(0, 1fr); }
   .roster-rail { position: static; top: auto; max-height: none; }
