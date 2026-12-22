@@ -5349,12 +5349,14 @@ body[data-ring="list"] .ring-stage {
   position: relative; inset: auto;
   display: flex; flex-direction: column; align-items: center;
   gap: 12px;
-  /* Room under the last card for what stands along the foot of the window
-     (the season's village): the card scrolls clear of it instead of ending
-     underneath. */
-  padding: 4px max(14px, 4vw) 104px;
+  padding: 4px max(14px, 4vw) 12px;
   overflow: visible;
 }
+/* Room under the last card for what stands along the foot of the window (the
+   season's village, --village, measured by winter-scene.js): the card scrolls
+   clear of it instead of ending underneath. */
+body[data-home="ring"][data-ring="list"] #pageHome { padding-bottom: calc(var(--village, 0px) + 18px); }
+body[data-home="ring"][data-ring="list"] #pageHome .training-entry { margin: 0 auto; }
 body[data-ring="list"] .ring-wheel,
 body[data-ring="list"] .ring-core { display: none; }
 

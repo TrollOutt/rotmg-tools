@@ -247,8 +247,14 @@
    */
   const JOLT = 5;
   let scrolledAt = 0;
+  /** Where the Training Ground's card stands under the world: the village passes behind it. @type {any} */
+  let card = null;
+  let cardRound = 0;
   /** Look at what snow can rest on; cheap, run a few times a second. @param {number} now */
   function measure(now) {
+    const entry = document.body.dataset.ring === 'wheel' && !mapOpen() && document.querySelector('.training-entry');
+    card = entry ? entry.getBoundingClientRect() : null;
+    if (entry) cardRound = parseFloat(host.getComputedStyle(entry).borderTopLeftRadius) || 0;
     const live = new Set();
     // The page scrolling moves everything at once and shakes nothing.
     const scroll = host.scrollY || 0, scrolled = scroll !== scrolledAt;
@@ -324,7 +330,7 @@
       if (el.classList.contains('home-card')) continue;
       visit(el, el.getBoundingClientRect(), false);
     }
-    for (const [el, s] of surfaces) if (!live.has(el)) { shake(s); surfaces.delete(el); }
+    for (const [el, s] of surfaces) if (!live.has(el)) { if (!scrolled) shake(s); surfaces.delete(el); }
   }
   /** Snow finds its level: steep steps slide, a mound spreads a little. @param {Surface} s @param {number} dt */
   function settle(s, dt) {
@@ -661,6 +667,13 @@
       draw(fore, key, w.x, H - bankAt(w.x + widthOf(key, w.scale) / 2) + 2 * S, { frame: still ? 0 : t * w.fps, scale: w.scale, flip: w.dir < 0 });
     }
     paintSparks(fore, sparks);
+    // The Training Ground's card is in front of the village: a short window brings the two together, and the card is to be read.
+    if (card && card.width && fore.roundRect) {
+      fore.save();
+      fore.globalCompositeOperation = 'destination-out'; fore.fillStyle = '#000';
+      fore.beginPath(); fore.roundRect(card.left, card.top, card.width, card.height, cardRound); fore.fill();
+      fore.restore();
+    }
     for (const f of flakes) {
       if (f.depth === 0) continue;
       fore.fillStyle = f.depth === 2 ? 'rgba(250, 252, 255, .95)' : 'rgba(236, 243, 255, .85)';
@@ -677,7 +690,8 @@
     // canvases are image-rendering: pixelated), as pixel art should be.
     const ratio = clamp(Math.floor(host.devicePixelRatio || 1), 1, 2);
     W = host.innerWidth; H = host.innerHeight;
-    S = W < 700 ? 3 : 4;
+    // The village is drawn small where it would stand in front of the writing: on a phone, and in a short window.
+    S = W < 700 || H < 760 ? 2 : W < 900 || H < 860 ? 3 : 4;
     for (const [c, pen] of [[back, sky], [front, fore]]) {
       c.width = Math.round(W * ratio); c.height = Math.round(H * ratio);
       pen.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -685,6 +699,13 @@
     }
     measure(clock());
     if (started) { makeFlakes(); buildVillage(); }
+    room();
+  }
+  /** How tall the village stands, told to the page: a list of cards ends above it (style.css, --village). */
+  function room() {
+    const tall = !started || !active() ? 0
+      : Math.max(...bank) + Math.max(...props.map(p => (pics[p.key] ? pics[p.key].h * p.scale : 0))) - 2 * S;
+    document.documentElement.style.setProperty('--village', Math.ceil(tall) + 'px');
   }
   const clock = () => (host.performance ? host.performance.now() : Date.now());
   function still() {
@@ -726,8 +747,9 @@
       toggle.setAttribute('aria-pressed', String(!store.off()));
       toggle.hidden = document.body.dataset.page !== 'home';
     }
-    if (!on) { if (frame) host.cancelAnimationFrame(frame); frame = 0; previous = 0; return; }
+    if (!on) { room(); if (frame) host.cancelAnimationFrame(frame); frame = 0; previous = 0; return; }
     if (!started) { started = true; size(); }
+    room();
     // Behind the Training Ground's glass the scene holds its last picture: a
     // moving village blurred again every frame flickered at the bottom of the
     // screen as the glass came up, and the fights in the layer need the time.
