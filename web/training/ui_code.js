@@ -60,7 +60,7 @@ function refreshMenu(){
   let s='';
   if(k==='loseAt')s=on?'defeat at '+Math.round(SETTINGS.hp*SETTINGS.loseAt/100)+' HP':'';
   if(k==='dmgMult')s=on?'blue arrow '+Math.round((45+hb)*SETTINGS.dmgMult)+' · red spike '+Math.round(Math.max(100+hb-SETTINGS.def,(100+hb)/10)*SETTINGS.dmgMult):'';
-  if(k==='maxHits')s=on?'defeat at la '+SETTINGS.maxHits+' hits':'';
+  if(k==='maxHits')s=on?'defeat at '+SETTINGS.maxHits+' hits':'';
   $('.sum',el).textContent=s}
  // controls
  menuEl.classList.toggle('touch',SETTINGS.controls==='touch');

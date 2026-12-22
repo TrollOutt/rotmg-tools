@@ -3,7 +3,7 @@ const EQUIPMENT_HANDS=['ability','armor','ring'];
 const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const WHO_KEY='rotmg:training:who';let whoId='';
 function whoCharacter(){return whoId&&typeof Roster!=='undefined'?Roster.store().get(whoId):null}
-const STAT_TINT={hp:'#58cfda',def:'#8b9cb3',spd:'#58da6e'};
+const STAT_TINT={hp:'#58cfda',mp:'#f4d24c',def:'#8b9cb3',spd:'#58da6e'};
 const statWord=(key,label)=>'<span style="color:'+STAT_TINT[key]+'">'+label+'</span>';
 // The characters, as tiles with their own sprite; the one training shown larger, with where its numbers come from.
 function refreshWho(){
@@ -107,13 +107,19 @@ function showLegacyRecords(){
 const toasts=[];let toastIdx=0;
 function gearReset(){toasts.length=0;toastIdx=0}
 function gearPump(){while(toastIdx<g.events.length){toasts.push({text:g.events[toastIdx++].text,t:performance.now()})}while(toasts.length&&performance.now()-toasts[0].t>3600)toasts.shift()}
+// The foot of the arena: each prepared item and whether it is ready, then MP and HP in their colours. Words in pairs with their colour.
+function gearLines(){
+ const plain='#dfe5f2',lines=[];
+ for(const it of g.selectedItems){const left=g.cooldown(it);
+  lines.push([[it.name+'  ',plain],left>0?[(left/60).toFixed(1)+' s','#9a95a3']:[it.simulation==='manual'?'Space · ready':'Ready','#6ee07a']])}
+ if(g.selectedConsumable)lines.push([[g.selectedConsumable.name+'  ',plain],g.consumableUntil>0?['+'+g.selectedConsumable.bonus+' HP · '+Math.max(0,(g.consumableUntil-g.frames)/60).toFixed(1)+' s',STAT_TINT.hp]:['Over','#9a95a3']]);
+ if(g.selectedItems.some(it=>it.simulation==='manual'))lines.push([['MP  ',STAT_TINT.mp],[String(g.mana),plain]]);
+ lines.push([['HP  ',STAT_TINT.hp],[Math.max(0,Math.round(g.hp))+' / '+g.maxHp,plain]]);
+ return lines}
 function drawGearHud(){
- const lines=g.selectedItems.map(it=>it.name+' · '+(g.cooldown(it)>0?'cooldown '+(g.cooldown(it)/60).toFixed(1)+' s':it.simulation==='manual'?'Space · ready ('+it.cost+' MP)':'hit proc ready'));
- if(g.selectedItems.some(it=>it.simulation==='manual'))lines.push('MP '+g.mana+' · no MP regeneration');
- if(g.selectedConsumable)lines.push(g.selectedConsumable.name+' · '+(g.consumableUntil>0?'+'+g.selectedConsumable.bonus+' max HP · '+Math.max(0,(g.consumableUntil-g.frames)/60).toFixed(1)+' s':'used · expired'));
- lines.push(Math.max(0,Math.round(g.hp))+' / '+g.maxHp+' HP');
- const x=10,y=GH-lines.length*32-15;cx.fillStyle='rgba(6,8,13,.82)';cx.fillRect(x,y-15,700,lines.length*32+20);
- lines.forEach((line,i)=>drawText(x+12,y+i*32,line,{sc:.32,color:'#dfe5f2'}));
+ const lines=gearLines(),sc=.36,step=34,wide=Math.max(...lines.map(l=>textW(l.map(p=>p[0]).join(''),sc))),y=GH-lines.length*step-20;
+ cx.fillStyle='rgba(14,16,22,.82)';cx.beginPath();cx.roundRect(12,y-6,wide+28,lines.length*step+12,8);cx.fill();
+ lines.forEach((line,i)=>{let x=26;for(const [word,color] of line){drawText(x,y+i*step+4,word,{sc,color});x+=textW(word,sc)}});
  if(g.invuln>0)drawText(GW/2,GH/2-90,'INVULNERABLE '+(g.invuln/60).toFixed(1)+' s',{sc:.42,h:'c',v:'m',color:'#7fe9ff'});
  toasts.slice(-2).forEach((t,i)=>drawText(GW/2,120+i*35,t.text,{sc:.29,h:'c',v:'m',color:'#f2c14e'}));
 }

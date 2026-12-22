@@ -17,6 +17,8 @@ function drawGhost(rot){
  const a=mv?(i*8*(g.o.spd/60)/60)%3:0;
  spr(NAMES[f],a,x,y,.85,.85,rot,.42,{outline:true})}
 function fmtS(fr){return (fr/60).toFixed(1)+' s'}
+// Each chase and the rest before it last 600 frames: the chase being run (0 before the first), and how many there are.
+function chaseAt(run){const total=run.goal/600;return [Math.min(Math.floor(run.frames/600)+(run.frames%600>=300?1:0),total),total]}
 function dmgRows(){const d=g.dmg;const im=n=>'<img src="'+ASSETS[n]+'" alt="">';
  const rows=[['s_arrow_blue','Blue arrows',d.blueArrow],['s_arrow_red','Red arrows',d.redArrow],['s_spike_blue','Blue spikes',d.blueSpike],['s_spike_red','Red spikes',d.redSpike]];
  return rows.map(([n,l,v])=>'<div class="dr">'+im(n)+'<span>'+l+'</span><b>'+Math.round(v)+'</b></div>').join('')+
@@ -25,14 +27,14 @@ function dmgRows(){const d=g.dmg;const im=n=>'<img src="'+ASSETS[n]+'" alt="">';
 function bestLine(b){if(!b)return 'No best run for this setup yet';
  return b.win?'Best: won with '+b.hp+' / '+b.max+' HP ('+b.lost+' lost)':'Best: '+fmtS(b.frames)+' survived out of '+fmtS(b.goal)}
 function evHtml(){if(!g.events.length&&!g.blocked&&!(g.clipped>.5))return '';
- return '<div class="evs"><div class="evt">Prepared effects</div>'+g.events.map(e=>'<div class="ev"><b>'+fmtS(e.f)+'</b><span>'+e.text+'</span></div>').join('')+(g.blocked?'<div class="ev"><b>·</b><span>'+g.blocked+' hit'+(g.blocked>1?'s':'')+' blocked'+(g.blocked>1?'s':'')+' by invulnerability</span></div>':'')+(g.healed?'<div class="ev"><b>·</b><span>'+Math.round(g.healed)+' HP healed</span></div>':'')+(g.clipped>.5?'<div class="ev"><b>·</b><span>'+Math.round(g.clipped)+' HP lost to the max HP cap</span></div>':'')+'</div>'}
+ return '<div class="evs"><div class="evt">Prepared effects</div>'+g.events.map(e=>'<div class="ev"><b>'+fmtS(e.f)+'</b><span>'+e.text+'</span></div>').join('')+(g.blocked?'<div class="ev"><b>·</b><span>'+g.blocked+' hit'+(g.blocked>1?'s':'')+' blocked by invulnerability</span></div>':'')+(g.healed?'<div class="ev"><b>·</b><span>'+Math.round(g.healed)+' HP healed</span></div>':'')+(g.clipped>.5?'<div class="ev"><b>·</b><span>'+Math.round(g.clipped)+' HP lost to the max HP cap</span></div>':'')+'</div>'}
 function showOverlay(kind){
  const o=g.o,goal=g.goal,frames=Math.min(g.frames,goal),lost=Math.round(g.totalLost()),hpLeft=Math.max(0,Math.round(g.hp));
  ovEl.className='ov '+kind;ovEl.hidden=false;
  const mode=(o.hard?'hard':'normal')+' · '+o.mode;let kicker,title,sub,actions;
  if(kind==='pause'){
-  const total=g.goal/600,chases=Math.min(Math.floor(g.frames/600)+(g.frames%600>=300?1:0),total);
-  kicker='Run paused';title='Pause';sub=mode+' · '+fmtS(frames)+' / '+fmtS(goal)+' · chase '+chases+' / '+total+' · '+hpLeft+' / '+g.maxHp+' HP';
+  const [chase,total]=chaseAt(g);
+  kicker='Run paused';title='Pause';sub=mode+' · '+fmtS(frames)+' / '+fmtS(goal)+' · chase '+chase+' / '+total+' · '+hpLeft+' / '+g.maxHp+' HP';
   actions='<button data-a="resume" class="pri">Resume <kbd>Esc</kbd></button><button data-a="retry">Restart <kbd>R</kbd></button><button data-a="menu">Menu <kbd>M</kbd></button>'}
  else if(kind==='win'){
   kicker='Patience completed';title='Victory';sub=mode+' · '+hpLeft+' / '+g.maxHp+' HP remaining · '+g.hits+' hit'+(g.hits>1?'s':'');
