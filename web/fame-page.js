@@ -262,9 +262,27 @@ var FamePage = (function () {
     state.focus = new Set(one.focus);
     const field = $('fameBase');
     if (field) field.value = state.base || '';
+    takeFame();
   }
 
-  function save() {
+  /*
+   * The fame a character holds is one figure, shared with the Characters page
+   * (roster.js): what it says there is what its sweep starts from. Only typing
+   * it here writes it back, or a sweep last seen a week ago would undo it.
+   */
+  function takeFame() {
+    if (typeof Roster === 'undefined') return false;
+    const one = Roster.store().linkedTo('fame', state.active);
+    if (!one || !one.fame || one.fame === state.base) return false;
+    state.base = one.fame;
+    const field = $('fameBase');
+    if (field) field.value = state.base;
+    return true;
+  }
+
+  /** @param {boolean} [typed] the base fame has just been written in this page's own field */
+  function save(typed) {
+    if (!typed) takeFame();
     bank();
     try {
       localStorage.setItem(CHARACTERS_KEY, JSON.stringify({
@@ -276,7 +294,6 @@ var FamePage = (function () {
         view: { sort: state.sort, hideDone: state.hideDone, avail: [...state.avail] }
       }));
     } catch (error) { /* private mode; the page works, it just forgets */ }
-    // The fame a character holds is the base fame of its sweep (roster.js).
     if (typeof Roster !== 'undefined') {
       const roster = Roster.store();
       const one = roster.linkedTo('fame', state.active);
@@ -707,7 +724,7 @@ var FamePage = (function () {
     if (typeof Roster === 'undefined' || typeof document === 'undefined') return null;
     if (!picker) {
       // A tab wears its character's look: it is drawn again when a character changes.
-      Roster.store().subscribe(() => { if (document.getElementById('pageFame') && !document.getElementById('pageFame').hidden) renderTabs(); });
+      Roster.store().subscribe(() => { if (document.getElementById('pageFame') && !document.getElementById('pageFame').hidden) (takeFame() ? render : renderTabs)(); });
       picker = Roster.picker(document, 'fame', {
         current: () => state.active,
         go: id => {
@@ -933,6 +950,7 @@ var FamePage = (function () {
 
   function render() {
     if (!state.data) return;
+    takeFame();
     renderTabs();
     const view = EnchantFame.summarise(state.data, tally(), state.base);
     // A collection you could no longer finish should not still be a goal.
@@ -1053,7 +1071,7 @@ var FamePage = (function () {
 
     $('fameBase').addEventListener('input', event => {
       state.base = Number(event.target.value) || 0;
-      save();
+      save(true);
       render();
     });
     $('fameSearch').addEventListener('input', event => {
