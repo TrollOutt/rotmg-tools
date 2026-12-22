@@ -4783,11 +4783,13 @@ const TINT = {
       worn.ench = [0, 1, 2, 3].map(at => {
         const id = kept[at];
         // An enchantment on a slot the copy does not have, or on an item the
-        // game does not let be enchanted, was counted and could not be seen.
-        if (!worn.name || typeof id !== 'string' || at >= worn.slots || !canEnchant(worn.name)) {
+        // game does not let be enchanted, was counted and could not be seen,
+        // and neither could its padlock.
+        if (!worn.name || at >= worn.slots || !canEnchant(worn.name)) {
           if (one.locked && typeof one.locked === 'object') delete one.locked[hand + ':' + at];
           return null;
         }
+        if (typeof id !== 'string') return null;
         // "n:" ids name an enchantment the page shows without counting it.
         if (id.startsWith('n:')) return id;
         if (!known(data.byEnch, id)) return null;
