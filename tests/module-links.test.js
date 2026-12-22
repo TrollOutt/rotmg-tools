@@ -418,6 +418,7 @@ async function run() {
         `showPage reports a ${page} load failure on the page`);
     }
     assert(app.includes("ensureIndexPage(route.open).catch(lateToolFailed('index'))"), 'an Index record link reports it too');
+    assert(app.includes("ensureSkinPage().catch(lateToolFailed('skins'))"), 'showPage reports a skins load failure on the page');
     assert(/pageLoading = Promise\.resolve\(\);\s*clearLateToolFailure\(page\);/.test(app), 'each visit starts without the old note');
     const begin = app.indexOf('const LATE_TOOLS = {');
     const end = app.indexOf('\n}', app.indexOf('function clearLateToolFailure(', begin)) + 2;
@@ -448,11 +449,12 @@ async function run() {
       const waiting = element('p', { className: 'ixb-none' });
       mid.prepend(waiting);
       if (page === 'index') head.after(mid);
-      const ids = { pageIndex: host, pageTheory: host, pagePets: host, ixbMid: page === 'index' ? mid : null };
+      const ids = { pageIndex: host, pageTheory: host, pagePets: host, pageSkins: host, ixbMid: page === 'index' ? mid : null };
       const errors = [];
       let routed = 0;
       const context = {
-        PAGES: { index: 'pageIndex', theory: 'pageTheory', pets: 'pagePets', home: 'pageHome' },
+        PAGES: { index: 'pageIndex', theory: 'pageTheory', pets: 'pagePets', skins: 'pageSkins', home: 'pageHome' },
+        skinViewerUp: false, window: { SkinViewer: {} },
         $: id => ids[id] || null,
         document: { body: { dataset: { page } }, createElement: tag => element(tag) },
         console: { error: error => errors.push(error) },
@@ -464,7 +466,7 @@ async function run() {
       return { context, host, head, waiting, errors, routed: () => routed };
     };
 
-    for (const [page, name] of [['index', 'The Index'], ['theory', 'Theory Crafting'], ['pets', 'The Pet Fame Calculator']]) {
+    for (const [page, name] of [['index', 'The Index'], ['theory', 'Theory Crafting'], ['pets', 'The Pet Fame Calculator'], ['skins', 'The Skin Viewer']]) {
       const t = build(page);
       const failed = vm.runInContext(`lateToolFailed('${page}')`, t.context);
       assert.equal(failed(new Error('Could not load x.js.')), false, 'the navigation settles');
@@ -484,6 +486,31 @@ async function run() {
       vm.runInContext(`clearLateToolFailure('${page}')`, t.context);
       assert.equal(t.host.querySelector('.late-failed'), null, 'a new attempt puts the note away');
       assert.equal(t.waiting.hidden, false);
+    }
+    // The viewer is a module, and a module that failed is not fetched twice by one page.
+    {
+      let reloads = 0;
+      const t = build('skins', { window: {}, location: { reload: () => { reloads++; } } });
+      vm.runInContext("lateToolFailed('skins')", t.context)(new Error('Could not load skins/app.js.'));
+      t.host.querySelector('.late-failed').children.find(child => child.tag === 'button').listeners.click();
+      assert.deepEqual([reloads, t.routed()], [1, 0], 'without its module, Try again asks for the whole page');
+    }
+    // A missing module, or a viewer that could not read its data, is a failure and not a quiet false.
+    {
+      const from = app.indexOf('let skinPageLoading = null;');
+      const source = app.slice(from, app.indexOf('\n}\n', app.indexOf('function ensureSkinPage()', from)) + 2);
+      const viewer = { setActive() {} };
+      const answers = [() => Promise.reject(new Error('data')), () => Promise.resolve(viewer)];
+      const context = { window: {}, $: () => ({}), document: { readyState: 'complete', body: { dataset: { page: 'skins' } } } };
+      vm.createContext(context);
+      vm.runInContext(source, context);
+      const ask = () => vm.runInContext('ensureSkinPage()', context);
+      await assert.rejects(ask(), /skins\/app\.js/, 'a module that never came is a failure');
+      context.window.SkinViewer = { mount: () => answers.shift()() };
+      await assert.rejects(ask(), /data/, 'and so is a viewer without its data');
+      assert.equal(vm.runInContext('skinViewerUp', context), false);
+      assert.equal(await ask(), true, 'asked again, it opens');
+      assert.equal(vm.runInContext('skinViewerUp', context), true);
     }
     // A tool that did load, or a page left meanwhile: console only, as before.
     const loaded = build('index', { RealmIndex: {}, RealmIndexBrowse: {} });

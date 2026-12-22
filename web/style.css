@@ -1869,6 +1869,7 @@ body.globe-wide .home-card-film { background-position-x: 45%; }
 
 #pageSkins { max-width: none; padding-left: 0; padding-right: 0; padding-bottom: 0; }
 #pageSkins > .masthead { margin-left: clamp(12px, 2vw, 28px); margin-right: clamp(12px, 2vw, 28px); }
+#pageSkins > .late-failed { margin-left: clamp(12px, 2vw, 28px); margin-right: clamp(12px, 2vw, 28px); }
 
 /*
  * It is a still picture of a room where something is being enchanted, so it
