@@ -4491,6 +4491,8 @@ const TINT = {
     el('tcPickerWrap').hidden = true;
     for (const id of ['tcBody', 'tcTabs']) el(id).inert = false;
     picking = null;
+    // What was starred or set aside in the list changes what comes next.
+    if (data && build) drawNext();
     // Back to the slot it was opened from, whether or not its card has been redrawn since.
     const to = from && from.isConnected && from !== document.body ? from : slot && el('tcGear').querySelector(slot);
     if (to) to.focus({ preventScroll: true });
@@ -5705,6 +5707,7 @@ const TINT = {
         own.setAttribute('aria-pressed', String(mine));
         own.textContent = mine ? '★' : '☆';
         own.title = mine ? 'One of my items - click to unmark it' : 'I have this - compare it with my other items';
+        drawPickerTools();
         drawSearch();
         return;
       }
@@ -5716,7 +5719,11 @@ const TINT = {
         keep();
         // The row goes with it: the list is what you can still choose from.
         const gone = ban.closest('.tc-row-pair');
-        if (gone) gone.remove();
+        if (gone) {
+          const then = gone.nextElementSibling || gone.previousElementSibling;
+          gone.remove();
+          ((then && then.querySelector('[data-ban]')) || el('tcSearch')).focus({ preventScroll: true });
+        }
         drawSearch();
         return;
       }

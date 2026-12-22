@@ -6495,6 +6495,7 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
   /* Above the gear there is no column to match, so it is as tall as it needs,
      up to a screenful of the phone. */
   #tcBody .tc-target { contain: none; align-self: start; }
+  #pageTheory .masthead-row { margin-top: 8px; }
   .tc-target .tc-bosses { flex: none; height: auto; }
   /* The page scrolls here, so what is not found leaves rather than dims. */
   .tc-bosses.is-searching :is(.tc-boss:not(.is-found), .tc-target-group:not(.has-found)) { display: none; }
