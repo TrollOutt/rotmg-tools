@@ -6497,6 +6497,8 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
   #tcBody .tc-target { contain: none; align-self: start; }
   #pageTheory .masthead-row { margin-top: 8px; }
   .tc-target .tc-bosses { flex: none; height: auto; }
+  /* Brought into view when a search ends, under the site's own bar and not behind it. */
+  .tc-gear-card { scroll-margin-top: calc(var(--nav-top, 0px) + 6px); }
   /* The page scrolls here, so what is not found leaves rather than dims. */
   .tc-bosses.is-searching :is(.tc-boss:not(.is-found), .tc-target-group:not(.has-found)) { display: none; }
   .tc-char .tc-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
