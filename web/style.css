@@ -2076,6 +2076,7 @@ html:is([data-ui-nav="side"], [data-ui-nav="menu"]) .fame-sum { top: 58px; }
 .fame-sign.is-arrow { color: var(--divine); font-size: 20px; }
 .fame-way { display: grid; font-size: 11px; line-height: 1.35; color: var(--muted); white-space: nowrap; }
 .fame-way b { font-weight: 600; color: var(--text); }
+.is-now + .fame-way { margin-left: 34px; }
 /* What the last click paid, over the figure it moved. */
 .fame-moved {
   position: absolute; left: calc(100% + 5px); top: -1px; font-style: normal; font-weight: 700; font-size: 12px; white-space: nowrap;
@@ -2236,6 +2237,8 @@ html:is([data-ui-nav="side"], [data-ui-nav="menu"]) .fame-sum { top: 58px; }
 .fame-tile.is-done .fame-tile-name { opacity: .62; }
 .fame-tile.is-done:hover .fame-tile-art { opacity: .7; filter: grayscale(.4); }
 .fame-tile.is-done .fame-tile-worth { opacity: .85; }
+.fame-grid > .note { grid-column: 1 / -1; }
+.fame-grid:has(.is-wanted) .fame-tile.is-done:not(:hover, :focus-visible) { opacity: .5; }
 .fame-tile.is-wanted {
   border-color: var(--locked); box-shadow: 0 0 0 1px var(--locked) inset;
   background: var(--locked-soft);
