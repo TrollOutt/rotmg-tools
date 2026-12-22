@@ -388,6 +388,32 @@ for (const [where, source] of [['template', atlasTemplate], ['published', atlasB
   assert.equal(search.matching('health').length, 0, 'LINK-064 what falls everywhere is nowhere to look for');
   assert.equal(search.matching('  ').length, 0);
 
+  // Whoever walks there is on the map too, by the Index's name for them, and one of the cast already is one line.
+  const walked = { BY_SIZE: [
+    { id: 1, name: 'Low Forest', heroes: [{ name: 'Elf Wizard', art: 'a' }], lives: [{ name: 'New Elf Mage' }, { name: 'Elf Wizard' }] },
+    { id: 2, name: 'Mid Desert', lives: [{ name: 'Elf Wizard' }, { name: 'New Elf Mage' }] }, { id: 3, name: 'High Desert' }],
+  knownName: search.knownName, kinOf: search.kinOf, lifeName: kind => kind.name.replace(/^New /, ''),
+  asked: '', bare: false, mask: {}, settleFor: 0, tripFor: 0, got: [], setFound: one => walked.got.push(one), findInput: { focus() { walked.got.push('typed'); } }, openFinds() {} };
+  vm.createContext(walked);
+  vm.runInContext(cutFrom(atlasTemplate, 'let findables = null;', '\nconst findPic') + '\nglobalThis.matching = matching;'
+    + cutFrom(atlasTemplate, 'function findAsked() {', '\n/* ---'), walked);
+  assert.deepEqual([...walked.matching('elf')].map(one => one.say + ' ' + one.name + ' ' + one.zones), ['Hero of Oryx Elf Wizard 1,2', 'Monster Elf Mage 1,2'],
+    'LINK-071 the search knows everything that walks on the map, once');
+  const ask = name => { walked.got.length = 0; walked.asked = name; walked.findAsked(); return walked.got; };
+  assert.deepEqual([...ask('Elf Mage')[0].zones], [1, 2]);
+  assert.deepEqual([...ask('Desert')[0].zones], [2, 3], 'LINK-072 one record of the Index may be several places here');
+  assert.equal(ask('Oryx Castle').at(-1), 'typed');
+
+  // The tint and the shade are the map's: on the front page the world is scenery.
+  const over = { bare: true, rankOn: true, found: null, foundMark: 0, view: { scale: 0.2 }, overFades: () => 1, laid: 0, B: {}, toScreen: () => ({ x: 0, y: 0 }), OVER: 2,
+    drawRanks: () => ({ width: 1, height: 1 }), drawFound: () => null, ctx: { save() {}, restore() {}, drawImage() { over.laid++; } } };
+  vm.createContext(over);
+  vm.runInContext(cutFrom(atlasTemplate, 'function drawOver(box) {', '\n/* ---') + '\nglobalThis.overKey = overKey;', over);
+  over.drawOver({}); assert.equal(over.laid, 0, 'LINK-073 the difficulty left on does not colour the front page');
+  assert.equal(over.overKey(), '');
+  over.bare = false; over.drawOver({}); assert.equal(over.laid, 1);
+  assert.equal(over.overKey(), 'r');
+
   // A name stands in its own place: the middle of a ring is somebody else's.
   const ring = { id: 7, at: [50, 50], box: [0, 0, 100, 100] };
   const naming = { mask: {}, zoneOf: (x, y) => { const far = Math.hypot(x - 50, y - 50); return far <= 50 && far > 30 ? 7 : far <= 30 ? 8 : 0; } };

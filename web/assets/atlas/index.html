@@ -105,6 +105,7 @@
   #findList li[aria-selected="true"] { background: var(--on-fill); border-color: var(--on); }
   #findList li.none { display: block; margin: 0; padding: 8px; color: var(--mute); cursor: default; }
   .find-pic { width: 34px; height: 34px; display: grid; place-items: center; }
+  .find-pic canvas { width: 32px; height: 32px; }
   .find-pic img { max-width: 32px; max-height: 32px; object-fit: contain; image-rendering: pixelated; }
   .find-name { min-width: 0; line-height: 1.2; }
   .find-name b { display: block; font-weight: 600; color: var(--strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3669,9 +3670,9 @@ function drawFound() {
   }));
 }
 
-/* Whichever of the two is up, on the chart being drawn. */
+/* Whichever of the two is up, on the chart being drawn: of the map only. On the front page the world is scenery. */
 function drawOver(box) {
-  const strong = (rankOn || found) ? overFades(view.scale) : 0;
+  const strong = !bare && (rankOn || found) ? overFades(view.scale) : 0;
   if (!strong) return;
   const at = toScreen(B.minX, B.minY, box);
   ctx.save();
@@ -3683,7 +3684,7 @@ function drawOver(box) {
   ctx.restore();
 }
 /* What of them a kept picture of the ground was drawn with. */
-const overKey = () => (rankOn ? 'r' : '') + (found ? foundMark : '');
+const overKey = () => (bare ? '' : (rankOn ? 'r' : '') + (found ? foundMark : ''));
 
 /* ---------------- what lives there ---------------- */
 /*
@@ -7879,7 +7880,7 @@ function figureIn(img, sx, sy, sw, sh) {
  */
 function portrait(canvas, kind) {
   const sprite = kind && kind.sprite, cls = kind && CLASS_PICS && CLASS_PICS[kind.type];
-  const dpr = screenDpr(), side = Math.round(54 * dpr), pen = canvas.getContext('2d');
+  const dpr = screenDpr(), side = Math.round((Number(canvas.dataset.side) || 54) * dpr), pen = canvas.getContext('2d');
   canvas.width = canvas.height = side;
   if (!sprite && !cls) return;
   const img = cls ? classSheet() : artFor(sprite);
@@ -9527,6 +9528,13 @@ function readFindables() {
     for (const one of (zone.loot && zone.loot.gear) || []) put('Item', one.name, zone, { pic: 'loot/' + one.art });
     for (const name of (zone.loot && zone.loot.items) || []) if (!kinOf.mundane(name)) put('Item', name, zone);
   }
+  // And whoever else walks there, under the name the Index gives them: one of the cast already is one line, not two.
+  const met = new Map([...all.values()].filter(one => !/^(Zone|Dungeon|Item)$/.test(one.say)).map(one => [one.key, one]));
+  for (const zone of BY_SIZE) for (const kind of zone.lives || []) {
+    const name = lifeName(kind), one = met.get(knownName(name));
+    if (!one) { put('Monster', name, zone, { kind }); met.set(knownName(name), all.get('Monster|' + knownName(name))); }
+    else if (!one.zones.includes(zone.id)) one.zones.push(zone.id);
+  }
   findables = [...all.values()];
   return findables;
 }
@@ -9545,6 +9553,7 @@ function matching(typed) {
   return got.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 24).map(one => one[2]);
 }
 const findPic = one => (one.say === 'Zone' ? '<canvas data-zone="' + one.zones[0] + '" data-side="32"></canvas>'
+  : one.kind ? '<canvas data-life data-side="32"></canvas>'
   : one.pic ? '<img src="' + asset(one.pic) + '" alt="" loading="lazy">' : itemPic(one.name, 32) || kindPic(one.name, 32));
 const inPlaces = n => n + (n === 1 ? ' zone' : ' zones');
 let finds = [], findAt = -1, listFor = null;
@@ -9555,6 +9564,7 @@ function sayFinds() {
     + (one.rank ? ' · <span class="' + rankOf(one.rank) + '" style="color:var(--tone)">' + one.rank + '</span>' : '') + '</i></span><em>' + inPlaces(one.zones.length) + '</em></li>').join('')
     : '<li class="none">Not on the map</li>';
   for (const spot of findList.querySelectorAll('canvas[data-zone]')) zoneThumb(spot);
+  for (const spot of findList.querySelectorAll('canvas[data-life]')) portrait(spot, finds[Number(spot.closest('[data-find]').dataset.find)].kind);
 }
 function openFinds() {
   listFor = findInput.value;
@@ -9645,14 +9655,15 @@ findShut.addEventListener('click', () => { setFound(null); findInput.focus(); })
 /*
  * And asked for from outside, by a name off the Index: "Find it on the map".
  * Held until there is a map to find it on - the frame may still be opening
- * out, or loading. The creatures met on the walk count here too; the client's
- * names for them are not ones anybody would type, but the Index's are.
+ * out, or loading. One record of the Index may stand for several places here:
+ * its "Desert" is the Mid Desert and the High Desert.
  */
 let asked = '';
 function findAsked() {
   if (!asked || bare || !mask || settleFor > 0 || tripFor > 0) return;
-  const key = knownName(asked), all = readFindables().filter(one => one.key === key);
-  const name = asked;
+  const key = knownName(asked), name = asked;
+  let all = readFindables().filter(one => one.key === key);
+  if (!all.length) all = readFindables().filter(one => one.say === 'Zone' && one.key.endsWith(' ' + key));
   asked = '';
   if (all.length) { setFound({ name: all[0].name, key, zones: BY_SIZE.map(zone => zone.id).filter(id => all.some(one => one.zones.includes(id))) }); return; }
   const zones = BY_SIZE.filter(zone => (zone.lives || []).some(kind => knownName(lifeName(kind)) === key)).map(zone => zone.id);
