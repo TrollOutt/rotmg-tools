@@ -1947,6 +1947,13 @@ function openPicker(index, or) {
   $('pickerBackdrop').hidden = false;
   renderPickerList('');
   $('pickerSearch').focus();
+  // The rows give the span of the four tiers once the values are in.
+  if (!state.theory) {
+    const mine = state.picker;
+    ensureItemOptimizerTheory().then(theory => {
+      if (theory && state.picker === mine && !$('pickerList').contains(document.activeElement)) renderPickerList($('pickerSearch').value);
+    });
+  }
 }
 
 /*
@@ -2004,7 +2011,10 @@ function renderPickerKinds() {
     button.hidden = counts[kind] === 0;
     button.innerHTML = `${kind === 'AWAKENED' ? 'Awoken' : 'Unique'} <b>${counts[kind]}</b>`;
   }
-  bar.hidden = !bar.querySelector('[data-kind]:not([hidden])');
+  // The separator only between two groups; the bar as long as one has a chip.
+  const kinds = bar.querySelector('[data-kind]:not([hidden])'), statChips = bar.querySelector('[data-stat]:not([hidden])');
+  bar.querySelector('.picker-kinds-gap').hidden = !(kinds && statChips);
+  bar.hidden = !(kinds || statChips);
 }
 
 function togglePickerStat(stat) {
@@ -2055,7 +2065,7 @@ function renderPickerList(query) {
       ${enchantIconHtml(mod, 'picker-icon')}
       <span class="picker-text">
         <b>${tintedName(mod.name)}</b>
-        <small>${tintedName(mod.description)}</small>
+        <small>${tintedName(state.picker.pick ? mod.description : describedOver(mod, ALL_TIERS))}</small>
         ${via ? `<small class="picker-via">Only through the ${html(via)}</small>` : ''}
         <span class="slot-labels">${labelChips(mod)}</span>
       </span>
@@ -3324,6 +3334,19 @@ function bind() {
     if (stat) { togglePickerStat(stat.dataset.stat); return; }
     const button = event.target.closest('[data-kind]');
     if (button) togglePickerKind(button.dataset.kind);
+  });
+  // From the search box, Enter takes the first row and the arrows walk the list.
+  $('pickerBackdrop').addEventListener('keydown', event => {
+    const search = event.target === $('pickerSearch');
+    const from = search ? null : event.target.closest('#pickerList .picker-row');
+    if ((!search && !from) || !['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key) || (from && event.key === 'Enter')) return;
+    const rows = [...$('pickerList').querySelectorAll('button.picker-row')];
+    const at = from ? rows.indexOf(from) : -1;
+    event.preventDefault();
+    if (event.key === 'Enter') { if (rows[0]) rows[0].click(); return; }
+    const to = event.key === 'ArrowDown' ? Math.min(at + 1, rows.length - 1) : at - 1;
+    const next = to >= 0 ? rows[to] : $('pickerSearch');
+    if (next) { next.focus(); next.scrollIntoView({ block: 'nearest' }); }
   });
   $('pickerSearch').addEventListener('input', event => {
     if (state.picker && state.picker.kind === 'item') renderItemPickerList(event.target.value);

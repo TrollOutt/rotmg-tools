@@ -57,4 +57,28 @@ const plain = value => JSON.parse(JSON.stringify(value));
   assert(isAllowedRow(rows.find(row => row.artifact.name === 'No Artifact')), 'APP-002 rolling without an artifact is always allowed');
 }
 
+/* ------------------------------------------------------------------ *
+ * The picker's filters stay while any of them has something to show    *
+ * ------------------------------------------------------------------ */
+{
+  const chip = dataset => ({ dataset, hidden: false, innerHTML: '', classList: { toggle() {} }, setAttribute() {}, querySelector: () => ({}) });
+  const kinds = ['AWAKENED', 'UNIQUE'].map(kind => chip({ kind }));
+  const stats = ['ATTACK', 'LIFE'].map(stat => chip({ stat }));
+  const gap = { hidden: false };
+  const list = selector => (selector.startsWith('[data-kind]') ? kinds : stats).filter(one => !selector.includes(':not([hidden])') || !one.hidden);
+  const bar = { hidden: false, querySelector: selector => (selector === '.picker-kinds-gap' ? gap : list(selector)[0] || null), querySelectorAll: list };
+  const mods = names => names.map(name => data.byName.get(name));
+  const state = { data, picker: null };
+  const { renderPickerKinds } = run([['const PICKER_STATS = [', 'function togglePickerStat(']], 'renderPickerKinds', { state, $: () => bar });
+  const shown = names => {
+    state.picker = { candidates: mods(names), kinds: new Set(), stats: new Set() };
+    renderPickerKinds();
+    return [bar.hidden, gap.hidden];
+  };
+  assert.deepEqual(shown(['Attack Bonus', 'Unholy Spirits']), [false, false], 'APP-003 kinds and stats, with a line between');
+  assert.deepEqual(shown(['Attack Bonus']), [false, true], 'APP-003 no Unique left: the stats stay');
+  assert.deepEqual(shown(['Unholy Spirits']), [false, true], 'APP-003 no stat left: the kinds stay');
+  assert.deepEqual(shown([]), [true, true], 'APP-003 nothing to filter: no bar');
+}
+
 console.log('enchant calculator page contract: ok');
