@@ -185,4 +185,61 @@ function memory(initial) {
   assert.deepEqual(Roster.character({ art: { hero: skin } }).art.hero.f, skin.f, 'a skin keeps its own frame');
 }
 
-console.log('roster: ok');
+/* The Characters page itself (web/characters-page.js), its events sent by hand to a root that only keeps what is drawn. */
+function charactersPage(characters, theoryText) {
+  const fs = require('fs'), path = require('path'), vm = require('vm');
+  const file = path.join(__dirname, '../web/characters-page.js');
+  const store = Roster.create(memory({ [Roster.KEY]: JSON.stringify({ active: characters[0].id, characters }) }));
+  const heard = {}, timers = [];
+  const listen = (type, hear) => { (heard[type] = heard[type] || []).push(hear); };
+  let drawn = '', draws = 0;
+  const root = { addEventListener: listen, contains: () => false, querySelector: () => null, querySelectorAll: () => [],
+    get innerHTML() { return drawn; }, set innerHTML(value) { drawn = value; draws++; } };
+  const world = { module: { exports: {} }, console, innerWidth: 1280, addEventListener: listen, setTimeout: run => timers.push(run), CSS: { escape: String },
+    Roster: { ...Roster, store: () => store }, fetch: () => Promise.resolve({ ok: false }), localStorage: memory(),
+    ROTMG_BUNDLE: { sources: { theoryText } },
+    document: { activeElement: null, body: { dataset: { page: 'characters' } }, querySelector: () => null,
+      getElementById: id => (id === 'charactersRoot' ? root : null) } };
+  vm.runInNewContext(fs.readFileSync(file, 'utf8'), world, { filename: file });
+  return { store, start: world.module.exports.start, draws: () => draws, drawn: () => drawn,
+    /* `on` is the data- marks round what the event is sent to, `field` the one it is typed in. */
+    send(type, on = {}, field = '', value = '') {
+      const target = { dataset: { field }, value, matches: () => Boolean(field),
+        closest: what => (on[what.slice(6, -1)] == null ? null : { dataset: on }) };
+      for (const hear of heard[type] || []) hear({ type, target });
+    },
+    rest() { for (const run of timers.splice(0)) run(); } };
+}
+
+(async () => {
+  const theory = JSON.stringify({ classes: [{ name: 'Archer', pic: 'archer' }], items: [],
+    sheet: { wide: 64, tall: 64, pics: { archer: { x: 0, y: 0, w: 16, h: 8 } } } });
+  const worn = { s: 'skins', v: '', wide: 64, tall: 64, f: [[8, 8, 8, 8]] };
+  const { store, start, draws, drawn, send, rest } = charactersPage([
+    { id: 'c1', name: 'Bob', klass: 'Archer', skin: 'Archer - Cyber Cop', art: { hero: worn } }, { id: 'c2', name: 'Ann', klass: 'Knight' }], theory);
+  await start();
+  assert.deepEqual(store.get('c1').art.hero, worn, 'the skins could not be read: he keeps the picture he had');
+
+  // A number typed is kept at once, and nothing is drawn under the button pressed next until it is let go.
+  const before = draws();
+  send('pointerdown', { done: '' });
+  send('change', { character: 'c1' }, 'fame', '999');
+  rest();
+  assert.deepEqual([store.get('c1').fame, draws()], [999, before], 'kept, and the button pressed is still there');
+  send('pointerup', { done: '' });
+  rest();
+  assert.equal(draws(), before + 1, 'then the page shows it');
+
+  // A name emptied letter by letter is the one it was, not its last letter left.
+  send('focusin', { character: 'c1' }, 'name', 'Bob');
+  for (const value of ['Bo', 'B', '']) send('input', { character: 'c1' }, 'name', value);
+  assert.equal(store.get('c1').name, 'Bob');
+
+  // With another on show, the active one chosen again (in the search) is the one shown.
+  send('click', { show: 'c2' });
+  assert(drawn().includes('data-character="c2"'));
+  store.setActive('c1');
+  assert(drawn().includes('data-character="c1"'));
+
+  console.log('roster: ok');
+})().catch(error => { console.error(error); process.exitCode = 1; });
