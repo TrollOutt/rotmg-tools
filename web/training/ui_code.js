@@ -134,7 +134,8 @@ function bindMenu(){
   const inp=$('.num input',el);inp.id='training-'+k;$('label',el).htmlFor=inp.id;$('input[type=range]',el).setAttribute('aria-label',name+' slider');
   inp.addEventListener('change',()=>setStats({[k]:+inp.value}));
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){inp.blur();e.stopPropagation()}});
-  inp.addEventListener('wheel',e=>{e.preventDefault();setStats({[k]:+SETTINGS[k]-Math.sign(e.deltaY)*LIM[k][2]*(e.shiftKey?5:1)})},{passive:false});
+  // The wheel changes the figure being edited, and scrolls the page over any other.
+  inp.addEventListener('wheel',e=>{if(document.activeElement!==inp)return;e.preventDefault();setStats({[k]:+SETTINGS[k]-Math.sign(e.deltaY)*LIM[k][2]*(e.shiftKey?5:1)})},{passive:false});
   $('input[type=range]',el).addEventListener('input',e=>setStats({[k]:+e.target.value}))}
  $('#statChips').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)setStats(statChoices()[b.dataset.id][1])});
  for(const el of $$('.hc')){const on=el.dataset.on,k=el.dataset.key;
