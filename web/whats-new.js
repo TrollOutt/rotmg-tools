@@ -92,6 +92,9 @@ var WhatsNew = (function () {
       const had = byName.get(n);
       if (!had || (had.hidden && !r.hidden)) byName.set(n, r);
     }
+    // An update names an entrance "X Portal"; the Index calls it by the place it opens on.
+    const doors = new Map();
+    for (const r of index.all.values()) if (r.kind === 'portal' && !doors.has(r.said || r.name)) doors.set(r.said || r.name, r);
     const anyName = new Map();
     for (const r of index.all.values()) if (!KINDS.has(r.kind) && (r.kind === 'enemy' || r.kind === 'set') && !r.twin && !anyName.has(r.said || r.name)) anyName.set(r.said || r.name, r);
     // The client's own id first: a Shiny carries its piece's name, and by name alone it would be read as the piece.
@@ -102,11 +105,13 @@ var WhatsNew = (function () {
       const base = name.replace(/ x\d+$/, '');
       let r = byName.get(name) || byName.get(base);
       for (let k = 1; k <= 14 && !r; k++) r = byName.get(base + ' x' + k);
+      if (!r && / Portal$/.test(name)) r = doors.get(name.slice(0, -7));
       return r || anyName.get(name) || null;
     };
     const kindOf = r => {
       if (r.kind === 'skin') return 'Skin' + (classOf(r) ? ' · ' + classOf(r) : '');
-      if (r.kind === 'portal') return 'Dungeon';
+      // Not every portal is a way into a dungeon: some only move you inside one.
+      if (r.kind === 'portal') return / Portal$/.test(r.alias || '') || (index.difficulty && index.difficulty(r)) ? 'Dungeon' : 'Portal';
       if (r.kind === 'enemy') return 'Creature';
       if (r.kind === 'set') return 'Set';
       if (r.hand) {
@@ -144,6 +149,10 @@ var WhatsNew = (function () {
     return /Portal$/.test(nameOf(t)) ? 'places' : 'consumables';
   }
 
+  /* Nothing a player ever holds: the client keeps the shots of some weapons in items of their own. */
+  const plumbing = t => (t.labels || []).includes('SUBATTACK_CONTAINER');
+  const STACK = /^(.*\S) (?:x(\d+)|\(x(\d+)\))$/;
+
   function build() {
     const label = Object.fromEntries(GROUPS.map(g => [g[0], g[1]]));
     const look = ix ? indexLookups(ix) : null;
@@ -156,7 +165,9 @@ var WhatsNew = (function () {
       for (const why of ['added', 'changed', 'gone']) for (const t of drawer[why] || []) {
         const cls = (t.facts || {}).class;
         // A pet and its skin's definition are the client's plumbing; what a player gets is the pet skin item, a consumable.
-        if (cls === 'Pet' || cls === 'PetSkin' || drawerName === 'pets') continue;
+        if (cls === 'Pet' || cls === 'PetSkin' || drawerName === 'pets' || plumbing(t)) continue;
+        // The client wrote its labels in another order, or changed one no player ever sees: nothing to tell.
+        if (why === 'changed' && !diff(t).length) continue;
         const name = nameOf(t), r = look && look.find(name, t.clientId);
         let g = r && look.groupOf(r), view = t;
         if (r && g) view = look.viewOf(t, r);
@@ -166,13 +177,13 @@ var WhatsNew = (function () {
           if (look) view.__kind = g === 'places' ? 'Dungeon' : g === 'consumables' ? 'Consumable' : undefined;
         }
         if (walks.has(name) && !(view.sprite && view.sprite.moving)) view = Object.assign({}, view, { sprite: walks.get(name), sheet: null });
-        const stack = /^(.*\S) x(\d+)$/.exec(name);
+        const stack = STACK.exec(name) || STACK.exec(nameOf(view));
         if (g === 'consumables' && stack) {
           // Fourteen sizes of one shard are one shard.
-          const key = why + '|' + stack[1];
-          if (folded.has(key)) { folded.get(key).sizes.push(+stack[2]); continue; }
+          const key = why + '|' + stack[1], size = +(stack[2] || stack[3]);
+          if (folded.has(key)) { folded.get(key).sizes.push(size); continue; }
           view.id = stack[1];
-          const one = { n: n++, g, label: label[g], why, t: view, sizes: [+stack[2]] };
+          const one = { n: n++, g, label: label[g], why, t: view, sizes: [size] };
           folded.set(key, one); items.push(one);
           continue;
         }
@@ -180,6 +191,9 @@ var WhatsNew = (function () {
       }
     }
     for (const one of folded.values()) {
+      // The one that comes alone is a stack of one.
+      const alone = items.find(i => i !== one && !i.sizes && i.why === one.why && i.g === one.g && nameOf(i.t) === nameOf(one.t));
+      if (alone) { items.splice(items.indexOf(alone), 1); one.sizes.push(1); }
       const s = one.sizes.sort((a, b) => a - b);
       if (s.length > 1) one.t.__kind = (one.t.__kind || 'Consumable') + ' · in stacks of ' + s[0] + ' to ' + s[s.length - 1];
     }
@@ -514,7 +528,7 @@ var WhatsNew = (function () {
   const avg = v => { const m = String(v).split('-').map(Number); return m.length === 2 ? (m[0] + m[1]) / 2 : Number(v); };
   const stat = tag => t => fact(t, 'on equip ' + (tag === 'HP' ? 'MAXHP' : tag === 'MP' ? 'MAXMP' : tag));
   /* What the notes say a portal opens on, by its name. */
-  const placeOf = t => ((data.notes && data.notes.places) || {})[nameOf(t)] || null;
+  const placeOf = t => { const said = (data.notes && data.notes.places) || {}; return said[nameOf(t)] || said[nameOf(t) + ' Portal'] || null; };
   const COL = {
     dmg: { say: 'Damage', get: t => fact(t, 'damage'), num: t => avg(fact(t, 'damage')), fmt: dmg },
     rate: { say: 'Rate', get: t => fact(t, 'rate of fire'), num: t => fact(t, 'rate of fire'), fmt: v => Math.round(v * 100) + '%' },
@@ -689,7 +703,7 @@ var WhatsNew = (function () {
   let memo = new Map(), walks = new Map();
   const named = name => {
     if (memo.has(name)) return memo.get(name);
-    let i = items.find(x => nameOf(x.t) === name && x.why !== 'gone') || thing(name, 'Index') || null;
+    let i = items.find(x => (nameOf(x.t) === name || nameOf(x.t) + ' Portal' === name) && x.why !== 'gone') || thing(name, 'Index') || null;
     // A pet skin read from the Index stands still; the pet it dresses walks.
     if (i && walks.has(name) && !moves(i.t)) { i = Object.assign({}, i, { t: Object.assign({}, i.t, { sprite: walks.get(name), sheet: null }) }); byN.set(i.n, i); }
     memo.set(name, i);
@@ -1232,7 +1246,7 @@ var WhatsNew = (function () {
     try {
       if (typeof RealmIndex === 'undefined' || !await RealmIndex.start()) return null;
       const d = RealmIndex.data();
-      return d && d.all ? { all: d.all, slots: d.slots, sheet: d.sheet, statusSheet: d.statusSheet } : null;
+      return d && d.all ? { all: d.all, slots: d.slots, sheet: d.sheet, statusSheet: d.statusSheet, difficulty: d.difficulty } : null;
     } catch (error) {
       return null;
     }
