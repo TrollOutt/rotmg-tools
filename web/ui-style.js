@@ -6,6 +6,7 @@
  *
  *   theme        Classic (the site, dressed by the choices below), or a whole
  *                other style drawn by a stylesheet of its own in themes/
+ *   nav          where the menu of the tools stands (site-nav.css)
  *   background   one of the grey backgrounds in assets/ui/backgrounds, or simple
  *   frame        ornate (a fine rail with a glow) or simple (the plain border)
  *   colour       one colour for everything: the frame, and a tint over the background
@@ -50,7 +51,7 @@
 
   /* v2: the defaults changed, so everybody starts again from them. */
   const STORE = 'rotmg-ui-style-v2';
-  const DEFAULTS = { theme: '', bg: 'facets', frame: 'ornate', color: 'ember', custom: '#c98947', tint: 10, clear: 15 };
+  const DEFAULTS = { theme: '', nav: 'bar', bg: 'facets', frame: 'ornate', color: 'ember', custom: '#c98947', tint: 10, clear: 15 };
 
   /*
    * A theme is a whole style: one stylesheet (themes/<key>.css) whose every
@@ -64,6 +65,12 @@
     { key: '', say: 'Classic' },
     { key: 'old-school', say: 'Old school' },
     { key: 'slate', say: 'Slate' }
+  ];
+  /* The menu of the tools (site-nav.js), drawn where the reader wants it. Under any theme. */
+  const NAVS = [
+    { key: 'bar', say: 'Top bar' },
+    { key: 'side', say: 'Side' },
+    { key: 'menu', say: 'In the title' }
   ];
   const PLAIN = { bg: 'simple', frame: 'simple', color: 'current' };
 
@@ -153,6 +160,7 @@
     if (out.bg === 'textured') out.bg = DEFAULTS.bg;
     if (!BACKGROUNDS.some(one => one.key === out.bg)) out.bg = DEFAULTS.bg;
     if (!THEMES.some(one => one.key === out.theme)) out.theme = DEFAULTS.theme;
+    if (!NAVS.some(one => one.key === out.nav)) out.nav = DEFAULTS.nav;
     /* Written into the markup as it is: anything that is not #rrggbb is not kept. */
     if (!/^#[0-9a-f]{6}$/i.test(String(out.custom))) out.custom = DEFAULTS.custom;
     out.tint = Math.max(0, Math.min(100, Number(out.tint) || 0));
@@ -403,6 +411,7 @@
   function apply() {
     const root = document.documentElement, values = variables(), now = worn();
     if (chosen.theme) root.dataset.uiTheme = chosen.theme; else delete root.dataset.uiTheme;
+    root.dataset.uiNav = chosen.nav;
     root.dataset.uiBg = now.bg;
     root.dataset.uiFrame = now.frame;
     root.dataset.uiColor = now.color;
@@ -427,24 +436,42 @@
     + '<span class="ui-style-strength"><input type="range" min="' + min + '" max="' + max + '" step="5" value="' + value + '" data-ui-slide="' + field + '"'
     + ' style="--at:' + ((value - min) / (max - min) * 100) + '%"><output>' + value + '%</output></span></label>';
   const radio = (on, extra) => ' role="radio" aria-checked="' + on + '" class="' + extra + (on ? ' is-on' : '') + '"';
+  /* A group of choices is one stop for the Tab key - the one chosen, or the first - and the arrows go through it. */
+  const stopOf = one => one.matches('label') ? one.querySelector('input') : one;
   function drawMenu() {
     const menu = document.getElementById('styleMenu');
     if (!menu) return;
+    /* The panel is written again on every choice: the keyboard stays on the one it was on. */
+    const on = menu.contains(document.activeElement) ? document.activeElement : null;
+    const name = on && [...on.attributes].find(one => one.name.startsWith('data-ui-'));
+    writeMenu(menu);
+    for (const group of menu.querySelectorAll('[role="radiogroup"]')) {
+      const all = [...group.querySelectorAll('[role="radio"]')], stop = all.find(one => one.classList.contains('is-on')) || all[0];
+      for (const one of all) stopOf(one).tabIndex = one === stop ? 0 : -1;
+    }
+    const again = name && menu.querySelector('[' + name.name + '="' + CSS.escape(name.value) + '"]');
+    if (again) again.focus({ preventScroll: true });
+  }
+  function writeMenu(menu) {
     const lookOn = look => Object.entries(look.set).every(([k, v]) => chosen[k] === v);
     const color = colorOf(chosen.color, chosen.custom);
-    const theme = '<div class="ui-style-row"><span class="ui-style-label">Theme</span>'
+    const top = '<div class="ui-style-row"><span class="ui-style-label">Menu</span>'
+      + '<div class="ui-style-looks" role="radiogroup" aria-label="Menu">'
+      + NAVS.map(one => '<button type="button"' + radio(chosen.nav === one.key, 'ui-style-look') + ' data-ui-nav-pick="' + one.key + '">' + one.say + '</button>').join('')
+      + '</div></div>'
+      + '<div class="ui-style-row"><span class="ui-style-label">Theme</span>'
       + '<div class="ui-style-looks" role="radiogroup" aria-label="Theme">'
       + THEMES.map(one => '<button type="button"' + radio(chosen.theme === one.key, 'ui-style-look') + ' data-ui-theme-pick="' + one.key + '">' + one.say + '</button>').join('')
       + '</div></div>';
     const reset = '<button type="button" class="ui-style-reset" data-ui-reset>Back to the default look</button>';
     /* Under a theme the dressing changes nothing, so it is not offered. */
     if (chosen.theme) {
-      menu.innerHTML = theme
+      menu.innerHTML = top
         + '<p class="ui-style-note">This theme draws its own boxes. Your background, frame and colour are kept, and come back with Classic.</p>'
         + reset;
       return;
     }
-    menu.innerHTML = theme
+    menu.innerHTML = top
       + '<div class="ui-style-row"><span class="ui-style-label">Looks</span>'
       + '<div class="ui-style-looks" role="radiogroup" aria-label="Looks">'
       + LOOKS.map(look => '<button type="button"' + radio(lookOn(look), 'ui-style-look') + ' data-ui-look="' + look.key + '">' + look.say + '</button>').join('')
@@ -477,18 +504,30 @@
     const open = document.getElementById('styleOpen'), menu = document.getElementById('styleMenu');
     if (!open || !menu) return;
     const show = on => { menu.hidden = !on; open.setAttribute('aria-expanded', String(on)); };
-    open.addEventListener('click', event => { event.stopPropagation(); show(menu.hidden); });
+    open.addEventListener('click', () => show(menu.hidden));
     menu.addEventListener('click', event => {
       event.stopPropagation();
       const pick = event.target.closest('button');
       if (!pick) return;
       const d = pick.dataset;
-      if ('uiThemePick' in d) set({ theme: d.uiThemePick });
+      if (d.uiNavPick) set({ nav: d.uiNavPick });
+      else if ('uiThemePick' in d) set({ theme: d.uiThemePick });
       else if (d.uiLook) set(LOOKS.find(look => look.key === d.uiLook).set);
       else if (d.uiBg) set({ bg: d.uiBg });
       else if (d.uiFrame) set({ frame: d.uiFrame });
       else if (d.uiColor) set({ color: d.uiColor });
       else if ('uiReset' in d) set({ ...DEFAULTS });
+    });
+    menu.addEventListener('keydown', event => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      const group = step && event.target.closest('[role="radiogroup"]');
+      if (!group) return;
+      event.preventDefault();
+      const all = [...group.querySelectorAll('[role="radio"]')];
+      const next = all[(all.indexOf(event.target.closest('[role="radio"]')) + step + all.length) % all.length];
+      stopOf(next).focus();
+      /* A colour of the reader's own is opened by a press; every other choice is made as it is reached. */
+      if (next.matches('button')) next.click();
     });
     /*
      * The slider and the colour picker are dragged: the look follows as they
@@ -518,7 +557,13 @@
       if (event.target.matches('[data-ui-slide], [data-ui-custom]')) redraw = setTimeout(apply, 0);
     });
     document.addEventListener('click', event => { if (!menu.hidden && !event.target.closest('#styleBox')) show(false); });
-    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !menu.hidden) { show(false); open.focus(); } });
+    // First in line, so that Escape closes this panel and not also what is open under it; a window over it goes first.
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || menu.hidden || document.querySelector('dialog[open]')) return;
+      event.stopPropagation();
+      show(false);
+      open.focus();
+    }, true);
   }
 
   /* ---------------- start ---------------- */

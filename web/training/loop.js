@@ -1,7 +1,20 @@
 'use strict';
+// Shown in a layer over the site (web/app.js, openTrainingOverlay), a link back to the site ([data-site]) must turn
+// the page behind and put the layer away: followed here, it would load the whole site inside the layer.
+const OVER_SITE=window.parent!==window;
+const closeLayer=()=>window.parent.postMessage({type:'realm-tools/training-close'},location.origin);
+if(OVER_SITE)document.addEventListener('click',e=>{const link=e.target instanceof Element&&e.target.closest('a[data-site]');
+ if(!link||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ e.preventDefault();if(link.hash!=='#home')window.parent.location.hash=link.hash;closeLayer()});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();
  if(k==='f11'){e.preventDefault();if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();return}
- if(scene==='menu'){if(k==='enter'&&!(e.target&&/^(INPUT|SELECT|BUTTON|SUMMARY)$/.test(e.target.tagName))){e.preventDefault();startGame()}return}
+ if(scene==='menu'){const at=e.target instanceof Element?e.target:document.body,own=at.closest('input,select,button,a,summary');
+  if($('dialog[open]'))return;
+  const types=at.matches('input:not([type=range],[type=checkbox])');
+  if(k==='escape'){if(types)at.blur();else if(drawer)openDrawer('');else if(OVER_SITE)closeLayer();return}
+  if(k==='k'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!types){openDrawer(drawer==='keys'?'':'keys');return}
+  // Enter starts, but from a control it does what the control does; on the choice already taken there is nothing left to do but start.
+  if(k==='enter'&&!e.repeat&&(!own||own.getAttribute('aria-checked')==='true'&&!own.closest('.pop'))){e.preventDefault();startGame()}return}
  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
  if(e.repeat)return;
  if(g.ended){if(runShown&&(k==='r'||k==='enter'))startGame();else if(k==='escape')overlayAction('menu');return}
@@ -15,7 +28,7 @@ addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 function down(...ks){return ks.some(k=>keys[k])}
 // ------------------------------------------------------------------ simulation loop (60 steps / s)
-let acc=0,last=performance.now(),fpsCount=0,fpsT=0,fps=60;
+let acc=0,last=performance.now();
 // Where the player stood before the latest step. Between two steps the drawing carries the player
 // (and the camera) on along its last step by the fraction of a step already elapsed: smooth on fast
 // screens, and never behind the simulation, so it adds no input delay. Display only: the simulation,
@@ -69,18 +82,17 @@ function drawArena(){
  cx.setTransform(1,0,0,1,0,0);
  if(!VIGNETTE){VIGNETTE=cx.createRadialGradient(GW/2,GH/2,GH*.32,GW/2,GH/2,GH*.78);VIGNETTE.addColorStop(0,'rgba(0,0,0,0)');VIGNETTE.addColorStop(1,'rgba(6,4,14,.55)')}
  cx.fillStyle=VIGNETTE;cx.fillRect(0,0,GW,GH);
- const lime=g.frames>g.goal;
- drawText(10,10,'score: '+Math.min(g.frames,g.goal)+' / '+g.goal,{sc:.5,color:lime?'#00ff00':'#fff'});
- drawText(10,40,'fps: '+fps,{sc:.5});
- let hy=70;const ho=g.o;
- if(ho.loseAt>0){drawText(10,hy,'defeat below '+Math.round(ho.loseAt*100)+'% HP ('+Math.round(g.maxHp*ho.loseAt)+')',{sc:.4,color:'#ffcc66'});hy+=34}
- if(ho.maxHits>0){drawText(10,hy,'hits : '+g.hits+' / '+ho.maxHits,{sc:.4,color:'#ffcc66'});hy+=34}
- if(ho.dmgMult!==1){drawText(10,hy,'damage x'+ho.dmgMult,{sc:.4,color:'#ffcc66'});hy+=34}
+ drawText(16,10,fmtS(Math.min(g.frames,g.goal)).replace(' s','')+' / '+g.goal/60+' s',{sc:.6,color:g.frames>g.goal?'#6ee07a':'#fff'});
+ const [chase,chases]=chaseAt(g);drawText(16,54,'Chase '+chase+' / '+chases,{sc:.34,color:'#c9c4b8'});
+ let hy=86;const ho=g.o;
+ if(ho.loseAt>0){drawText(16,hy,'Out at '+Math.round(g.maxHp*ho.loseAt)+' HP',{sc:.34,color:'#ffcc66'});hy+=28}
+ if(ho.maxHits>0){drawText(16,hy,'Hits '+g.hits+' / '+ho.maxHits,{sc:.34,color:'#ffcc66'});hy+=28}
+ if(ho.dmgMult!==1){drawText(16,hy,'Damage ×'+ho.dmgMult,{sc:.34,color:'#ffcc66'});hy+=28}
  const bo=225*(g.offset?1:0);
  const x2=Math.max(0,g.hp/g.maxHp)*66;
  cx.fillStyle='#010101';cx.fillRect(GW/2-30,GH/2+33+bo,66,8);
  cx.fillStyle='#62e448';cx.fillRect(GW/2-29,GH/2+34+bo,Math.max(0,x2-1),6);
- gearPump();drawGearHud();
+ gearPump();drawGearHud(hy);
  if(ho.loseAt>0){cx.fillStyle='#fff';cx.fillRect(GW/2-29+66*ho.loseAt-1,GH/2+31+bo,2,12)}
  if(countdown>0)drawText(GW/2,GH/2-120,Math.ceil(countdown/60),{sc:3,h:'c',v:'m'});
 
@@ -92,29 +104,15 @@ function sizeArena(){const w=innerWidth,h=innerHeight-52,tall=scene==='arena'&&S
  const W=tall?Math.round(1288*w/h):1288,H=tall?1288:1008;
  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;GW=W;GH=H;VIGNETTE=null}cv.style.aspectRatio=W+'/'+H}
 addEventListener('resize',sizeArena);
-function n2(v){return String(Math.round(v*100)/100)}
-function drawEnd(){
- cx.globalAlpha=.8;cx.fillStyle='#000';cx.fillRect(GW/2-300,GH/2-400,600,800);cx.globalAlpha=1;
- if(g.victory)drawText(GW/2-250,GH/2-380,g.o.hard?'HARD MODE CLEARED':'NORMAL MODE CLEARED',{sc:.7,color:'#00ff00'});
- else drawText(GW/2-250,GH/2-380,g.lost?'DEFEAT':'YOU DIED',{sc:.7,color:'#ff0000'});
- if(g.lost==='hp')drawText(GW/2-250,GH/2-340,'defeat : sous '+Math.round(g.o.loseAt*100)+'% des HP ('+Math.max(0,Math.round(g.hp))+' / '+g.maxHp+')',{sc:.38,color:'#ffcc66'});
- else if(g.lost==='hits')drawText(GW/2-250,GH/2-340,'defeat : '+g.o.maxHits+'e hit',{sc:.38,color:'#ffcc66'});
- else if(g.victory)drawText(GW/2-250,GH/2-340,'HP remaining : '+Math.max(0,Math.round(g.hp))+' / '+g.maxHp+'   hits : '+g.hits,{sc:.38});
- const d=g.dmg;
- const row=(name,dy,val)=>{const m=SPRITES[name];cx.save();cx.imageSmoothingEnabled=false;cx.drawImage(IMG[name],0,0,m.w,m.h,GW/2-250-m.xo*3,GH/2+dy-m.yo*3,m.w*3,m.h*3);cx.restore();drawText(GW/2-200,GH/2+dy-10,n2(val),{sc:.5})};
- row('s_arrow_red',-300,d.redArrow);row('s_arrow_blue',-200,d.blueArrow);row('s_spike_red',-100,d.redSpike);row('s_spike_blue',0,d.blueSpike);
- drawText(GW/2-250,GH/2+100,'bleed: '+n2(d.bleed),{sc:.5});
- drawText(GW/2-250,GH/2+200,'curse (amplified): '+n2(d.curse),{sc:.5});
- drawText(GW/2-200,GH/2+300,'Click: menu   R: retry',{sc:.5});
-}
-let fpsFrames=0,fpsTime=performance.now();
 function loop(t){
  acc+=Math.min(.1,(t-last)/1000)*60;last=t;
  if(scene==='arena'&&!paused){while(acc>=.97){acc-=1;if(countdown>0){countdown--;stepGame(true)}else{stepGame();recordStep()}}if(g.ended)onRunEnd()}else acc=0;
- fpsFrames++;if(t-fpsTime>=1000){fps=Math.min(60,Math.round(fpsFrames*1000/(t-fpsTime)));fpsFrames=0;fpsTime=t}
  if(scene==='arena')drawArena();else if(scene==='menu')drawBg(t);
  requestAnimationFrame(loop)}
-Promise.all([loadAll(),document.fonts.load('700 20px Inter'),document.fonts.load('28px "Press Start 2P"')]).then(()=>{clampSettings();bindMenu();document.getElementById('loadStatus').hidden=true;requestAnimationFrame(loop)}).catch(error=>{document.getElementById('loadStatus').textContent=error.message;console.error(error)});
+Promise.all([loadAll(),document.fonts.load('700 20px Inter'),document.fonts.load('700 28px "Grenze Gotisch"')]).then(()=>{clampSettings();document.body.classList.add('ready');bindMenu();document.getElementById('loadStatus').hidden=true;requestAnimationFrame(loop);
+ // Opened straight over the site: drawn, it tells the site to show the layer.
+ if(OVER_SITE)requestAnimationFrame(()=>window.parent.postMessage({type:'realm-tools/training-ready'},location.origin))
+}).catch(error=>{document.getElementById('loadStatus').textContent=error.message+'. Reload the page to try again.';console.error(error)});
 // Touch: one pad, four arrows. The finger's direction from the pad's centre holds the arrow keys,
 // two of them on a diagonal, exactly as held keys would.
 const pad=document.getElementById('touchPad');
@@ -127,4 +125,6 @@ if(pad){let finger=null;
  pad.addEventListener('pointermove',e=>{if(e.pointerId===finger)at(e)});
  const lift=e=>{if(e.pointerId===finger){finger=null;hold(0,0)}};
  pad.addEventListener('pointerup',lift);pad.addEventListener('pointercancel',lift);pad.addEventListener('contextmenu',e=>e.preventDefault());
+ // A tap on the arena is the space bar: the prepared ability.
+ cv.addEventListener('pointerdown',()=>{if(scene==='arena'&&SETTINGS.controls==='touch'&&!paused&&countdown<=0)pressed[' ']=true});
 }

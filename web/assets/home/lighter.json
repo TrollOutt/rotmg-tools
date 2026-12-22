@@ -1,0 +1,18 @@
+{
+ "web/assets/ring/realm-tools.png": {
+  "file": "assets/ring/realm-tools.webp",
+  "of": "81e8d14ceb"
+ },
+ "data/GUI Files/Page Art/Enchanting.png": {
+  "file": "assets/home/enchanting.webp",
+  "of": "682380602e"
+ },
+ "data/GUI Files/Page Art/Index.png": {
+  "file": "assets/home/index.webp",
+  "of": "d3a512127e"
+ },
+ "web/assets/index/sheet.png": {
+  "file": "assets/index/sheet.webp",
+  "of": "2950d383f5"
+ }
+}

@@ -271,6 +271,32 @@ const RealmIndex = (function () {
   }
 
   /*
+   * The files read beside the index. One dropped request must not leave a
+   * family empty for the whole visit: the page opens without what did not
+   * come, asks for it twice more behind the reader's back, and says so where
+   * it is missing, with a way to ask again (web/index-browse.js).
+   */
+  const missing = new Map();        // what did not come -> { load, tries, asking }
+  const ASK_AGAIN = [500, 2000];    // milliseconds
+  function missed(what, load) {
+    const one = missing.get(what) || { load, tries: 0, asking: false };
+    missing.set(what, one);
+    one.asking = one.tries < ASK_AGAIN.length;
+    if (one.asking) setTimeout(() => again(what), ASK_AGAIN[one.tries]);
+    one.tries++;
+  }
+  async function again(what) {
+    const one = missing.get(what);
+    if (!one) return;
+    const known = one.tries;
+    one.asking = true;
+    await one.load().catch(() => {});
+    // The load says itself that it failed again (missed), which counts one try more.
+    if (one.tries === known) missing.delete(what);
+    if (!missing.has(what) || !one.asking) refreshAfterRealmEye();
+  }
+
+  /*
    * The status effects: what each one does, its picture, and who inflicts,
    * grants or shrugs it off (tools/build-status-effects.js, from the client
    * and data/Items/status-effects.txt).
@@ -287,7 +313,7 @@ const RealmIndex = (function () {
     if (!raw) {
       raw = await fetch('assets/index/status-effects.json').then(r => (r.ok ? r.text() : '')).catch(() => '');
     }
-    if (!raw) return;
+    if (!raw) return missed('status', loadStatuses);
     let said;
     try { said = JSON.parse(raw); } catch (err) { return; }
     statuses = said;
@@ -339,7 +365,7 @@ const RealmIndex = (function () {
     if (!raw) {
       raw = await fetch('assets/index/realm-events.json').then(r => (r.ok ? r.text() : '')).catch(() => '');
     }
-    if (!raw) return;
+    if (!raw) return missed('events', loadEvents);
     let said;
     try { said = JSON.parse(raw); } catch (err) { return; }
     realmEvents = said;
@@ -374,7 +400,7 @@ const RealmIndex = (function () {
       raw = await fetch('assets/index/wiki.json').then(r => (r.ok ? r.text() : ''))
         .catch(() => fetch('../data/Index/wiki.json').then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status))).catch(() => ''));
     }
-    if (!raw) return;
+    if (!raw) return missed('wiki', loadWiki);
     let said;
     try { said = JSON.parse(raw); } catch (err) { return; }
     const named = said.ids || [];
@@ -439,7 +465,7 @@ const RealmIndex = (function () {
       'assets/skins/generated/skins.json',
       'assets/skins/generated/dyes.json'
     ].map(file => read(file).catch(() => null)));
-    if (!skins || !Array.isArray(skins.skins)) return false;
+    if (!skins || !Array.isArray(skins.skins)) { missed('skins', loadSkinBridge); return false; }
     const reverse = Object.create(null);
     const at = (id, target) => {
       if (!id) return;
@@ -587,6 +613,7 @@ const RealmIndex = (function () {
     if (!raw) {
       raw = await fetch('../data/Fame/dungeon-pages.txt').then(r => (r.ok ? r.text() : ''))
         .catch(() => '');
+      if (!raw) missed('difficulty', loadDungeonDifficulties);
     }
     dungeonDifficulties = new Map();
     for (const line of String(raw || '').split(/\r?\n/)) {
@@ -721,7 +748,7 @@ const RealmIndex = (function () {
 
     const byHand = group('Gears', t('index.group.gears'), 'client');
     for (const [hand, say] of [['weapon', 'Weapon'], ['ability', 'Ability'],
-      ['armor', 'Armour'], ['ring', 'Ring']]) {
+      ['armor', 'Armor'], ['ring', 'Ring']]) {
       /* Pictured by the plainest of its kind, the way the finer ones are. */
       let plainest = null;
       for (const one of all.values()) {
@@ -1558,7 +1585,7 @@ const RealmIndex = (function () {
     return out;
   }
 
-  const STAT_SAY = { hp: 'Life', mp: 'Magic', att: 'Attack', def: 'Defence',
+  const STAT_SAY = { hp: 'Life', mp: 'Mana', att: 'Attack', def: 'Defense',
     spd: 'Speed', dex: 'Dexterity', vit: 'Vitality', wis: 'Wisdom' };
   /* The client's own stat names, in the words the game's own tooltips use. */
   /* Where a picture came from, said the way a reader would ask it. */
@@ -1847,10 +1874,9 @@ const RealmIndex = (function () {
       + (one.hidden
         ? '<p class="ix-warn"><b>' + esc(t('index.hidden.toolsWarning')) + '</b> — ' + esc(one.hidden.join('; ')) + '.</p>'
         : '')
-      + (one.benchWhy ? '<p class="ix-warn"><b>' + esc(t('index.bench.unavailable')) + '</b> — ' + esc(one.benchWhy) + '.</p>' : '')
-      + (one.twin
-        ? '<p class="ix-warn">' + esc(t('index.duplicate.warning')) + '</p>'
-        : '')
+      // Said of gear alone: nobody looks for a key or a dye in Theory Crafting.
+      + (one.benchWhy && one.hand && !one.use && (!one.family || one.family === 'other')
+        ? '<p class="ix-warn"><b>Not in Theory Crafting</b>: ' + esc(one.benchWhy.replace('a name offered on the bench', 'a name already there')) + '.</p>' : '')
       + drawTools(one)
       + drawRecordDescription(one)
       + drawDoes(one)
@@ -2479,14 +2505,17 @@ const RealmIndex = (function () {
    */
   function drawTools(one) {
     const doors = [];
-    if (one.kind === 'item' && one.ench) {
+    // The game lets a few be enchanted without saying what that costs: the calculator does not take those.
+    if (one.kind === 'item' && one.ench && !(window.enchantCan && window.enchantCan(one.name) === false)) {
       doors.push(['enchant', t('index.door.priceEnchantments'), t('index.door.priceEnchantmentsTitle')]);
     }
     if (one.kind === 'class') doors.push(['bench', t('index.door.buildClass'), t('index.door.buildClassTitle')]);
     if (one.kind === 'enemy' && one.fight) {
       doors.push(['bench', t('index.door.fight'), t('index.door.fightTitle')]);
     }
-    if (one.kind === 'place' || (one.outLinks || []).some(x => x[0] === 'was seen in')) {
+    // The kept single-file copy has no map to find it on.
+    const kept = window.ROTMG_BUNDLE && window.ROTMG_BUNDLE.cardImages;
+    if (!kept && (one.kind === 'place' || (one.outLinks || []).some(x => x[0] === 'was seen in'))) {
       doors.push(['atlas', t('index.door.findOnMap'), t('index.door.findOnMapTitle')]);
     }
     const viewerTargets = (skinBridge && skinBridge.reverse && skinBridge.reverse[one.id]) || [];
@@ -2703,7 +2732,7 @@ const RealmIndex = (function () {
         item: one.kind === 'item' ? one.name : undefined,
         hand: one.hand,
         klass: one.kind === 'class' ? one.name : undefined,
-        target: one.kind === 'enemy' ? one.name : undefined
+        target: one.kind === 'enemy' ? (one.variant ? one.name + ' (' + one.variant + ')' : one.name) : undefined
       });
       return;
     }
@@ -2711,10 +2740,7 @@ const RealmIndex = (function () {
       window.enchantThis({ item: one.name, slots: [] });
       return;
     }
-    if (where === 'atlas') {
-      location.hash = 'realm';
-      window.dispatchEvent(new HashChangeEvent('hashchange'));
-    }
+    if (where === 'atlas') window.findOnAtlas(one.name);
   }
 
   function drawKinds() {
@@ -3016,7 +3042,8 @@ const RealmIndex = (function () {
     if (!started) return null;
     return {
       all, sheet: all.sheet, statusSheet: all.statusSheet, slots: all.slots, built: all.built,
-      difficulty: dungeonDifficultyOf, archive: () => realmeyeArchive, loved: () => loved
+      difficulty: dungeonDifficultyOf, archive: () => realmeyeArchive, loved: () => loved,
+      missing: what => { const one = missing.get(what); return one ? one.asking ? 'asking' : 'lost' : ''; }, again
     };
   }
 

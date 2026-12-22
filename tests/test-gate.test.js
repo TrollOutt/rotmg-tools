@@ -10,6 +10,8 @@ const scripts = pkg.scripts || {};
 
 const deployCritical = [
   'lint-modules.test.js',
+  'quick-search.test.js',
+  'site-nav.test.js',
   'training-ground.test.js',
   'training-index.test.js',
   'training-consumables.test.js',
@@ -28,6 +30,9 @@ const deployCritical = [
   'build-handover.test.js',
   'engine.test.js',
   'enchant-optimization.test.js',
+  'enchant-app.test.js',
+  'enchant-shots.test.js',
+  'shared-figures.test.js',
   'i18n.test.js',
   'index-extras.test.js',
   'fetch-client.test.js',
@@ -62,6 +67,9 @@ const deployCritical = [
   'realm-contract.test.js',
   'router-contract.test.js',
   'module-links.test.js',
+  'first-frame.test.js',
+  'loading-picture.test.js',
+  'strip-comments.test.js',
   'outline.test.js',
   'pet-fame.test.js',
   'roster.test.js',

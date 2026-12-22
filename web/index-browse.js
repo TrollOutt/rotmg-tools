@@ -32,11 +32,14 @@
   const IX = {};
   let D = null;                                   // RealmIndex.data()
 
+  // A picture file dropped on the way is asked for once more before the page goes without.
+  const twice = ask => ask().catch(() => new Promise(done => setTimeout(done, 600)).then(ask));
+
   async function readExtras() {
     const b = bundle();
     const read = file => b && b.cardFiles && b.cardFiles[file] !== undefined
       ? Promise.resolve().then(() => JSON.parse(b.cardFiles[file]))
-      : fetch(file).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)));
+      : twice(() => fetch(file).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))));
     const image = file => (b && b.cardImages && b.cardImages[file]) || file;
     // The biomes' beacons, the pictures the site keeps for the atlas.
     IX.beacons = await read('assets/realm-biomes/index.json').then(j => j.beacons || null).catch(() => null);
@@ -60,7 +63,7 @@
     try {
       const b = bundle();
       const ix = window.ROTMG_SHARED_DATA && window.ROTMG_SHARED_DATA.index, mark = ix && (ix.built || (ix.from && ix.from.build));
-      const blob = await fetch((b && b.indexSheet) || 'assets/index/sheet.png' + (mark ? '?v=' + encodeURIComponent(mark) : '')).then(r => r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status)));
+      const blob = await twice(() => fetch((b && b.indexSheet) || 'assets/index/sheet.png' + (mark ? '?v=' + encodeURIComponent(mark) : '')).then(r => r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status))));
       const img = await createImageBitmap(blob);
       const c = document.createElement('canvas');
       c.width = img.width; c.height = img.height;
@@ -82,6 +85,7 @@
   };
 
   function readRecords() {
+    narrowWords = null;
     IX.records = D.all;
     IX.list = [...D.all.values()].filter(r => !r.folded);
     IX.slots = D.slots || {};
@@ -329,12 +333,40 @@
   const isKind = families.isKind;
 
   /* Search owns its name cache; the catalogue and classifiers stay live here. */
-  IX.search = IndexSearch.createSearch({
+  const searcher = IndexSearch.createSearch({
     getRecords: () => IX.list,
     isTechnical: r => IX.isTechnical(r),
     kindSay: r => IX.kindSay(r),
-    isGear: r => IX.isGear(r)
-  }).search;
+    isGear: r => IX.isGear(r),
+    getNarrows: () => narrows(),
+    compare: (a, b) => (handAt(a) - handAt(b)) || (a.slot || 99) - (b.slot || 99) || bestTier(b) - bestTier(a) || String(a.name).localeCompare(b.name)
+  });
+  IX.search = searcher.search;
+  // What the page asks: the same matching, with the words that name a tier, a kind of gear or a class read as such.
+  IX.ask = searcher.ask;
+  const handAt = r => ['weapon', 'ability', 'armor', 'ring'].indexOf(r.hand) + 1 || 9;
+  const bestTier = r => (r.tier !== undefined ? r.tier : L(r).includes('UT') ? 15 : L(r).includes('ST') ? 16 : 0);
+  /** The words a player types for a property: "ut", "t14", "ring", "armour", "wizard". */
+  let narrowWords = null;
+  function narrows() {
+    if (narrowWords) return narrowWords;
+    const out = new Map(), gear = test => r => IX.isGear(r) && test(r);
+    for (const t of TIERS) out.set(/\d/.test(t) ? 't' + t : t.toLowerCase(), { say: tierSay(t), sort: 'tier', id: t, test: r => (IX.isGear(r) && tierOf(r) === t) || (t === 'ST' && r.kind === 'set') });
+    for (const [slot, [say]] of Object.entries(IX.slots)) {
+      const one = { say, sort: 'slot', id: slot, test: gear(r => String(r.slot) === slot) };
+      out.set(say.toLowerCase().split(' ')[0], one);
+    }
+    for (const [other, word] of [['staves', 'staff'], ['helmet', 'helm'], ['star', 'shuriken']]) if (out.has(word)) out.set(other, out.get(word));
+    for (const [hand, words] of [['weapon', ['weapon']], ['ability', ['ability', 'abilities']], ['armor', ['armor', 'armour']]]) {
+      const one = { say: HAND_SAY[hand], sort: 'hand', id: hand, test: gear(r => r.hand === hand) };
+      for (const w of words) out.set(w, one);
+    }
+    for (const id of IX.domain('classes').ids) {
+      const c = IX.records.get(id);
+      out.set(String(c.name).toLowerCase(), { say: c.name, sort: 'class', id, test: r => r.kind === 'set' ? setClass(r) === id : IX.isGear(r) && classHolds(id, r) });
+    }
+    return narrowWords = out;
+  }
 
   /* Shared display classifiers remain live; selection and options own no UI state. */
   const filterModel = IndexFilter.createFilter({
@@ -350,7 +382,9 @@
     setClass: r => setClass(r),
     scalesOf: r => scalesOf(r),
     placeOf: r => placeOf(r),
-    gaveTo: (r, cls, hand) => gaveTo(r, cls, hand)
+    gaveTo: (r, cls, hand) => gaveTo(r, cls, hand),
+    holds: (r, cls) => classHolds(cls, r),
+    figureOf: (r, key) => figureOf(r, key)
   });
   const selectRows = filterModel.select;
   const prepareFacets = filterModel.options;
@@ -367,10 +401,10 @@
    * ================================================================== */
   const ORDER = ['classes', 'dungeons', 'biomes', 'events', 'status', 'enemies', 'gear', 'sets', 'skins', 'bag', 'enchants'];
   // A family drawn as a wall of pictures by default: few members, each a thing with a card.
-  const VISUAL = new Set(['classes', 'dungeons', 'biomes', 'events', 'status', 'sets', 'skins']);
+  const VISUAL = new Set(['dungeons', 'biomes', 'events', 'status', 'sets', 'skins']);
 
   /* ---------------- state, kept in the address ---------------- */
-  const KEYS = ['f', 's', 'q', 'qf', 'by', 'view', 'tier', 'inf', 'gra', 'cls', 'scl', 'home', 'dcls', 'dh', 'open', 'wide'];
+  const KEYS = ['f', 's', 'q', 'qf', 'by', 'view', 'sort', 'tier', 'hold', 'inf', 'gra', 'cls', 'scl', 'home', 'dcls', 'dh', 'open', 'wide'];
   const S = { tags: new Set(), tech: false };
   function readHash() {
     const hash = location.hash.replace(/^#\/?/, '');
@@ -379,9 +413,28 @@
     for (const k of KEYS) S[k] = p.get(k) || '';
     S.tags = new Set((p.get('tags') || '').split(',').filter(Boolean));
     S.tech = p.get('tech') === '1';
+    if (S.sort && !(S.f === 'classes' ? STAT_ORDER : Object.keys(SORTS)).includes(S.sort)) S.sort = '';
+    placeOpen();
   }
+  /*
+   * An address that only names a card (a link from What's New, the atlas, a
+   * friend) opens it among its own kind: its family and section on the left,
+   * the list beside it. True when the page has to be drawn for it.
+   */
+  function placeOpen() {
+    if (!S.open || S.f || S.q.trim()) return false;
+    const r = IX.records.get(S.open), id = r && r.folded && IX.records.has(r.folded) ? r.folded : S.open;
+    const f = families.familyMembership().get(id), d = f && IX.domain(f);
+    if (!d) return false;
+    S.f = f;
+    S.s = d.groups.length > 1 ? (d.groups.find(g => g.ids.includes(id)) || { id: '' }).id : '';
+    return true;
+  }
+  const stepNow = () => ['f', 's', 'open'].map(k => S[k]).join('|');
   let lastStep = null;
   function writeHash() {
+    // Drawn again while another page has the window (a card that sent the reader to the map): that page's address stays.
+    if (document.body.dataset.page !== 'index') return;
     const p = new URLSearchParams();
     for (const k of KEYS) if (S[k]) p.set(k, S[k]);
     if (S.tags.size) p.set('tags', [...S.tags].join(','));
@@ -389,11 +442,11 @@
     const query = p.toString();
     const url = location.pathname + location.search + '#index' + (query ? '?' + query : '');
     // A new family, section or card is a step Back can undo; typing and filtering are not.
-    const step = ['f', 's', 'open'].map(k => S[k]).join('|');
+    const step = stepNow();
     if (lastStep !== null && step !== lastStep) history.pushState(null, '', url); else history.replaceState(null, '', url);
     lastStep = step;
   }
-  const FILTERS = ['tier', 'inf', 'gra', 'cls', 'scl', 'home', 'dcls', 'dh'];
+  const FILTERS = ['tier', 'hold', 'inf', 'gra', 'cls', 'scl', 'home', 'dcls', 'dh'];
   const clearFilters = () => { for (const k of FILTERS) S[k] = ''; S.tags.clear(); };
 
   /* ---------------- what a line shows, given where it is ---------------- */
@@ -440,6 +493,19 @@
   const STAT_ORDER = ['MAXHP', 'MAXMP', 'ATT', 'DEF', 'SPD', 'DEX', 'VIT', 'WIS'];
   const STAT_SAY = { MAXHP: 'Life', MAXMP: 'Mana', ATT: 'Attack', DEF: 'Defense', SPD: 'Speed', DEX: 'Dexterity', VIT: 'Vitality', WIS: 'Wisdom' };
   const STAT_TINT = { MAXHP: '#58cfda', MAXMP: '#f4d24c', ATT: '#ca46dd', DEF: '#8b9cb3', SPD: '#58da6e', DEX: '#ff5f2a', VIT: '#dd0c32', WIS: '#4b9be7' };
+  const STAT_SHORT = { MAXHP: 'HP', MAXMP: 'MP', ATT: 'ATT', DEF: 'DEF', SPD: 'SPD', DEX: 'DEX', VIT: 'VIT', WIS: 'WIS' };
+  /*
+   * What gear is ranked by. The damage a second is the card's own sum
+   * (web/fiches-c.js), so a list and a card never say two numbers.
+   */
+  const cardSum = key => (window.RealmCardExtras || {})[key];
+  const SORTS = {
+    dps: { say: 'Damage a second', of: r => r.hand === 'weapon' && cardSum('dps') ? Math.round(cardSum('dps')(r)) : 0, show: v => n0(v) },
+    range: { say: 'Range', of: r => r.hand === 'weapon' ? ((r.fires || [])[0] || {}).reach || 0 : 0, show: v => num(v) + ' tiles' },
+    mana: { say: 'Mana cost', low: true, of: r => r.hand === 'ability' ? r.mp || 0 : 0, show: v => statWord('MAXMP', v + ' MP') }
+  };
+  for (const k of STAT_ORDER) SORTS[k] = { say: STAT_SHORT[k], stat: k, of: r => (r.worn || {})[k] || 0, show: v => statWord(k, (v > 0 ? '+' : '') + v) };
+  const figureOf = (r, key) => SORTS[key] ? SORTS[key].of(r) : 1;
   const statTag = s => s === 'HP' ? 'MAXHP' : s === 'MP' || s === 'MAHMP' ? 'MAXMP' : s;
   const scaledMemo = new WeakMap();
   function scalesOf(r) {
@@ -468,6 +534,8 @@
     place: { say: 'Where it lives', key: r => { const p = placeOf(r); if (!p) return 'No known home'; placeRank.set(p.name, rankOfPlace(p)); return p.name; },
       order: k => placeRank.get(k) || 0, last: 'No known home' },
     cls: { say: 'Class', key: r => { const c = IX.records.get(setClass(r)); return c ? c.name : 'Not tied to a class'; }, order: k => k === 'Not tied to a class' ? 1 : 0 },
+    // One ranked list, offered when a sort is on.
+    flat: { say: 'One list', key: () => 'All' },
     letter: { say: 'A–Z', key: r => String(r.name).replace(/^The\s+/, '')[0].toUpperCase(), order: k => k.charCodeAt(0) }
   };
   const groupsFor = (f, g) => ['section', ...({ gear: ['tier', 'inflicts'], enemies: ['place'], sets: ['cls', 'letter'], dungeons: ['letter'],
@@ -479,10 +547,10 @@
   const loved = () => (D && D.loved && D.loved()) || new Set();
   const HANDS = 'rotmg-tools/index-hands';
   const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || '[]'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return []; } };
-  const hands = new Set(store(HANDS));
+  const kept = store(HANDS), hands = new Set(Array.isArray(kept) ? kept : []);
 
   /* ---------------- rail ---------------- */
-  const HAND_SAY ={ weapon: 'Weapons', ability: 'Abilities', armor: 'Armour', ring: 'Rings' };
+  const HAND_SAY ={ weapon: 'Weapons', ability: 'Abilities', armor: 'Armor', ring: 'Rings' };
   /*
    * What a dungeon gives, by class and by hand. RealmEye's word, like every
    * drop here: the gear its page lists among the notable drops, and the gear
@@ -513,16 +581,31 @@
    */
   const num = v => Number.isInteger(v) ? String(v) : String(+Number(v).toFixed(1));
   const statWord = (k, text) => '<b style="color:' + (STAT_TINT[k] || 'inherit') + '">' + esc(text) + '</b>';
-  // What a piece of gear does, in a line: the shot of a weapon, the cost of an ability, the stats worn.
-  function gearLine(g) {
-    const bits = [], f = (g.fires || [])[0];
+  /*
+   * How many shots leave at once, for a line of a list. A weapon of several
+   * kinds of shot (Damnation's ball and its two chains) gives the damage of
+   * the first alone, so the others are counted apart, never multiplied by it;
+   * one whose volleys differ says from how many to how many.
+   */
+  function shotsSay(g) {
+    const f = g.fires[0], own = g.fires.filter(x => x.subattack), all = own.length ? own : [f];
+    const many = Math.round((g.cast && g.cast.shots) || (cardSum('shots') ? cardSum('shots')(g) : g.shots) || 1);
+    if (all.some(x => x.low !== f.low || x.high !== f.high)) return ' dmg +' + Math.max(1, many - (f.many || 1)) + (many - (f.many || 1) > 1 ? ' shots' : ' shot');
+    const few = f.volley ? Math.min(...f.volley) : 0, most = f.volley ? Math.max(...f.volley) : 0;
+    if (few !== most) return (few ? ' ×' + few + '–' : ' up to ×') + most + ' dmg';
+    return (many > 1 ? ' ×' + many : '') + ' dmg';
+  }
+  // What a piece of gear does, in a line: the shot of a weapon, the cost of an ability, the stats worn (by their short names in a list).
+  function gearLine(g, short) {
+    const bits = [], f = (g.fires || [])[0], say = short ? STAT_SHORT : STAT_SAY;
+    if (short && g.hand === 'ability' && g.mp) bits.push('<span>' + statWord('MAXMP', g.mp + ' MP') + '</span>');
     if ((g.hand === 'weapon' || g.hand === 'ability') && f && f.high) {
-      const shots = g.shots > 1 ? ' ×' + g.shots : '';
-      bits.push('<span>' + num(f.low) + (f.low !== f.high ? '–' + num(f.high) : '') + ' damage' + shots + (g.hand === 'weapon' && f.reach ? ' · range ' + num(f.reach) : '') + '</span>');
+      const hit = num(f.low) + (f.low !== f.high ? '–' + num(f.high) : '');
+      bits.push('<span>' + hit + (short ? shotsSay(g) : shotsSay(g).replace(' dmg', ' damage')) + (g.hand === 'weapon' && f.reach ? ' · range' + (short ? '&nbsp;' : ' ') + num(f.reach) : '') + '</span>');
     }
-    if (g.hand === 'ability' && g.mp) bits.push('<span>' + statWord('MAXMP', g.mp + ' mana') + '</span>');
+    if (!short && g.hand === 'ability' && g.mp) bits.push('<span>' + statWord('MAXMP', g.mp + ' mana') + '</span>');
     const worn = g.worn || {};
-    const stats = STAT_ORDER.filter(k => worn[k]).map(k => statWord(k, (worn[k] > 0 ? '+' : '') + worn[k] + ' ' + STAT_SAY[k]));
+    const stats = STAT_ORDER.filter(k => worn[k]).map(k => statWord(k, (worn[k] > 0 ? '+' : '') + worn[k] + ' ' + say[k]));
     if (stats.length) bits.push('<span>' + stats.join(' ') + '</span>');
     if (!bits.length && g.does && g.does[0]) bits.push('<span>' + esc(g.does[0][0]) + '</span>');
     return bits.join('');
@@ -588,26 +671,53 @@
     const box = $('ixbRail');
     const searching = Boolean(S.q.trim());
     const fav = [...loved()].filter(id => IX.records.has(id));
-    box.innerHTML = '<input class="ixb-find" id="ixbSearch" type="search" aria-label="Search" aria-keyshortcuts="/" placeholder="Search everything…  ( / )" value="' + esc(S.q) + '" autocomplete="off">'
-      + '<div class="ixb-fams"><button type="button" class="ixb-fam is-home' + (!S.f && !searching ? ' is-on' : '') + '" data-home title="Every family at a glance">'
-      + '<span class="ixb-homeglyph">⌂</span><b>Overview</b><small></small></button>'
-      + ORDER.map(id => IX.domain(id)).map(d => {
-        const on = S.f === d.id && !searching;
-        return '<button type="button" class="ixb-fam' + (on ? (S.s ? ' is-in' : ' is-on') : '') + '" data-f="' + d.id + '">' + IX.art(IX.records.get(d.pic), 26)
-          + '<b>' + esc(d.title) + '</b><small>' + n0(d.ids.length) + '</small></button>'
-          + (on && d.groups.length > 1 ? subsOf(d) : '');
-      }).join('') + '</div>'
-      + (fav.length ? '<div class="ixb-foot"><div class="ixb-h">★ Favourites <small>' + fav.length + '</small></div><div class="ixb-mini">'
-        + fav.map(id => { const r = IX.records.get(id); return '<button type="button" data-pick="' + esc(id) + '" title="' + esc(r.said || r.name) + '">' + IX.art(r, 16) + '<span>' + esc(r.said || r.name) + '</span></button>'; }).join('')
-        + '</div></div>' : '');
+    refocus(box, () => {
+      const open = !searching && S.f && IX.domain(S.f), subs = open && open.groups.length > 1 ? subsOf(open) : '';
+      box.innerHTML = '<input class="ixb-find" id="ixbSearch" type="search" aria-label="Search" aria-keyshortcuts="/" placeholder="Search everything…' + (innerWidth > 760 ? '  ( / )' : '') + '" value="' + esc(S.q) + '" autocomplete="off">'
+        + '<div class="ixb-fams"><button type="button" class="ixb-fam is-home" data-home title="Every family at a glance">'
+        + '<span class="ixb-homeglyph">⌂</span><b>Overview</b><small></small></button>'
+        + ORDER.map(id => IX.domain(id)).map(d => '<button type="button" class="ixb-fam" data-f="' + d.id + '">' + IX.art(IX.records.get(d.pic), 26)
+          + '<b>' + esc(d.title) + '</b><small></small></button>' + (d === open ? subs : '')).join('')
+        // What matches a search and belongs to no family: shown while there is some.
+        + '<button type="button" class="ixb-fam is-rest" data-f="tech" hidden><span class="ixb-homeglyph">⚙</span><b>Technical objects</b><small></small></button>'
+        + '<button type="button" class="ixb-fam is-rest" data-f="other" hidden><span class="ixb-homeglyph">…</span><b>Other</b><small></small></button></div>'
+        // On a phone the families are a strip, and the open one's sections a second strip under it.
+        + (subs ? '<div class="ixb-strip2">' + subs + '</div>' : '')
+        + (fav.length ? '<div class="ixb-foot"><div class="ixb-h">★ Favourites <small>' + fav.length + '</small></div><div class="ixb-mini">'
+          + fav.map(id => { const r = IX.records.get(id); return '<button type="button" data-pick="' + esc(id) + '" title="' + esc(r.said || r.name) + '">' + IX.art(r, 16) + '<span>' + esc(r.said || r.name) + '</span></button>'; }).join('')
+          + '</div></div>' : '');
+    });
     const q = $('ixbSearch');
-    q.addEventListener('input', () => { S.q = q.value; S.qf = ''; writeHash(); mid(); railFams(); });
+    q.addEventListener('input', () => { S.q = q.value; S.qf = ''; writeHash(); list(); $('ixbMid').scrollTop = 0; });
+    railFams();
+    // A strip starts at its left edge: the open family is brought into it.
+    if (innerWidth <= 760) for (const strip of box.querySelectorAll('.ixb-fams, .ixb-strip2 .ixb-subs')) {
+      const on = strip.querySelector(':scope > .is-on, :scope > .is-in, :scope .ixb-sub.is-on');
+      if (on) strip.scrollLeft = on.offsetLeft - strip.offsetLeft - 40;
+    }
   }
-  // While typing, only the family highlight changes: the box keeps its focus.
+  /*
+   * The families as they stand: how many each holds, or - while something is
+   * typed - how many of its members match, the ones with none faded. Written
+   * in place, so the box being typed in keeps its focus.
+   */
   function railFams() {
-    const searching = Boolean(S.q.trim());
-    document.querySelectorAll('#ixbRail .ixb-fam').forEach(b => b.classList.toggle('is-on', !searching && (b.dataset.home !== undefined ? !S.f : b.dataset.f === S.f && !S.s)));
-    document.querySelectorAll('#ixbRail .ixb-subs').forEach(x => { x.hidden = searching; });
+    const searching = Boolean(S.q.trim()), box = $('ixbRail');
+    box.classList.toggle('is-searching', searching);
+    for (const b of box.querySelectorAll('.ixb-fam')) {
+      const id = b.dataset.f || '', d = id && ORDER.includes(id) ? IX.domain(id) : null, small = b.querySelector('small');
+      const n = searching ? (id ? found.per.get(id) || 0 : found.all) : d ? d.ids.length : 0;
+      const lost = d && !searching && !d.ids.length && missingOf(id);
+      small.textContent = id || searching ? lost ? '–' : n0(n) : '';
+      if (!id) b.querySelector('b').textContent = searching ? 'All matches' : 'Overview';
+      if (b.classList.contains('is-rest')) b.hidden = !searching || !n;
+      b.disabled = searching && !n;
+      const on = searching ? S.qf === id : S.f === id;
+      b.classList.toggle('is-on', on && (searching || !S.s));
+      b.classList.toggle('is-in', on && !searching && Boolean(S.s));
+      if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    }
+    box.querySelectorAll('.ixb-subs').forEach(x => { x.hidden = searching; });
   }
   /*
    * A family's sections. Gear's twenty-nine slots sit under four hands that
@@ -638,7 +748,7 @@
   }
 
   /* ---------------- middle ---------------- */
-  let pending = [], ctxNow = { d: null }, viewNow = 'rows', searchFirst = '';
+  let pending = [], ctxNow = { d: null }, viewNow = 'rows', searchFirst = '', found = { all: 0, per: new Map() };
   function mid() {
     const box = $('ixbMid');
     hideTip();
@@ -648,21 +758,58 @@
     const { all, rows } = selectRows(d, g);
     results(box, { d, g, all, rows });
   }
+  // The list drawn again, what had the focus in it keeping it, and the menu told.
+  function list() {
+    // The card's column is given its room first: the list is laid out once, for the width it keeps.
+    $('ixBody').classList.toggle('has-card', Boolean(S.open && IX.records.has(S.open)));
+    refocus($('ixbMid'), mid);
+    drawnList = listKey();
+    railFams();
+  }
+  /*
+   * A part of the page is drawn whole each time; a reader on the keyboard must
+   * not be sent back to the top of the page for having set a filter.
+   */
+  function refocus(box, draw) {
+    const on = document.activeElement, inside = on && on !== box && box.contains(on), key = inside && focusKey(on);
+    const caret = inside && on.id === 'ixbSearch' ? [on.selectionStart, on.selectionEnd] : null;
+    draw();
+    const to = key && box.querySelector(key);
+    if (!to) return;
+    to.focus({ preventScroll: true });
+    if (caret) to.setSelectionRange(caret[0], caret[1]);
+  }
+  function focusKey(on) {
+    if (on.id) return '#' + CSS.escape(on.id);
+    const dd = on.closest('.ixb-dd'), v = on.dataset, one = (k, x) => '[' + k + '="' + CSS.escape(x) + '"]';
+    if (dd) return one('data-dd-open', dd.dataset.dd);
+    if (v.f) return one('data-f', v.f) + (v.s ? one('data-s', v.s) : ':not([data-s])');
+    for (const [k, attr] of [['sel', 'data-sel'], ['tag', 'data-tag'], ['view', 'data-view'], ['hand', 'data-hand'], ['order', 'data-order'], ['pick', 'data-pick']]) if (v[k]) return one(attr, v[k]);
+    if (v.by !== undefined) return '[data-by]';
+    if (v.home !== undefined) return '[data-home]';
+    // "clear" goes with what it cleared: the first menu of the bar takes over.
+    return v.clear !== undefined ? '.ixb-tools :is(select, button)' : '';
+  }
   const count = list => { const m = new Map(); for (const x of list) m.set(x, (m.get(x) || 0) + 1); return m; };
   function results(box, ctx) {
     const { d, g, all, rows } = ctx;
     ctxNow = ctx;
     box.dataset.fam = d.id;
+    if (!all.length && missingOf(d.id)) { box.innerHTML = lostFamily(d); pending = []; return; }
     const view = S.view || (VISUAL.has(d.id) ? 'wall' : 'rows');
-    const bys = groupsFor(d.id, g);
-    const by = bys.includes(S.by) ? S.by : defaultBy(d, g);
+    // Ranked by a figure, the sections stay (the best staff, the best robe) and one list over them all is offered.
+    const sort = d.id === 'gear' && SORTS[S.sort] ? S.sort : '';
+    const bys = sort ? groupsFor(d.id, g).filter(b => b !== 'tier').concat(g ? [] : ['flat']) : groupsFor(d.id, g);
+    const by = bys.includes(S.by) ? S.by : sort ? 'section' : defaultBy(d, g);
+    const left = filterModel.left(d, all);
     const pic = IX.records.get(g ? g.pic : d.pic);
     const { inflicted, granted, tiers, classes, scaled, homes, homesOrdered, tags, dungeonClasses, handsLeft } = prepareFacets(d, all);
     // The first option names the filter, so no label is needed beside it.
     // A tint gives each option, and the chosen select, the colour of what it names.
+    // The options are what the family holds; each says how many the other filters leave it, and one that would leave none cannot be picked.
     const select = (key, any, map, label = x => x, ordered, tint) => map.size < 2 && !S[key] ? '' : '<select data-sel="' + key + '" class="' + (S[key] ? 'is-set' : '') + '" title="' + esc(any) + '"'
       + (tint && S[key] ? ' style="color:' + tint(S[key]) + ';border-color:' + tint(S[key]) + '"' : '') + '><option value="" style="color:var(--text)">' + esc(any) + '</option>'
-      + (ordered || [...map].sort((a, b) => b[1] - a[1])).map(([v, n]) => '<option value="' + esc(v) + '"' + (tint ? ' style="color:' + tint(v) + '"' : '') + (S[key] === v ? ' selected' : '') + '>' + esc(label(v)) + ' · ' + n + '</option>').join('') + '</select>';
+      + (ordered || [...map].sort((a, b) => b[1] - a[1])).map(([v]) => [v, left[key].get(v) || 0]).map(([v, n]) => '<option value="' + esc(v) + '"' + (tint ? ' style="color:' + tint(v) + '"' : '') + (S[key] === v ? ' selected' : n ? '' : ' disabled') + '>' + esc(label(v)) + ' · ' + n0(n) + '</option>').join('') + '</select>';
     /*
      * A menu that shows what it names: a status with its picture, a stat in
      * its colour, an ability's kind with the class that holds it. Offered as
@@ -671,7 +818,7 @@
     const menu = (key, any, entries, say) => !entries.length && !S[key] ? '' : '<span class="ixb-dd' + (S[key] ? ' is-set' : '') + '" data-dd="' + key + '">'
       + '<button type="button" class="ixb-dd-btn" data-dd-open="' + key + '" aria-haspopup="listbox" aria-expanded="false">' + (S[key] ? say(S[key]) : esc(any)) + '<i aria-hidden="true">▾</i></button>'
       + '<span class="ixb-dd-menu" role="listbox" hidden><button type="button" data-ddv="" data-ddk="' + key + '">' + esc(any) + '</button>'
-      + entries.map(([v, n]) => '<button type="button" role="option" aria-selected="' + (S[key] === v) + '" class="' + (S[key] === v ? 'is-on' : '') + '" data-ddv="' + esc(v) + '" data-ddk="' + key + '">' + say(v) + '<small>' + n0(n) + '</small></button>').join('')
+      + entries.map(([v, n]) => [v, left[key] ? left[key].get(v) || 0 : n]).map(([v, n]) => '<button type="button" role="option" aria-selected="' + (S[key] === v) + '" class="' + (S[key] === v ? 'is-on' : '') + '" data-ddv="' + esc(v) + '" data-ddk="' + key + '"' + (n || S[key] === v ? '' : ' disabled') + '>' + say(v) + '<small>' + n0(n) + '</small></button>').join('')
       + '</span></span>';
     const byCount = map => [...map].sort((a, b) => b[1] - a[1]);
     const statusSay = v => IX.art(IX.records.get('status:' + v), 16) + '<span>' + esc(v) + '</span>';
@@ -687,17 +834,21 @@
         + '</span></span>';
     })() : '';
     // Dungeons by what they give: a class, and the kind of gear it holds. Each menu counts the dungeons that would be left.
+    const classSay = v => { const c = IX.records.get(v); return IX.art(c, 16) + '<span>' + esc(c ? c.name : v) + '</span>'; };
     const giving = d.id === 'dungeons' ? (() => {
-      const classSay = v => { const c = IX.records.get(v); return IX.art(c, 16) + '<span>' + esc(c ? c.name : v) + '</span>'; };
       const handSay = v => { const p = IX.records.get((IX.slots[HAND_PIC[v]] || [])[1]); return (p ? IX.art(p, 16) : '') + '<span>' + esc(HAND_SAY[v] || v) + '</span>'; };
       return menu('dcls', 'Any class', dungeonClasses, classSay) + menu('dh', 'Any gear', handsLeft, handSay);
     })() : '';
-    const filters = giving + kindMenu + (d.id === 'gear' || d.id === 'skins' ? select('tier', 'Any tier', tiers, tierSay, TIERS.filter(t => tiers.has(t)).map(t => [t, tiers.get(t)])) : '')
+    // Who can hold it: offered wherever the section is not one class's own already.
+    const holders = d.id === 'gear' ? [...left.hold].filter(([id, n]) => n || all.some(r => classHolds(id, r))) : [];
+    const filters = giving + (holders.length > 1 || S.hold ? menu('hold', 'Any class', holders, classSay) : '') + kindMenu + (d.id === 'gear' || d.id === 'skins' ? select('tier', 'Any tier', tiers, tierSay, TIERS.filter(t => tiers.has(t)).map(t => [t, tiers.get(t)])) : '')
       + (d.id === 'sets' ? select('cls', 'Any class', classes, v => (IX.records.get(v) || {}).name || v) : '')
       + (d.id === 'enemies' ? select('home', 'Any biome or dungeon', homes, v => (IX.records.get(v) || {}).name || v, homesOrdered) : menu('inf', 'Inflicts…', byCount(inflicted), statusSay))
       + (d.id === 'gear' || d.id === 'bag' ? menu('gra', 'Grants…', byCount(granted), statusSay) : '')
       + (d.id === 'gear' ? menu('scl', 'Scales with…', STAT_ORDER.filter(k => scaled.has(k)).map(k => [k, scaled.get(k)]), statSay) : '')
-      + tags.map(([k, t]) => '<button type="button" class="ixb-chip' + (S.tags.has(k) ? ' is-on' : '') + '" data-tag="' + k + '">' + esc(t.say) + '</button>').join('');
+      + tags.map(([k, t]) => '<button type="button" class="ixb-chip' + (S.tags.has(k) ? ' is-on' : '') + '" data-tag="' + k + '"' + (S.tags.has(k) || left.tags.get(k) ? '' : ' disabled') + '>' + esc(t.say) + '</button>').join('');
+    const sorts = d.id === 'gear' ? Object.entries(SORTS).filter(([k, x]) => k === sort || all.some(x.of)) : [];
+    const sorting = sorts.length ? '<span class="ixb-lbl">Sort</span>' + menu('sort', 'Tier', sorts.map(([k, x]) => [k, left.unranked.filter(x.of).length]), v => SORTS[v].stat ? '<span>' + statWord(v, SORTS[v].say) + '</span>' : '<span>' + esc(SORTS[v].say) + '</span>') : '';
     const anySet = FILTERS.some(k => S[k]) || S.tags.size;
     const grouping = bys.length > 1 ? '<span class="ixb-lbl">Group</span><select data-by>' + bys.map(k => '<option value="' + k + '"' + (by === k ? ' selected' : '') + '>' + GROUP[k].say + '</option>').join('') + '</select>' : '';
     const toggle = d.id === 'events' ? '' : '<span class="ixb-tog" title="List or portraits"><button type="button" class="' + (view === 'rows' ? 'is-on' : '') + '" data-view="rows" title="List">☰</button><button type="button" class="' + (view === 'wall' ? 'is-on' : '') + '" data-view="wall" title="Portraits">▦</button></span>';
@@ -705,7 +856,7 @@
     box.innerHTML = '<div class="ixb-head">' + (pic ? '<span class="ixb-big">' + IX.art(pic, 38) + '</span>' : '')
       + '<div><h2>' + title + '</h2>' + (g ? '' : '<p>' + esc(d.blurb) + '</p>') + '</div>'
       + '<div class="ixb-right"><span class="ixb-count">' + (rows.length === all.length ? n0(rows.length) : n0(rows.length) + ' of ' + n0(all.length)) + '</span>' + toggle + '</div></div>'
-      + (filters || grouping ? '<div class="ixb-tools">' + filters + (anySet ? '<button type="button" class="ixb-clear" data-clear>clear</button>' : '') + '<span class="ixb-push">' + grouping + '</span></div>' : '')
+      + (filters || grouping || sorting ? '<div class="ixb-tools">' + filters + (anySet ? '<button type="button" class="ixb-clear" data-clear>clear</button>' : '') + '<span class="ixb-push">' + sorting + grouping + '</span></div>' : '')
       + '<div id="ixbList"></div><div class="ixb-sentinel" id="ixbSentinel"></div>';
     // Few enough events to give each a card of its own, as the overview does its families.
     if (d.id === 'events') {
@@ -714,10 +865,20 @@
       $('ixbList').innerHTML = eventCards(rows, d);
       return;
     }
-    pending = grouped(rows, ctx, by);
+    if (d.id === 'classes' && view === 'rows') {
+      pending = [];
+      viewNow = view;
+      $('ixbList').innerHTML = classBoard(rows);
+      rove();
+      return;
+    }
+    const ranked = sort && { ...d, sortBy: r => (SORTS[sort].low ? 1 : -1) * SORTS[sort].of(r) };
+    pending = grouped(rows, ranked ? { ...ctx, d: ranked } : ctx, by);
+    ctx.sort = sort;
+    $('ixbList').classList.toggle('is-ranked', Boolean(sort));
     viewNow = view;
     // A single group that only repeats the title has no heading.
-    if (pending.length === 1 && by === 'section') pending[0].bare = true;
+    if (pending.length === 1 && (by === 'section' || by === 'flat')) pending[0].bare = true;
     $('ixbList').innerHTML = rows.length ? '' : '<p class="ixb-none">Nothing here with these filters. <button type="button" class="ixb-clear" data-clear>Clear them</button></p>';
     more(view, ctx);
     observe(view, ctx);
@@ -746,6 +907,7 @@
       if (node.tagName === 'TEMPLATE') { const into = box.querySelectorAll('[data-grp]'); into[into.length - 1].append(node.content); }
       else box.append(node);
     }
+    rove();
   }
   let watcher = null;
   function observe(view, ctx) {
@@ -764,12 +926,12 @@
   function rowOf(r, ctx) {
     if (r.bundle) {
       const first = r.members[0][1];
-      return '<div class="ixb-row' + (r.members.some(([, m]) => m.id === S.open) ? ' is-on' : '') + '" data-pick="' + esc(first.id) + '" role="button" tabindex="0"><span class="ixb-cell">' + IX.art(first, 28) + '</span><span><b>' + esc(r.name) + '</b></span>'
-        + '<span class="ixb-vars">' + r.members.map(([n, m]) => '<button type="button" data-pick="' + esc(m.id) + '" class="' + (m.id === S.open ? 'is-on' : '') + '" title="' + esc(m.said || m.name) + '">' + n + '</button>').join('') + '</span></div>';
+      return '<div class="ixb-row' + (r.members.some(([, m]) => m.id === S.open) ? ' is-on' : '') + '" data-pick="' + esc(first.id) + '" role="button" tabindex="-1"><span class="ixb-cell">' + IX.art(first, 28) + '</span><span><b>' + esc(r.name) + '</b></span>'
+        + '<span class="ixb-vars">' + r.members.map(([n, m]) => '<button type="button" tabindex="-1" data-pick="' + esc(m.id) + '" class="' + (m.id === S.open ? 'is-on' : '') + '" title="' + esc(m.said || m.name) + '">' + n + '</button>').join('') + '</span></div>';
     }
-    const d = ctx && ctx.d;
+    const d = ctx && ctx.d, worn = IX.isGear(r);
     let sub = '', end = '';
-    if (!d && ctx.mixed !== false) sub = '<span class="ixb-kind ' + KCLASS(r) + '">' + esc(IX.kindSay(r)) + '</span>';
+    if (!d && !worn && ctx.mixed !== false) sub = '<span class="ixb-kind ' + KCLASS(r) + '">' + esc(IX.kindSay(r)) + '</span>';
     else if (d && d.id === 'enemies') {
       // The line says where it lives; its role only when no section and no heading says it.
       const role = IX.kindSay(r), byPlace = (S.by || defaultBy(d, ctx.g)) === 'place';
@@ -777,28 +939,35 @@
       const p = byPlace ? null : placeOf(r);
       sub = (p || showRole) ? '<span class="ixb-sub-l">' + esc([showRole ? role : '', p ? p.name : ''].filter(Boolean).join(' · ')) + '</span>' : '';
     }
-    if (d && d.id === 'gear' && d.kindOf && d.kindOf.has(r.id) && !isKind(d, ctx.g)) {
-      const holder = IX.holderOf.get(r.slot);
-      sub = '<span class="ixb-sub-l">' + esc(d.kindOf.get(r.id).title) + (holder ? ' · ' + esc(holder.name) : '') + '</span>';
+    /*
+     * Gear says what it does under its name: the shot, the cost, the stats
+     * worn. An ability among the others says whose it is first, by the face of
+     * the class that holds it.
+     */
+    if (worn) {
+      const kinds = IX.domain('gear').kindOf, kind = kinds && kinds.get(r.id), holder = kind && (!d || !isKind(d, ctx.g)) && IX.holderOf.get(r.slot);
+      sub = '<span class="ixb-sub-l ixb-line">' + (holder ? '<span class="ixb-holder" title="' + esc(kind.title + ' · ' + holder.name) + '">' + IX.art(holder, 14) + '</span>' : '') + gearLine(r, true) + '</span>';
     }
-    if (d && (d.id === 'gear' || d.id === 'skins')) { const t = tierOf(r); if (t && t !== ctx.heading) end += '<span class="ixb-tier is-' + t.toLowerCase() + '">' + tierSay(t) + '</span>'; }
+    if (ctx.sort) end += '<span class="ixb-fig">' + SORTS[ctx.sort].show(SORTS[ctx.sort].of(r)) + '</span>';
+    if (worn || (d && d.id === 'skins')) { const t = tierOf(r); if (t && t !== ctx.heading) end += '<span class="ixb-tier is-' + t.toLowerCase() + '">' + tierSay(t) + '</span>'; }
     // What a creature inflicts is on its card; its line says where it lives.
     if (!d || d.id !== 'enemies') end = fxIcons(r) + end;
     if (d && d.id === 'dungeons') end = lootStrip(r, 8) + end;
-    return '<button type="button" class="ixb-row' + (S.open === r.id ? ' is-on' : '') + '" data-pick="' + esc(r.id) + '" ' + (tipOn(r) ? 'aria-label' : 'title') + '="' + esc(r.said || r.name) + '"><span class="ixb-cell">' + IX.art(r, 28) + '</span><span>'
-      + (sub && !d ? sub : '') + '<b>' + esc(shortName(r, ctx)) + '</b>' + (sub && d ? sub : '') + '</span><span class="ixb-end">' + end + '</span></button>';
+    const below = d || worn;
+    return '<button type="button" tabindex="-1" class="ixb-row' + (S.open === r.id ? ' is-on' : '') + '" data-pick="' + esc(r.id) + '" ' + (tipOn(r) ? 'aria-label' : 'title') + '="' + esc(r.said || r.name) + '"><span class="ixb-cell">' + IX.art(r, 28) + '</span><span>'
+      + (sub && !below ? sub : '') + '<b>' + esc(shortName(r, ctx)) + '</b>' + (sub && below ? sub : '') + '</span><span class="ixb-end">' + end + '</span></button>';
   }
   function tileOf(r, ctx) {
     if (r.bundle) {
       const first = r.members[0][1];
-      return '<div class="ixb-tile" data-pick="' + esc(first.id) + '" role="button" tabindex="0">' + IX.art(first, 36) + '<span>' + esc(r.name) + '</span><span class="ixb-vars">'
-        + r.members.map(([n, m]) => '<button type="button" data-pick="' + esc(m.id) + '" title="' + esc(m.said || m.name) + '">' + n + '</button>').join('') + '</span></div>';
+      return '<div class="ixb-tile" data-pick="' + esc(first.id) + '" role="button" tabindex="-1">' + IX.art(first, 36) + '<span>' + esc(r.name) + '</span><span class="ixb-vars">'
+        + r.members.map(([n, m]) => '<button type="button" tabindex="-1" data-pick="' + esc(m.id) + '" title="' + esc(m.said || m.name) + '">' + n + '</button>').join('') + '</span></div>';
     }
     const dif = r.kind === 'portal' && IX.difficultyOf(r);
     const said = esc((r.said || r.name) + (dif ? ' · difficulty ' + dif + '/10' : ''));
     // With the hover list to read, the browser's own tooltip would open beside it: the name stays for screen readers only.
-    return '<button type="button" class="ixb-tile' + (S.open === r.id ? ' is-on' : '') + '" data-pick="' + esc(r.id) + '" ' + (tipOn(r) ? 'aria-label="' + said + '"' : 'title="' + said + '"') + '>'
-      + (dif ? '<i class="ixb-pip">' + dif + '</i>' : '') + IX.art(r, 40) + '<span>' + esc(shortName(r, ctx)) + '</span>' + lootStrip(r, 4) + '</button>';
+    return '<button type="button" tabindex="-1" class="ixb-tile' + (S.open === r.id ? ' is-on' : '') + '" data-pick="' + esc(r.id) + '" ' + (tipOn(r) ? 'aria-label="' + said + '"' : 'title="' + said + '"') + '>'
+      + (dif ? '<i class="ixb-pip">' + dif + '</i>' : '') + IX.art(r, 40) + '<span>' + esc(shortName(r, ctx)) + '</span>' + (ctx.sort ? '<small class="ixb-fig">' + SORTS[ctx.sort].show(SORTS[ctx.sort].of(r)) + '</small>' : '') + lootStrip(r, 4) + '</button>';
   }
 
   /* ---------------- search ---------------- */
@@ -806,26 +975,32 @@
   function search(box) {
     box.dataset.fam = '';
     const familyOf = families.familyMembership();
-    const hits = IX.search(S.q, 800);
+    const asked = IX.ask(S.q, 800), hits = asked.hits;
     const fam = r => familyOf.get(r.id) || (IX.isTechnical(r) ? 'tech' : 'other');
     const per = count(hits.map(fam));
     const shownHits = S.qf ? hits.filter(r => fam(r) === S.qf) : hits;
     const title = id => id === 'tech' ? 'Technical objects' : id === 'other' ? 'Other' : IX.domain(id).title;
     const fams = [...per.keys()];
-    box.innerHTML = '<div class="ixb-head"><div><h2>“' + esc(S.q.trim()) + '”</h2><p>' + (hits.length ? (hits.length >= 800 ? 'The first 800 matches' : n0(hits.length) + (hits.length === 1 ? ' match' : ' matches')) + '. Enter opens the first.' : 'Nothing has that name.') + '</p></div></div>'
-      + (fams.length > 1 ? '<div class="ixb-tools"><button type="button" class="ixb-chip' + (S.qf ? '' : ' is-on') + '" data-qf="">All <small>' + hits.length + '</small></button>'
-        + fams.map(id => '<button type="button" class="ixb-chip' + (S.qf === id ? ' is-on' : '') + '" data-qf="' + id + '">' + esc(title(id)) + ' <small>' + per.get(id) + '</small></button>').join('') + '</div>' : '')
+    found = { all: hits.length, per };
+    // The words read as a property are shown as one, so nobody wonders why a ring without "ring" in its name is there.
+    const meant = asked.narrows.map(n => '<span class="ixb-meant">' + (n.sort === 'tier' ? '<span class="ixb-tier is-' + n.id.toLowerCase() + '">' + esc(n.say) + '</span>'
+      : (n.sort === 'class' ? IX.art(IX.records.get(n.id), 18) : n.sort === 'slot' ? IX.art(IX.records.get(IX.slots[n.id][1]), 16) : '') + esc(n.say)) + '</span>').join('');
+    const many = shownHits.length < hits.length ? n0(shownHits.length) + ' of ' + n0(hits.length) : hits.length >= 800 ? 'The first 800' : n0(hits.length);
+    box.innerHTML = '<div class="ixb-head"><div><h2>“' + esc(S.q.trim()) + '”' + (S.qf && fams.includes(S.qf) ? ' <small>in ' + esc(title(S.qf)) + '</small>' : '') + '</h2><p>'
+      + (hits.length ? meant + '<span>' + many + (hits.length === 1 ? ' match' : ' matches') + '</span><span class="ixb-keys"> <kbd>Enter</kbd> opens the first, <kbd>↓</kbd> walks them</span>' : '<span>Nothing has that name.</span>' + (asked.near.length ? ' The nearest:' : '')) + '</p></div>'
+      + '<div class="ixb-right"><button type="button" class="ixb-chip" data-unsearch>Clear</button></div></div>'
       + '<div id="ixbList"></div><div class="ixb-sentinel" id="ixbSentinel"></div>';
     const parts = new Map();
     for (const r of shownHits) { const k = fam(r); (parts.get(k) || parts.set(k, []).get(k)).push(r); }
     // A group of one kind (all dungeons) does not say the kind on every line.
     pending = [...parts].map(([k, rows]) => ({ title: title(k), rows, mixed: new Set(rows.map(IX.kindSay)).size > 1 }));
     if (pending.length === 1) pending[0].bare = true;
+    if (!hits.length && asked.near.length) pending = [{ title: '', rows: asked.near, bare: true }];
     const ctx = { d: null };
     ctxNow = ctx; viewNow = 'rows';
     more('rows', ctx);
     observe('rows', ctx);
-    searchFirst = shownHits[0] ? shownHits[0].id : '';
+    searchFirst = (shownHits[0] || asked.near[0] || { id: '' }).id;
   }
 
   // A family's taste: one picture per section, then its most telling members, no sprite twice.
@@ -838,6 +1013,24 @@
     const some = d.groups.slice(0, 7);
     return some.map(g => '<button type="button" data-f="' + d.id + '" data-s="' + esc(g.id) + '">' + esc(g.title) + '</button>').join('')
       + (d.groups.length > some.length ? '<button type="button" data-f="' + d.id + '">+' + (d.groups.length - some.length) + ' more</button>' : '');
+  }
+  /*
+   * The classes side by side: what each holds, and its eight maxima, each with
+   * a bar that is full at the best of the family. A column's heading ranks the
+   * classes by it; the best of a column is framed.
+   */
+  const TOP_OF = { MAXHP: 'hpTop', MAXMP: 'mpTop', ATT: 'attTop', DEF: 'defTop', SPD: 'spdTop', DEX: 'dexTop', VIT: 'vitTop', WIS: 'wisTop' };
+  function classBoard(rows) {
+    const top = (r, k) => (r.stats || {})[TOP_OF[k]] || 0, by = STAT_ORDER.includes(S.sort) ? S.sort : '';
+    const order = IX.domain('classes').sortBy, best = {};
+    for (const k of STAT_ORDER) best[k] = Math.max(1, ...rows.map(r => top(r, k)));
+    const list = rows.slice().sort((a, b) => (by ? top(b, by) - top(a, by) : 0) || order(a) - order(b));
+    return '<div class="ixb-board"><div class="ixb-crow is-head"><span></span><span></span><span class="ixb-kit">Holds</span>'
+      + STAT_ORDER.map(k => '<button type="button" data-order="' + k + '" class="' + (by === k ? 'is-on' : '') + '" aria-pressed="' + (by === k) + '" title="' + (by === k ? 'Back to the game’s order' : 'Highest ' + STAT_SAY[k].toLowerCase() + ' first') + '">' + statWord(k, STAT_SHORT[k]) + '<i aria-hidden="true">' + (by === k ? '▾' : '') + '</i></button>').join('') + '</div>'
+      + list.map(r => '<button type="button" tabindex="-1" class="ixb-row ixb-crow' + (S.open === r.id ? ' is-on' : '') + '" data-pick="' + esc(r.id) + '" aria-label="' + esc(r.name + ': ' + STAT_ORDER.map(k => top(r, k) + ' ' + STAT_SAY[k].toLowerCase()).join(', ')) + '">'
+        + '<span class="ixb-cell">' + IX.art(r, 32) + '</span><b>' + esc(r.name) + '</b>'
+        + '<span class="ixb-kit">' + (r.slots || []).map(s => { const p = IX.slots[s] && IX.records.get(IX.slots[s][1]); return p ? '<span title="' + esc(IX.slots[s][0]) + '">' + IX.art(p, 18) + '</span>' : ''; }).join('') + '</span>'
+        + STAT_ORDER.map(k => { const v = top(r, k); return '<span class="ixb-cstat' + (v === best[k] ? ' is-best' : '') + '" style="--tint:' + STAT_TINT[k] + '"><em>' + v + '</em><i><u style="width:' + (100 * v / best[k]).toFixed(1) + '%"></u></i></span>'; }).join('') + '</button>').join('') + '</div>';
   }
   /*
    * The events, each as a card like the overview's: its name and how many
@@ -861,8 +1054,8 @@
       ...e.spawns.filter(s => marks(s)).map(s => [s.name, marks(s)])].filter(Boolean);
     return '<div class="ixb-evgrid">' + rows.slice().sort((a, b) => d.sortBy(a) - d.sortBy(b)).map(r => {
       const e = r.event, ids = families.eventFaces(r), say = lines(e), shown = say.slice(0, 4);
-      // Every creature the event names, pictured or not: two of Christmas's three have no card in the Index.
-      const named = new Set([...e.spawns.map(s => s.id || s.name), ...ids]).size;
+      // Every creature the event names, pictured or not, as its card counts them: two of Christmas's three have no card in the Index.
+      const named = window.RealmCardExtras.crowd(e).size;
       return '<div class="ixb-famcard"><button type="button" class="ixb-t" data-pick="' + esc(r.id) + '">'
         + '<span class="ixb-tpic">' + IX.art(r, 30) + '</span><b>' + esc(e.name) + '</b><small>' + named + (named === 1 ? ' creature' : ' creatures') + '</small></button>'
         + '<p class="ixb-evwhen">' + esc(e.when) + '</p><p>' + esc(e.summary) + '</p>'
@@ -876,18 +1069,57 @@
   /*
    * The page before a family is chosen: every family as a card that fills
    * the room it has - what it holds, a strip of its members, its sections
-   * one click away. Nothing under them, so the page never needs to scroll.
+   * one click away - and what the last update brought as the twelfth, so two
+   * rows of six fill the panel and it never needs to scroll.
    */
   function landing(box) {
     box.dataset.fam = 'overview';
-    box.innerHTML = '<div class="ixb-landing"><div class="ixb-head"><div><h2>Index</h2><p>Pick a family, or search with <b>/</b>.</p></div></div>'
-      + '<div class="ixb-hub">' + ORDER.map(id => IX.domain(id)).map(d => '<div class="ixb-famcard"><button type="button" class="ixb-t" data-f="' + d.id + '">'
-        + '<span class="ixb-tpic">' + IX.art(IX.records.get(d.pic), 30) + '</span><b>' + esc(d.title) + '</b><small>' + n0(d.ids.length) + '</small></button>'
-        + '<p>' + esc(d.blurb) + '</p>'
-        + '<div class="ixb-strip">' + sampleOf(d, 90).map(id => '<button type="button" data-pick="' + esc(id) + '" title="' + esc(IX.records.get(id).said || IX.records.get(id).name) + '">' + IX.art(IX.records.get(id), 34) + '</button>').join('') + '</div>'
-        + (d.groups.length > 1 ? '<div class="ixb-secs">' + hubSections(d) + '</div>' : '') + '</div>').join('') + '</div></div>';
+    const face = (id, r = IX.records.get(id)) => '<button type="button" data-pick="' + esc(id) + '" title="' + esc(r.said || r.name) + '">' + IX.art(r, 34) + '</button>';
+    // An event has no picture of its own but the creature that stands for it.
+    const faces = d => d.id === 'events' ? d.ids.filter(id => IX.hasPicture(IX.records.get(id))) : sampleOf(d, 90);
+    box.innerHTML = '<div class="ixb-landing"><div class="ixb-hub">' + ORDER.map(id => IX.domain(id)).map(d => {
+      const lost = !d.ids.length && missingOf(d.id);
+      return '<div class="ixb-famcard"><button type="button" class="ixb-t" data-f="' + d.id + '">'
+        + '<span class="ixb-tpic">' + IX.art(IX.records.get(d.pic), 30) + '</span><span><b>' + esc(d.title) + '</b><small>' + (lost ? '–' : n0(d.ids.length)) + '</small></span></button>'
+        + (lost ? lostLine(d) : '<p>' + esc(d.blurb) + '</p><div class="ixb-strip">' + faces(d).map(id => face(id)).join('') + '</div>'
+          + (d.groups.length > 1 ? '<div class="ixb-secs">' + hubSections(d) + '</div>' : '')) + '</div>';
+    }).join('') + newCard(face) + '</div></div>';
     fitStrips();
   }
+  /*
+   * What the last client update added, from the page that tells it
+   * (assets/whats-new/index.json): the gear and the skins a player can wear,
+   * the places to go. Its other drawer is the client's plumbing. What the
+   * Index does not list (hidden, or another copy of a name) is left out.
+   */
+  const NEW_DRAWERS = ['weapons', 'abilities', 'armour', 'rings', 'places', 'skins'];
+  function newRecords() {
+    if (!IX.news || !IX.news.drawers) return [];
+    if (IX.news.ours) return IX.news.ours;
+    const listed = families.familyMembership(), by = new Map();
+    for (const r of IX.list) if (listed.has(r.id)) for (const k of [r.clientId, r.alias, r.name]) if (k && !by.has(k)) by.set(k, r);
+    const out = new Set();
+    for (const k of NEW_DRAWERS) for (const x of (IX.news.drawers[k] || {}).added || []) { const r = by.get(x.id); if (r && IX.hasPicture(r)) out.add(r); }
+    return IX.news.ours = [...out];
+  }
+  function newCard(face) {
+    // The update's own day and name, as What's New gives them; "made" is the day the client was read.
+    const ours = newRecords(), notes = (IX.news && IX.news.notes) || {}, day = new Date((notes.date || (IX.news && IX.news.made) || '') + 'T00:00:00Z');
+    if (!ours.length || isNaN(day)) return '';
+    return '<div class="ixb-famcard is-new"><a class="ixb-t" href="#news"><span class="ixb-tpic">' + IX.art(ours[0], 30) + '</span><span><b>New</b><small>'
+      + esc(day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })) + '</small></span></a>'
+      + '<p>' + esc(notes.title || 'What the last update added.') + '</p><div class="ixb-strip">' + ours.map(r => face(r.id, r)).join('') + '</div>'
+      + '<div class="ixb-secs"><a href="#news">All of what’s new</a></div></div>';
+  }
+  /*
+   * A family whose file did not come (web/index-page.js asks for it three
+   * times): said as such, with the way to ask again, not as a family of none.
+   */
+  const FILLED_BY = { status: 'status', events: 'events' };
+  const missingOf = id => (D && D.missing && FILLED_BY[id] && D.missing(FILLED_BY[id])) || '';
+  const lostLine = d => missingOf(d.id) === 'asking' ? '<p class="ixb-lost">Loading</p>'
+    : '<p class="ixb-lost">' + esc(d.title) + ' did not load. <button type="button" class="ixb-chip" data-again="' + esc(FILLED_BY[d.id]) + '">Try again</button></p>';
+  const lostFamily = d => '<div class="ixb-head"><div><h2>' + esc(d.title) + '</h2></div></div>' + lostLine(d);
   // A strip shows whole rows only: a picture the card would cut in half is left out.
   function fitStrips() {
     for (const strip of document.querySelectorAll('#ixbMid .ixb-strip')) {
@@ -946,17 +1178,67 @@
       if (tall > 2 && tall < want) one.style.zoom = (want / tall).toFixed(3);
     }
   }
+  /*
+   * The row a reader is looking at stays where it is on the screen while the
+   * list changes shape round it: a card opened beside it takes half its
+   * columns, one shut gives them back, and every row above moves. The row is
+   * the one just picked, or the open one when it is in sight, or the first
+   * that is.
+   */
+  function holdRow(act, picked, stood) {
+    const box = $('ixbMid'), inSight = one => { const a = one.getBoundingClientRect(), b = box.getBoundingClientRect(); return a.bottom > b.top + 8 && a.top < b.bottom - 8; };
+    const rows = [...document.querySelectorAll('#ixbList :is(.ixb-row, .ixb-tile)')];
+    const row = getComputedStyle(box).overflowY === 'visible' ? null
+      : picked || rows.find(one => one.classList.contains('is-on') && inSight(one)) || rows.find(inSight);
+    const at = () => row.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    const was = row && (stood === undefined ? at() : stood);
+    act();
+    if (!row || !row.isConnected) return;
+    scaleList();
+    const top = box.scrollTop + at() - was;
+    // Fewer, longer lines hold the same rows higher up: draw on until the row can be where it was.
+    for (let guard = 0; guard < 30 && pending.length && box.scrollHeight - box.clientHeight < top; guard++) more(viewNow, ctxNow);
+    box.scrollTop = top;
+  }
+  // The list's room decides its scale: 1 up to 900px wide, then larger, to half again on a wide screen.
+  function scaleList() {
+    const box = $('ixbMid'), css = getComputedStyle(box), wide = box.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+    const k = Math.max(1, Math.min(1.5, wide / 900));
+    box.style.setProperty('--k', k.toFixed(3));
+    box.style.setProperty('--kt', (1 + (k - 1) * 0.5).toFixed(3));
+  }
+  function markOpen() {
+    document.querySelectorAll('#ixbMid .is-on[data-pick]').forEach(x => x.classList.remove('is-on'));
+    if (S.open) document.querySelectorAll('#ixbMid [data-pick="' + CSS.escape(S.open) + '"]').forEach(x => { x.classList.add('is-on'); (x.closest('.ixb-row,.ixb-tile') || x).classList.add('is-on'); });
+  }
+  /*
+   * Where each list and each card had been read to, while the page is open:
+   * Back returns to the place, not to the top.
+   */
+  const listPlace = new Map(), cardPlace = new Map();
+  let drawnList = '';
+  const listKey = () => JSON.stringify(KEYS.filter(k => k !== 'open' && k !== 'wide').map(k => S[k]).concat([...S.tags].sort().join(), S.tech));
+  function keepPlaces() { listPlace.set(drawnList, $('ixbMid').scrollTop); }
   function openCard(id, from) {
     hideTip();
+    keepPlaces();
     S.open = id;
-    document.querySelectorAll('#ixbMid .is-on[data-pick]').forEach(x => x.classList.remove('is-on'));
-    if (from && from.closest('#ixbMid')) (from.closest('.ixb-row,.ixb-tile') || from).classList.add('is-on');
+    // Opened from the overview: its own family comes with it.
+    if (placeOpen()) { $('ixbMid').scrollTop = 0; all(); reveal(); return; }
+    const row = from && from.closest('#ixbList') && (from.closest('.ixb-row,.ixb-tile') || from);
+    if (row) rove(row);
+    holdRow(() => { if (IX.records.has(id)) $('ixBody').classList.add('has-card'); markOpen(); }, row);
     card(); writeHash();
   }
   function closeCard() {
-    S.open = '';
-    document.querySelectorAll('#ixbMid .is-on[data-pick]').forEach(x => x.classList.remove('is-on'));
-    card(); writeHash();
+    const id = S.open, held = document.activeElement;
+    keepPlaces();
+    holdRow(() => { S.open = ''; card(); });
+    markOpen();
+    // The keyboard goes back to the row it opened, not to the top of the page.
+    const row = id && document.querySelector('#ixbList [data-pick="' + CSS.escape(id) + '"]');
+    if (row && (!held || held === document.body || !held.isConnected || held.closest('#ixbCard'))) { rove(row); row.focus({ preventScroll: true }); }
+    writeHash();
   }
   // A link followed inside the card, or the card shut there: the list and the address follow it.
   let closing = false;
@@ -965,25 +1247,86 @@
     // Back, Forward or a link from another tool: the address already says it, and is read whole on hashchange.
     const hash = location.hash, at = hash.indexOf('?');
     if (/^#\/?index\b/.test(hash) && (new URLSearchParams(at < 0 ? '' : hash.slice(at + 1)).get('open') || '') === id) return;
+    keepPlaces();
     S.open = id;
-    document.querySelectorAll('#ixbMid .is-on[data-pick]').forEach(x => x.classList.remove('is-on'));
-    if (id) document.querySelectorAll('#ixbMid [data-pick="' + CSS.escape(id) + '"]').forEach(x => (x.closest('.ixb-row,.ixb-tile') || x).classList.add('is-on'));
+    markOpen();
     writeHash();
   }
 
   /* ---------------- events ---------------- */
-  function all() { rail(); mid(); card(); writeHash(); }
+  function all() { rail(); list(); card(); writeHash(); }
+  const inBox = row => { const a = row.getBoundingClientRect(), b = $('ixbMid').getBoundingClientRect(); return a.top >= b.top && a.bottom <= b.bottom; };
+  // As far down as the list had been read, drawing as much of it as that takes.
+  function backTo(top) {
+    const box = $('ixbMid');
+    scaleList();
+    for (let guard = 0; guard < 30 && pending.length && box.scrollHeight - box.clientHeight < top; guard++) more(viewNow, ctxNow);
+    box.scrollTop = top;
+  }
+  // And the card: it lays itself out over a few frames, so its place is given back once it is tall enough.
+  function cardBack() {
+    const id = S.open, top = cardPlace.get(id), box = $('ixCard');
+    if (!id || !top) return;
+    let left = 40;
+    (function again() {
+      if (S.open !== id || !left--) return;
+      if (box.dataset.at === id && box.querySelector('.pc') && box.scrollHeight - box.clientHeight >= top) { box.scrollTop = top; if (left > 6) left = 6; }
+      requestAnimationFrame(again);
+    })();
+  }
   // Opened from an address or by Back: the open card's line is drawn and brought into sight.
   function reveal() {
     if (!S.open) return;
     const sel = '#ixbList [data-pick="' + CSS.escape(S.open) + '"]';
     for (let guard = 0; guard < 30 && !document.querySelector(sel) && pending.length; guard++) more(viewNow, ctxNow);
     const it = document.querySelector(sel);
-    if (it) it.scrollIntoView({ block: 'center' });
+    if (it) { rove(it); it.scrollIntoView({ block: 'center' }); }
+  }
+  /*
+   * The keyboard in the list. The list is one stop of the Tab key; inside it
+   * the arrows go to the row beside, above or under, wherever the columns put
+   * it, and Home and End to its ends.
+   */
+  function rove(to) {
+    const box = $('ixbList');
+    if (!box) return;
+    const now = box.querySelector('[data-pick][tabindex="0"]');
+    to = to || now || box.querySelector('.is-on[data-pick]') || box.querySelector('[data-pick]');
+    if (!to || to === now) return;
+    if (now) now.tabIndex = -1;
+    to.tabIndex = 0;
+  }
+  function stepRow(from, key) {
+    const rows = () => [...document.querySelectorAll('#ixbList :is(.ixb-row, .ixb-tile)[data-pick]')];
+    let all = rows();
+    const row = from.closest('.ixb-row,.ixb-tile'), at = all.indexOf(row);
+    if (at < 0) return null;
+    if (key === 'Home') return all[0];
+    if (key === 'End') return all[all.length - 1];
+    if (key === 'ArrowRight' || key === 'ArrowLeft') {
+      // A line that holds several of one name (I, II, III) is walked through them.
+      const parts = [row, ...row.querySelectorAll('.ixb-vars [data-pick]')], to = parts[parts.indexOf(from) + (key === 'ArrowRight' ? 1 : -1)];
+      return to || all[at + (key === 'ArrowRight' ? 1 : -1)] || null;
+    }
+    const down = key === 'ArrowDown', a = row.getBoundingClientRect();
+    for (let turn = 0; turn < 2; turn++) {
+      let best = null, line = null, off = 0;
+      for (let i = at + (down ? 1 : -1); all[i]; i += down ? 1 : -1) {
+        const b = all[i].getBoundingClientRect();
+        if (down ? b.top < a.bottom - 2 : b.bottom > a.top + 2) continue;
+        if (line === null) line = b.top; else if (Math.abs(b.top - line) > 2) break;
+        const far = Math.abs(b.left - a.left);
+        if (!best || far < off) { best = all[i]; off = far; }
+      }
+      if (best || !down || !pending.length) return best;
+      more(viewNow, ctxNow); all = rows();
+    }
+    return null;
   }
   // Going somewhere in the families (the overview, a family, a section) shuts the card that was open.
   function openFamily(f, s) {
-    S.f = f; S.s = s || ''; S.q = ''; S.qf = ''; S.by = ''; S.view = ''; clearFilters(); S.tech = false;
+    keepPlaces();
+    S.f = f; S.s = s || ''; S.q = ''; S.qf = ''; S.by = ''; S.view = ''; S.sort = ''; clearFilters(); S.tech = false;
     S.open = '';
     $('ixbMid').scrollTop = 0; all();
   }
@@ -997,7 +1340,7 @@
   function wire() {
     const page = $('pageIndex');
     page.addEventListener('click', e => {
-      const t = e.target.closest('[data-home],[data-f],[data-pick],[data-tag],[data-tech],[data-view],[data-clear],[data-close],[data-wide],[data-hand],[data-qf],[data-dd-open],[data-ddk]');
+      const t = e.target.closest('[data-home],[data-f],[data-pick],[data-tag],[data-tech],[data-view],[data-clear],[data-close],[data-wide],[data-hand],[data-dd-open],[data-ddk],[data-order],[data-unsearch],[data-again]');
       // One menu open at a time; its own button toggles it, a click anywhere else shuts it.
       const openOne = document.querySelector('#ixbMid .ixb-dd.is-open');
       if (t && t.dataset.ddOpen) {
@@ -1008,68 +1351,117 @@
       }
       if (openOne) shutMenu(openOne);
       if (!t || !t.closest('#ixBody')) return;
-      if (t.dataset.ddk !== undefined) { S[t.dataset.ddk] = t.dataset.ddv; mid(); writeHash(); return; }
+      if (t.dataset.ddk !== undefined) { S[t.dataset.ddk] = t.dataset.ddv; list(); writeHash(); return; }
+      // A second click on a column's heading gives the game's order back.
+      if (t.dataset.order) { S.sort = S.sort === t.dataset.order ? '' : t.dataset.order; list(); writeHash(); return; }
+      if (t.dataset.unsearch !== undefined) { S.q = ''; S.qf = ''; rail(); list(); writeHash(); $('ixbSearch').focus(); return; }
+      if (t.dataset.again) { D.again(t.dataset.again); return; }
+      if (S.q.trim() && t.closest('#ixbRail') && (t.dataset.home !== undefined || t.dataset.f)) {
+        // While something is typed the menu narrows the matches; the same family again, or the first line, widens them.
+        S.qf = t.dataset.f && S.qf !== t.dataset.f ? t.dataset.f : '';
+        list(); $('ixbMid').scrollTop = 0; writeHash(); return;
+      }
       if (t.dataset.home !== undefined) { openFamily(''); return; }
       if (t.dataset.close !== undefined) { closeCard(); return; }
-      if (t.dataset.wide !== undefined) { S.wide = S.wide ? '' : '1'; card(); writeHash(); return; }
+      if (t.dataset.wide !== undefined) { holdRow(() => { S.wide = S.wide ? '' : '1'; $('ixBody').classList.toggle('is-wide', Boolean(S.wide)); }); card(); writeHash(); return; }
       if (t.dataset.hand) { const h = t.dataset.hand; if (hands.has(h)) hands.delete(h); else hands.add(h); store(HANDS, [...hands]); rail(); return; }
-      if (t.dataset.qf !== undefined) { S.qf = t.dataset.qf; mid(); writeHash(); return; }
       if (t.dataset.f) {
         if (t.dataset.unfold) { hands.add(t.dataset.unfold); store(HANDS, [...hands]); }
         openFamily(t.dataset.f, t.dataset.s); return;
       }
       if (t.dataset.pick) { openCard(t.dataset.pick, t); return; }
-      if (t.dataset.tag) { if (S.tags.has(t.dataset.tag)) S.tags.delete(t.dataset.tag); else S.tags.add(t.dataset.tag); mid(); writeHash(); return; }
-      if (t.dataset.tech !== undefined) { S.tech = !S.tech; mid(); writeHash(); return; }
-      if (t.dataset.view) { S.view = t.dataset.view; mid(); writeHash(); return; }
-      if (t.dataset.clear !== undefined) { clearFilters(); mid(); writeHash(); }
+      if (t.dataset.tag) { if (S.tags.has(t.dataset.tag)) S.tags.delete(t.dataset.tag); else S.tags.add(t.dataset.tag); list(); writeHash(); return; }
+      if (t.dataset.tech !== undefined) { S.tech = !S.tech; list(); writeHash(); return; }
+      if (t.dataset.view) { S.view = t.dataset.view; list(); writeHash(); return; }
+      if (t.dataset.clear !== undefined) { clearFilters(); list(); writeHash(); }
     });
     page.addEventListener('change', e => {
       const t = e.target;
       if (!t.closest('#ixbMid')) return;
-      if (t.dataset.sel) { S[t.dataset.sel] = t.value; mid(); writeHash(); }
-      if (t.dataset.by !== undefined) { S.by = t.value; mid(); writeHash(); }
+      if (t.dataset.sel) { S[t.dataset.sel] = t.value; list(); writeHash(); }
+      if (t.dataset.by !== undefined) { S.by = t.value; list(); writeHash(); }
     });
     document.addEventListener('keydown', e => {
       if (!onIndex()) return;
       const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
       if (e.key === '/' && !typing) { e.preventDefault(); $('ixbSearch').focus(); $('ixbSearch').select(); return; }
       if (e.target.id === 'ixbSearch' && e.key === 'Enter' && S.q.trim() && searchFirst) { openCard(searchFirst); return; }
+      if (e.target.id === 'ixbSearch' && e.key === 'ArrowDown') {
+        const first = document.querySelector('#ixbList [data-pick], #ixbMid .ixb-hub button');
+        if (first) { e.preventDefault(); rove(first); first.focus(); }
+        return;
+      }
+      const dd = e.target.closest && e.target.closest('#ixbMid .ixb-dd');
+      if (dd && /^(Arrow(Down|Up)|Home|End)$/.test(e.key)) {
+        e.preventDefault();
+        if (!dd.classList.contains('is-open')) dd.querySelector('.ixb-dd-btn').click();
+        const rows = [...dd.querySelectorAll('.ixb-dd-menu > button:not(:disabled)')], at = rows.indexOf(e.target);
+        const to = e.key === 'Home' ? 0 : e.key === 'End' ? rows.length - 1 : at < 0 ? Math.max(0, rows.findIndex(x => x.classList.contains('is-on'))) : at + (e.key === 'ArrowDown' ? 1 : -1);
+        if (rows[to]) rows[to].focus();
+        return;
+      }
+      if (e.target.closest && e.target.closest('#ixbList [data-pick]') && /^(Arrow\w+|Home|End)$/.test(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        const to = stepRow(e.target.closest('[data-pick]'), e.key);
+        if (to) { e.preventDefault(); rove(to); to.focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); $('ixbSearch').focus(); }
+        return;
+      }
       if (e.key === 'Escape') {
         hideTip();
         const open = document.querySelector('#ixbMid .ixb-dd.is-open');
         if (open) { shutMenu(open); open.querySelector('.ixb-dd-btn').focus(); return; }
-        if (e.target.id === 'ixbSearch' && S.q) { S.q = ''; e.target.value = ''; writeHash(); mid(); railFams(); return; }
+        if (e.target.id === 'ixbSearch' && S.q) { S.q = ''; S.qf = ''; e.target.value = ''; writeHash(); rail(); list(); return; }
         if (S.open && !typing) closeCard();
       }
       // A bundled line is a div: Enter opens it like a button.
       if (e.key === 'Enter' && e.target.matches('div[data-pick]')) openCard(e.target.dataset.pick, e.target);
     });
     wireTip();
-    document.addEventListener('realmindex:card', e => followCard(e.detail.id));
+    let cardAt = '';
+    document.addEventListener('realmindex:card', e => { cardAt = e.detail.id; $('ixCard').dataset.at = cardAt; followCard(cardAt); });
+    $('ixCard').addEventListener('scroll', () => { if (cardAt) cardPlace.set(cardAt, $('ixCard').scrollTop); }, { passive: true });
     document.addEventListener('realmindex:loved', () => rail());
     // RealmEye's archive arrives after the page: places, roles, biomes, dungeon events.
     document.addEventListener('realmindex:realmeye', () => {
       readRecords(); buildDomains();
-      const typing = document.activeElement && document.activeElement.id === 'ixbSearch', top = $('ixbMid').scrollTop;
-      rail(); mid(); card();   // card(): a link to one of RealmEye's own records can be answered now
-      $('ixbMid').scrollTop = top;
-      if (typing) { const q = $('ixbSearch'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+      const top = $('ixbMid').scrollTop, placed = placeOpen();
+      rail(); list(); card();   // card(): a link to one of RealmEye's own records can be answered now
+      if (placed) { writeHash(); reveal(); } else backTo(top);
+    });
+    // Where the row of a card stands before the address opens or shuts it: the site's own reading of the address comes
+    // first and gives the card its room, so on hashchange the row has already moved.
+    let stood = null;
+    window.addEventListener('popstate', () => {
+      stood = null;
+      if (!onIndex()) return;
+      const id = new URLSearchParams(location.hash.split('?')[1] || '').get('open') || S.open;
+      const lit = id && document.querySelector('#ixbList [data-pick="' + CSS.escape(id) + '"]'), row = lit && lit.closest('.ixb-row,.ixb-tile');
+      if (row && inBox(row)) stood = { row, top: row.getBoundingClientRect().top - $('ixbMid').getBoundingClientRect().top };
     });
     // Back and Forward, and a link from another tool (#index?open=...).
     window.addEventListener('hashchange', () => {
       if (!onIndex() || !/^#\/?index\b/.test(location.hash)) return;
+      keepPlaces();
+      const shut = S.open;
       readHash();
-      lastStep = ['f', 's', 'open'].map(k => S[k]).join('|');
-      rail(); mid(); card(); reveal();
+      lastStep = stepNow();
+      writeHash();                                        // a link to a card alone now says its family too
+      if (listKey() === drawnList) {
+        // Only the card changes: the list stays as it is, where it is.
+        const { row: held, top } = stood || {};
+        holdRow(() => { $('ixBody').classList.toggle('has-card', IX.records.has(S.open)); if (!S.open) card(); }, held, top);
+        markOpen();
+        if (S.open) card(); else if (shut) rove(document.querySelector('#ixbList [data-pick="' + CSS.escape(shut) + '"]'));
+        const row = S.open && document.querySelector('#ixbList [data-pick="' + CSS.escape(S.open) + '"]');
+        if (S.open && (!row || !inBox(row))) reveal();
+      } else {
+        rail(); list(); card();
+        backTo(listPlace.get(drawnList) || 0);
+        const row = S.open && document.querySelector('#ixbList [data-pick="' + CSS.escape(S.open) + '"]');
+        if (S.open && (!row || !inBox(row))) reveal();
+      }
+      cardBack();
     });
-    // The list's room decides its scale: 1 up to 900px wide, then larger, to half again on a wide screen.
-    new ResizeObserver(([e]) => {
-      if (!S.f && !S.q.trim()) fitStrips();
-      const k = Math.max(1, Math.min(1.5, e.contentRect.width / 900));
-      $('ixbMid').style.setProperty('--k', k.toFixed(3));
-      $('ixbMid').style.setProperty('--kt', (1 + (k - 1) * 0.5).toFixed(3));
-    }).observe($('ixbMid'));
+    new ResizeObserver(() => { if (!S.f && !S.q.trim()) fitStrips(); scaleList(); }).observe($('ixbMid'));
     new ResizeObserver(sizeCard).observe($('ixCard'));
     // The card is drawn and redrawn by its own module: its pictures are fitted once it has settled.
     let fitting = 0;
@@ -1078,13 +1470,42 @@
   }
 
   /* ---------------- start ---------------- */
-  let mounted = null, wired = false;
+  /*
+   * The page in its shape while the Index is read (twelve megabytes, some
+   * seconds the first time): the families by name, grey where their pictures
+   * and counts will be, and grey rows, or the overview's cards. The card says
+   * who it is by itself (web/fiches-c.js) as soon as the record is in.
+   */
+  const NAMES = { classes: 'Classes', dungeons: 'Dungeons', biomes: 'Realm biomes', events: 'Events', status: 'Status effects', enemies: 'Enemies', gear: 'Gear', sets: 'Sets', skins: 'Skins', bag: 'Consumables & bag', enchants: 'Enchantments' };
+  function waiting() {
+    const box = $('ixBody'), rail = $('ixbRail'), mid = $('ixbMid');
+    if (mountedOnce || !rail || !mid || rail.firstElementChild) return;
+    const p = new URLSearchParams(location.hash.split('?')[1] || ''), f = NAMES[p.get('f')] ? p.get('f') : '';
+    const grey = (w, h) => '<span class="ixb-grey" style="width:' + w + 'px;height:' + h + 'px"></span>';
+    box.classList.add('is-waiting');
+    rail.innerHTML = '<input class="ixb-find" type="search" aria-label="Search" placeholder="Search everything…' + (innerWidth > 760 ? '  ( / )' : '') + '" value="' + esc(p.get('q') || '') + '" disabled>'
+      + '<div class="ixb-fams"><span class="ixb-fam' + (f || p.get('open') ? '' : ' is-on') + '"><span class="ixb-homeglyph">⌂</span><b>Overview</b><small></small></span>'
+      + ORDER.map(id => '<span class="ixb-fam' + (id === f ? ' is-on' : '') + '"><span class="ixb-grey"></span><b>' + esc(NAMES[id]) + '</b><small></small></span>').join('') + '</div>';
+    mid.setAttribute('aria-busy', 'true');
+    mid.innerHTML = !f && !p.get('q') && !p.get('open')
+      ? '<div class="ixb-landing"><div class="ixb-hub">' + ORDER.map(id => '<div class="ixb-famcard"><span class="ixb-t"><span class="ixb-tpic"></span><span><b>' + esc(NAMES[id]) + '</b><small>&nbsp;</small></span></span></div>').join('') + '<div class="ixb-famcard"></div></div></div>'
+      : '<div class="ixb-head"><span class="ixb-big"></span><div><h2>' + (NAMES[f] ? esc(NAMES[f]) : grey(150, 24)) + '</h2><p>Reading the Index</p></div></div><div class="ixb-rows">'
+        + Array.from({ length: 36 }, (_, i) => '<div class="ixb-row"><span class="ixb-cell"></span><span>' + grey(90 + (i * 37) % 70, 11) + '</span></div>').join('') + '</div>';
+  }
+  // What the last update added, for the overview's last card: a small file, asked for once the page is up.
+  async function readNews() {
+    const kept = bundle() && bundle().whatsNew && bundle().whatsNew.index;
+    IX.news = kept || await twice(() => fetch('assets/whats-new/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))).catch(() => null);
+    if (IX.news && !S.f && !S.q.trim() && $('ixbMid').dataset.fam === 'overview') list();
+  }
+  let mounted = null, mountedOnce = false, wired = false;
   function mount() {
     if (mounted) return mounted;
     mounted = (async () => {
       if (typeof RealmIndex === 'undefined') return false;
       // start() puts the page's own markup back after a load that failed, so
       // the rail is looked for after it, not before.
+      waiting();
       if (!await RealmIndex.start() || !$('ixbRail')) return false;
       D = RealmIndex.data();
       await readExtras();
@@ -1094,15 +1515,22 @@
       $('ixbClose').title = 'Close (Esc)';
       if (!wired) { wire(); wired = true; }
       lastStep = null;
+      mountedOnce = true;
+      $('ixBody').classList.remove('is-waiting');
+      $('ixbMid').removeAttribute('aria-busy');
+      scaleList();
       all();
       reveal();
       sizeCard();
+      readNews();
       return true;
     })().catch(err => { console.error(err); return false; })
       // Nothing that failed is kept: the next visit to the Index tries again.
-      .then(ok => { if (!ok) mounted = null; return ok; });
+      .then(ok => { if (!ok) { mounted = null; $('ixBody').classList.remove('is-waiting'); } return ok; });
     return mounted;
   }
+  // The page may be on screen, waiting for this very file.
+  if (document.body && document.body.dataset && document.body.dataset.page === 'index') waiting();
   window.RealmIndexBrowse = { mount };
   if (typeof module !== 'undefined' && module.exports) module.exports = { mount };
 })();

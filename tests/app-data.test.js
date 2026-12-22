@@ -24,10 +24,16 @@ const source = read('web/app.js').replace(/\r\n/g, '\n');
 const adapters = [source, source.replace(/\n/g, '\r\n')].map(text => harness(state, () => catalogue, text));
 const [adapter] = adapters;
 let cases = 0;
+// The corpus predates the tier a sent enchantment now carries: everything else
+// about a hand-over is compared with it, and the tiers are checked below.
+function apart(answer) {
+  for (const slot of (answer.value && answer.value.setup.slots) || []) delete slot.tiers;
+  return answer;
+}
 function parity(actual, expected, label) { assert.deepEqual(actual, expected, label); cases++; }
 for (const [name, expected] of corpus.resolve) parity(capture(() => api.resolveItem(name)), expected, 'item: ' + name);
 for (const [name, expected] of corpus.enchant) parity(capture(() => api.handoverEnchantName(name)), expected, 'enchant: ' + name);
-for (const [said, expected] of corpus.handover) parity(capture(() => api.handoverSetup(said)), expected, 'handover: ' + said.item);
+for (const [said, expected] of corpus.handover) parity(apart(capture(() => api.handoverSetup(said))), expected, 'handover: ' + said.item);
 parity(plain(api.knownItemNames()), corpus.names, 'ordered, deduplicated picker names');
 // Both line endings retain all frozen results and exactly one shared factory.
 for (const adapter of adapters) {
@@ -35,7 +41,7 @@ for (const adapter of adapters) {
     assert.deepEqual(capture(() => adapter.resolveItem(name)), expected);
   }
   for (const [said, expected] of corpus.handover) {
-    assert.deepEqual(capture(() => adapter.handoverSetup(said)), expected);
+    assert.deepEqual(apart(capture(() => adapter.handoverSetup(said))), expected);
   }
   for (const [name, expected] of corpus.enchant) {
     assert.deepEqual(capture(() => adapter.handoverEnchantName(name)), expected);
@@ -60,6 +66,39 @@ const repeated = api.handoverSetup({ item: wikiOnly, slots: [name, name, name, n
 assert.equal(repeated.setup.slots.length, 4);
 assert(repeated.setup.slots.every(s => s.name === name && s.locked === false));
 assert.notStrictEqual(repeated.setup.slots[0], repeated.setup.slots[1]);
+
+// A build sent with its tiers is asked for with them: this one, or better.
+{
+  const slots = api.handoverSetup({ item: 'Staff of the Cosmic Whole',
+    slots: ['Attack Bonus IV', 'Dexterity Bonus II', 'Attack -Mana Tradeoff I', 'Unholy Spirits'] }).setup.slots;
+  assert.deepEqual(slots, [
+    { name: 'Attack Bonus', locked: false, tiers: [4] },
+    { name: 'Dexterity Bonus', locked: false, tiers: [2, 3, 4] },
+    { name: 'Attack -Mana Tradeoff', locked: false, tiers: [1, 2, 3, 4] },
+    { name: 'Unholy Spirits', locked: false }
+  ], 'the tier of a sent enchantment is the lowest its slot accepts');
+  assert.deepEqual(api.handoverSetup({ item: 'Staff of the Cosmic Whole', slots: ['Attack Bonus'] }).setup.slots,
+    [{ name: 'Attack Bonus', locked: false }], 'a name without a tier asks for any of them');
+}
+
+// What the client says an item is, and what a search finds it by.
+{
+  const of = name => { const { rank, tier, family, familyName } = api.itemKind(name); return [rank, tier, family, familyName]; };
+  assert.deepEqual(of('Staff of the Cosmic Whole'), ['T12', 12, 'STAFF', 'Staves'], 'a tiered item is its tier, not "Untiered"');
+  assert.deepEqual(of('Abyssal Insignia').slice(0, 2), ['ST', -1], 'a set item is ST');
+  assert.deepEqual(of('Acidic Slasher').slice(0, 2), ['UT', -1], 'an untiered item is UT');
+  assert.deepEqual(of('Tier 9 Weapon'), ['T9', 9, '', 'Other weapons'], 'a placeholder is the tier in its name');
+  const seen = { T: 0, ST: 0, UT: 0, '': 0 };
+  for (const item of api.knownItemNames()) { const kind = api.itemKind(item); seen[kind.tier >= 0 ? 'T' : kind.rank]++; }
+  assert(seen.T > 300 && seen.ST > 300 && seen.UT > 300 && seen[''] < 5, 'nearly every item has a tier or a kind');
+
+  const finds = query => api.knownItemNames().filter(item => AppData.itemMatches(api.itemKind(item), query));
+  assert.deepEqual(finds('t12 staff'), ['Staff of the Cosmic Whole', 'Staff of the Cosmic Whole (SB)']);
+  assert(finds('ut bow').length > 20 && finds('UT bow').every(item => api.itemKind(item).rank === 'UT'), '"ut" is a kind, not letters in a name');
+  assert(finds('t1').every(item => api.itemKind(item).rank === 'T1'), '"t1" is not T12');
+  assert.deepEqual(finds('st abraham'), ["St. Abraham's Wand"], 'a kind that is a word of the name finds it');
+  assert(finds('cosmic').includes('Staff of the Cosmic Whole') && finds('red staff').includes('Staff of the Cosmic Whole'));
+}
 
 const edgeCases = [
   ['missing', null, null], ['empty', { awakenings: new Map(), byName: new Map() }, null], ['partial', {}, null],

@@ -25,25 +25,13 @@
       <b>Skins</b>
       <span id="count"></span>
     </header>
-<div class="panel-body">
+    <div class="panel-body">
       <input id="search" class="panel-search" placeholder="Search skins">
 
+      <!-- Class and family narrow the list together: a Knight in Oryxmas. -->
       <div class="filter-box skin-browse-box">
-        <div class="filter-box-head">
-          <span>Browse by</span>
-          <div class="browse-mode-switch" role="group" aria-label="Browse skins by">
-            <button type="button" data-skin-filter-mode="class">Class</button>
-            <button type="button" data-skin-filter-mode="family">Family</button>
-          </div>
-        </div>
-
-        <div id="skinClassFilter" class="skin-filter-panel">
-          <div id="classes" class="class-grid"></div>
-        </div>
-
-        <div id="skinFamilyFilter" class="skin-filter-panel" hidden>
-          <div id="families" class="filter-chips"></div>
-        </div>
+        <div id="classes" class="class-grid"></div>
+        <div id="families" class="filter-chips"></div>
       </div>
 
       <div id="skins" class="card-list browse-grid"></div>
@@ -51,27 +39,13 @@
   </section>
 
   <section class="panel stage-panel" aria-label="Sandbox">
-    <!--
-      The card says what you are looking at, the way a card on any other page
-      does. This was an h1 under the stage, which is where the space ran out.
-    -->
-    <header class="panel-title stage-title">
-      <span class="stage-named"><b id="name"></b><small id="meta"></small></span>
-      <span class="stage-tools">
-        <span class="world-mode" role="group" aria-label="Sandbox background">
-          <button type="button" data-world-mode="studio">Studio</button>
-          <button type="button" data-world-mode="beach">Beach</button>
-        </span>
-        <span id="worldModeHint"></span>
-        <span id="zoomValue" class="stage-zoom"></span>
-        <button type="button" id="resetWorld">Reset</button>
-      </span>
-    </header>
-
-    <!-- What the index holds about the three things chosen right now. -->
+    <!-- What is worn: the skin and its two dyes, each leading to its Index record. -->
     <div id="selectedIndex" class="selected-index selected-index-top" aria-label="Selected objects in the Index"></div>
 
-    <section class="combo-workbench combo-workbench-top" aria-label="Saved skin combinations">
+    <!-- Where the skin comes from. -->
+    <div id="skinWays" class="skin-ways"></div>
+
+    <section class="combo-workbench combo-workbench-top" aria-label="Saved skin combinations" hidden>
       <span class="combo-workbench-title">
         <strong>Saved combos</strong>
         <small id="comboCount">0 saved</small>
@@ -90,25 +64,45 @@
         <canvas id="canvas" width="640" height="420" tabindex="0" aria-label="Skin sandbox"></canvas>
         <canvas id="fxCanvas" width="640" height="420" aria-hidden="true"></canvas>
         <div id="missing" hidden>missing sprite frame</div>
+
+        <div class="stage-tools">
+          <span class="world-mode" role="group" aria-label="Sandbox background">
+            <button type="button" data-world-mode="studio">Studio</button>
+            <button type="button" data-world-mode="beach">Beach</button>
+          </span>
+          <span class="stage-camera">
+            <button type="button" id="zoomOut" class="zoom-step">−</button>
+            <span id="zoomValue" class="stage-zoom"></span>
+            <button type="button" id="zoomIn" class="zoom-step">+</button>
+            <button type="button" id="resetWorld">Reset</button>
+          </span>
+        </div>
+        <div class="sandbox-help">
+          <span><b>WASD</b> move · <b>mouse</b> aim · <b>hold click</b> attack · <b>wheel</b> zoom</span>
+        </div>
       </div>
     </div>
 
     <div class="sandbox-bar" id="sandboxBar">
-      <div class="sandbox-help">
-        <span><b>WASD</b> move · <b>mouse</b> aim · <b>hold click</b> attack · <b>wheel</b> zoom</span>
-        <button type="button" id="saveCombo" class="save-combo sandbox-save-combo">
-          ☆ Save combo
-        </button>
-      </div>
-
       <label class="sandbox-speed">
         <strong>Attack speed</strong>
         <input id="attackSpeed" type="range" min="0.25" max="4" step="0.05" value="1" aria-label="Attack speed">
         <output id="attackSpeedValue"></output>
       </label>
+      <span class="look-actions">
+        <button type="button" id="saveCombo" class="save-combo sandbox-save-combo">
+          ☆ Save combo
+        </button>
+      </span>
     </div>
 
   </section>
+
+  <!-- On a phone the two lists share the room under the stage. -->
+  <div class="list-tabs">
+    <button type="button" data-list-tab="skins">Skins</button>
+    <button type="button" data-list-tab="dyes">Dyes</button>
+  </div>
 
   <section class="panel dyes" aria-label="Dyes">
     <div id="dyeResizeGrip"
@@ -121,7 +115,7 @@
       <b>Dyes</b>
       <span id="dyeCount"></span>
     </header>
-<div class="panel-body">
+    <div class="panel-body">
       <div class="filter-box dye-target-box">
         <div class="filter-box-head">
           <span>Apply to</span>

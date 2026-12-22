@@ -54,6 +54,43 @@ assert(context.better({ win: true, lost: 100 }, { win: false, frames: 9999 }));
 assert(!context.better({ win: true, lost: 101 }, { win: true, lost: 100 }));
 storage.set(key, 'broken JSON');
 assert.equal(context.loadBest(plain), null, 'corrupt best result does not block launch');
+for (const broken of ['{}', '5', '[]', '{"win":true,"frames":1,"goal":1}', '{"win":true,"frames":1,"goal":1,"lost":"<img src=x>","hp":1,"max":1}']) {
+  storage.set(key, broken); assert.equal(context.loadBest(plain), null, 'only a record whose figures are figures is shown: ' + broken);
+}
+storage.set(key, '{"win":false,"frames":600}'); assert.equal(context.bestLine(context.loadBest(plain)), 'Best: 10.0 s survived out of ' + (plain.chases || (plain.hard ? 4 : 3)) * 10 + '.0 s');
+
+// Over the site (a layer of web/app.js) a link back to it turns the page behind and closes the layer; alone, it is a plain link.
+class FakeLink { constructor(hash) { this.hash = hash; } closest(sel) { return sel === 'a[data-site]' && this.hash ? this : null; } }
+function followed(over, hash) {
+  const posted = [], parent = { location: { hash: '#news' }, postMessage: (data, origin) => posted.push([data.type, origin]) };
+  let click = null, stopped = false;
+  const self = { parent: over ? parent : null, Element: FakeLink, location: { origin: 'https://site' },
+    document: { addEventListener: (type, run) => { if (type === 'click') click = run; } } };
+  self.window = self; if (!over) self.parent = self;
+  const loop = read('web/training/loop.js');
+  vm.runInContext(loop.slice(0, loop.indexOf("addEventListener('keydown'")), vm.createContext(self));
+  if (click) click({ target: new FakeLink(hash), button: 0, preventDefault: () => { stopped = true; } });
+  return { stopped, behind: parent.location.hash, posted };
+}
+const close = [['realm-tools/training-close', 'https://site']];
+assert.deepEqual(followed(true, '#characters'), { stopped: true, behind: '#characters', posted: close });
+assert.deepEqual(followed(true, '#home'), { stopped: true, behind: '#news', posted: close }, 'All tools: back to the page it was opened over');
+assert.deepEqual(followed(true, ''), { stopped: false, behind: '#news', posted: [] }, 'any other link is left alone');
+assert.deepEqual(followed(false, '#characters'), { stopped: false, behind: '#news', posted: [] }, 'on its own page the link is a link');
+const siteLinks = ['page.html', 'ui.html', 'ui_gear.js', 'ui_code.js'].map(file => read('web/training/' + file)).join('\n').match(/<a[^>]*href="\.\.\/#[^>]*>/g);
+assert(siteLinks.length >= 2 && siteLinks.every(link => /\sdata-site[\s>]/.test(link)), 'every link to the site is one of those');
+
+// Escape in the lobby puts away one thing at a time: the field being typed in, the open list, then the layer.
+{
+  const loop = read('web/training/loop.js'), did = [];
+  const at = kind => ({ blur: () => did.push('field'), closest: () => null, matches: () => kind === 'field' });
+  class Element { static [Symbol.hasInstance]() { return true; } }
+  const self = { Element, scene: 'menu', drawer: 'keys', OVER_SITE: true, $: () => null, openDrawer: name => { did.push('list'); self.drawer = name; },
+    closeLayer: () => did.push('layer'), addEventListener: (type, run) => { self.press = run; } };
+  vm.runInContext(loop.slice(loop.indexOf("addEventListener('keydown'"), loop.indexOf("addEventListener('keyup'")), vm.createContext(self));
+  for (const kind of ['field', 'page', 'page']) self.press({ key: 'Escape', target: at(kind), preventDefault() {} });
+  assert.deepEqual(did, ['field', 'list', 'layer']);
+}
 
 // Build the independent page without docs/ or game-client dependencies.
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'rotmg-training-test-'));
@@ -63,10 +100,10 @@ try {
   assert(!html.includes('<!--TRAINING_UI-->'));
   assert(html.includes('href="../#home"') && html.includes('id="touchPad"'));
   const scripts = [...html.matchAll(/<script src="([^"?]+)\?v=[0-9a-f]{10}"/g)].map(m => m[1]);
-  assert.deepEqual(scripts, ['data.js', 'engine.js', 'catalog.js', 'index-combat.js', 'renderer.js', 'ui_code.js', 'ui_game.js', 'roster.js', 'ui_gear.js', 'ui_bg.js', 'loop.js', 'ui-style.js']);
+  assert.deepEqual(scripts, ['data.js', 'engine.js', 'catalog.js', 'index-combat.js', 'renderer.js', 'ui_code.js', 'ui_game.js', 'roster.js', 'ui_gear.js', 'ui_bg.js', 'loop.js']);
   const combined = scripts.map(file => fs.readFileSync(path.join(temp, 'training', file), 'utf8')).join('\n');
   new vm.Script(combined);
-  for (const font of ['Inter-OFL.txt', 'PressStart2P-OFL.txt']) {
+  for (const font of ['Inter-OFL.txt', 'GrenzeGotisch-OFL.txt']) {
     assert(fs.readFileSync(path.join(temp, 'training/fonts', font), 'utf8').includes('SIL OPEN FONT LICENSE'));
   }
 } finally {

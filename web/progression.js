@@ -13,6 +13,8 @@
  * @property {string} [rank]
  * @property {Art} [art]
  * @property {string} [icon]
+ * @property {string} [alias]
+ * @property {string} [clientId]
  * @property {Film} [film]
  * @property {number[]} [filmFor]
  * @property {string[]} [untiered]
@@ -31,7 +33,8 @@
  * @typedef {{id: string, slug: string, rank: string}} RealmBiome
  * @typedef {{groups?: {biome: string}[], detail?: {drops?: {name: string, path?: string}[]}}} RealmCreature
  * @typedef {{biomes?: Record<string, RealmBiome>, creatures?: Record<string, RealmCreature>}} ProgressionRealm
- * @typedef {{records?: Record<string, {name?: string, sprite?: string}>}} ProgressionEnrichment
+ * @typedef {{id?: string, name?: string, sprite?: string, facts?: {tier?: unknown}}} EnrichmentRecord
+ * @typedef {{records?: Record<string, EnrichmentRecord> | EnrichmentRecord[]}} ProgressionEnrichment
  * @typedef {Object} ProgressionZone
  * @property {string} id
  * @property {string} name
@@ -45,6 +48,11 @@
  * @property {number} [difficulty]
  * @property {number} [count]
  * @typedef {{zones: ProgressionZone[], sources: Map<string, Set<string>>, starter: Set<string>}} ProgressionCatalogue
+ * @typedef {Object} ProgressionAccess
+ * @property {ProgressionCatalogue} catalogue
+ * @property {Map<string, string[]>} aliases what else the client calls an item
+ * @property {Set<string>} limited the items RealmEye marks as Limited
+ * @typedef {{zones: ProgressionZone[], sources: Record<string, number[]>, starter: string[], aliases: Record<string, string[]>, limited: string[]}} PackedAccess
  * @typedef {{version: number, mode: string, selection?: string, difficulty?: number | null, zones: unknown, excluded?: unknown, biomeRanks?: string[]}} StoredProgression
  * @typedef {{version: 3, mode: string, selection: string, difficulty: number | null, zones: string[], biomeRanks: string[], excluded?: string[]}} ProgressionProfile
  * @typedef {{mode: string, zones?: string[], biomeRanks?: string[]}} ProgressionSelection
@@ -261,6 +269,67 @@ var BuildProgression = (function () {
     return { zones: [...zones.values()].sort((a, b) =>
       ((ranks[/** @type {string} */ (a.rank)] ?? 4) - (ranks[/** @type {string} */ (b.rank)] ?? 4)) || a.name.localeCompare(b.name)), sources, starter };
   }
+  /*
+   * The Index owns item identity. Theory Crafting displays the canonical name,
+   * but somebody debugging a new client build may still type the raw client
+   * id or alias they saw in the update data.
+   */
+  /** @param {ProgressionIndex | null | undefined} index @returns {Map<string, string[]>} */
+  function itemAliases(index) {
+    /** @type {Map<string, string[]>} */
+    const out = new Map();
+    for (const record of (index && index.records) || []) {
+      if (record.kind !== 'item' || !record.name) continue;
+      const names = [record.alias, record.clientId].filter(name => name && name !== record.name);
+      if (names.length) out.set(record.name, /** @type {string[]} */ ([...new Set([...(out.get(record.name) || []), ...names])]));
+    }
+    return out;
+  }
+  /* What RealmEye writes "(Limited)" after the tier of: sold or given for a while, then withdrawn. The client does not say. */
+  /** @param {ProgressionEnrichment | null | undefined} community @returns {Set<string>} */
+  function limitedFrom(community) {
+    const records = community && community.records;
+    const list = Array.isArray(records) ? records : Object.values(records || {});
+    /** @type {Set<string>} */
+    const out = new Set();
+    for (const one of list) {
+      const tier = one && one.facts && one.facts.tier;
+      if (typeof tier === 'string' && /\(Limited\)/.test(tier) && /^item:/.test(one.id || '')) {
+        out.add(/** @type {string} */ (one.id).slice(5));
+      }
+    }
+    return out;
+  }
+  /*
+   * All of it, worked out ahead of time.
+   *
+   * Theory Crafting reads three things off the Index and RealmEye's archive:
+   * where each item falls, what else the client calls it, and which items are
+   * Limited. That is twenty-five megabytes read for a few hundred kilobytes
+   * of answers, so the build works them out once with the functions above and
+   * writes the answers down (assets/theory/access.json). A zone is named by
+   * its place in the list; an item that falls nowhere keeps its empty list.
+   */
+  /** @param {ProgressionAccess} access @returns {PackedAccess} */
+  function pack(access) {
+    const { zones, sources, starter } = access.catalogue;
+    const at = new Map(zones.map((zone, i) => [zone.id, i]));
+    return { zones,
+      sources: Object.fromEntries([...sources].map(([name, found]) => [name, [...found].map(id => /** @type {number} */ (at.get(id)))])),
+      starter: [...starter],
+      aliases: Object.fromEntries(access.aliases),
+      limited: [...access.limited] };
+  }
+  /** @param {PackedAccess} packed @returns {ProgressionAccess} */
+  function unpack(packed) {
+    return {
+      catalogue: { zones: packed.zones,
+        sources: new Map(Object.entries(packed.sources).map(([name, found]) => [name, new Set(found.map(i => packed.zones[i].id))])),
+        starter: new Set(packed.starter) },
+      aliases: new Map(Object.entries(packed.aliases)),
+      limited: new Set(packed.limited)
+    };
+  }
   /**
    * Validate the stored profile projection, including legacy versions.
    * @param {StoredProgression | null | undefined} value
@@ -329,6 +398,6 @@ var BuildProgression = (function () {
     return [...new Set([...(profile.zones || []), ...cat.zones
       .filter(zone => zone.kind === 'biome' && ranks.has(/** @type {string} */ (zone.rank))).map(zone => zone.id)])];
   }
-  return { catalogue, normalize, allows, forDifficulty, selectedZoneIds };
+  return { catalogue, normalize, allows, forDifficulty, selectedZoneIds, itemAliases, limitedFrom, pack, unpack };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = BuildProgression;

@@ -120,7 +120,7 @@ function normalizedPublishedAtlas(source) {
     out = out.replace(cut, '');
   }
 
-  return out.replace('/*OUTLINE*/', '__OUTLINE__').replace('/*ATLAS_DATA*/', '__ATLAS_DATA__').replace('/*ATLAS_GEOMETRY*/', '__ATLAS_GEOMETRY__').replace('/*ATLAS_SPATIAL*/', '__ATLAS_SPATIAL__').replace('/*SPRITE_ANIMATION*/', '__SPRITE_ANIMATION__').replace('/*CLASSPICS*/null', '__CLASSPICS__').replace('/*ATLAS*/null', '__ATLAS__').replace('/*LOOTKIN*/null', '__LOOTKIN__');
+  return out.replace('/*OUTLINE*/', '__OUTLINE__').replace('/*ATLAS_DATA*/', '__ATLAS_DATA__').replace('/*ATLAS_GEOMETRY*/', '__ATLAS_GEOMETRY__').replace('/*ATLAS_SPATIAL*/', '__ATLAS_SPATIAL__').replace('/*SPRITE_ANIMATION*/', '__SPRITE_ANIMATION__').replace('/*CLASSPICS*/null', '__CLASSPICS__').replace('/*INDEXART*/null', '__INDEXART__').replace('/*ATLAS*/null', '__ATLAS__').replace('/*LOOTKIN*/null', '__LOOTKIN__');
 }
 
 // The one line every page lays round a character (web/outline.js), carried inside the page.
@@ -136,6 +136,8 @@ function normalizedBuiltAtlas(source) {
     .replace(spriteAnimationSource, '__SPRITE_ANIMATION__')
     // Where each class stands on the Theory sheet, from the Index: a table, or null without one.
     .replace(/^const CLASS_PICS = (?:\{.*\}|null);$/m, 'const CLASS_PICS = __CLASSPICS__;')
+    // The pictures on the map's switches and the players' names for its creatures, from the Index.
+    .replace(/^const INDEX_ART = (?:\{.*\}|null);$/m, 'const INDEX_ART = __INDEXART__;')
     .replace(
       /^const A = \{.*\};$/m,
       'const A = __ATLAS__;'
@@ -297,9 +299,10 @@ for (const [where, source] of [['template', atlasTemplate], ['published', atlasB
   }
   assert(app.includes("if (said.rotmg === 'index') {") && app.includes('if (!RealmRoutes.indexHash(said.id)) return;')
     && app.includes('window.openIndexRecord(said.id);'), 'LINK-043 the host opens an Atlas record through the checked Index route');
-  assert(app.includes("if (said.rotmg === 'clouds') { dressSkySwitch(said); return; }")
-    && app.includes("tellAtlas({ rotmg: 'clear-sky', on: !skyClear });"), 'LINK-044 the host drives the clouds switch beside its cross');
-  assert(atlasTemplate.includes("if (!said || said.rotmg !== 'clear-sky') return;"), "LINK-044 the Atlas listens for the host's clouds switch");
+  // The clouds are put away from the Atlas's own row of switches now, not from beside the host's cross.
+  assert(/<button id="skyKnob" type="button" aria-pressed="false" data-key="c"/.test(atlasTemplate)
+    && /c: \(\) => \{ if \(!skyKnob\.disabled\) setClearSky\(!clearSky\); \}/.test(atlasTemplate)
+    && !app.includes("'clear-sky'") && !atlasTemplate.includes("rotmg: 'clouds'"), 'LINK-044 the clouds switch is one of the map\'s own');
   // While the atlas is open out, a record it points at is shown over its
   // panel from the Index's own card, and the map is not left.
   assert(app.includes("if (atlasOpenOut()) { openAtlasIndex(said.id, true); return; }")
@@ -309,9 +312,153 @@ for (const [where, source] of [['template', atlasTemplate], ['published', atlasB
   assert(atlasTemplate.includes("window.parent.postMessage({ rotmg: 'panel', open, wide }, '*')")
     && /if \(said\.rotmg === 'panel'\) \{\s*besideAtlasPanel\(said\);/.test(app)
     && css.includes('.globe-box.has-atlas-panel .globe-shut { right: calc(var(--atlas-panel, 0px) + 18px); }'),
-    "LINK-050 the host's cross and clouds stand beside the Atlas panel, not on it");
+    "LINK-050 the host's cross stands beside the Atlas panel, not on it");
   assert(atlasTemplate.includes(`'<span class="gates">' + portals.join('') + '</span>'`),
     'LINK-051 the dungeons a creature opens stand apart from what it drops');
+}
+
+/* ------------------------------------------------------------------ *
+ * What is laid over the Atlas: Escape, the keys, the search, the names *
+ * ------------------------------------------------------------------ */
+{
+  const vm = require('vm');
+  const cutFrom = (source, from, to) => {
+    const start = source.indexOf(from), end = source.indexOf(to, start + from.length);
+    assert(start >= 0 && end > start, 'Atlas source keeps its marker: ' + from);
+    return source.slice(start, end);
+  };
+
+  // One layer to a press, the last laid on top first.
+  const layers = { record: 'enemy:Oryx', framed: true, list: true, open: true, found: {}, watch: { on: true }, did: [] };
+  Object.assign(layers, {
+    tellHost: said => layers.did.push(said.rotmg), showRecord: id => { layers.record = id; },
+    shutFinds: () => { const was = layers.list; layers.list = false; if (was) layers.did.push('list'); return was; },
+    panel: { classList: { contains: () => layers.open } }, shutPanel: () => { layers.open = false; layers.did.push('panel'); },
+    setFound: one => { layers.found = one; layers.did.push('found'); }, setWatch: on => { layers.watch.on = on; layers.did.push('watch'); }
+  });
+  vm.createContext(layers);
+  vm.runInContext(cutFrom(atlasTemplate, 'function backOut() {', '\nconst heldKeys') + '\nfor (let i = 0; i < 6; i++) backOut();', layers);
+  assert.deepEqual([...layers.did], ['index-close', 'list', 'panel', 'found', 'watch', 'sky'], 'LINK-060 Escape closes one layer at a time, and the Atlas last');
+
+  // The same, from the page's side: a window over the Atlas answers for itself, then the record, then the Atlas is asked.
+  const host = { over: true, atlasIndex: { hidden: false }, atlasHeard: true, did: [], document: null };
+  host.document = { querySelector: () => host.over ? {} : null, getElementById: () => host.atlasIndex };
+  host.shutAtlasIndex = () => { host.atlasIndex.hidden = true; host.did.push('record'); };
+  host.tellAtlas = said => host.did.push(said.rotmg);
+  host.setGlobe = on => host.did.push('globe ' + on);
+  vm.createContext(host);
+  vm.runInContext(cutFrom(app, 'function escapeAtlas() {', '\n/*')
+    + '\nescapeAtlas(); over = false; escapeAtlas(); escapeAtlas(); atlasHeard = false; escapeAtlas();', host);
+  assert.deepEqual([...host.did], ['record', 'escape', 'globe false'], 'LINK-061 the page passes Escape down one layer at a time');
+
+  // "Find it on the map" waits for an Atlas that is still loading, and is said once.
+  const finder = { window: {}, said: [], wide: false, location: { hash: '' }, HashChangeEvent: class { } };
+  finder.window.dispatchEvent = () => { finder.wide = true; };
+  finder.atlasOpenOut = () => finder.wide;
+  finder.tellAtlas = what => finder.said.push(what);
+  vm.createContext(finder);
+  vm.runInContext(cutFrom(app, "let atlasHeard = false, atlasWanted = '';", '\nwindow.findOnAtlas')
+    + "\nfindOnAtlas('Runic Tundra'); const early = said.length; atlasHeard = true; sayAtlasWanted(); sayAtlasWanted(); globalThis.early = early;", finder);
+  assert.equal(finder.early, 0);
+  assert.equal(finder.location.hash, 'realm');
+  assert.equal(JSON.stringify(finder.said), '[{"rotmg":"find","name":"Runic Tundra"}]', 'LINK-062 the Index hands the Atlas the name to look for');
+  assert(indexPageSource.includes("if (where === 'atlas') window.findOnAtlas(one.name);"), 'LINK-062 the door passes the name of its record');
+
+  // The two keys either side of W, by where they are: Q and E on one keyboard, A and E on another.
+  const keys = { turned: [], bare: false, watch: { on: false }, TURN_STEP: 1, PANS: {}, SWITCHES: {}, heldKeys: new Set(), asked: 0 };
+  keys.turnBy = by => keys.turned.push(by);
+  keys.findInput = { focus: () => { keys.asked++; } };
+  keys.addEventListener = (kind, run) => { keys.press = run; };
+  vm.createContext(keys);
+  vm.runInContext(cutFrom(atlasTemplate, "addEventListener('keydown', event => {\n  if (bare) return;", "\naddEventListener('keyup'"), keys);
+  const press = (key, code, tagName = 'BODY') => keys.press({ key, code, target: { tagName }, preventDefault() { } });
+  press('q', 'KeyQ'); press('a', 'KeyQ'); press('e', 'KeyE'); press('a', 'KeyA'); press('/', 'Slash'); press('q', 'KeyQ', 'INPUT');
+  assert.deepEqual(keys.turned, [-1, -1, 1], 'LINK-063 the map turns by the place of the key, not its letter, and never while something is typed');
+  assert.equal(keys.asked, 1, 'LINK-063 / goes to the search');
+
+  // The search: every word somewhere in the name, the ones that start with it first, and each place counted once.
+  const zones = [
+    { id: 1, name: 'Runic Tundra', rank: 'Veteran', loot: { dungeons: [{ name: 'Snake Pit', art: 'a' }], gear: [], items: ['Health Potion'] }, regular: [{ name: 'Great Coil Snake' }, { name: 'Snake' }] },
+    { id: 2, name: 'Beach', loot: { dungeons: [{ name: 'Snake Pit', art: 'a' }] }, regular: [{ name: 'Snake' }] }];
+  const search = { BY_SIZE: zones, knownName: name => String(name).toLowerCase().replace(/[‘’]/g, "'").trim(), kinOf: { mundane: name => /Health Potion/.test(name) } };
+  vm.createContext(search);
+  vm.runInContext(cutFrom(atlasTemplate, 'let findables = null;', '\nconst findPic') + '\nglobalThis.matching = matching;', search);
+  assert.deepEqual([...search.matching('snake')].map(one => one.name + ' ' + one.zones.length), ['Snake 2', 'Snake Pit 2', 'Great Coil Snake 1'], 'LINK-064 the best match first, with its places');
+  assert.deepEqual([...search.matching('pit sna')].map(one => one.name), ['Snake Pit'], 'LINK-064 words in any order');
+  assert.equal(search.matching('health').length, 0, 'LINK-064 what falls everywhere is nowhere to look for');
+  assert.equal(search.matching('  ').length, 0);
+
+  // Whoever walks there is on the map too, by the Index's name for them, and one of the cast already is one line.
+  const walked = { BY_SIZE: [
+    { id: 1, name: 'Low Forest', heroes: [{ name: 'Elf Wizard', art: 'a' }], lives: [{ name: 'New Elf Mage' }, { name: 'Elf Wizard' }] },
+    { id: 2, name: 'Mid Desert', lives: [{ name: 'Elf Wizard' }, { name: 'New Elf Mage' }] }, { id: 3, name: 'High Desert' }],
+  knownName: search.knownName, kinOf: search.kinOf, lifeName: kind => kind.name.replace(/^New /, ''),
+  asked: '', bare: false, mask: {}, settleFor: 0, tripFor: 0, got: [], setFound: one => walked.got.push(one), findInput: { focus() { walked.got.push('typed'); } }, openFinds() {} };
+  vm.createContext(walked);
+  vm.runInContext(cutFrom(atlasTemplate, 'let findables = null;', '\nconst findPic') + '\nglobalThis.matching = matching;'
+    + cutFrom(atlasTemplate, 'function findAsked() {', '\n/* ---'), walked);
+  assert.deepEqual([...walked.matching('elf')].map(one => one.say + ' ' + one.name + ' ' + one.zones), ['Hero of Oryx Elf Wizard 1,2', 'Monster Elf Mage 1,2'],
+    'LINK-071 the search knows everything that walks on the map, once');
+  const ask = name => { walked.got.length = 0; walked.asked = name; walked.findAsked(); return walked.got; };
+  assert.deepEqual([...ask('Elf Mage')[0].zones], [1, 2]);
+  assert.deepEqual([...ask('Desert')[0].zones], [2, 3], 'LINK-072 one record of the Index may be several places here');
+  assert.equal(ask('Oryx Castle').at(-1), 'typed');
+
+  // The tint and the shade are the map's: on the front page the world is scenery.
+  const over = { bare: true, rankOn: true, found: null, foundMark: 0, view: { scale: 0.2 }, overFades: () => 1, laid: 0, B: {}, toScreen: () => ({ x: 0, y: 0 }), OVER: 2,
+    drawRanks: () => ({ width: 1, height: 1 }), drawFound: () => null, ctx: { save() {}, restore() {}, drawImage() { over.laid++; } } };
+  vm.createContext(over);
+  vm.runInContext(cutFrom(atlasTemplate, 'function drawOver(box) {', '\n/* ---') + '\nglobalThis.overKey = overKey;', over);
+  over.drawOver({}); assert.equal(over.laid, 0, 'LINK-073 the difficulty left on does not colour the front page');
+  assert.equal(over.overKey(), '');
+  over.bare = false; over.drawOver({}); assert.equal(over.laid, 1);
+  assert.equal(over.overKey(), 'r');
+
+  // The box over the creatures is as tall as the fullest of them needs, whichever is looked at.
+  const box = { style: {}, innerHTML: '', get offsetHeight() { return Number(this.innerHTML); } };
+  const steady = { document: { getElementById: () => box }, castTab: 'Monsters', cast: [{ say: 'Monsters', list: [92, 144, 102] }], looked: 102, lookAt: one => String(one) };
+  vm.createContext(steady);
+  vm.runInContext(cutFrom(atlasTemplate, 'function steadyLook() {', '\nfunction lookAt') + '\nsteadyLook();', steady);
+  assert.equal(box.style.minHeight, '144px', 'LINK-074 nothing under the box moves while the creatures are pointed at');
+  assert.equal(box.innerHTML, '102');
+
+  // Back is offered while somebody watched before is still standing, and goes to them.
+  const one = { down: 0, target: 'Ghoul' }, two = { down: 0, target: 'Medusa' };
+  const seat = { watch: { on: true, subject: one }, folk: [one, two], fightWorth: () => 1, watchSubject: who => { seat.watch.subject = who; } };
+  vm.createContext(seat);
+  vm.runInContext(cutFrom(atlasTemplate, 'const fightsSeen = [];', '\ndocument.getElementById') + '\nglobalThis.canGoBack = () => fightsSeen.some(standsYet);', seat);
+  assert.equal(seat.canGoBack(), false, 'LINK-075 there is nothing to go back to at first');
+  seat.nextFight(1); assert.equal(seat.watch.subject, two); assert.equal(seat.canGoBack(), true);
+  one.down = 2; assert.equal(seat.canGoBack(), false); one.down = 0;
+  seat.nextFight(-1); assert.equal(seat.watch.subject, one); assert.equal(seat.canGoBack(), false);
+  assert(atlasTemplate.includes('fightBack.disabled = !back;'));
+  assert(/'pointerleave', \(\) => \{[^}]*sayZone\(null, null\); \}/.test(atlasTemplate), 'LINK-076 the corner stops naming a place the pointer has left');
+
+  // A name stands in its own place: the middle of a ring is somebody else's.
+  const ring = { id: 7, at: [50, 50], box: [0, 0, 100, 100] };
+  const naming = { mask: {}, zoneOf: (x, y) => { const far = Math.hypot(x - 50, y - 50); return far <= 50 && far > 30 ? 7 : far <= 30 ? 8 : 0; } };
+  vm.createContext(naming);
+  vm.runInContext(cutFrom(atlasTemplate, 'const spots = new Map();', '\nconst BY_SIZE') + '\nglobalThis.spotOf = spotOf;', naming);
+  assert.equal(naming.zoneOf(...ring.at), 8);
+  assert.equal(naming.zoneOf(...naming.spotOf(ring)), 7, 'LINK-065 a place that goes round another is named inside itself');
+
+  // A beacon answers a press only from as close as it answers the pointer; a place counts its own beacons.
+  assert(atlasTemplate.includes('const near = view.scale >= BEACON_NEAR ? beaconUnder(event.offsetX, event.offsetY, box) : null;'),
+    'LINK-066 a press from far off opens the place it lands on');
+  assert(atlasTemplate.includes('.filter(([one]) => one.zone === zone.id);'), 'LINK-067 a place lists the beacons that are its own');
+  assert(!/countAt|whereAt|guardians met|Nothing was met here/.test(atlasTemplate), 'LINK-068 no builder readouts in what a player reads');
+
+  // The eight statistics by the names and in the colours they have on every other page.
+  assert.deepEqual([...cutFrom(atlasTemplate, 'const STAT_NAMES = [', '];').matchAll(/'([A-Z]{2,3})'/g)].map(one => one[1]),
+    ['HP', 'MP', 'ATT', 'DEF', 'SPD', 'DEX', 'VIT', 'WIS']);
+  for (const [stat, ink] of Object.entries({ hp: '#58cfda', mp: '#f4d24c', att: '#ca46dd', def: '#8b9cb3', spd: '#58da6e', dex: '#ff5f2a', vit: '#dd0c32', wis: '#4b9be7' })) {
+    assert(atlasTemplate.includes('--' + stat + ': ' + ink) && atlasTemplate.includes('.t-' + stat + ' { --tone: var(--' + stat + '); }'), 'LINK-069 ' + stat + ' wears its colour');
+  }
+
+  // Every boss the map offers to train is a fight the trainer has, and only a plain name is let through.
+  const trained = [...cutFrom(atlasTemplate, 'const TRAINS = {', '};').matchAll(/: '([^']+)'/g)].map(one => one[1]);
+  assert(trained.length >= 5 && trained.every(name => /^[a-z-]+$/.test(name)));
+  assert(app.includes('if (!/^[a-z-]+$/.test(String(fight))) return;'), 'LINK-070 the page opens a fight by a plain name only');
 }
 
 /* ------------------------------------------------------------------ *
@@ -418,6 +565,7 @@ async function run() {
         `showPage reports a ${page} load failure on the page`);
     }
     assert(app.includes("ensureIndexPage(route.open).catch(lateToolFailed('index'))"), 'an Index record link reports it too');
+    assert(app.includes("ensureSkinPage().catch(lateToolFailed('skins'))"), 'showPage reports a skins load failure on the page');
     assert(/pageLoading = Promise\.resolve\(\);\s*clearLateToolFailure\(page\);/.test(app), 'each visit starts without the old note');
     const begin = app.indexOf('const LATE_TOOLS = {');
     const end = app.indexOf('\n}', app.indexOf('function clearLateToolFailure(', begin)) + 2;
@@ -448,23 +596,25 @@ async function run() {
       const waiting = element('p', { className: 'ixb-none' });
       mid.prepend(waiting);
       if (page === 'index') head.after(mid);
-      const ids = { pageIndex: host, pageTheory: host, pagePets: host, ixbMid: page === 'index' ? mid : null };
+      const ids = { pageIndex: host, pageTheory: host, pagePets: host, pageSkins: host, ixbMid: page === 'index' ? mid : null };
       const errors = [];
+      const focused = [];
       let routed = 0;
       const context = {
-        PAGES: { index: 'pageIndex', theory: 'pageTheory', pets: 'pagePets', home: 'pageHome' },
+        PAGES: { index: 'pageIndex', theory: 'pageTheory', pets: 'pagePets', skins: 'pageSkins', home: 'pageHome' },
+        skinViewerUp: false, window: { SkinViewer: {} },
         $: id => ids[id] || null,
-        document: { body: { dataset: { page } }, createElement: tag => element(tag) },
+        document: { body: { dataset: { page } }, createElement: tag => Object.assign(element(tag), { focus() { focused.push(tag); } }) },
         console: { error: error => errors.push(error) },
         routeFromHash: () => { routed++; },
         ...here
       };
       vm.createContext(context);
       vm.runInContext(app.slice(begin, end), context);
-      return { context, host, head, waiting, errors, routed: () => routed };
+      return { context, host, head, waiting, errors, focused, routed: () => routed };
     };
 
-    for (const [page, name] of [['index', 'The Index'], ['theory', 'Theory Crafting'], ['pets', 'The Pet Fame Calculator']]) {
+    for (const [page, name] of [['index', 'The Index'], ['theory', 'Theory Crafting'], ['pets', 'The Pet Fame Calculator'], ['skins', 'The Skin Viewer']]) {
       const t = build(page);
       const failed = vm.runInContext(`lateToolFailed('${page}')`, t.context);
       assert.equal(failed(new Error('Could not load x.js.')), false, 'the navigation settles');
@@ -481,15 +631,56 @@ async function run() {
       assert.equal(again.textContent, 'Try again');
       again.listeners.click();
       assert.equal(t.routed(), 1, 'Try again asks for the page again');
+      // Refused again: the keyboard is on the new button, not back at the top of the page. An arrival never takes it.
+      t.context.document.activeElement = t.context.document.body;
+      assert.equal(t.focused.length, 0);
+      failed(new Error('again'));
+      failed(new Error('the second route of the same click'));
+      assert.deepEqual(t.focused, ['button']);
       vm.runInContext(`clearLateToolFailure('${page}')`, t.context);
       assert.equal(t.host.querySelector('.late-failed'), null, 'a new attempt puts the note away');
       assert.equal(t.waiting.hidden, false);
+    }
+    // The viewer is a module, and a module that failed is not fetched twice by one page.
+    {
+      let reloads = 0;
+      const t = build('skins', { window: {}, location: { reload: () => { reloads++; } } });
+      vm.runInContext("lateToolFailed('skins')", t.context)(new Error('Could not load the Skin Viewer.'));
+      t.host.querySelector('.late-failed').children.find(child => child.tag === 'button').listeners.click();
+      assert.deepEqual([reloads, t.routed()], [1, 0], 'without its module, Try again asks for the whole page');
+    }
+    // A missing module, or a viewer that could not read its data, is a failure and not a quiet false.
+    {
+      const from = app.indexOf('let skinPageLoading = null;');
+      const source = app.slice(from, app.indexOf('\n}\n', app.indexOf('function ensureSkinPage()', from)) + 2);
+      const viewer = { setActive() {} };
+      const answers = [() => Promise.reject(new Error('data')), () => Promise.resolve(viewer)];
+      const context = { window: {}, $: () => ({}), document: { readyState: 'complete', body: { dataset: { page: 'skins' } } } };
+      vm.createContext(context);
+      vm.runInContext(source, context);
+      const ask = () => vm.runInContext('ensureSkinPage()', context);
+      await assert.rejects(ask(), /Skin Viewer/, 'a module that never came is a failure');
+      context.window.SkinViewer = { mount: () => answers.shift()() };
+      await assert.rejects(ask(), /data/, 'and so is a viewer without its data');
+      assert.equal(vm.runInContext('skinViewerUp', context), false);
+      assert.equal(await ask(), true, 'asked again, it opens');
+      assert.equal(vm.runInContext('skinViewerUp', context), true);
     }
     // A tool that did load, or a page left meanwhile: console only, as before.
     const loaded = build('index', { RealmIndex: {}, RealmIndexBrowse: {} });
     vm.runInContext("lateToolFailed('index')", loaded.context)(new Error('render failed'));
     assert.equal(loaded.host.querySelector('.late-failed'), null, 'an error after loading is not a load failure');
     assert.equal(loaded.errors.length, 1);
+    // The scripts are here and the data they cannot open without is not: the same note, and it can be asked again.
+    for (const [page, here] of [['index', { RealmIndex: {}, RealmIndexBrowse: {} }], ['theory', { TheoryCraft: {} }]]) {
+      const bare = build(page, here);
+      vm.runInContext(`lateToolFailed('${page}')`, bare.context)(Object.assign(new Error('HTTP 503'), { missingData: true }));
+      const note = bare.host.querySelector('.late-failed');
+      assert(note && note.children.some(child => child.textContent === 'Try again'), page + ': missing data is said on the page');
+    }
+    const theorySource = fs.readFileSync(path.join(root, 'web', 'theorycraft.js'), 'utf8');
+    assert(/error\.missingData = true/.test(theorySource) && (theorySource.match(/throw missing\(/g) || []).length === 2, 'Theory says which failures are missing data');
+    assert(!/innerHTML = [^\n]*node tools\//.test(theorySource), 'a player is never told to run a command');
     const left = build('index');
     left.context.document.body.dataset.page = 'home';
     vm.runInContext("lateToolFailed('index')", left.context)(new Error('Could not load index-page.js.'));

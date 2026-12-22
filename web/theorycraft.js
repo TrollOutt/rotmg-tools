@@ -40,7 +40,7 @@
 var TheoryCraft = (function () {
   'use strict';
 
-  const { SHOTS_AT, landed, reaches, fanHits } = TheoryEngine;
+  const { SHOTS_AT, landed, arrives, reaches, fanHits } = TheoryEngine;
 
   function weaponRate(item, stats, def, scale, extra, fx, gap) {
     return TheoryEngine.weaponRate(item, stats, def, scale, extra, fx, gap,
@@ -60,8 +60,8 @@ var TheoryCraft = (function () {
   const COMBAT_SECONDS = 7, COMBAT_PER_VIT = 0.04, COMBAT_LEAST = 1;
 
   const STATS = [
-    ['hp', 'Life', 'HP'], ['mp', 'Magic', 'MP'], ['att', 'Attack', 'ATT'],
-    ['def', 'Defence', 'DEF'], ['spd', 'Speed', 'SPD'], ['dex', 'Dexterity', 'DEX'],
+    ['hp', 'Life', 'HP'], ['mp', 'Mana', 'MP'], ['att', 'Attack', 'ATT'],
+    ['def', 'Defense', 'DEF'], ['spd', 'Speed', 'SPD'], ['dex', 'Dexterity', 'DEX'],
     ['vit', 'Vitality', 'VIT'], ['wis', 'Wisdom', 'WIS']
   ];
   const OF_STAT = {};
@@ -69,7 +69,7 @@ var TheoryCraft = (function () {
   // Sets say MAXHP and MAXMP where an item says HP and MP.
   OF_STAT.MAXHP = 'hp'; OF_STAT.MAXMP = 'mp';
   const HANDS = [['weapon', 'Weapon'], ['ability', 'Ability'],
-    ['armor', 'Armour'], ['ring', 'Ring']];
+    ['armor', 'Armor'], ['ring', 'Ring']];
   const statistics = TheoryEngine.createStatistics({ stats: STATS, hands: HANDS, ofStat: OF_STAT });
 /*
  * Exaltations. Five of each statistic, and what one is worth depends on the
@@ -95,28 +95,24 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
   let access = null, profile = null, profileDraft = null, profileSaved = true;
   let itemSearchAliases = new Map();
 
-  /*
-   * The Index owns item identity. TheoryCraft displays the canonical name,
-   * but somebody debugging a new client build may still type the raw client
-   * id or alias they saw in the update data.
-   */
-  function indexItemAliases(index) {
-    const out = new Map();
-    for (const record of (index && index.records) || []) {
-      if (record.kind !== 'item' || !record.name) continue;
-      const names = [...new Set([record.alias, record.clientId]
-        .filter(name => name && name !== record.name))];
-      if (names.length) {
-        out.set(record.name, [...new Set([
-          ...(out.get(record.name) || []),
-          ...names
-        ])]);
-      }
-    }
-    return out;
-  }
+  // What else the client calls an item, and which ones are Limited (web/progression.js).
+  const { itemAliases: indexItemAliases, limitedFrom } = BuildProgression;
 
-  async function loadAccess() {
+  /*
+   * The built site has all of this worked out ahead of time, in one small
+   * file (BuildProgression.pack, tools/build-standalone.js). The page read
+   * from web/ has only what it is worked out from, and does it here.
+   */
+  // A file of this page's own, counted under the loading picture as it comes in (app.js).
+  const readFile = url => (typeof window.readCounted === 'function' ? window.readCounted(url)
+    : fetch(url).then(r => (r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)))));
+  async function readyAccess() {
+    const bundle = window.ROTMG_BUNDLE, sources = (bundle && bundle.sources) || {};
+    if (sources.theoryAccessText) return BuildProgression.unpack(JSON.parse(sources.theoryAccessText));
+    if (!bundle || sources.indexText) return null;
+    return BuildProgression.unpack(JSON.parse(await readFile('assets/theory/access.json')));
+  }
+  async function loadAccess(asked = readyAccess()) {
     async function read(key, paths, asText = false) {
       const shared = window.ROTMG_SHARED_DATA
         || (window.ROTMG_SHARED_DATA = {});
@@ -148,6 +144,11 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
       throw new Error('Progression data unavailable');
     }
     try {
+      const ready = await asked;
+      if (ready) {
+        itemSearchAliases = ready.aliases; limitedNames = ready.limited; access = ready.catalogue;
+        return;
+      }
       const [index, wiki, realm, ratings, community] = await Promise.all([
         read('indexText', ['assets/index/index.json', '../data/Index/index.json']),
         read('wikiText', ['assets/index/wiki.json', '../data/Index/wiki.json']),
@@ -175,6 +176,24 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
    * everywhere it falls. A few, then how many more.
    */
   const LOOT_SHOWN = 5;
+  /* The places an item drops, among the ones played when the build is a personal one. */
+  function dropZones(name) {
+    const sources = access && access.sources.get(name);
+    if (!sources || !sources.size) return [];
+    const personal = profile && profile.mode === 'personal';
+    const selectedIds = personal ? new Set(BuildProgression.selectedZoneIds(access, profile)) : null;
+    return access.zones.filter(zone => sources.has(zone.id) && (!selectedIds || selectedIds.has(zone.id)));
+  }
+  function lootPlace(zone) {
+    // A place with no picture of its own is said by name instead.
+    const art = zonePicture(zone, 20) || indexIcon(zone.art, 20, '');
+    const kind = art ? 'tc-loot-place' : 'tc-loot-place is-named';
+    const inner = art || esc(zone.name);
+    return zone.index
+      ? '<button type="button" class="' + kind + '" data-index-open="' + esc(zone.index) + '"'
+        + ' title="' + esc(zone.name) + ' - open it in the Index">' + inner + '</button>'
+      : '<span class="' + kind + '" title="' + esc(zone.name) + '">' + inner + '</span>';
+  }
   function lootRow(name) {
     if (!access || !name) return '';
     const sources = access.sources.get(name);
@@ -182,8 +201,7 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
       return access.starter.has(name) ? '<span class="tc-loot-note">Basic starter gear</span>' : '';
     }
     const personal = profile && profile.mode === 'personal';
-    const selectedIds = personal ? new Set(BuildProgression.selectedZoneIds(access, profile)) : null;
-    const zones = access.zones.filter(zone => sources.has(zone.id) && (!selectedIds || selectedIds.has(zone.id)));
+    const zones = dropZones(name);
     if (!zones.length) {
       return personal ? '<span class="tc-loot-note">Outside your selected loot sources</span>' : '';
     }
@@ -191,16 +209,7 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     const more = zones.length - shown.length;
     const all = zones.map(zone => zone.name).join(' · ');
     return '<span class="tc-loot" title="Loot: ' + esc(all) + '"><i>Loot</i>'
-      + shown.map(zone => {
-        // A place with no picture of its own is said by name instead.
-        const art = zonePicture(zone, 20) || indexIcon(zone.art, 20, '');
-        const kind = art ? 'tc-loot-place' : 'tc-loot-place is-named';
-        const inner = art || esc(zone.name);
-        return zone.index
-          ? '<button type="button" class="' + kind + '" data-index-open="' + esc(zone.index) + '"'
-            + ' title="' + esc(zone.name) + ' - open it in the Index">' + inner + '</button>'
-          : '<span class="' + kind + '" title="' + esc(zone.name) + '">' + inner + '</span>';
-      }).join('')
+      + shown.map(lootPlace).join('')
       + (more > 0 ? '<span class="tc-loot-more">+' + more + '</span>' : '')
       + '</span>';
   }
@@ -220,8 +229,12 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     return out;
   }
 
+  /* No question answered: the whole catalogue, and the questions still to be asked if Personalized is wanted. */
+  const everyItem = () => ({ version: 3, mode: 'best', selection: 'manual', difficulty: null,
+    zones: [], biomeRanks: ['Rookie'] });
+
   function editProfile() {
-    profileDraft = profile ? JSON.parse(JSON.stringify(profile))
+    profileDraft = profile && (profile.zones.length || profile.selection !== 'manual') ? JSON.parse(JSON.stringify(profile))
       : { version: 3, mode: 'personal', selection: 'difficulty', difficulty: 1,
         zones: BuildProgression.forDifficulty(access, 1), biomeRanks: ['Rookie'], excluded: [] };
     drawWelcome();
@@ -453,7 +466,8 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
       + '</div><p class="tc-zone-empty" id="tcZoneEmpty-dungeon"' + (dungeons.length ? ' hidden' : '')
       + '>No selected dungeons match this search.</p></section>'
       + '<div class="tc-welcome-footer"><span id="tcProfilePreview"></span><div>'
-      + (profile ? '<button type="button" id="tcProfileCancel" class="tc-undo">Cancel</button>' : '')
+      + (profile ? '<button type="button" id="tcProfileCancel" class="tc-undo">Cancel</button>'
+        : '<button type="button" id="tcProfileAll" class="tc-undo" title="Best possible: the whole catalogue, wherever it drops. Personalized can be set up later.">Use every item</button>')
       + '<button type="button" id="tcProfileSave" class="tc-run">' + (profile ? 'Save progression' : 'Start crafting') + '</button></div></div>';
     updateProfilePreview();
     startFilms(el('tcWelcome'));
@@ -477,7 +491,7 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
   function drawProgress() {
     const editing = !!profileDraft || !profile;
     el('tcWelcome').hidden = !editing;
-    if (editing && !el('tcWelcome').open) el('tcWelcome').showModal();
+    if (editing && theoryOpen() && !el('tcWelcome').open) el('tcWelcome').showModal();
     if (!editing && el('tcWelcome').open) el('tcWelcome').close();
     el('tcProgress').hidden = editing;
     if (editing) el('tcProgressNote').hidden = true;
@@ -485,6 +499,8 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     el('tcTabs').hidden = editing;
     el('tcRun').disabled = editing || (profile.mode === 'personal' && !access);
     if (editing) return;
+    // The dialog's portals had the film clock.
+    if (el('tcFoe') && !films.some(one => one.node.isConnected && el('tcFoe').contains(one.node))) startFilms(el('tcFoe'));
     const personal = profile.mode === 'personal';
     const allowed = data.items.filter(item => accessible(item.name)).length;
     /*
@@ -510,6 +526,7 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
       + '<button type="button" data-access-mode="personal" aria-pressed="' + personal + '">Personalized</button>'
       + '<button type="button" data-access-mode="best" aria-pressed="' + !personal + '">Best possible</button></span>';
     const notes = [
+      brokenLink ? 'The link that brought you here is incomplete, so its build could not be opened. This is your own.' : '',
       !access && personal ? 'Loot sources are unavailable. Edit progression to retry.' : '',
       !profileSaved ? 'Browser storage is unavailable. This profile lasts for this visit only.' : ''
     ].filter(Boolean);
@@ -522,7 +539,7 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     profileSaved = true;
     try { localStorage.setItem(PROFILE_STORE, JSON.stringify(profile)); }
     catch (_) { profileSaved = false; }
-    before = null;
+    dropUndo();
     el('tcSaid').textContent = '';
     beatenSearch.invalidate();
   }
@@ -531,11 +548,16 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     el('tcWelcome').addEventListener('cancel', event => {
       event.preventDefault();
       if (profile) { profileDraft = null; drawProgress(); el('tcEditProfile').focus(); }
+      // Left without an answer: every item for this visit, and asked again on the next.
+      else {
+        profile = everyItem(); profileDraft = null; paint();
+        el('tcProgress').querySelector('[data-access-mode="best"]').focus();
+      }
     });
     el('tcWelcome').addEventListener('close', () => {
       // Native dialogs may still close on Escape in some embedded browsers.
       // First-time setup remains required; editing an existing profile may close.
-      if (!profile && profileDraft && !el('tcWelcome').open) el('tcWelcome').showModal();
+      if (!profile && profileDraft && theoryOpen() && !el('tcWelcome').open) el('tcWelcome').showModal();
     });
     el('tcWelcome').addEventListener('click', async event => {
       const target = event.target.closest('button');
@@ -572,6 +594,9 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
         const valid = BuildProgression.normalize(profileDraft, access);
         if (!valid || (valid.mode === 'personal' && !access)) return;
         saveProfile(valid); profileDraft = null; paint(); el('tcEditProfile').focus();
+      } else if (target.id === 'tcProfileAll') {
+        saveProfile(everyItem()); profileDraft = null; paint();
+        el('tcProgress').querySelector('[data-access-mode="best"]').focus();
       } else if (target.id === 'tcProfileCancel') {
         profileDraft = null; drawProgress(); el('tcEditProfile').focus();
       } else if (target.id === 'tcRetryAccess') {
@@ -686,13 +711,15 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
       for (const e of said.effects || []) {
         byName.set(e.name, e);
         for (const id of e.immune || []) {
-          const name = id.replace(/^enemy:/, '');
+          // By the name of the row: a boss's harder copy stands under it too (immuneOf).
+          const name = id.replace(/^enemy:/, '').replace(/#.*$/, '');
           (immune.get(name) || immune.set(name, new Set()).get(name)).add(e.name);
         }
       }
       return { byName, immune, sheet: said.sheet };
     } catch (err) { return null; }
   }
+  const immuneOf = boss => (statusInfo && boss && statusInfo.immune.get(boss.base || boss.name)) || new Set();
   // A number off the catalogue: Curse's "taken x1.25" is { what: 'taken', op: 'x', value: 1.25 }.
   function modelOf(name, what) {
     const e = statusInfo && statusInfo.byName.get(name);
@@ -727,7 +754,7 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     if (!statusInfo || !state || !stats) return null;
     const up = {}, from = {};
     const boss = data.byBoss[state.boss];
-    const immune = (boss && statusInfo.immune.get(boss.name)) || new Set();
+    const immune = immuneOf(boss);
     const take = (name, share, why) => {
       if (!DPS_EFFECTS.includes(name) || !(share > 0)) return;
       const p = Math.min(1, share);
@@ -738,11 +765,19 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     const weapon = data.byItem[(state.gear.weapon || {}).name];
     const ability = data.byItem[(state.gear.ability || {}).name];
     const fires = weapon ? SHOTS_AT(stats.dex) * (weapon.rate === undefined ? 1 : weapon.rate) : 0;
-    for (const c of (weapon && weapon.conditions) || []) {
-      if (c.target !== 'enemy' || c.on !== 'hit') continue;
-      const share = durationOf(c, stats) * fires;
+    const inflict = (c, often) => {
+      if (c.target !== 'enemy' || c.on !== 'hit') return;
+      const share = durationOf(c, stats) * often;
       if (c.effect === 'Bleeding') bleed = Math.max(bleed, bleedOf(c) * Math.min(1, share));
       else take(c.effect, share, 'weapon');
+    };
+    for (const c of (weapon && weapon.conditions) || []) inflict(c, fires);
+    // And what the shots of its enchantments put on whom they hit: Bone Claws' bleed for 30 a second.
+    for (const id of (weapon && state.gear.weapon.ench) || []) {
+      const charm = id && data.byEnch[id];
+      for (const part of (charm && charm.sub) || []) for (const shot of part.shots) {
+        if (shot.conditions && arrives(shot, scaleOf(state), standOf(state))) for (const c of shot.conditions) inflict(c, SHOTS_AT(stats.dex) * shot.rate);
+      }
     }
     if (ability && ability.mp) {
       const every = Math.max(ability.mp * (cost || 1) / (mana || MANA_AT(stats.wis)), ability.cool || 0, CAST_LEAST);
@@ -846,7 +881,7 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
 
   function distanceControl() {
     return '<div class="tc-goal-row"><label for="tcDistance">Range</label>'
-      + '<div class="tc-distance"><output id="tcDistanceValue" for="tcDistance" aria-live="off">' + esc(distanceText(0)) + '</output>'
+      + '<div class="tc-distance"><div id="tcReach" class="tc-reach" aria-hidden="true"></div><output id="tcDistanceValue" for="tcDistance" aria-live="off">' + esc(distanceText(0)) + '</output>'
       + '<input id="tcDistance" type="range" min="0" max="10" step="0.5" value="0"'
       + ' aria-valuenow="0" aria-valuetext="' + esc(distanceText(0)) + '">'
       + '<div class="tc-distance-labels" aria-hidden="true">' + [0, 5, 10].map(distance =>
@@ -861,6 +896,21 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     slider.setAttribute('aria-valuetext', distanceText(distance));
     slider.style.setProperty('--distance-progress', (distance * 10) + '%');
     el('tcDistanceValue').textContent = distanceText(distance);
+  }
+
+  /*
+   * The damage at each distance the slider can stand at, over the slider: the
+   * tile where a build stops reaching is there to be seen before it is met.
+   */
+  function drawReach() {
+    const box = el('tcReach');
+    if (!box) return;
+    const at = [];
+    for (let d = 0; d <= 10; d++) at.push((numbersFor({ ...build, range: d }, build.against) || { chosen: 0 }).chosen || 0);
+    const most = Math.max(...at, 1), here = Math.round(distanceOf(build));
+    box.innerHTML = at.map((value, d) => '<button type="button" tabindex="-1" data-reach="' + d + '" class="'
+      + (d === here ? 'is-on' : '') + (value > 0 ? '' : ' is-out') + '" style="--h:' + (value / most).toFixed(3) + '" title="'
+      + esc(distanceText(d) + ' · ' + commas(value)) + '"><i></i></button>').join('');
   }
 
   // A native range emits input while dragging. Repeated events inside the same
@@ -957,9 +1007,10 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     // weapon's shot and nothing else, so an ability's bolt is raised by what its own line says (the stat it
     // scales with, above) and by nothing more. Attack 25 is the multiplier of one.
     const each = bolts && reaches(shot.reach, gap) ? landed(roll, 25, def, shot.pierce, fx) : 0;
-    const thrown = Math.max(1, Math.round((cast.shots || item.many || 1) + over * (cast.more || 0)));
+    // A sigil says neither: its count and its arc are on the shot itself (the Silken Sigil's three, 18 degrees apart).
+    const thrown = Math.max(1, Math.round((cast.shots || item.many || shot.many || 1) + over * (cast.more || 0)));
     // Of the bolts it throws, the ones that touch the target (a round spray, as the fight draws it, from eight up).
-    const many = (gearOf(item.name) || {}).curves ? thrown : fanHits(thrown, item.fan, thrown >= 8, gap);
+    const many = (gearOf(item.name) || {}).curves ? thrown : fanHits(thrown, item.fan ?? shot.fan, thrown >= 8, gap);
     /*
      * How often it can really be used, which is two limits and not one.
      *
@@ -1373,8 +1424,10 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
           if (plainly(other) === bare) { name = other; break; }
         }
       }
-      /* Without the rules, or with no match, the client's name goes as it is: the calculator recognises it. */
-      wanted.push(name || one.name);
+      /* Without the rules, or with no match, the client's name goes as it is: the calculator recognises it.
+         The tier goes with the name, so the calculator prices the tier the build wears and not just any. */
+      const tier = (NUMERAL.exec(one.name) || [''])[0];
+      wanted.push(name ? (NUMERAL.test(name) ? name : name + tier) : one.name);
     }
     return { item: worn.name, slots: wanted };
   }
@@ -1427,10 +1480,26 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     return n;
   };
 
+  /*
+   * Whether the game lets an item carry enchantments at all.
+   *
+   * The client marks the ones that can; the starter gear, the Void weapons,
+   * fishing rods and a few reskins are not among them. The list is the enchant
+   * calculator's own (web/items.js), loaded with the rules; without it nothing
+   * is refused.
+   */
+  const enchantable = new Map();
+  function canEnchant(name) {
+    if (!rulesFor() || typeof EnchantItems === 'undefined' || !EnchantItems.size) return true;
+    let can = enchantable.get(name);
+    if (can === undefined) enchantable.set(name, can = !!EnchantItems.lookup(name));
+    return can;
+  }
+
   const { charmNamed, charmFor, locksOn, rollableEnchantsFor, enchantsFor, enchantFitsItem } =
     TheoryEngine.createEnchants({
       getData: () => data, plainly, enchantKey, worth, numeral: NUMERAL,
-      getEngine: () => EnchantEngine, rulesFor, ofHand: OF_HAND
+      getEngine: () => EnchantEngine, rulesFor, ofHand: OF_HAND, canEnchant
     });
 
   const itemSearch = TheoryEngine.createItemSearch({
@@ -1500,18 +1569,6 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
    * read for the progression, and the names are taken from there.
    */
   let limitedNames = new Set();
-  function limitedFrom(community) {
-    const records = community && community.records;
-    const list = Array.isArray(records) ? records : Object.values(records || {});
-    const out = new Set();
-    for (const one of list) {
-      const tier = one && one.facts && one.facts.tier;
-      if (typeof tier === 'string' && /\(Limited\)/.test(tier) && /^item:/.test(one.id || '')) {
-        out.add(one.id.slice(5));
-      }
-    }
-    return out;
-  }
   /*
    * Only the items I have.
    *
@@ -1662,7 +1719,7 @@ const TINT = {
       tint: TINT[key], of: n => n.stats.now[key] })),
     ...['hp', 'mp'].map(key => ({ group: 'Stats', id: 'regen:' + key,
       say: key.toUpperCase() + ' Regeneration (' + key.toUpperCase() + '/s)',
-      tint: TINT[key === 'hp' ? 'vit' : 'wis'],
+      tint: TINT[key],
       // Reuse the established passive formula and combat penalties. The fight's
       // aggregate regen also contains triggered recovery and temporary boosts;
       // neither those nor an assumed party Healing status is passive regen.
@@ -1805,7 +1862,7 @@ const TINT = {
   const { optimiseSteps } = TheoryEngine.createOptimiser({
     getProfile: () => profile, getAccess: () => access, getData: () => data,
     hands: HANDS, gatherKeep: GATHER_KEEP, byScoreThenSignature, gearSignature,
-    prepareSearchable, searchItems, searchEnchants, enchantFitsItem, worth, scoreOf
+    prepareSearchable, searchItems, searchEnchants, enchantFitsItem, worth, scoreOf, canEnchant
   });
 
   /*
@@ -2167,6 +2224,93 @@ const TINT = {
       + (data.sheet.tall * zoom) + 'px'
       + ';background-position:' + at(run[0]) + '"></span>';
   }
+  /* The same creature walking as it walks in the game, on the page's one film clock. */
+  function targetFilm(key, side) {
+    const piece = data.sheet && data.sheet.pics[key];
+    const run = targetFrames(piece);
+    if (!piece || run.length < 2 || run.some((frame, i) => i && frame !== run[i - 1] + 1)) return targetIcon(key, side);
+    const fit = targetFit(piece, side, run);
+    return targetIcon(key, side).replace('class="tc-charm"', 'class="tc-charm is-film" data-film="'
+      + [piece.x + run[0] * piece.w + fit.bounds.x, 0, piece.w, run.length, fit.scale].join(',')
+      + '" data-film-at="' + run.map(() => 280).join(',') + '"');
+  }
+
+  /*
+   * What is being fought, over the pictures it was picked from.
+   *
+   * It decides every number on the page and the page never named it: one
+   * outlined icon among 183, its name on hover, and no hover on a phone.
+   */
+  function drawFoe() {
+    const box = el('tcFoe');
+    const boss = data.byBoss[build.boss];
+    if (!box) return;
+    box.hidden = !boss;
+    if (!boss) { box.innerHTML = ''; return; }
+    if (box.dataset.foe === boss.name) return;
+    box.dataset.foe = boss.name;
+    const drawn = name => (statusIconTc(name, 15) ? 0 : 1);
+    const immune = [...immuneOf(boss)].sort((a, b) => drawn(a) - drawn(b));
+    const role = TARGET_GROUPS.find(([id]) => id === (boss.role || 'boss'));
+    box.innerHTML = '<span class="tc-foe-face">' + targetFilm(boss.pic, 52) + '</span>'
+      + '<span class="tc-foe-said"><b class="tc-foe-name" title="' + esc(boss.name) + '">' + esc(boss.name) + '</b>'
+      + '<span class="tc-foe-life" title="Life">' + commas(boss.hp) + '</span>'
+      + '<span class="tc-foe-facts"><span class="tc-foe-def" title="Armour">' + boss.def + ' ' + tintStats('DEF') + '</span>'
+      + (immune.length ? '<span class="tc-foe-immune"><small>Immune</small>' + immune.map(name =>
+        '<i title="Immune to ' + esc(name) + '" aria-label="' + esc(name) + '">'
+        + (statusIconTc(name, 15) || esc(name)) + '</i>').join('') + '</span>'
+        : role ? '<small>' + esc(role[2]) + '</small>' : '')
+      + '</span></span>';
+    startFilms(box);
+  }
+
+  /* The pictures whose name matches what is typed stand out; the first of them is a press of Enter away. */
+  function findTargets(typed) {
+    const box = el('tcBosses');
+    const want = RealmI18n.canonicalSearch(typed || '');
+    box.classList.toggle('is-searching', !!want);
+    let first = null, many = 0;
+    for (const node of box.querySelectorAll('.tc-boss')) {
+      const hit = !!want && RealmI18n.canonicalSearch(node.dataset.boss).includes(want);
+      node.classList.toggle('is-found', hit);
+      if (hit) { many++; first = first || node; }
+    }
+    for (const group of box.querySelectorAll('.tc-target-group')) {
+      const holds = !!group.querySelector('.is-found');
+      group.classList.toggle('has-found', holds);
+      // A folded group opens on what is found in it, and folds again after; what the reader folded is not forgotten.
+      if (want && holds && !group.open) { group.dataset.wasShut = '1'; group.open = true; }
+      else if (group.dataset.wasShut && (!want || !holds)) { delete group.dataset.wasShut; group.open = false; }
+    }
+    const said = el('tcFoeFound');
+    if (said) said.textContent = !want ? '' : many ? String(many) : 'none';
+    return first;
+  }
+
+  /*
+   * One stop of the Tab key for each group of targets, moved by the arrows.
+   * Every picture was a stop: 193 presses from the name to the gear.
+   */
+  function roveTargets(box) {
+    for (const grid of box.querySelectorAll('.tc-target-grid')) {
+      const all = [...grid.querySelectorAll('.tc-boss')];
+      const at = all.find(node => node.classList.contains('is-on')) || all[0];
+      for (const node of all) node.tabIndex = node === at ? 0 : -1;
+    }
+  }
+  function moveTarget(event) {
+    const node = event.target.closest('.tc-boss');
+    if (!node) return;
+    const all = [...node.closest('.tc-target-grid').querySelectorAll('.tc-boss')];
+    const cols = Number(getComputedStyle(el('tcBosses')).getPropertyValue('--tc-target-cols')) || 1;
+    const by = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols, Home: -Infinity, End: Infinity }[event.key];
+    if (by === undefined) return;
+    event.preventDefault();
+    const to = all[Math.max(0, Math.min(all.length - 1, all.indexOf(node) + by))];
+    for (const one of all) one.tabIndex = one === to ? 0 : -1;
+    to.focus();
+  }
+
   /*
    * The same window, onto the other sheet.
    *
@@ -2255,12 +2399,172 @@ const TINT = {
     (tag, key) => '<b style="color:' + TINT[OF_STAT[key]] + '">' + tag + '</b>');
   const saysRel = (part, bonus) => {
     const much = relWorth(part, bonus);
-    const rule = plus(part.pct) + '% of bonus ' + part.of;
+    const rule = plus(part.pct) + '% of bonus ' + statTag(part.of);
     if (much === null) {
-      return rule + (part.of === part.stat ? '' : ' as ' + part.stat);
+      return rule + (part.of === part.stat ? '' : ' as ' + statTag(part.stat));
     }
-    return plus(much) + ' ' + part.stat + ' (' + rule + ')';
+    return plus(much) + ' ' + statTag(part.stat) + ' (' + rule + ')';
   };
+
+  /*
+   * An enchantment in the room a card has.
+   *
+   * The client's names are long and built to a pattern - "Attack -Life
+   * Tradeoff IV" - so thirteen of sixteen were cut, and what was left of the
+   * pattern was the half they share. The statistic says the same in three
+   * letters and in its own colour. A name that is a name is left alone.
+   */
+  const STAT_TAG = { Attack: 'ATT', Defense: 'DEF', Dexterity: 'DEX', Speed: 'SPD', Vitality: 'VIT', Wisdom: 'WIS',
+    Life: 'HP', Mana: 'MP' };
+  const ONE_STAT = '(' + Object.keys(STAT_TAG).join('|') + ')';
+  const SHORT_ENCH = [
+    ['^' + ONE_STAT + ' -' + ONE_STAT + ' ?Tradeoff', (_, a, b) => STAT_TAG[a] + ' -' + STAT_TAG[b]],
+    ['^' + ONE_STAT + ' and ' + ONE_STAT + ' Bonus', (_, a, b) => STAT_TAG[a] + ' + ' + STAT_TAG[b]],
+    ['^' + ONE_STAT + ' to ' + ONE_STAT + ' Bonus', (_, a, b) => STAT_TAG[a] + ' to ' + STAT_TAG[b]],
+    ['^Relative ' + ONE_STAT + ' Bonus', (_, a) => STAT_TAG[a] + ' %'],
+    ['^' + ONE_STAT + ' Bonus', (_, a) => STAT_TAG[a]],
+    ['^Flat (Life|Mana) Regeneration', (_, a) => STAT_TAG[a] + ' regen'],
+    ['^Percentage (Life|Mana) Regeneration', (_, a) => STAT_TAG[a] + ' regen %'],
+    ['^((?:Neo )?Alien )?On(Shoot|Hit|Ability) ' + ONE_STAT + ' Boost', (_, kin, on, a) => (kin || '') + STAT_TAG[a] + ' ' + ON_SAYS[on]],
+    ['^((?:Neo )?Alien )?On(Shoot|Hit|Ability) (\\w+)', (_, kin, on, what) => (kin || '') + (what === 'Magic' ? 'MP' : what === 'Heal' ? 'HP' : what) + ' ' + ON_SAYS[on]],
+    ['^Mp Cost Reduction', () => 'MP cost'],
+    ['^Projectile Lifetime Bonus', () => 'Range'],
+    ['^Projectile Speed Bonus', () => 'Shot speed'],
+    ['^FireRate Bonus', () => 'Fire rate'],
+    ['^Damage Bonus', () => 'Damage'],
+    ['^Damage Resistance', () => 'Damage resist'],
+    ['^Damage -Fire rate Tradeoff', () => 'Damage -rate'],
+    ['^FireRate -Damage Tradeoff', () => 'Fire rate -damage'],
+    ['^Stat Mod Multiplier', () => 'Stat mod'],
+    ['^Summon Power -StatMod Mult Tradeoff', () => 'Summon -stat mod']
+  ].map(([from, to]) => [new RegExp(from), to]);
+  const ON_SAYS = { Shoot: 'on shot', Hit: 'when hit', Ability: 'on ability' };
+  function shortEnch(name) {
+    for (const [from, to] of SHORT_ENCH) if (from.test(name)) return name.replace(from, to);
+    return name;
+  }
+
+  /*
+   * What one sets off, from the client's own sentence: when, how often, and
+   * the first thing it gives. "gain 4 Att and 4 Dex" is the reason to wear
+   * Kogbold Spirit, and the card said "-5 DEF" and nothing else.
+   */
+  const SETS_OFF = [['PlayerShoot', 'on shot'], ['PlayerHit', 'when hit'], ['PlayerAbility', 'on ability'], ['EnemyHit', 'on enemy hit']];
+  function setsOff(one) {
+    const when = SETS_OFF.find(([key]) => String((one && one.alters) || '').includes('AddOn' + key));
+    if (!when) return '';
+    const text = String(one.says || '').replace(/\s+/g, ' ');
+    const words = Object.assign({ Att: 'ATT', Def: 'DEF', Dex: 'DEX', Vit: 'VIT', Wis: 'WIS' }, STAT_TAG);
+    const gives = [];
+    for (const [, much, stat] of text.matchAll(/(\d+(?:\.\d+)?) (?:Additional )?(Attack|Att|Defense|Def|Dexterity|Dex|Vitality|Vit|Wisdom|Wis)\b(?! over)/gi)) {
+      const tag = words[stat[0].toUpperCase() + stat.slice(1).toLowerCase()];
+      // What it gives all the time is said already.
+      if (tag && !(one.worn && Math.abs(one.worn[tag]) === Number(much))) gives.push('+' + much + ' ' + tag);
+    }
+    const status = /\b(?:gain|the|an|applies|for) (Armored|Berserk|Damaging|Energized|Healing)\b/i.exec(text);
+    if (status) gives.push(status[1][0].toUpperCase() + status[1].slice(1).toLowerCase());
+    const back = /\b(?:heals?(?: for)?|restores?) (\d+) ?(HP|MP)(\/s| per second)?/i.exec(text);
+    if (back) gives.push('+' + back[1] + ' ' + back[2].toUpperCase() + (back[3] ? '/s' : ''));
+    const hurt = gives.length ? null : [...text.matchAll(/(\w+) (\d+(?:-\d+)?) (?:armor piercing )?damage/gi)]
+      .find(([, lead]) => !/^(least|than|by|gaining|plus)$/i.test(lead));
+    if (hurt) gives.push(hurt[2] + ' dmg');
+    const chance = /(\d+)% (?:chance|to )/i.exec(text);
+    return (chance ? chance[1] + '% ' : '') + when[1] + ': ' + (gives.length ? gives.slice(0, 3).join(' ') : '…');
+  }
+
+  /* A kind of shot an enchantment gives: "2 x 40-60", "700-800 at 15% rate", "1/2/3/2 x 10-20", three shots in a combo. */
+  function kindSays({ many, shots }) {
+    const [{ rate, burst, volley }] = shots, combo = shots.length > 1;
+    return (volley ? (combo ? '' : volley.join('/') + ' x ') : many > 1 ? many + ' x ' : '')
+      + shots.map(shot => shot.low + (shot.high === shot.low ? '' : '-' + shot.high)).join('/') + (combo ? ' in a combo' : '')
+      + (burst ? ' in bursts of ' + burst.many : '') + (rate === 1 ? '' : ' at ' + Math.round(rate * 100) + '% rate');
+  }
+
+  /* Everything an enchantment does, in figures: what it adds, what it scales, what it shoots, what it sets off. */
+  function doesEnch(one, bonus) {
+    const out = [];
+    const part = n => plus(Math.round((n - 1) * 1000) / 10) + '%';
+    if (one.worn) out.push(Object.keys(one.worn).map(t => plus(one.worn[t]) + ' ' + statTag(t)).join(' '));
+    if (one.rel) {
+      out.push(one.rel.map(rel => {
+        const much = relWorth(rel, bonus);
+        return much === null ? saysRel(rel, bonus) : plus(much) + ' ' + statTag(rel.stat);
+      }).join(' '));
+    }
+    const mul = one.mul || {};
+    if (mul.dmg !== undefined) out.push(part(mul.dmg) + ' dmg');
+    if (mul.rate !== undefined) out.push(part(mul.rate) + ' rate');
+    if (mul.life !== undefined) out.push(part(mul.life) + ' range');
+    if (mul.fast !== undefined) out.push(part(mul.fast) + ' shot speed');
+    const heal = one.heal || {};
+    if (heal.flatHP) out.push('+' + heal.flatHP + ' HP/s');
+    if (heal.partHP) out.push('+' + round(heal.partHP * 100) + '% HP/s');
+    if (heal.flatMP) out.push('+' + heal.flatMP + ' MP/s');
+    if (heal.partMP) out.push('+' + round(heal.partMP * 100) + '% MP/s');
+    if (heal.soak) out.push('-' + round((1 - heal.soak) * 100) + '% damage taken');
+    const cast = gearInfo && gearInfo.enchants && gearInfo.enchants[one.id];
+    if (cast && cast.mp !== undefined) out.push(plus(Math.round((cast.mp - 1) * 1000) / 10) + '% MP cost');
+    /*
+     * Said once, however many parts there are. An enchantment that adds six
+     * volleys was reading "adds 50-70 adds 50-70 adds 50-70..." right out of
+     * its own chip and off the side of the card.
+     */
+    const kinds = one.sub ? EnchantEngine.shotKinds(one.sub) : [];
+    const shoots = kinds.filter(kind => kind.set), adds = kinds.filter(kind => !kind.set);
+    if (shoots.length) out.push((shoots[0].at ? 'attack ' + (shoots[0].at + 1) + ' shoots ' : 'shoots ') + shoots.map(kindSays).join(', '));
+    if (adds.length) out.push('adds ' + adds.map(kindSays).join(', '));
+    const mod = /(increases|decreases) Stat Mod value\D*(\d+(?:\.\d+)?)%/i.exec(one.says || '');
+    if (mod) out.push((mod[1][0].toLowerCase() === 'i' ? '+' : '-') + mod[2] + '% stat mod');
+    const off = setsOff(one);
+    if (off) out.push(off);
+    return out.filter(Boolean);
+  }
+  // HP and MP as the game's own card says them, wherever the client says MAXHP and MAXMP.
+  const statTag = tag => (tag === 'MAXHP' ? 'HP' : tag === 'MAXMP' ? 'MP' : tag === 'SUMMONPOWER' ? 'summon power' : tag);
+
+  /*
+   * What a piece is worth to what was asked for.
+   *
+   * The build scored without it, as a share of the build scored with it: the
+   * answer to "why is this on". Several goals are weighed by their shares,
+   * and killing is read as a speed rather than as seconds, so half as long
+   * and twice as fast are the same thing said once.
+   */
+  const reach = (goal, value) => (goal.id === 'kill' ? (value < 0 && Number.isFinite(value) ? -1 / value : 0) : value);
+  function goalMeasure(state) {
+    const goals = sharesOf(state);
+    const read = one => goals.map(({ goal }) => reach(goal, scoreOf(one, goal)));
+    const now = read(state);
+    return {
+      goals, now, read,
+      // How far another build is from this one: +0.08 is eight per cent more of what was asked for.
+      change: other => read(other).reduce((sum, value, i) => sum + goals[i].part
+        * (now[i] ? (value - now[i]) / Math.abs(now[i]) : value > 0 ? 1 : 0), 0)
+    };
+  }
+  // The build with one enchantment gone, or a whole slot emptied.
+  function withoutPiece(state, hand, at) {
+    const worn = state.gear[hand];
+    return { ...state, gear: { ...state.gear, [hand]: at === undefined
+      ? { ...worn, name: null, ench: [null, null, null, null] }
+      : { ...worn, ench: worn.ench.map((id, i) => (i === at ? null : id)) } } };
+  }
+  const percent = share => {
+    const much = Math.round(Math.abs(share) * 1000) / 10;
+    return (much >= 100 ? Math.round(much) : much) + '%';
+  };
+  function worthChip(measure, state, hand, at, uncounted) {
+    const share = -measure.change(withoutPiece(state, hand, at));
+    const none = Math.abs(share) < 0.0005;
+    const what = measure.goals.map(one => one.goal.say.toLowerCase()).join(' and ');
+    const says = at === undefined ? 'this item and what is on it' : 'it';
+    if (none && uncounted) {
+      return '<i class="tc-worth is-none" title="What it sets off is not counted in the figures">—</i>';
+    }
+    return '<i class="tc-worth' + (none ? ' is-none' : share < 0 ? ' is-against' : '') + '" title="'
+      + esc(none ? 'Brings nothing to ' + what : 'Without ' + says + ': ' + (share > 0 ? '-' : '+') + percent(share) + ' ' + what) + '">'
+      + (none ? '0' : (share < 0 ? '-' : '') + percent(share)) + '</i>';
+  }
 
   /*
    * The padlock.
@@ -2288,6 +2592,33 @@ const TINT = {
     + '</svg>';
   const lockSays = held => (held ? 'Kept - click to let it change' : 'Keep this one');
 
+  /*
+   * How many it fires: a cycle as the cycle (the Phantom Sickle's
+   * 1 / 3 / 5), several Subattacks as what they fire together (the
+   * Shortbow's three arrows), and otherwise the weapon's own count. Shots of
+   * another damage than the first, which is the one written beside them, are
+   * counted apart: Damnation's "1000–1200 dmg" is the ball, "+2 shots" its chains.
+   */
+  function firesAtOnce(item) {
+    const channels = (item.shots || []).filter(one => one.subattack);
+    const volley = (channels.find(one => one.volley) || {}).volley;
+    const many = channels.reduce((sum, one) => sum + (one.many || 1), 0);
+    const first = channels[0], more = many - ((first && first.many) || 1);
+    // An ability's count is on what it does, as in the Index: the Fire Spray's sixteen.
+    const thrown = (item.cast && item.cast.shots) || item.many;
+    return volley ? volley.map(n => n || 'pause').join(' / ') + ' shots in turn'
+      : channels.some(one => one.low !== first.low || one.high !== first.high) ? '+' + more + (more > 1 ? ' shots' : ' shot')
+      : many > 1 ? many + ' shots' : thrown > 1 ? thrown + ' shots' : '';
+  }
+
+  /* At what rate, where it is not the ordinary one: from which to which when its shots each have theirs (Cold Front's five). */
+  function rateSays(item) {
+    const own = (item.shots || []).filter(one => one.subattack).map(one => (one.rate === undefined ? item.rate : one.rate));
+    const all = (own.length ? own : [item.rate]).map(rate => Math.round((rate === undefined ? 1 : rate) * 100));
+    const low = Math.min(...all), high = Math.max(...all);
+    return low === 100 && high === 100 ? '' : (low === high ? '' : low + '–') + high + '% rate';
+  }
+
   function drawSlots() {
     /* The build as it stands, once, so every share on the page is measured
        against the same bonus rather than four slightly different ones. */
@@ -2295,8 +2626,11 @@ const TINT = {
     const bonus = kit && kit.from && kit.from.bonus;
     const box = el('tcGear');
     if (!box) return;
+    const measure = goalMeasure(build);
+    const other = against();
     box.innerHTML = HANDS.map(([hand, say]) => {
       const worn = build.gear[hand];
+      const apart = other && slotApart(worn, other.gear[hand]);
       const item = data.byItem[worn.name];
       const locked = !!build.locked[hand];
 
@@ -2321,35 +2655,24 @@ const TINT = {
       let grows = '';
       if (item) {
         const gun = item.shots && item.shots[0];
+        const fires = firesAtOnce(item), apart = fires.startsWith('+');
         if (gun) {
-          bits.push(gun.low + (gun.high !== gun.low ? '–' + gun.high : '') + ' dmg');
+          bits.push(gun.low + (gun.high !== gun.low ? '–' + gun.high : '') + ' dmg' + (apart ? ' ' + fires : ''));
           if (gun.reach) bits.push(gun.reach + ' tiles');
           if (gun.pierce) bits.push('pierces');
         }
-        /*
-         * How many it fires: a cycle as the cycle (the Phantom Sickle's
-         * 1 / 3 / 5), several Subattacks as what they fire together (the
-         * Shortbow's three arrows), and otherwise the weapon's own count.
-         */
-        const channels = (item.shots || []).filter(one => one.subattack);
-        const volley = (channels.find(one => one.volley) || {}).volley;
-        const together = channels.reduce((sum, one) => sum + (one.many || 1), 0);
-        if (volley) bits.push(volley.map(n => n || 'pause').join(' / ') + ' shots in turn');
-        else if (together > 1) bits.push(together + ' shots');
-        else if (item.many > 1) bits.push(item.many + ' shots');
-        if (item.rate !== undefined && item.rate !== 1) {
-          bits.push(Math.round(item.rate * 100) + '% rate');
-        }
+        if (fires && !apart) bits.push(fires);
+        if (rateSays(item)) bits.push(rateSays(item));
         if (item.worn) {
           for (const tag of Object.keys(item.worn)) {
-            bits.push(plus(item.worn[tag]) + ' ' + tag);
+            bits.push(plus(item.worn[tag]) + ' ' + statTag(tag));
           }
         }
         // A statistic given as a share of another one, said as the game says
         // it: half your life off, all of your mana on as life.
         for (const part of item.share || []) {
-          bits.push(plus(part.pct) + '% of ' + part.of
-            + (part.of === part.stat ? '' : ' as ' + part.stat));
+          bits.push(plus(part.pct) + '% of ' + statTag(part.of)
+            + (part.of === part.stat ? '' : ' as ' + statTag(part.stat)));
         }
         for (const part of item.rel || []) bits.push(saysRel(part, bonus));
         /*
@@ -2372,65 +2695,29 @@ const TINT = {
 
       /* And its enchantments, as chips rather than as a faint list. */
       const chips = [];
-      for (let at = 0; at < worn.slots; at++) {
+      // The game puts nothing on some items: no slots to count, no rows to fill.
+      const never = !!worn.name && !canEnchant(worn.name);
+      for (let at = 0; at < (never ? 0 : worn.slots); at++) {
         const id = worn.ench[at];
         const one = id && data.byEnch[id];
         const held = !!build.locked[hand + ':' + at];
-        /*
-         * Said once, however many parts there are. An enchantment that adds
-         * six volleys was reading "adds 50-70 adds 50-70 adds 50-70..." right
-         * out of its own chip and off the side of the card, taking the
-         * padlock and the way to remove it with it.
-         */
-        const swaps = one && one.sub ? (() => {
-          const set = one.sub.filter(part => part.how === 'set');
-          const add = one.sub.filter(part => part.how === 'add');
-          const words = [];
-          if (set.length) {
-            const it = set[set.length - 1];
-            words.push('shoots ' + it.shots[0].low + '-' + it.shots[0].high);
-          }
-          if (add.length) {
-            const most = add.reduce((a, b) =>
-              (b.shots[0].high || 0) > (a.shots[0].high || 0) ? b : a);
-            words.push('adds ' + (add.length > 1 ? add.length + ' x ' : '')
-              + most.shots[0].low + '-' + most.shots[0].high);
-          }
-          return words.join(', ');
-        })() : '';
-        const shares = one && one.rel
-          ? one.rel.map(part => saysRel(part, bonus)).join(' ')
-          : '';
-        const heals = one && one.heal ? [
-          one.heal.flatHP ? '+' + one.heal.flatHP + ' HP/s' : '',
-          one.heal.partHP ? '+' + round(one.heal.partHP * 100) + '% HP/s' : '',
-          one.heal.flatMP ? '+' + one.heal.flatMP + ' MP/s' : '',
-          one.heal.partMP ? '+' + round(one.heal.partMP * 100) + '% MP/s' : '',
-          one.heal.soak ? '-' + round((1 - one.heal.soak) * 100) + '% damage taken' : ''
-        ].filter(Boolean).join(' ') : '';
-        const said = tintStats(one && one.worn
-          ? '<u>' + Object.keys(one.worn).map(t => plus(one.worn[t]) + ' ' + t).join(' ') + '</u>'
-          : swaps ? '<u>' + esc(swaps) + '</u>'
-          : shares ? '<u>' + esc(shares) + '</u>'
-          : heals ? '<u>' + esc(heals) + '</u>'
-          : (one && gearInfo && gearInfo.enchants && gearInfo.enchants[one.id]) ? '<u>' + round((1 - gearInfo.enchants[one.id].mp) * 100) + '% less magic an ability costs</u>'
-          : (one && one.alters ? '<u class="tc-uncounted">changes the shot</u>' : ''));
-        // The whole sentence, for the one that has been cut short on the card.
-        const whole = one && (swaps || shares || heals
-          || (one.worn && Object.keys(one.worn).map(t => plus(one.worn[t]) + ' ' + t).join(' ')));
+        const does = one ? doesEnch(one, bonus) : [];
+        // The client's own sentence, and what a share of a bonus comes from, on hover.
+        const whole = one && [one.name, String(one.says || '').trim() || does.join(', '),
+          one.rel ? one.rel.map(part => saysRel(part, bonus)).join(', ') : ''].filter(Boolean).join('\n');
         // A plain roll never gives it: say which engraving it takes.
         const book = one && rulesFor();
         const via = book ? EnchantEngine.engravingsFor(book, { name: one.name })[0] : '';
         chips.push('<span class="tc-ench' + (held ? ' is-held' : '')
-          + (one ? '' : ' is-empty') + (via ? ' has-via' : '') + '"'
-          + (whole ? ' title="' + esc(one.name + ' — ' + whole) + '"' : '') + '>'
+          + (one ? '' : ' is-empty') + '">'
           + (one ? sheetIcon(one.pic, 18) : '')
-          // Its whole name on hover: a gear column is narrow enough to cut it.
           + '<button type="button" class="tc-ench-pick" data-ench="' + hand + ':' + at + '"'
-          + (one ? ' title="' + esc(one.name) + '"' : '') + '>'
-          + (one ? esc(one.name) : '<em>empty</em>') + '</button>'
-          + said
-          + (via ? '<i class="tc-via" title="Only through the ' + esc(via) + '">engraving</i>' : '')
+          + (one ? ' title="' + esc(whole) + '" aria-label="' + esc(one.name) + '"' : '') + '>'
+          + (one ? '<b>' + tintStats(esc(shortEnch(one.name))) + '</b>'
+            + (via ? '<i class="tc-via" title="Only through the ' + esc(via) + '">engraving</i>' : '')
+            + '<u>' + (does.length ? tintStats(esc(does.join(' · '))) : esc(shortly(one.says))) + '</u>'
+            : '<em>empty</em>') + '</button>'
+          + (one ? worthChip(measure, build, hand, at, /AddOn/.test(one.alters || '')) : '')
           + '<button type="button" class="tc-hold tc-lock" data-hold="'
           + hand + ':' + at + '" aria-pressed="' + (held ? 'true' : 'false')
           + '" title="' + lockSays(held) + ' while the calculator works"'
@@ -2446,7 +2733,9 @@ const TINT = {
        * said nothing about what it counted. Pressing a gem sets that many;
        * pressing the last lit one again takes it away, down to none.
        */
-      const rarity = '<span class="tc-slots-pick" role="group" aria-label="Enchantment slots"'
+      const rarity = never
+        ? '<span class="tc-never" title="The game does not let this item be enchanted">Not enchantable</span>'
+        : '<span class="tc-slots-pick" role="group" aria-label="Enchantment slots"'
         + ' data-lit="' + worn.slots + '" title="' + worn.slots + ' enchantment slot'
         + (worn.slots === 1 ? '' : 's') + '">'
         + [1, 2, 3, 4].map(n => '<button type="button" class="tc-gem' + (n <= worn.slots ? ' is-lit' : '') + '"'
@@ -2454,7 +2743,7 @@ const TINT = {
           + ' aria-label="' + n + ' slot' + (n === 1 ? '' : 's') + '"></button>').join('')
         + '</span>';
 
-      return '<div class="tc-slot' + (locked ? ' is-held' : '') + '">'
+      return '<div class="tc-slot' + (locked ? ' is-held' : '') + (apart ? ' is-apart' : '') + '">'
         + '<div class="tc-slot-head">'
         + '<button type="button" class="tc-item-pick" data-item="' + hand + '">'
         + itemIcon(worn.name)
@@ -2463,9 +2752,10 @@ const TINT = {
         + (marks.length ? '<span class="chips">' + marks.map(([kind, said]) =>
           '<i class="chip is-' + kind + '">' + esc(said) + '</i>').join('') + '</span>' : '')
         + '</span>'
-        + '<span class="tc-item-name">' + (worn.name ? esc(worn.name) : 'nothing') + '</span>'
+        + '<span class="tc-item-name">' + (worn.name ? esc(worn.name) + ' ' + worthChip(measure, build, hand) : 'nothing') + '</span>'
         + '</span></button>'
-        + (worn.name ? '<button type="button" class="tc-take" data-take="' + hand
+        // In the place of the way to the enchant calculator, which has nothing to do with such an item.
+        + (never ? rarity : worn.name ? '<button type="button" class="tc-take" data-take="' + hand
           + '" title="Take this item and what is on it to the enchant calculator">'
           + 'enchant</button>' : '')
         + (worn.name ? '<button type="button" class="tc-index-open" data-index-open="item:' + esc(worn.name) + '"'
@@ -2477,7 +2767,7 @@ const TINT = {
         + '" aria-pressed="' + (locked ? 'true' : 'false')
         + '" title="' + lockSays(locked) + ' while the calculator works"'
         + ' aria-label="' + lockSays(locked) + '">' + LOCK(locked) + '</button>'
-        + rarity
+        + (never ? '' : rarity)
         /*
          * What the item does goes under the row rather than in it.
          *
@@ -2486,7 +2776,14 @@ const TINT = {
          * off mid-sentence while the width beneath those buttons sat empty.
          * On its own line it has the whole card and says all of it.
          */
-        + (bits.length ? '<span class="tc-bits" title="' + esc(bits.join(' · ')) + '">' + tintStats(esc(bits.join(' · '))) + '</span>' : '')
+        // What the build it is held against wears there, when that is something else.
+        + (apart ? '<span class="tc-vs-item" title="In ' + esc(other.name) + '"><i>vs</i>' + (apart.many
+          ? apart.many + (apart.many === 1 ? ' other enchantment' : ' other enchantments')
+          : ((data.byItem[apart.item] && data.byItem[apart.item].icon && indexIcon(data.byItem[apart.item].icon, 18, '')) || '')
+            + '<b>' + esc(apart.item || 'nothing') + '</b>') + '</span>' : '')
+        + (bits.length ? '<span class="tc-bits" title="' + esc(bits.join(' · ')) + '">'
+          // A figure keeps its statistic: never the number at the end of a line and its name on the next.
+          + tintStats(esc(bits.map(bit => (bit.length < 20 ? bit.replace(/ /g, '\u00a0') : bit)).join(' · '))) + '</span>' : '')
         // On a line of its own, so it is never the part an ellipsis takes.
         + (grows ? '<span class="tc-bits tc-grows" title="' + esc(grows) + '">' + tintStats(esc(grows)) + '</span>' : '')
         + lootRow(worn.name)
@@ -2500,6 +2797,7 @@ const TINT = {
     const box = el('tcStats');
     if (!box) return;
     const got = statsOf(build);
+    const other = against(), held = other && statsOf(other);
     box.innerHTML = STATS.map(([key, say]) => {
       const now = got.now[key];
       const top = got.top[key] || now || 1;
@@ -2525,7 +2823,10 @@ const TINT = {
         + '<span class="tc-bar-got" style="width:' + (Math.abs(gotPart) * 100).toFixed(1) + '%"></span>'
         + '</span>'
         + '<b>' + round(now) + '<u>/' + top + '</u>'
-        + (Math.abs(given) > 0.05
+        // What the gear gives it, or while another build is held against this one, how far it is from it.
+        + (held ? (Math.abs(now - held.now[key]) > 0.05 ? '<em class="tc-vs-by ' + (now > held.now[key] ? 'is-up' : 'is-down') + '" title="'
+            + esc(round(held.now[key]) + ' in ' + other.name) + '">' + plus(now - held.now[key]) + '</em>' : '<em class="tc-vs-by">=</em>')
+          : Math.abs(given) > 0.05
           ? '<em>' + (given > 0 ? '+' : '') + round(given) + '</em>' : '')
         + '</b>'
         + '</div>';
@@ -2676,20 +2977,67 @@ const TINT = {
         ? many + (many === 1 ? ' thing kept' : ' things kept')
         : '';
     }
-    const undo = el('tcUndo');
-    if (undo) undo.hidden = !before;
+    for (const id of ['tcUndo', 'tcUndoGear']) if (el(id)) el(id).hidden = !undo.length;
+    // What the last search reported is about the build it found: gone once that is not the build on screen.
+    if (el('tcSaid') && saidFor !== readAs(build)) el('tcSaid').textContent = '';
+  }
+
+  /* How long, as anybody says it: 9.9s, 34m 18s, 2h 05m. */
+  function lasting(seconds) {
+    if (!Number.isFinite(seconds)) return '\u2014';
+    if (seconds < 120) return round(seconds) + 's';
+    const whole = Math.round(seconds), two = n => String(n).padStart(2, '0');
+    return whole < 3600 ? Math.floor(whole / 60) + 'm ' + two(whole % 60) + 's'
+      : Math.floor(whole / 3600) + 'h ' + two(Math.floor(whole / 60) % 60) + 'm';
+  }
+
+  /* How far something moved: per cent, or how many times over once a per cent says nothing. */
+  function movedBy(was, now) {
+    if (!Number.isFinite(was) || !Number.isFinite(now) || !was) return '';
+    const times = was < 0 && now < 0 ? was / now : now / was;
+    if (times >= 10) return '×' + RealmI18n.number(Math.round(times));
+    const moved = Math.round((now - was) / Math.abs(was) * 100);
+    return moved ? (moved > 0 ? '+' : '') + moved + '%' : '';
   }
 
   /* A score in the words of the thing it measures. */
   function sayGoal(goal, value) {
     if (!Number.isFinite(value)) return '\u2014';
-    if (goal.id === 'kill') return round(-value) + 's';
+    if (goal.id === 'kill') return lasting(-value);
     if (goal.id && goal.id.indexOf('regen:') === 0) return RealmI18n.number(value, { maximumFractionDigits: 2 }) + ' ' + goal.id.slice(6).toUpperCase() + '/s';
     if (goal.id && goal.id.indexOf('stat:') === 0) return round(value);
     return commas(value);
   }
 
-  let before = null;
+  /*
+   * What "Put it back" puts back: the gear, its padlocks and its class as they
+   * were before each thing that replaced or emptied some of it, the last one
+   * first. One copy taken by some of them and not by others put a build from
+   * long before over the one on screen. What was changed since and is none of
+   * it - the target, the goals, the name - stays as it is.
+   */
+  const undo = [], UNDO_MOST = 30;
+  function noteUndo(...also) {
+    undo.push(JSON.parse(JSON.stringify(Object.fromEntries(['klass', 'gear', 'locked', ...also].map(key => [key, build[key]])))));
+    if (undo.length > UNDO_MOST) undo.shift();
+  }
+  const dropUndo = () => { undo.length = 0; };
+  function undoLast() {
+    if (!undo.length) return false;
+    // A step that changed nothing, like a search that found the same build, is not one to go back over.
+    const same = was => Object.keys(was).every(key => JSON.stringify(was[key]) === JSON.stringify(build[key]));
+    let was = undo.pop();
+    while (undo.length && same(was)) was = undo.pop();
+    Object.assign(build, was);
+    return true;
+  }
+  // The search that follows a blacklisted item is one thing with it: put back together.
+  let undoNoted = false;
+  // The build the search's report is about, with everything its figures were read with; its name is not one of them.
+  let saidFor = '';
+  const readAs = state => packBuild({ ...state, name: '' });
+  // The last tab shut, and where it stood, until another is or it is put back.
+  let shutTab = null;
 
   /*
    * What the bench is not showing you.
@@ -2744,6 +3092,22 @@ const TINT = {
     box.innerHTML = '<div class="tc-fx-row">' + rows + '</div>';
   }
 
+  /*
+   * The shots of a weapon whose enchantments change them, kind by kind: those
+   * that land alike and leave together counted as one kind, a combo as its
+   * average shot. What each does times how often it leaves is the damage.
+   */
+  function firedKinds(fires) {
+    const kinds = [];
+    for (const one of fires || []) {
+      const kin = kinds.find(kind => kind.turn === one.turn && kind.often === one.often && (one.turn || kind.each === one.each));
+      if (!kin) { kinds.push({ ...one }); continue; }
+      if (one.turn) kin.each = (kin.each * kin.many + one.each * one.many) / (kin.many + one.many);
+      kin.many += one.many;
+    }
+    return kinds.map(kind => (kind.turn ? { each: kind.each, many: 1, often: kind.often * kind.many } : kind));
+  }
+
   let moreOpen = false;
   function drawNumbers() {
     const box = el('tcNumbers');
@@ -2769,35 +3133,47 @@ const TINT = {
      */
     const spellOnly = build.using === 'spell';
     const hand = spellOnly ? numbers.spell : numbers.gun;
+    const kinds = spellOnly ? [] : firedKinds(hand.fires);
     const often = spellOnly
       ? (hand.every ? round(1 / hand.every) : 0)
-      : round(hand.rate);
+      : kinds.length ? kinds.map(kind => round(kind.often)).join(' · ') : round(hand.rate);
     // A nought that comes from standing too far away says so, rather than reading as a broken figure.
     const tooFar = !(numbers.chosen > 0) && distanceOf(build) > 0
       ? ' · nothing reaches at ' + esc(distanceText(distanceOf(build))) : '';
+    const other = against(), theirs = other && fightFigures(other), ours = other && fightFigures(build);
+    // The other build's figure and how far this one is from it; less is better for how long a target lasts.
+    const held = (what, say, less) => {
+      if (!other) return '';
+      const mine = ours[what], was = theirs[what];
+      const level = mine === was || (mine !== null && was !== null && Math.abs(mine - was) < 0.05);
+      const better = less ? (was === null || (mine !== null && mine < was)) : mine > was;
+      return '<i class="tc-vs-line" title="' + esc(other.name) + '">vs ' + (was === null ? '—' : say(was))
+        + (level ? '' : ' <em class="tc-vs-by ' + (better ? 'is-up' : 'is-down') + '">' + (mine === null || !was ? (better ? '▲' : '▼') : movedBy(was, mine) || (mine > was ? '+' : '') + round(mine - was)) + '</em>') + '</i>';
+    };
     const rows = [
-      [(DAMAGE_SAYS[build.damage] || DAMAGE_SAYS.weapon) + ' a second' + tooFar, commas(numbers.chosen), true],
-      [spellOnly ? 'casts a second' : 'shots a second', often],
-      [spellOnly ? 'each cast' : 'each shot', commas(hand.each)
-        + (hand.many > 1 ? ' x ' + hand.many : '')]
+      [(DAMAGE_SAYS[build.damage] || DAMAGE_SAYS.weapon) + ' a second' + tooFar, commas(numbers.chosen), true, held('damage', commas)],
+      [spellOnly ? 'casts a second' : 'shots a second' + (kinds.length && hand.burst ? ', pauses included' : ''), often],
+      [spellOnly ? 'each cast' : 'each shot', (kinds.length ? kinds : [hand])
+        .map(one => commas(one.each) + (one.many > 1 ? ' x ' + one.many : '')).join(' · ')]
     ];
     /*
      * And where it fires in runs, what the run is - since the shots a second
      * above is the rate inside the run, and on its own it reads as a weapon
-     * that never stops.
+     * that never stops. Of a weapon with shots from its enchantments, they are
+     * counted over the whole cycle, and say so.
      */
     if (!spellOnly && hand.burst) {
       rows.push(['in bursts of', hand.burst.shots
         + ', then ' + round(hand.burst.wait) + 's']);
     }
     if (kill !== null) {
-      rows.push([esc(boss.name) + ' dies in', round(kill) + 's', true]);
+      rows.push([esc(boss.name) + ' dies in', lasting(kill), true, held('kill', lasting, true)]);
     }
     // What the build gets back, in combat and out of it (Vital Combat halves what VIT and WIS bring).
     if (numbers.regen) {
       const back = numbers.regen;
-      rows.push([tintStats('HP a second, in combat'), round(back.hp.combat), 'main']);
-      rows.push([tintStats('MP a second, in combat'), round(back.mp.combat), 'main']);
+      rows.push([tintStats('HP a second, in combat'), round(back.hp.combat), 'main', held('hp', round)]);
+      rows.push([tintStats('MP a second, in combat'), round(back.mp.combat), 'main', held('mp', round)]);
       rows.push([tintStats('HP / MP a second, out of combat'), round(back.hp.calm) + ' / ' + round(back.mp.calm)]);
     }
     // What the worn gear costs in combat, and what its effects add that the weapon's own shots do not.
@@ -2820,7 +3196,7 @@ const TINT = {
       const say = x => (round(x.low) === round(x.high) ? commas(round(x.low)) : commas(round(x.low)) + '–' + commas(round(x.high)));
       rows.push(['weapon a second, with what its shots set off', say(P.weapon)]);
       if (P.ability.high > 0) rows.push(['ability a second, as often as the magic allows', say(P.ability)]);
-      if (P.armor.high > 0) rows.push(['armour a second', say(P.armor)]);
+      if (P.armor.high > 0) rows.push(['armor a second', say(P.armor)]);
       if (P.ring.high > 0) rows.push(['ring a second', say(P.ring)]);
       if (P.ability.high > 0 || P.armor.high > 0 || P.ring.high > 0 || P.weapon.high > numbers.total + 1e-9) rows.push(['all together, a second', say(P.all)]);
     }
@@ -2831,8 +3207,8 @@ const TINT = {
      * site already had.
      */
     // The essentials first - the damage, how long the target lasts, what you get back - and the rest one click away.
-    const tile = ([say, was, loud]) => '<span class="figure' + (loud === true ? ' is-loud' : '') + '"><b>' + was
-      + '</b><small>' + say + '</small></span>';
+    const tile = ([say, was, loud, beside]) => '<span class="figure' + (loud === true ? ' is-loud' : '') + '"><b>' + was
+      + '</b><small>' + say + '</small>' + (beside || '') + '</span>';
     const main = rows.filter(row => row[2]), more = rows.filter(row => !row[2]);
     box.innerHTML = main.map(tile).join('')
       + (more.length ? '<details class="tc-more"' + (moreOpen ? ' open' : '') + '><summary>All the figures</summary><div class="tc-facts">'
@@ -2853,84 +3229,136 @@ const TINT = {
    * heavy one barely notices. Two builds level on a bare target can be
    * ten to one on an armoured one, and no single number shows that.
    */
+  // Told apart on this page's dark cards by every eye, in this order; a tab keeps its own.
+  const TAB_TINTS = ['#338ced', '#e76624', '#00a888', '#d28e05'];
+  const GRAPH_MOST = 100, GRAPH_STEP = 2;
+  /* Another build measured the way the one on screen is: the same target, distance, damage and effects. */
+  const measuredLike = other => ({ ...other, boss: build.boss, against: build.against, range: build.range,
+    damage: build.damage, using: build.using, assume: build.assume });
+  /*
+   * The build this one is held against, by the "vs" on its tab: the stats, the
+   * fight and the gear each say how far they are from it, until it is pressed
+   * again or its tab is shut.
+   */
+  let versus = null;
+  function against() {
+    const other = versus && tabs.find(one => one.id === versus && one !== build);
+    return other ? measuredLike(other) : null;
+  }
+  /* The four figures a fight is read by: the damage, how long the target lasts, and what comes back. */
+  function fightFigures(state) {
+    const boss = data.byBoss[state.boss];
+    const numbers = numbersFor(state, state.against), onBoss = boss && numbersFor(state, boss.def);
+    return { damage: numbers.chosen, kill: onBoss && onBoss.chosen ? boss.hp / onBoss.chosen : null,
+      hp: numbers.regen ? numbers.regen.hp.combat : null, mp: numbers.regen ? numbers.regen.mp.combat : null };
+  }
+  /* How two copies of a slot differ: another item, or the same one enchanted another way. */
+  function slotApart(mine, theirs) {
+    if (mine.name !== theirs.name) return { item: theirs.name };
+    const left = (theirs.ench || []).filter(Boolean), gone = [];
+    for (const id of (mine.ench || []).filter(Boolean)) {
+      const at = left.indexOf(id);
+      if (at < 0) gone.push(id); else left.splice(at, 1);
+    }
+    const many = Math.max(left.length, gone.length);
+    return many ? { many } : null;
+  }
+  let graphed = { key: '' }, graphWatch = null;
   function drawGraph() {
-    const canvas = el('tcGraph');
-    if (!canvas) return;
-    const wide = canvas.clientWidth || 520;
-    const tall = canvas.clientHeight || 220;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(wide * dpr);
-    canvas.height = Math.round(tall * dpr);
-    const pen = canvas.getContext('2d');
-    pen.setTransform(dpr, 0, 0, dpr, 0, 0);
-    pen.clearRect(0, 0, wide, tall);
-
-    const MOST = 100;
-    const lines = [
-      { say: 'weapon', tint: '#e0a13a', of: n => n.gun.dps },
-      { say: 'ability', tint: '#6f9fd8', of: n => n.spell.dps },
-      { say: 'all together', tint: '#8fd08a', of: n => n.parts.all.low }
-    ];
-    const points = [];
-    let ceiling = 1;
-    for (let def = 0; def <= MOST; def++) {
-      const n = numbersFor(build, def);
-      points.push(n);
-      ceiling = Math.max(ceiling, n.total, n.parts.all.low, n.spell.dps);
+    const box = el('tcGraph');
+    if (!box) return;
+    if (!graphWatch && typeof ResizeObserver !== 'undefined') {
+      graphWatch = new ResizeObserver(() => { if (build && data && box.clientWidth !== graphed.wide) drawGraph(); });
+      graphWatch.observe(box);
     }
-    const pad = { l: 52, r: 10, t: 12, b: 26 };
-    const x = def => pad.l + (def / MOST) * (wide - pad.l - pad.r);
-    const y = v => tall - pad.b - (v / ceiling) * (tall - pad.t - pad.b);
-
-    pen.strokeStyle = 'rgba(255,255,255,.09)';
-    pen.fillStyle = 'rgba(255,255,255,.45)';
-    pen.font = '11px ui-monospace, monospace';
-    pen.lineWidth = 1;
-    for (let i = 0; i <= 4; i++) {
-      const v = ceiling * i / 4;
-      pen.beginPath();
-      pen.moveTo(pad.l, y(v));
-      pen.lineTo(wide - pad.r, y(v));
-      pen.stroke();
-      pen.fillText(commas(v), 4, y(v) + 4);
+    const wide = box.clientWidth, tall = 128;
+    if (!wide) return;
+    // The build on screen and up to three more, in the order of the tabs.
+    const picked = tabs.map((one, i) => i).filter(i => i !== onTab).slice(0, TAB_TINTS.length - 1).concat(onTab).sort((a, b) => a - b);
+    const shown = picked.map((i, place) => ({ i, name: tabs[i].name, on: i === onTab,
+      tint: TAB_TINTS[place], state: i === onTab ? build : measuredLike(tabs[i]) }));
+    const key = wide + JSON.stringify(shown.map(one => [one.name, one.on, readAs(one.state), one.state.assume]));
+    if (key === graphed.key) return;
+    let most = 0;
+    for (const one of shown) {
+      one.at = [];
+      for (let def = 0; def <= GRAPH_MOST; def += GRAPH_STEP) one.at.push((numbersFor(one.state, def) || { chosen: 0 }).chosen || 0);
+      most = Math.max(most, ...one.at);
     }
-    for (let def = 0; def <= MOST; def += 20) {
-      pen.fillText(String(def), x(def) - 6, tall - 8);
+    graphed = { key, wide, shown };
+    const pad = { l: 34, r: 8, t: 18, b: 17 };
+    const x = def => pad.l + def / GRAPH_MOST * (wide - pad.l - pad.r);
+    // A round step that leaves two to four lines under the highest figure.
+    const rough = most / 4, ten = Math.pow(10, Math.floor(Math.log10(rough || 1)));
+    const rung = [1, 2, 2.5, 5, 10].map(k => k * ten).find(step => step >= rough) || ten;
+    const top = Math.max(most * 1.04, 1);
+    const y = v => tall - pad.b - v / top * (tall - pad.t - pad.b);
+    const short = v => (v >= 1000 ? RealmI18n.number(round(v / 1000)) + 'k' : RealmI18n.number(round(v)));
+    const label = '<figcaption><span>' + esc((DAMAGE_SAYS[build.damage] || DAMAGE_SAYS.weapon).replace(/^./, c => c.toUpperCase()))
+      + ' by target ' + tintStats('DEF') + '</span>'
+      + (shown.length > 1 ? '<span class="tc-graph-key">' + shown.map(one => '<span class="' + (one.on ? 'is-on' : '') + '" title="' + esc(one.name)
+        + '"><i style="background:' + one.tint + '"></i>' + esc(one.name) + '</span>').join('') + '</span>' : '') + '</figcaption>';
+    if (!(most > 0)) {
+      box.innerHTML = label + '<p class="tc-graph-none">Nothing reaches at ' + esc(distanceText(distanceOf(build))) + '</p>';
+      return;
     }
-    pen.fillStyle = 'rgba(255,255,255,.35)';
-    pen.fillText('enemy armour', wide - pad.r - 82, tall - 8);
-
-    for (const line of lines) {
-      pen.strokeStyle = line.tint;
-      pen.lineWidth = 2;
-      pen.beginPath();
-      points.forEach((n, def) => {
-        const at = y(line.of(n));
-        if (def === 0) pen.moveTo(x(def), at); else pen.lineTo(x(def), at);
-      });
-      pen.stroke();
+    const boss = data.byBoss[build.boss], mark = boss ? Math.min(GRAPH_MOST, boss.def) : null;
+    let grid = '';
+    for (let v = 0; v <= top; v += rung) {
+      grid += '<line class="tc-graph-grid" x1="' + pad.l + '" x2="' + (wide - pad.r) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>'
+        + '<text x="' + (pad.l - 5) + '" y="' + (y(v) + 3.5).toFixed(1) + '" text-anchor="end">' + short(v) + '</text>';
     }
-
-    // Where the target being aimed at sits on it.
-    const boss = data.byBoss[build.boss];
-    for (const mark of [{ at: build.against, say: 'chosen', tint: 'rgba(255,255,255,.5)' },
-      boss ? { at: Math.min(MOST, boss.def), say: boss.name, tint: 'rgba(224,161,58,.55)' } : null]) {
-      if (!mark) continue;
-      pen.strokeStyle = mark.tint;
-      pen.lineWidth = 1;
-      pen.setLineDash([3, 3]);
-      pen.beginPath();
-      pen.moveTo(x(mark.at), pad.t);
-      pen.lineTo(x(mark.at), tall - pad.b);
-      pen.stroke();
-      pen.setLineDash([]);
+    for (let def = 0; def <= GRAPH_MOST; def += 25) {
+      grid += '<text x="' + x(def).toFixed(1) + '" y="' + (tall - 4) + '" text-anchor="' + (def === GRAPH_MOST ? 'end' : 'middle') + '">' + def + '</text>';
     }
-
-    const key = el('tcKey');
-    if (key) {
-      key.innerHTML = lines.map(line => '<span><i style="background:' + line.tint
-        + '"></i>' + line.say + '</span>').join('');
-    }
+    // The one on screen is drawn last, over the others.
+    const order = shown.slice().sort((a, b) => a.on - b.on);
+    box.innerHTML = label + '<svg width="' + wide + '" height="' + tall + '" viewBox="0 0 ' + wide + ' ' + tall + '" role="img" tabindex="0">'
+      + grid
+      + (mark === null ? '' : '<line class="tc-graph-mark" x1="' + x(mark).toFixed(1) + '" x2="' + x(mark).toFixed(1) + '" y1="' + (pad.t - 4) + '" y2="' + (tall - pad.b) + '"/>'
+        + '<text class="tc-graph-foe" x="' + (x(mark) + (mark > 55 ? -4 : 4)).toFixed(1) + '" y="' + (pad.t - 6) + '" text-anchor="' + (mark > 55 ? 'end' : 'start') + '">'
+        + esc(boss.name) + '</text>')
+      + order.map(one => '<polyline class="' + (one.on ? 'is-on' : '') + '" stroke="' + one.tint + '" points="'
+        + one.at.map((v, i) => x(i * GRAPH_STEP).toFixed(1) + ',' + y(v).toFixed(1)).join(' ') + '"/>').join('')
+      + '<g class="tc-graph-at"></g></svg><div class="tc-graph-tip" hidden></div>';
+    const svg = box.querySelector('svg'), dots = box.querySelector('.tc-graph-at'), tip = box.querySelector('.tc-graph-tip');
+    const point = def => {
+      const i = Math.round(def / GRAPH_STEP);
+      return { def: i * GRAPH_STEP, rows: shown.map(one => ({ ...one, value: one.at[i] })) };
+    };
+    const put = (def, tell) => {
+      const { def: d, rows } = point(def);
+      dots.innerHTML = (tell ? '<line class="tc-graph-cross" x1="' + x(d) + '" x2="' + x(d) + '" y1="' + pad.t + '" y2="' + (tall - pad.b) + '"/>' : '')
+        + rows.map(row => '<circle cx="' + x(d).toFixed(1) + '" cy="' + y(row.value).toFixed(1) + '" r="4" fill="' + row.tint + '"/>').join('');
+      tip.hidden = !tell;
+      svg.setAttribute('aria-label', d + ' DEF: ' + rows.map(row => row.name + ' ' + commas(row.value)).join(', '));
+      if (!tell) return;
+      tip.innerHTML = '<b>' + d + ' ' + tintStats('DEF') + '</b>' + rows.slice().sort((a, b) => b.value - a.value).map(row =>
+        '<span><i style="background:' + row.tint + '"></i><u>' + (rows.length > 1 ? esc(row.name) : 'a second') + '</u><b>' + commas(row.value) + '</b></span>').join('');
+      const room = tip.offsetWidth;
+      tip.style.left = Math.max(0, Math.min(wide - room, x(d) > wide / 2 ? x(d) - room - 10 : x(d) + 10)) + 'px';
+    };
+    let on = mark === null ? 50 : mark;
+    const rest = () => { if (mark === null) { dots.innerHTML = ''; tip.hidden = true; } else put(mark, false); };
+    rest();
+    const pointAt = event => {
+      const spot = svg.getBoundingClientRect();
+      on = Math.max(0, Math.min(GRAPH_MOST, (event.clientX - spot.left - pad.l) / (wide - pad.l - pad.r) * GRAPH_MOST));
+      put(on, true);
+    };
+    // A finger only touches: what it asked for stays when it leaves, until it touches something else.
+    svg.addEventListener('pointerdown', pointAt);
+    svg.addEventListener('pointermove', pointAt);
+    svg.addEventListener('pointerleave', event => { if (event.pointerType !== 'touch') rest(); });
+    svg.addEventListener('focus', () => { if (svg.matches(':focus-visible')) put(on, true); });
+    svg.addEventListener('blur', rest);
+    svg.addEventListener('keydown', event => {
+      const by = { ArrowRight: GRAPH_STEP, ArrowLeft: -GRAPH_STEP, PageUp: 20, PageDown: -20 }[event.key];
+      if (!by) return;
+      event.preventDefault();
+      on = Math.max(0, Math.min(GRAPH_MOST, Math.round(on / GRAPH_STEP) * GRAPH_STEP + by));
+      put(on, true);
+    });
   }
 
   /* ---------------- the duel ---------------- */
@@ -3019,12 +3447,16 @@ const TINT = {
   /*
    * A full set wears its own look, as it does on the set's Index card: the
    * skin the card extras give the set, side-on, standing and swinging, off
-   * the skins sheet. Read once, the first time a fight is drawn; until then,
-   * and for any build that is not one whole set, the class stands there.
+   * the skins sheet. Read once, the first time a build is one whole set; until
+   * then, and for any other build, the class stands there.
    */
   let setLooks = null;
   const setFrames = new Map();
   function setLookOf(state) {
+    if (!state || !state.gear) return null;
+    const names = HANDS.map(([hand]) => state.gear[hand] && state.gear[hand].name);
+    const kit = (data.sets || []).find(set => names.every(name => name && set.pieces.includes(name)));
+    if (!kit) return null;
     if (setLooks === null) {
       setLooks = false;
       const read = window.RealmCardExtras && window.RealmCardExtras.read;
@@ -3041,10 +3473,8 @@ const TINT = {
           .catch(() => {});
       }
     }
-    if (!setLooks || !state || !state.gear) return null;
-    const names = HANDS.map(([hand]) => state.gear[hand] && state.gear[hand].name);
-    const kit = (data.sets || []).find(set => names.every(name => name && set.pieces.includes(name)));
-    const extra = kit && setLooks.sets['set:' + kit.name];
+    if (!setLooks) return null;
+    const extra = setLooks.sets['set:' + kit.name];
     const skin = extra && extra.skin && setLooks.skins[extra.skin];
     if (!skin) return null;
     if (!setFrames.has(kit.name)) {
@@ -3256,11 +3686,13 @@ const TINT = {
     const bolt = pieceOf(item && item.pic);
     const channels = item && item.shots ? item.shots.filter(one => one.subattack) : [];
     // Each shot that leaves: the way it points, how far it flies and how fast. A weapon built of channels (a flail's
-    // anvil and its chain) throws one of each, all along the same line; the rest throw their count fanned or round.
+    // anvil and its chain) throws one of each, all along the same line; the rest throw their count fanned or round,
+    // a sigil's bolts by the arc of the shot itself.
     const out = [];
     if (channels.length) {
       for (const one of channels) {
-        for (let n = 0; n < (one.many || 1); n++) out.push({ angle: 0, reach: one.reach || 6, fast: one.fast || 8, amp: one.amp, freq: one.freq });
+        const apart = mine ? 0 : (one.fan ?? 12) * Math.PI / 180;
+        for (let n = 0; n < (one.many || 1); n++) out.push({ angle: apart && (n - ((one.many || 1) - 1) / 2) * apart, reach: one.reach || 6, fast: one.fast || 8, amp: one.amp, freq: one.freq });
       }
     } else {
       const many = Math.max(1, rate.many || 1);
@@ -3766,7 +4198,7 @@ const TINT = {
      */
     if (boss) {
       pen.fillStyle = 'rgba(255,255,255,.5)';
-      pen.fillText(boss.def + ' armour · ', barX + barW - pen.measureText(lifeSaid).width, textY);
+      pen.fillText(boss.def + ' DEF · ', barX + barW - pen.measureText(lifeSaid).width, textY);
     }
     /* The clock and the running total, in the corner, away from both. */
     pen.textAlign = 'left';
@@ -3857,43 +4289,111 @@ const TINT = {
 
   /* ---------------- pickers ---------------- */
 
+  /* The build with another item in one hand, wearing what of its enchantments that item can carry. */
+  function wearing(state, hand, name) {
+    const worn = state.gear[hand];
+    const had = worn.ench || [];
+    const next = { ...worn, name: name || null,
+      ench: had.map((id, at) => (id && name && enchantFitsItem(name, had, at) ? id : null)) };
+    return { ...state, gear: { ...state.gear, [hand]: next } };
+  }
+  /*
+   * It is worn: what no longer fits comes off, rather than being counted
+   * anyway, and takes its padlock with it. One left behind on a card with no
+   * rows could not be seen or lifted, and held its slot empty in every search.
+   */
+  function putOn(hand, name) {
+    const had = build.gear[hand];
+    if ((name || null) === had.name) return;
+    noteUndo();
+    build.gear[hand] = wearing(build, hand, name).gear[hand];
+    for (let at = 0; at < 4; at++) {
+      if (!name || !canEnchant(name) || (had.ench[at] && !build.gear[hand].ench[at])) delete build.locked[hand + ':' + at];
+    }
+  }
+  /* What was asked for, with that build worn now: the figure, and how far it is from the build on screen. */
+  function gainOf(measure, other) {
+    const lead = measure.goals[0].goal, score = scoreOf(other, lead);
+    const share = measure.change(other);
+    return { share, value: reach(lead, score), now: sayGoal(lead, score),
+      tone: Math.abs(share) < 0.0005 ? 'same' : share > 0 ? 'up' : 'down', says: gainSays(measure, share) };
+  }
+  // From next to nothing, a per cent has four digits and says less than the figure beside it; from nothing there is none.
+  const gainSays = (measure, share) => (Math.abs(share) < 0.0005 ? '=' : measure.now.every(value => !value) ? 'from 0'
+    : share >= 10 ? '×' + RealmI18n.number(Math.round(share + 1)) : (share > 0 ? '+' : '-') + percent(share));
+  // The better first; of two as far from the build on screen - all of them, from a build that reaches nothing - the higher figure.
+  const byGain = (a, b) => (Math.abs(b.share - a.share) > 1e-9 ? b.share - a.share
+    : Math.abs(b.value - a.value) > 1e-9 ? b.value - a.value : 0);
+
+  /* How the list was last read: kept while the page is open, like the folded groups. */
+  const pickList = { sort: 'best', kinds: new Set(), mine: false, inside: false };
   function openItems(hand) {
     picking = { kind: 'item', hand };
     const list = compatibleItemsFor(hand, build.klass);
-    show('Choose a ' + hand, list.map(one => {
+    const measure = goalMeasure(build);
+    const worn = build.gear[hand].name;
+    show('Choose a ' + (hand === 'armor' ? 'suit of armor' : hand), list.map((one, order) => {
       const gun = one.shots && one.shots[0];
       const bits = [];
-      if (one.tier !== undefined) bits.push('T' + one.tier);
-      if (gun) bits.push(gun.low + '–' + gun.high);
-      if (one.many > 1) bits.push('×' + one.many);
+      const fires = firesAtOnce(one), apart = fires.startsWith('+');
+      if (gun) bits.push(gun.low + (gun.high !== gun.low ? '–' + gun.high : '') + ' dmg' + (apart ? ' ' + fires : ''));
+      if (fires && !apart) bits.push(fires);
       if (one.mp) bits.push(one.mp + ' MP');
       if (one.worn) {
-        for (const t of Object.keys(one.worn)) bits.push(plus(one.worn[t]) + ' ' + t);
+        for (const t of Object.keys(one.worn)) bits.push(plus(one.worn[t]) + ' ' + statTag(t));
       }
       for (const part of one.share || []) {
-        bits.push(plus(part.pct) + '% of ' + part.of
-          + (part.of === part.stat ? '' : ' as ' + part.stat));
+        bits.push(plus(part.pct) + '% of ' + statTag(part.of)
+          + (part.of === part.stat ? '' : ' as ' + statTag(part.stat)));
       }
       const aliases = itemSearchAliases.get(one.name) || [];
-      const outside = !!(profile && profile.mode === 'personal'
-        && !accessible(one.name));
+      const inside = !(profile && profile.mode === 'personal') || accessible(one.name);
+      const labels = (one.labels || '').split(',');
       return {
         id: one.name,
         name: one.name,
+        order,
+        tier: one.tier === undefined ? -1 : one.tier,
+        kind: one.set ? 'set' : labels.includes('UT') || one.tier === undefined ? 'ut' : 'tier',
+        tag: one.set ? ['set', 'Set'] : labels.includes('UT') ? ['ut', 'UT'] : one.tier !== undefined ? ['tier', 'T' + one.tier] : null,
         says: bits.join(' · '),
-        search: [one.name, ...aliases, bits.join(' ')].join(' '),
-        note: outside ? 'outside progression' : '',
+        search: [one.name, ...aliases, one.tier !== undefined ? 'T' + one.tier : 'UT', bits.join(' ')].join(' '),
+        note: inside ? '' : 'outside progression',
+        inside,
+        worn: one.name === worn,
+        gain: one.name === worn ? { ...gainOf(measure, build), says: 'worn' } : gainOf(measure, wearing(build, hand, one.name)),
         art: true,
         ban: true,
         own: true
       };
-    }), 'nothing');
+    }), { clear: worn ? 'Take it off' : '', heads: measure.goals.map(one => one.goal.say).join(' + ') });
+  }
+
+  function rankedCharms(pool, hand, at) {
+    const worn = build.gear[hand], measure = goalMeasure(build);
+    const brings = new Map();
+    for (const mod of pool) {
+      const mine = charmFor(mod.name, worn.name);
+      if (!mine) continue;
+      const next = { ...worn, ench: worn.ench.map((id, i) => (i === at ? mine.id : id)) };
+      const gain = gainOf(measure, { ...build, gear: { ...build.gear, [hand]: next } });
+      const on = mine.id === worn.ench[at];
+      brings.set(mod.name, { says: on ? 'worn' : gain.says, tone: on ? 'worn' : gain.tone, share: gain.share, value: gain.value,
+        title: measure.goals.map(one => one.goal.say).join(' + ') + ' with it in this slot' });
+    }
+    const none = { share: -1e9, value: 0 }, said = mod => brings.get(mod.name) || none;
+    // Of two that bring the same, the one in the slot, then the one that does something to a stat.
+    const rank = mod => (!brings.has(mod.name) ? 3 : said(mod).tone === 'worn' ? 0 : charmFor(mod.name, worn.name).worn ? 1 : 2);
+    return {
+      candidates: pool.map((mod, i) => [mod, i]).sort((a, b) => byGain(said(a[0]), said(b[0])) || rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([mod]) => mod),
+      gain: name => brings.get(name)
+    };
   }
 
   function openEnchants(hand, at) {
     picking = { kind: 'ench', hand, at };
     const worn = build.gear[hand];
-    if (!worn.name) return;
+    if (!worn.name || !canEnchant(worn.name)) return;
 
     /*
      * The calculator's own dialogue, where it exists. It already shows an
@@ -3917,9 +4417,11 @@ const TINT = {
         title: 'Slot ' + (at + 1) + ' · ' + worn.name,
         sub: pool.length + ' available'
           + (locks.length ? ' · ' + locks.length + ' removed by the other slots' : ''),
-        candidates: pool,
+        // Best first for what was asked, each with what it would bring to this very slot.
+        ...rankedCharms(pool, hand, at),
         onPick: name => {
           const mine = charmFor(name, worn.name);
+          noteUndo();
           build.gear[hand].ench[at] = mine ? mine.id : null;
           picking = null;
           keep();
@@ -3948,31 +4450,95 @@ const TINT = {
       pic: one.pic,
       name: one.name,
       says: one.worn
-        ? Object.keys(one.worn).map(t => plus(one.worn[t]) + ' ' + t).join(' · ')
+        ? Object.keys(one.worn).map(t => plus(one.worn[t]) + ' ' + statTag(t)).join(' · ')
         : shortly(one.says),
       note: (() => {
         const via = held && EnchantEngine.engravingsFor(held, one)[0];
         return via ? 'only through the ' + via : undefined;
       })(),
       counted: !!one.worn
-    })), 'empty slot');
+    })), { clear: worn.ench[at] ? 'Empty this slot' : '' });
   }
 
-  function show(title, rows, clearSay) {
-    const box = el('tcPicker');
+  function show(title, rows, { clear = '', heads = '' } = {}) {
+    const ranked = rows.some(one => one.gain);
+    Object.assign(picking, { rows, clear, heads, ranked, from: document.activeElement });
     el('tcPickerTitle').textContent = title;
     el('tcSearch').value = '';
-    box.dataset.rows = JSON.stringify(rows);
-    paintPicker(rows, clearSay);
+    drawPickerTools();
+    paintPicker();
+    el('tcPicker').scrollTop = 0;
     el('tcPickerWrap').hidden = false;
+    // Behind it nothing answers, to the pointer or to the Tab key.
+    for (const id of ['tcBody', 'tcTabs']) el(id).inert = true;
     el('tcSearch').focus();
   }
 
-  function paintPicker(rows, clearSay) {
+  /* How the list is ordered and what of it is shown, over the list. */
+  function drawPickerTools() {
+    let box = el('tcPickerTools');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'tcPickerTools';
+      box.className = 'tc-picker-tools';
+      el('tcPicker').before(box);
+      box.addEventListener('click', event => {
+        const node = event.target.closest('button');
+        if (!node || !picking) return;
+        const { pickSort, pickKind, pickOnly } = node.dataset;
+        if (node.dataset.choose !== undefined) { chose(''); return; }
+        if (pickSort) pickList.sort = pickSort;
+        else if (pickKind) { if (!pickList.kinds.delete(pickKind)) pickList.kinds.add(pickKind); }
+        else if (pickOnly) pickList[pickOnly] = !pickList[pickOnly];
+        const back = holdFocus();
+        drawPickerTools(); paintPicker();
+        el('tcPicker').scrollTop = 0;
+        back();
+      });
+    }
+    const chip = (attr, on, say) => '<button type="button" class="tc-search-filter' + (on ? ' is-on' : '') + '" ' + attr
+      + ' aria-pressed="' + !!on + '">' + say + '</button>';
+    const kinds = [['tier', 'Tiered'], ['ut', 'Untiered'], ['set', 'Set']]
+      .filter(([kind]) => picking.rows.some(one => one.kind === kind));
+    const mine = !!build.owned && picking.rows.some(one => one.own && build.owned[one.id]);
+    // A chip that is not over this list does not narrow it.
+    if (!mine) pickList.mine = false;
+    const personal = picking.rows.some(one => one.inside === false);
+    const clear = picking.clear ? '<button type="button" class="tc-picker-off" data-choose="">' + esc(picking.clear) + '</button>' : '';
+    box.hidden = !picking.ranked && !clear;
+    box.innerHTML = (picking.ranked
+      ? '<span class="tc-hands" role="group" aria-label="Order">' + [['best', 'Best first'], ['tier', 'Tier']].map(([id, say]) =>
+        '<button type="button" data-pick-sort="' + id + '" class="' + (pickList.sort === id ? 'is-on' : '') + '" aria-pressed="'
+          + (pickList.sort === id) + '">' + say + '</button>').join('') + '</span>'
+        + '<span class="tc-pick-kinds">'
+        + (kinds.length > 1 ? kinds.map(([kind, say]) => chip('data-pick-kind="' + kind + '"', pickList.kinds.has(kind), say)).join('') : '')
+        + (mine ? chip('data-pick-only="mine"', pickList.mine, '★ My items') : '')
+        + (personal ? chip('data-pick-only="inside"', pickList.inside, 'In my progression') : '')
+        + '</span>'
+      : '') + clear
+      + (picking.heads ? '<span class="tc-pick-heads" title="With each one worn now, in this build">' + esc(picking.heads) + '</span>' : '');
+  }
+
+  /* The rows the typed words and the chips leave, in the order asked for. */
+  function pickedRows() {
+    const want = RealmI18n.canonicalSearch(el('tcSearch').value || '');
+    const kinds = new Set([...pickList.kinds].filter(kind => picking.rows.some(one => one.kind === kind)));
+    const rows = picking.rows.filter(one => (!want || RealmI18n.canonicalSearch(
+      one.search || (one.name + ' ' + (one.says || ''))).includes(want))
+      && (!picking.ranked || ((!kinds.size || kinds.has(one.kind))
+        && (!pickList.mine || (build.owned && build.owned[one.id]))
+        && (!pickList.inside || one.inside !== false)))
+      && !(one.ban && build.banned && build.banned[one.id]));
+    if (!picking.ranked) return rows;
+    return pickList.sort === 'best'
+      ? rows.sort((a, b) => byGain(a.gain, b.gain) || !!b.worn - !!a.worn || b.tier - a.tier || a.order - b.order)
+      : rows.sort((a, b) => b.tier - a.tier || a.order - b.order);
+  }
+
+  function paintPicker() {
     const box = el('tcPicker');
-    const out = ['<button type="button" class="tc-row" data-choose="">'
-      + '<span class="tc-icon-big"></span><b>' + esc(clearSay || 'nothing')
-      + '</b></button>'];
+    const rows = pickedRows();
+    const out = [];
     /*
      * A first handful, not the lot. A thousand rows is a second of work
      * before anything appears, and nobody reads past the first screen anyway
@@ -3981,8 +4547,8 @@ const TINT = {
     for (const one of rows.slice(0, 120)) {
       const mine = !!(one.own && build.owned && build.owned[one.id]);
       out.push((one.ban
-        ? '<span class="tc-row-pair"><button type="button" class="tc-ban" data-ban="'
-          + esc(one.id) + '" title="Set this aside - the search will not offer it">'
+        ? '<span class="tc-row-pair' + (one.worn ? ' is-worn' : '') + '"><button type="button" class="tc-ban" data-ban="'
+          + esc(one.id) + '" title="Set this aside - the search will not offer it" aria-label="Set ' + esc(one.name) + ' aside">'
           + '⊘</button>'
           + (one.own
             ? '<button type="button" class="tc-own" data-own="' + esc(one.id) + '" aria-pressed="' + mine
@@ -3993,12 +4559,16 @@ const TINT = {
         + '<button type="button" class="tc-row" data-choose="' + esc(one.id) + '">'
         + (one.art ? itemIcon(one.id)
           : (one.pic ? sheetIcon(one.pic, 26, 'tc-charm-row') : '<span class="tc-icon-big"></span>'))
-        + '<b>' + esc(one.name) + '</b>'
-        + '<u>' + esc(one.says || '') + '</u>'
-        + (one.note ? '<em class="tc-uncounted">' + esc(one.note) + '</em>' : '')
-        + (one.counted === false ? '<em class="tc-uncounted">not counted</em>' : '')
+        + '<span class="tc-row-said"><b>' + esc(one.name)
+        + (one.tag ? ' <i class="chip is-' + one.tag[0] + '">' + esc(one.tag[1]) + '</i>' : '')
+        + (one.note ? ' <em class="tc-uncounted">' + esc(one.note) + '</em>' : '')
+        + (one.counted === false ? ' <em class="tc-uncounted">not counted</em>' : '') + '</b>'
+        + '<u>' + tintStats(esc(one.says || '')) + '</u></span>'
+        + (one.gain ? '<span class="tc-row-gain is-' + (one.worn ? 'worn' : one.gain.tone) + '"><b>' + esc(one.gain.now) + '</b><i>'
+          + esc(one.gain.says) + '</i></span>' : '')
         + '</button>' + (one.ban ? '</span>' : ''));
     }
+    if (!rows.length) out.push('<p class="tc-more">No item matches</p>');
     if (rows.length > 120) {
       out.push('<p class="tc-more">' + (rows.length - 120)
         + ' more — type to narrow it down</p>');
@@ -4006,17 +4576,26 @@ const TINT = {
     box.innerHTML = out.join('');
   }
 
-  function shutPicker() { el('tcPickerWrap').hidden = true; picking = null; }
+  function shutPicker() {
+    const from = picking && picking.from;
+    const slot = picking && (picking.kind === 'item' ? '[data-item="' + picking.hand + '"]'
+      : '[data-ench="' + picking.hand + ':' + picking.at + '"]');
+    el('tcPickerWrap').hidden = true;
+    for (const id of ['tcBody', 'tcTabs']) el(id).inert = false;
+    picking = null;
+    // What was starred or set aside in the list changes what comes next.
+    if (data && build) drawNext();
+    // Back to the slot it was opened from, whether or not its card has been redrawn since.
+    const to = from && from.isConnected && from !== document.body ? from : slot && el('tcGear').querySelector(slot);
+    if (to) to.focus({ preventScroll: true });
+  }
 
   function chose(id) {
     if (!picking) return;
     if (picking.kind === 'item') {
-      const worn = build.gear[picking.hand];
-      worn.name = id || null;
-      // What no longer fits comes off, rather than being counted anyway.
-      worn.ench = worn.ench.map((was, i) =>
-        (was && id && enchantsFor(id, worn.ench, i).some(e => e.id === was)) ? was : null);
+      putOn(picking.hand, id);
     } else {
+      noteUndo();
       build.gear[picking.hand].ench[picking.at] = id || null;
     }
     shutPicker();
@@ -4029,9 +4608,15 @@ const TINT = {
    * A build is a thing you want to show somebody, or take to the other tool,
    * and neither is possible while it lives only in this browser's storage. So
    * it goes in the address: the four items, what is on them, the class, what
-   * is being fought, and nothing else - no damage figure, no cost, nothing
-   * calculated. Whoever opens the link works it out again from the same
-   * declarations, which is the only way two tools can agree.
+   * is being fought - no damage figure, no cost, nothing calculated. Whoever
+   * opens the link works it out again from the same declarations, which is the
+   * only way two tools can agree.
+   *
+   * And whatever else the figures were read with, when it is not what a new
+   * build has: the name (n), what the damage counts (d), the party's effects
+   * (a), the goals with their shares and which are held (o), the slots of each
+   * item (s). Without them the sender read 21,401 and the reader 12,527. A
+   * link with none of them, as every one was before, reads as it always did.
    *
    * Plain JSON in base64url. Not a secret, not signed, and never executed:
    * every name in it is looked up in the catalogue and dropped if it is not
@@ -4056,6 +4641,7 @@ const TINT = {
   };
   const renamedEnch = said => RENAMED_ENCH[said] || said;
 
+  const defaultName = klass => klass + ' build';
   function packBuild(state) {
     const gear = HANDS.map(([hand]) => {
       const worn = state.gear[hand] || {};
@@ -4070,6 +4656,18 @@ const TINT = {
       r: distanceOf(state),
       m: state.maxed ? 1 : 0, e: state.exalt ? 1 : 0
     };
+    const name = String(state.name || '').trim();
+    if (name && name !== defaultName(state.klass)) say.n = name;
+    if (state.damage && state.damage !== 'weapon') say.d = state.damage;
+    const up = Object.keys(state.assume || {}).filter(one => state.assume[one]);
+    if (up.length) say.a = up;
+    const goals = sharesOf(state);
+    if (goals.length > 1 || goals[0].goal.id !== 'dps') {
+      say.o = goals.map(one => [one.goal.id, Math.round(one.part * 100)]
+        .concat(heldShare(state, one.goal.id) ? 1 : []));
+    }
+    const slots = HANDS.map(([hand]) => (state.gear[hand] || {}).slots ?? 4);
+    if (slots.some(n => n !== 4)) say.s = slots;
     const raw = JSON.stringify(say);
     // Base64url: an address can carry it, and nothing in it needs escaping.
     return btoa(unescape(encodeURIComponent(raw)))
@@ -4089,23 +4687,38 @@ const TINT = {
     start.maxed = said.m !== 0;
     start.exalt = said.e !== 0;
     if (known(data.byBoss, said.t)) start.boss = said.t;
+    if (DAMAGES.some(([id]) => id === said.d)) start.damage = said.d;
+    for (const one of Array.isArray(said.a) ? said.a : []) if (DPS_EFFECTS.includes(one)) start.assume[one] = true;
+    const goals = (Array.isArray(said.o) ? said.o : [])
+      .filter((one, i, all) => Array.isArray(one) && GOALS.some(goal => goal.id === one[0])
+        && all.findIndex(other => Array.isArray(other) && other[0] === one[0]) === i);
+    if (goals.length) {
+      start.goals = goals.map(one => one[0]);
+      for (const [id, share, held] of goals) {
+        if (goals.length > 1 && share >= 1 && share <= 100) start.share[id] = Math.round(share);
+        if (held) start.pinned[id] = true;
+      }
+    }
     const gear = Array.isArray(said.g) ? said.g : [];
     HANDS.forEach(([hand], i) => {
       const one = gear[i];
+      const slots = Array.isArray(said.s) && Number.isInteger(said.s[i]) && said.s[i] >= 0 && said.s[i] <= 4 ? said.s[i] : 4;
       if (!Array.isArray(one) || !known(data.byItem, one[0]) || data.byItem[one[0]].hand !== hand) return;
       start.gear[hand] = {
         name: one[0],
-        slots: 4,
+        slots,
         ench: [0, 1, 2, 3].map(at => {
+          if (at >= slots) return null;
           const name = renamedEnch((Array.isArray(one[1]) ? one[1] : [])[at]);
           if (typeof name !== 'string' || !data.enchants.some(e => e.name === name)) return null;
+          if (!canEnchant(one[0])) return null;
           // The name alone can be several enchantments; the item says which.
           const found = charmFor(name, one[0]);
           return found ? found.id : null;
         })
       };
     });
-    start.name = data.byClass[said.k].name + ' build';
+    start.name = (typeof said.n === 'string' && said.n.trim().slice(0, 40)) || defaultName(data.byClass[said.k].name);
     return start;
   }
 
@@ -4117,9 +4730,58 @@ const TINT = {
     return token ? unpackBuild(token) : null;
   }
 
+  /* The address without its build. Replaced in place, so nothing else on the site takes it for a move. */
+  let inAddress = '';
+  let brokenLink = false;
+  function writeAddress(token) {
+    inAddress = token || '';
+    try { history.replaceState(history.state, '', '#theory' + (token ? '?build=' + token : '')); }
+    catch (e) { /* a page opened from a file may not be allowed to */ }
+  }
+
+  /*
+   * A build carried in by the address, on every arrival and not only the
+   * first: the page may have been open for an hour when the link is followed.
+   *
+   * It wins over what was left here last time - somebody following a link came
+   * to see that build - and arrives as a tab of its own, so it cannot take
+   * anybody's work away from them. The address is then put back to the page's
+   * own: read again on a reload, it brought the build back as it was sent, on
+   * top of whatever had been changed since.
+   */
+  function takeAddress(alone) {
+    let shared = null;
+    try { shared = buildFromAddress(); } catch (e) { shared = null; }
+    if (!shared) {
+      // A link cut short on its way here would pass whatever is on show for the build it was meant to bring.
+      if (!/[?&]build=[^&]/.test(String(location.hash || ''))) return false;
+      brokenLink = true;
+      writeAddress('');
+      if (profile) drawProgress();
+      return false;
+    }
+    brokenLink = false;
+    const token = packBuild(shared);
+    const had = tabs.findIndex(one => { try { return packBuild(one) === token; } catch (e) { return false; } });
+    if (alone) { tabs = [shared]; onTab = 0; }
+    else if (had >= 0) onTab = had;
+    else { tabs.push(shared); onTab = tabs.length - 1; }
+    build = tabs[onTab];
+    dropUndo();
+    writeAddress('');
+    keep();
+    return true;
+  }
+
   /* ---------------- tabs, kept the way the enchanter keeps them ---------------- */
 
   const STORE = 'rotmg.theorycraft.v1';
+  /*
+   * What each build gives, saved with it so that a character joined to it on
+   * another page has it at once. Beside the build and not in it: a build is
+   * compared whole to know whether it has changed (alternativesLive, "Next").
+   */
+  const totalsKept = new WeakMap();
 
   function keep() {
     build.range = distanceOf(build);
@@ -4129,9 +4791,13 @@ const TINT = {
       if (!one.id || ids.has(one.id)) one.id = buildId();
       ids.add(one.id);
     }
+    const stats = data && statsOf(build);
+    if (stats) totalsKept.set(build, Object.fromEntries(STATS.map(([key]) => [key, Math.round(stats.now[key])])));
     noteBuildStats();
+    // A link left in the address for want of a clipboard is of the build as it was: gone once that changes.
+    if (inAddress && packBuild(build) !== inAddress) writeAddress('');
     try {
-      localStorage.setItem(STORE, JSON.stringify({ tabs, onTab }));
+      localStorage.setItem(STORE, JSON.stringify({ tabs: tabs.map(one => (totalsKept.has(one) ? { ...one, totals: totalsKept.get(one) } : one)), onTab }));
     } catch (e) { /* a private window, or storage turned off */ }
   }
 
@@ -4142,7 +4808,11 @@ const TINT = {
         // One tab that is not a build (a half-written save) used to throw
         // here, and every other tab was lost with it.
         const kept = was.tabs.filter(one => one && typeof one === 'object' && !Array.isArray(one))
-          .map(one => ({ ...one, range: distanceOf(one) }));
+          .map(({ totals, ...said }) => {
+            const one = { ...said, range: distanceOf(said) };
+            if (totals && typeof totals === 'object') totalsKept.set(one, totals);
+            return one;
+          });
         if (!kept.length) return false;
         for (const one of kept) {
           for (const worn of Object.values((one.gear && typeof one.gear === 'object') ? one.gear : {})) {
@@ -4158,6 +4828,20 @@ const TINT = {
       }
     } catch (e) { /* nothing remembered */ }
     return false;
+  }
+
+  /*
+   * A copy with fewer slots loses what was on the ones it no longer has.
+   *
+   * Only the count used to change: the enchantments left the card and stayed
+   * in the build, so every figure on the page went on counting them.
+   */
+  function setSlots(state, hand, slots) {
+    const worn = state.gear[hand];
+    noteUndo();
+    worn.slots = slots;
+    worn.ench = [0, 1, 2, 3].map(at => (at < slots ? (worn.ench || [])[at] || null : null));
+    for (let at = slots; at < 4; at++) delete state.locked[hand + ':' + at];
   }
 
   /* Their own, not inherited: "constructor" is not a class. */
@@ -4177,7 +4861,14 @@ const TINT = {
       const kept = Array.isArray(worn.ench) ? worn.ench : [];
       worn.ench = [0, 1, 2, 3].map(at => {
         const id = kept[at];
-        if (!worn.name || typeof id !== 'string') return null;
+        // An enchantment on a slot the copy does not have, or on an item the
+        // game does not let be enchanted, was counted and could not be seen,
+        // and neither could its padlock.
+        if (!worn.name || at >= worn.slots || !canEnchant(worn.name)) {
+          if (one.locked && typeof one.locked === 'object') delete one.locked[hand + ':' + at];
+          return null;
+        }
+        if (typeof id !== 'string') return null;
         // "n:" ids name an enchantment the page shows without counting it.
         if (id.startsWith('n:')) return id;
         if (!known(data.byEnch, id)) return null;
@@ -4206,11 +4897,18 @@ const TINT = {
   function drawTabs() {
     const box = el('tcTabs');
     if (!box) return;
+    const held = against();
     box.innerHTML = tabs.map((one, i) =>
-      '<button type="button" role="tab" class="tab' + (i === onTab ? ' is-active' : '')
-      + '" data-tab="' + i + '">' + rosterTabLook('theory', one.id) + esc(one.name)
-      + (tabs.length > 1 ? '<u data-shut="' + i + '">×</u>' : '')
-      + '</button>').join('')
+      '<span class="tc-tab" role="presentation"><button type="button" role="tab" class="tab' + (i === onTab ? ' is-active' : '')
+      + '" data-tab="' + i + '" aria-selected="' + (i === onTab) + '">' + rosterTabLook('theory', one.id) + esc(one.name) + '</button>'
+      + (i !== onTab ? '<button type="button" class="tc-tab-vs' + (held && one.id === versus ? ' is-on' : '') + '" data-versus="' + i
+        + '" aria-pressed="' + !!(held && one.id === versus) + '" title="' + (held && one.id === versus ? 'Stop comparing with ' : 'Compare the build on screen with ')
+        + esc(one.name) + '" aria-label="Compare with ' + esc(one.name) + '">vs</button>' : '')
+      + (tabs.length > 1 ? '<button type="button" class="tc-tab-x" data-shut="' + i + '" title="Close" aria-label="Close '
+        + esc(one.name) + '">×</button>' : '')
+      + '</span>').join('')
+      + (shutTab ? '<button type="button" class="tab tab-new" data-tab="back" title="Bring back the build just closed">↶ '
+        + esc(shutTab.one.name) + '</button>' : '')
       + '<button type="button" class="tab tab-new" data-tab="new" title="Start from a blank build">+ New</button>'
       + '<button type="button" class="tab tab-new" data-tab="copy" title="Copy the build on screen into a new tab">⧉ Duplicate</button>';
     const pick = rosterPicker();
@@ -4231,6 +4929,7 @@ const TINT = {
       });
       // A build joined to a character gives it its totals at once, not at the next change.
       Roster.store().subscribe(noteBuildStats);
+      noteBuildStats();
       // A tab and the portrait wear the character's look: drawn again when a character changes.
       Roster.store().subscribe(() => { if (build && data) { drawTabs(); paintFace(); } });
     }
@@ -4240,22 +4939,24 @@ const TINT = {
   function showBuild(id) {
     const to = tabs.findIndex(one => one.id === id);
     if (to < 0) return false;
-    if (to !== onTab) before = null;
+    if (to !== onTab) dropUndo();
     onTab = to;
     build = tabs[onTab];
     keep(); paint();
     return true;
   }
 
-  // What the build on show gives, written to the character that wears it, for the other tools.
+  // What each build a character wears gives, written to that character for the other tools.
   function noteBuildStats() {
-    if (typeof Roster === 'undefined' || !build || !build.id || !data) return;
+    if (typeof Roster === 'undefined' || !build || !data) return;
     const roster = Roster.store();
-    if (!roster.linkedTo('theory', build.id)) return;
-    const stats = statsOf(build);
-    const gear = {};
-    for (const [hand] of HANDS) if (build.gear && build.gear[hand] && build.gear[hand].name) gear[hand] = build.gear[hand].name;
-    if (stats) roster.noteStats('theory', build.id, stats.now, build.name, { klass: build.klass, gear });
+    for (const one of tabs) {
+      if (!one || !one.id || !roster.linkedTo('theory', one.id)) continue;
+      const stats = statsOf(one);
+      const gear = {};
+      for (const [hand] of HANDS) if (one.gear && one.gear[hand] && one.gear[hand].name) gear[hand] = one.gear[hand].name;
+      if (stats) roster.noteStats('theory', one.id, stats.now, one.name, { klass: one.klass, gear });
+    }
   }
 
   /* A character opened from the Characters page: its own build, or a new one in its class. */
@@ -4270,7 +4971,7 @@ const TINT = {
         tabs.push(made);
         onTab = tabs.length - 1;
         build = made;
-        before = null;
+        dropUndo();
         keep(); paint();
         return made.id;
       }
@@ -4354,7 +5055,41 @@ const TINT = {
       } else { face.hidden = true; }
     }
 
+  /*
+   * The control that had the keyboard has it again once its card is redrawn.
+   *
+   * Most of this page is written afresh at every change, so the button just
+   * pressed is not the one on screen after it, and the focus fell back to the
+   * top of the document. Every control here says what it is for in its data
+   * attributes: the one that says the same is the same one.
+   */
+  function holdFocus() {
+    const was = document.activeElement;
+    const inside = was && was.closest && was.closest('#pageTheory');
+    if (!inside || was.id) return () => {};
+    const said = Object.entries(was.dataset).map(([key, value]) =>
+      '[data-' + key.replace(/[A-Z]/g, one => '-' + one.toLowerCase()) + '="' + CSS.escape(value) + '"]').join('');
+    if (!said) return () => {};
+    return () => {
+      if (was.isConnected) return;
+      // An enchantment taken off leaves the slot it was on.
+      const to = inside.querySelector(said) || (was.dataset.drop && inside.querySelector('[data-ench="' + was.dataset.drop + '"]'));
+      if (to) to.focus({ preventScroll: true });
+    };
+  }
+
+  // Lit, and said to be: the class is what is seen, the attribute what is read out.
+  function press(node, on) {
+    node.classList.toggle('is-on', on);
+    node.setAttribute('aria-pressed', String(on));
+  }
+
   function paint() {
+    const back = holdFocus();
+    paintAll();
+    back();
+  }
+  function paintAll() {
     const kind = el('tcClass');
     if (kind && kind.value !== build.klass) kind.value = build.klass;
     build.level = 20;
@@ -4365,33 +5100,32 @@ const TINT = {
      */
     paintFace();
     for (const node of el('tcBody').querySelectorAll('[data-set]')) {
-      const which = node.dataset.set;
-      node.classList.toggle('is-on', !!build[which]);
+      press(node, !!build[node.dataset.set]);
     }
     for (const node of el('tcBody').querySelectorAll('[data-scope]')) {
-      node.classList.toggle('is-on', node.dataset.scope === (build.scope || 'all'));
+      press(node, node.dataset.scope === (build.scope || 'all'));
     }
 
     for (const node of el('tcBody').querySelectorAll('[data-search-gear]')) {
-      const on = build[node.dataset.searchGear] !== false;
-      node.classList.toggle('is-on', on);
-      node.setAttribute('aria-pressed', String(on));
+      press(node, build[node.dataset.searchGear] !== false);
     }
 
     const asked = goalsOf(build).map(one => one.id);
     for (const node of el('tcGoals').querySelectorAll('[data-goal]')) {
-      node.classList.toggle('is-on', asked.includes(node.dataset.goal));
+      press(node, asked.includes(node.dataset.goal));
     }
     syncDistance();
     for (const node of el('tcGoals').querySelectorAll('[data-damage]')) {
-      node.classList.toggle('is-on', node.dataset.damage === (build.damage || 'weapon'));
+      press(node, node.dataset.damage === (build.damage || 'weapon'));
     }
     // Read against whatever is being fought, since there is no dial any more.
     const aimedAt = data.byBoss[build.boss];
     build.against = aimedAt ? aimedAt.def : 0;
     for (const node of el('tcBosses').querySelectorAll('[data-boss]')) {
-      node.classList.toggle('is-on', node.dataset.boss === build.boss);
+      press(node, node.dataset.boss === build.boss);
     }
+    roveTargets(el('tcBosses'));
+    drawFoe();
     // A folded group still says it holds the one being fought.
     for (const group of el('tcBosses').querySelectorAll('.tc-target-group')) {
       group.classList.toggle('has-on', Boolean(group.querySelector('.tc-boss.is-on')));
@@ -4406,6 +5140,9 @@ const TINT = {
     drawProgress();
     drawTakeAll();
     drawAlternatives();
+    drawNext();
+    drawReach();
+    drawGraph();
     resetDuel();
     drawDuel();
   }
@@ -4423,19 +5160,39 @@ const TINT = {
    */
   const TARGET_LEAST = 16, TARGET_MOST = 72;
   /* The groups, easiest first, and which of them this browser has folded. */
-  const TARGET_GROUPS = [['hero', 'Heroes of Oryx'], ['encounter', 'Encounters'], ['boss', 'Dungeon bosses']];
+  const TARGET_GROUPS = [['hero', 'Heroes of Oryx', 'Hero of Oryx'], ['encounter', 'Encounters', 'Encounter'], ['boss', 'Dungeon bosses', 'Dungeon boss']];
+  // One column: the page scrolls, not the box, and a picture is wide enough for a thumb.
+  const targetsStacked = () => window.innerWidth <= 900;
   const TARGET_SHUT_STORE = 'rotmg-theory-target-groups-shut';
   function shutTargetGroups() {
-    try { return new Set(JSON.parse(localStorage.getItem(TARGET_SHUT_STORE) || '[]')); }
+    try {
+      const kept = localStorage.getItem(TARGET_SHUT_STORE);
+      // A phone shows the three headings first: the gear is under them, not a thousand pixels of pictures.
+      if (kept === null && window.innerWidth <= 560) return new Set(TARGET_GROUPS.map(([role]) => role));
+      return new Set(JSON.parse(kept || '[]'));
+    }
     catch (_) { return new Set(); }
   }
   function keepShutTargetGroups() {
-    const shut = [...el('tcBosses').querySelectorAll('.tc-target-group:not([open])')].map(one => one.dataset.role);
+    const shut = [...el('tcBosses').querySelectorAll('.tc-target-group:not([open]), .tc-target-group[data-was-shut]')]
+      .map(one => one.dataset.role);
     try { localStorage.setItem(TARGET_SHUT_STORE, JSON.stringify(shut)); } catch (_) { /* private mode */ }
   }
   function fitTargets() {
     const box = el('tcBosses');
     if (!box) return;
+    if (targetsStacked()) {
+      const wide = box.clientWidth, gap = 5;
+      if (!wide) return;
+      const cols = Math.max(1, Math.floor((wide + gap) / ((window.innerWidth <= 560 ? 44 : 38) + gap)));
+      const cell = (wide - (cols - 1) * gap) / cols;
+      box.classList.remove('is-overfull');
+      box.style.setProperty('--tc-target-cols', String(cols));
+      box.style.setProperty('--tc-target-gap', gap + 'px');
+      box.style.setProperty('--tc-target-row-gap', gap + 'px');
+      box.style.setProperty('--tc-target-k', Math.max(0.6, Math.min(2, cell * 0.82 / 34)).toFixed(3));
+      return;
+    }
     /*
      * Fitted across the open groups together: every open group starts a row
      * of its own, and the room each heading takes comes off the height first.
@@ -4556,11 +5313,107 @@ const TINT = {
   function wearAlternative(index) {
     if (!alternativesLive() || !alternatives.list[index]) return;
     alternatives.at = index;
+    noteUndo();
     build.gear = JSON.parse(JSON.stringify(alternatives.list[index].gear));
     tabs[onTab] = build;
     keep(); paint();
   }
 
+
+  /*
+   * What to hunt next: the single items that would raise what was asked for
+   * most, put on over what is worn now with what of its enchantments they can
+   * carry. The search says what the perfect build is; this says which one drop
+   * changes the most, and where it drops.
+   *
+   * At most two for one slot - five weapons are one answer, not five - and of
+   * two that do the same, the one that is known to drop somewhere.
+   */
+  const NEXT_SHOWN = 5;
+  function upgradesFrom(state, hands = HANDS.map(([hand]) => hand)) {
+    const measure = goalMeasure(state);
+    const lead = measure.goals[0].goal;
+    const found = [];
+    for (const hand of hands) {
+      if (state.locked && state.locked[hand]) continue;
+      const mine = [];
+      for (const one of searchItems(hand, state.klass, state, lead)) {
+        if (one.name === state.gear[hand].name) continue;
+        const next = wearing(state, hand, one.name);
+        // An enchantment under a padlock stays, so an item that cannot carry it is no answer: as in the search.
+        if (next.gear[hand].ench.some((id, at) => state.locked && state.locked[hand + ':' + at] && id !== (state.gear[hand].ench[at] || null))) continue;
+        const { share, value, says } = gainOf(measure, next);
+        if (share > 0.0005) mine.push({ hand, name: one.name, share, value, says, drops: dropZones(one.name).length > 0 });
+      }
+      mine.sort((a, b) => byGain(a, b) || b.drops - a.drops);
+      for (const one of mine) {
+        const same = found.filter(had => had.hand === hand);
+        if (same.length === 2) break;
+        if (!same.some(had => !byGain(had, one))) found.push(one);
+      }
+    }
+    return found.sort(byGain);
+  }
+
+  /*
+   * A few hundred builds to score, so it is worked out after the page is drawn
+   * and a slot at a time; dragging a slider never waits for it. Under what a
+   * search has just found it is worked out at once: the row leaves when there
+   * is nothing better, and leaving a moment later moved the page under the hand.
+   */
+  let next = { key: '', list: [] }, nextWait = null;
+  function drawNext() {
+    const box = el('tcNext');
+    if (!box) return;
+    // Everything the build holds: the filters of the search and the padlocks decide what is offered too.
+    const key = JSON.stringify([profile, { ...build, name: '' }]);
+    if (key === next.key) return;
+    clearTimeout(nextWait);
+    const done = found => { next = { key, list: found.sort(byGain).slice(0, NEXT_SHOWN) }; showNext(box); };
+    if (alternativesLive()) { done(upgradesFrom(build)); return; }
+    box.classList.add('is-waiting');
+    const found = [], hands = HANDS.map(([hand]) => hand);
+    const step = () => {
+      const hand = hands.shift();
+      if (hand) { found.push(...upgradesFrom(build, [hand])); nextWait = setTimeout(step, 0); return; }
+      done(found);
+    };
+    nextWait = setTimeout(step, 160);
+  }
+  function showNext(box) {
+    const back = holdFocus();
+    box.classList.remove('is-waiting');
+    const { list } = next;
+    // The best build the search knows has nothing over it: its own row says so.
+    box.hidden = !list.length && alternativesLive();
+    box.innerHTML = '<span class="tc-alts-label" title="The single items that raise it most from what is worn now">Next</span>'
+      + (list.length ? '' : '<span class="tc-next-none">No single item does better</span>')
+      + list.map((one, i) => {
+        const worn = build.gear[one.hand].name;
+        const zones = dropZones(one.name);
+        const slot = (HANDS.find(([hand]) => hand === one.hand) || [])[1] || one.hand;
+        const picture = (name, side) => {
+          const item = name && data.byItem[name];
+          return (item && item.icon && indexIcon(item.icon, side, '')) || '';
+        };
+        return '<span class="tc-next-one"><span class="tc-alts-tag" aria-hidden="true">' + esc(slot) + ' <u>' + one.says + '</u></span>'
+          + '<button type="button" class="tc-next-wear" data-next="' + i + '" title="'
+          + esc(one.name + (worn ? ' in the place of ' + worn : '') + '\nclick to wear it') + '" aria-label="' + esc(slot + ': ' + one.name + ' ' + one.says) + '">'
+          + '<span class="tc-alts-cell ' + gradeOf(one.name) + '">' + picture(one.name, 28) + '</span>'
+          + (worn ? '<span class="tc-next-was" aria-hidden="true">' + picture(worn, 16) + '</span>' : '')
+          + '</button>'
+          + (zones.length ? '<span class="tc-next-drops">' + zones.slice(0, zones.length > 2 ? 1 : 2).map(lootPlace).join('')
+            + (zones.length > 2 ? '<i title="' + esc(zones.map(zone => zone.name).join(' · ')) + '">+' + (zones.length - 1) + '</i>' : '') + '</span>' : '')
+          + '</span>';
+      }).join('');
+    back();
+  }
+  function wearNext(index) {
+    const one = next.list[index];
+    if (!one || !el('tcNext') || el('tcNext').classList.contains('is-waiting')) return;
+    putOn(one.hand, one.name);
+    keep(); paint();
+  }
 
   /*
    * What the whole-build button can actually send, said before it is pressed.
@@ -4588,14 +5441,10 @@ const TINT = {
       : no.length ? 'The game does not let ' + no.join(', ') + ' be enchanted.'
         + (ok.length ? ' The other ' + ok.length + ' each open in a new Enchant Calculator tab.' : '')
       : 'Open every item of this build, with its enchantments, in its own new Enchant Calculator tab';
-    // And said beside it, not only on hover: a button that is idle for a
-    // reason nobody can see reads as a button that is broken.
+    // And said beside it when the button is idle: one that is idle for a reason nobody can see reads as broken.
+    // When only some are refused, each of them says so on its own card.
     const note = el('tcTakeNote');
-    if (note) {
-      note.textContent = !no.length ? ''
-        : (no.length === handed.length ? 'none of these can be enchanted in the game'
-          : no.join(', ') + ' cannot be enchanted in the game');
-    }
+    if (note) note.textContent = no.length && no.length === handed.length ? 'none of these can be enchanted in the game' : '';
   }
 
   function fillPickers() {
@@ -4625,9 +5474,11 @@ const TINT = {
         + '<div class="tc-target-grid">' + list.map(one =>
           '<button type="button" class="tc-boss" data-boss="' + esc(one.name) + '"'
           + ' title="' + esc(one.name) + ' — ' + commas(one.hp) + ' life, '
-          + one.def + ' armour">' + targetIcon(one.pic, 34) + '</button>').join('')
+          + one.def + ' defense">' + targetIcon(one.pic, 34) + '</button>').join('')
         + '</div></details>';
     }).join('');
+    el('tcBossSay').innerHTML = '<span class="tc-foe-find"><input id="tcFoeSearch" type="search" placeholder="Find a target"'
+      + ' aria-label="Find a target" autocomplete="off" spellcheck="false"><i id="tcFoeFound" aria-live="polite"></i></span>';
     watchTargetFit();
     const groups = [...new Set(GOALS.map(one => one.group))];
     el('tcGoals').innerHTML = groups.map(name =>
@@ -4652,13 +5503,13 @@ const TINT = {
   function wire() {
     el('tcClass').addEventListener('change', event => {
       const was = build.name === (build.klass + ' build');
+      // The gear of the class it was goes with it: that build can be put back.
+      noteUndo('name');
       build.klass = event.target.value;
       const start = fresh(build.klass);
       build.gear = start.gear;
-      // The padlocks were on the gear that has just gone, and so was what a
-      // search had replaced: neither means anything on the new class's.
+      // The padlocks were on the gear that has just gone.
       build.locked = {};
-      before = null;
       if (was) build.name = start.name;
       keep(); paint();
     });
@@ -4715,6 +5566,8 @@ const TINT = {
     el('tcBody').addEventListener('click', event => {
       const wear = event.target.closest('[data-alt-apply]');
       if (wear) { wearAlternative(Number(wear.dataset.altApply)); return; }
+      const upgrade = event.target.closest('[data-next]');
+      if (upgrade) { wearNext(Number(upgrade.dataset.next)); return; }
       // An item or a place, opened in the Index through its own checked route.
       const open = event.target.closest('[data-index-open]');
       if (open && typeof window.openIndexRecord === 'function') window.openIndexRecord(open.dataset.indexOpen);
@@ -4755,6 +5608,8 @@ const TINT = {
 
     wireDistance(el('tcGoals'), () => { keep(); paint(); });
     el('tcGoals').addEventListener('click', event => {
+      const reach = event.target.closest('[data-reach]');
+      if (reach) { build.range = normaliseDistance(Number(reach.dataset.reach)); keep(); paint(); return; }
       const damage = event.target.closest('[data-damage]');
       if (damage) { build.damage = damage.dataset.damage; keep(); paint(); return; }
       const pick = event.target.closest('[data-goal]');
@@ -4818,7 +5673,21 @@ const TINT = {
       // The aim follows the target, unless it has been moved by hand since.
       const boss = data.byBoss[build.boss];
       if (boss) build.against = Math.min(100, boss.def);
+      if (el('tcFoeSearch').value) { el('tcFoeSearch').value = ''; findTargets(''); }
       keep(); paint();
+    });
+    el('tcBosses').addEventListener('keydown', moveTarget);
+    el('tcFoeSearch').addEventListener('input', event => findTargets(event.target.value));
+    el('tcFoeSearch').addEventListener('keydown', event => {
+      if (event.key === 'Escape' && event.target.value) {
+        event.preventDefault(); event.target.value = ''; findTargets('');
+      } else if (event.key === 'Enter' || event.key === 'ArrowDown') {
+        const first = findTargets(event.target.value);
+        if (!first) return;
+        event.preventDefault();
+        if (event.key === 'Enter') first.click();
+        else first.focus();
+      }
     });
     el('tcPause').addEventListener('click', () => {
       duel.on = !duel.on;
@@ -4842,14 +5711,11 @@ const TINT = {
         const at = location.href.split('#')[0] + '#theory?build=' + token;
         const said = word => { link.textContent = word;
           setTimeout(() => { link.textContent = 'copy a link'; }, 2200); };
-        /*
-         * Written into the address whether or not the clipboard co-operates,
-         * so the link is always there to be copied by hand.
-         */
-        location.hash = 'theory?build=' + token;
+        // In the address bar only where the clipboard will not take it, to be copied by hand.
+        const byHand = () => { writeAddress(token); said('in the address bar'); };
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(at).then(() => said('copied'), () => said('in the address bar'));
-        } else said('in the address bar');
+          navigator.clipboard.writeText(at).then(() => said('copied'), byHand);
+        } else byHand();
       });
     }
 
@@ -4865,7 +5731,9 @@ const TINT = {
 
         if (!worn || !worn.name) return;
 
+        // The build as it was with the item on, kept through the search that follows.
         build.banned = build.banned || {};
+        noteUndo('banned');
         build.banned[worn.name] = true;
 
         /*
@@ -4899,7 +5767,9 @@ const TINT = {
          * every other blacklist keep their normal meaning.
          */
         const run = el('tcRun');
+        undoNoted = true;
         if (run && !run.disabled) run.click();
+        undoNoted = false;
 
         return;
       }
@@ -4915,6 +5785,7 @@ const TINT = {
       const drop = event.target.closest('[data-drop]');
       if (drop) {
         const [hand, at] = drop.dataset.drop.split(':');
+        noteUndo();
         build.gear[hand].ench[Number(at)] = null;
         delete build.locked[drop.dataset.drop];
         keep(); paint();
@@ -4930,7 +5801,10 @@ const TINT = {
          * the item free: the search swaps it only for items that can carry
          * the enchantment, so an exclusive one keeps its item by itself.
          */
-        keep(); drawSlots();
+        const back = holdFocus();
+        // What a search found was found under other padlocks: its row leaves, rather than staying with buttons that do nothing.
+        keep(); drawSlots(); drawAlternatives(); drawSearch(); drawNext();
+        back();
       }
     });
     el('tcGear').addEventListener('click', event => {
@@ -4939,7 +5813,7 @@ const TINT = {
       const [hand, count] = gem.dataset.slotsSet.split(':');
       const worn = build.gear[hand];
       const n = Number(count) || 0;
-      worn.slots = worn.slots === n ? n - 1 : n;
+      setSlots(build, hand, worn.slots === n ? n - 1 : n);
       keep(); paint();
     });
 
@@ -4957,6 +5831,9 @@ const TINT = {
         own.setAttribute('aria-pressed', String(mine));
         own.textContent = mine ? '★' : '☆';
         own.title = mine ? 'One of my items - click to unmark it' : 'I have this - compare it with my other items';
+        const narrowed = pickList.mine;
+        drawPickerTools();
+        if (narrowed && !pickList.mine) paintPicker();
         drawSearch();
         return;
       }
@@ -4968,21 +5845,33 @@ const TINT = {
         keep();
         // The row goes with it: the list is what you can still choose from.
         const gone = ban.closest('.tc-row-pair');
-        if (gone) gone.remove();
+        if (gone) {
+          const then = gone.nextElementSibling || gone.previousElementSibling;
+          gone.remove();
+          ((then && then.querySelector('[data-ban]')) || el('tcSearch')).focus({ preventScroll: true });
+        }
         drawSearch();
         return;
       }
       const row = event.target.closest('[data-choose]');
       if (row) chose(row.dataset.choose);
     });
-    el('tcSearch').addEventListener('input', event => {
-      const rows = JSON.parse(el('tcPicker').dataset.rows || '[]');
-      const want = RealmI18n.canonicalSearch(event.target.value);
-      paintPicker(want
-        ? rows.filter(one => RealmI18n.canonicalSearch(
-          one.search || (one.name + ' ' + (one.says || ''))
-        ).includes(want))
-        : rows);
+    el('tcSearch').addEventListener('input', () => { if (picking) { paintPicker(); el('tcPicker').scrollTop = 0; } });
+    /* Down from the search into the list and back, Enter for the first, Escape to leave it all as it was. */
+    el('tcPickerWrap').addEventListener('keydown', event => {
+      if (event.key === 'Escape') { event.preventDefault(); shutPicker(); return; }
+      const rows = [...el('tcPicker').querySelectorAll('.tc-row')];
+      const inSearch = event.target === el('tcSearch');
+      if (event.key === 'Enter' && inSearch && el('tcSearch').value.trim() && rows.length) {
+        event.preventDefault(); rows[0].click(); return;
+      }
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      const at = rows.indexOf(event.target.closest('.tc-row'));
+      if (at < 0 && !inSearch) return;
+      event.preventDefault();
+      const to = at + (event.key === 'ArrowDown' ? 1 : -1);
+      if (to < 0) el('tcSearch').focus();
+      else if (rows[to]) rows[to].focus();
     });
     el('tcPickerShut').addEventListener('click', shutPicker);
     el('tcPickerWrap').addEventListener('click', event => {
@@ -4993,15 +5882,24 @@ const TINT = {
       const shut = event.target.closest('[data-shut]');
       if (shut) {
         const i = Number(shut.dataset.shut);
-        tabs.splice(i, 1);
+        shutTab = { one: tabs.splice(i, 1)[0], at: i };
         if (!tabs.length) tabs = [fresh(data.classes[0].name)];
         // Shutting a tab before this one moves this one down a place; shutting
         // this one leaves nothing for "Put it back" to put back.
         if (i < onTab) onTab -= 1;
-        else if (i === onTab) before = null;
+        else if (i === onTab) dropUndo();
         onTab = Math.min(onTab, tabs.length - 1);
         build = tabs[onTab];
         keep(); paint();
+        return;
+      }
+      const beside = event.target.closest('[data-versus]');
+      if (beside) {
+        const other = tabs[Number(beside.dataset.versus)];
+        // A build gets its id when it is saved, which a new one may not have been yet.
+        if (other && !other.id) keep();
+        versus = other && versus !== other.id ? other.id : null;
+        paint();
         return;
       }
       const tab = event.target.closest('[data-tab]');
@@ -5009,31 +5907,41 @@ const TINT = {
       if (tab.dataset.tab === 'new') {
         tabs.push(fresh(build.klass));
         onTab = tabs.length - 1;
-        before = null;
+        dropUndo();
       } else if (tab.dataset.tab === 'copy') {
         const twin = JSON.parse(JSON.stringify(build));
         twin.id = buildId();
         twin.name = build.name + ' copy';
         tabs.splice(onTab + 1, 0, twin);
         onTab += 1;
-        before = null;
+        dropUndo();
+      } else if (tab.dataset.tab === 'back') {
+        if (!shutTab) return;
+        onTab = Math.min(shutTab.at, tabs.length);
+        tabs.splice(onTab, 0, shutTab.one);
+        shutTab = null;
+        dropUndo();
       } else {
         const to = Number(tab.dataset.tab);
         // What a search replaced was on the tab it ran on, not on this one.
-        if (to !== onTab) before = null;
+        if (to !== onTab) dropUndo();
+        // Going to the build this one is held against turns the pair round.
+        if (versus && tabs[to] && tabs[to].id === versus && build.id) versus = build.id;
         onTab = to;
       }
       build = tabs[onTab];
       keep(); paint();
     });
 
-    el('tcUndo').addEventListener('click', () => {
-      if (!before) return;
-      tabs[onTab] = build = before;
-      before = null;
+    const putBack = () => {
+      if (!undoLast()) return;
       keep(); paint();
       el('tcSaid').textContent = 'put back the way it was';
-    });
+      el('tcClass').value = build.klass;
+    };
+    el('tcUndo').addEventListener('click', putBack);
+    // The same, over the gear: that is where an item is blacklisted or loses its slots.
+    el('tcUndoGear').addEventListener('click', putBack);
 
     el('tcRun').addEventListener('click', () => {
       if (!profile || profileDraft || (profile.mode === 'personal' && !access)) { editProfile(); return; }
@@ -5045,7 +5953,7 @@ const TINT = {
        * back: open another one meanwhile and the search replaced that one.
        */
       const at = onTab, mine = build;
-      before = JSON.parse(JSON.stringify(build));
+      if (!undoNoted) noteUndo();
       el('tcRun').disabled = true;
       said.textContent = 'trying things...';
       // Off the paint, so the button has time to say it is working.
@@ -5081,7 +5989,7 @@ const TINT = {
         got.looked = fromPlain.looked + fromHere.looked + ranked.looked;
         // Another tool can still hand a build over while this runs: the tab is
         // answered only if it is still the one that asked.
-        if (tabs[at] !== mine) { before = null; said.textContent = ''; return; }
+        if (tabs[at] !== mine) { dropUndo(); said.textContent = ''; return; }
         const name = mine.name;
         for (const one of ranked.list) one.state.name = name;
         const found = ranked.list[0].state;
@@ -5090,7 +5998,7 @@ const TINT = {
           build = found;
           alternatives = rememberAlternatives(ranked, build, aim);
         } else {
-          before = null;
+          dropUndo();
         }
         keep(); paint();
         /*
@@ -5104,18 +6012,25 @@ const TINT = {
          * other, and a report that showed only the winner would hide the
          * price.
          */
+        saidFor = readAs(build);
         said.innerHTML = wanted.map((one, i) => {
-          const { now, moved } = resultCalculations.goalChange(found, one, was[i]);
+          const { now } = resultCalculations.goalChange(found, one, was[i]);
+          const moved = movedBy(was[i], now);
           // A goal the search left where it was says so once.
           const same = sayGoal(one, was[i]) === sayGoal(one, now);
           return '<span class="figure' + (same ? ' is-same' : '') + '"><b style="color:' + esc(one.tint) + '">'
             + esc(sayGoal(one, now))
             + '</b><small>' + esc(one.say.toLowerCase())
-            + (same ? ' · unchanged' : moved ? ' · ' + (moved > 0 ? '+' : '') + moved + '%' : '')
+            + (same ? ' · unchanged' : moved ? ' · ' + moved : '')
             + '</small></span>';
         }).join('')
           + '<span class="figure"><b>' + RealmI18n.number(got.looked)
           + '</b><small>builds tried</small></span>';
+        // On one column the button is under everything the search has just changed.
+        const gear = el('tcGear'), top = gear.getBoundingClientRect().top;
+        if (window.innerWidth <= 900 && (top < 0 || top > window.innerHeight * .6)) {
+          gear.closest('.card').scrollIntoView({ block: 'start', behavior: motionWanted() ? 'smooth' : 'auto' });
+        }
         } finally {
           if (busy) {
             busy.inert = false;
@@ -5124,6 +6039,8 @@ const TINT = {
 
           el('tcRun').disabled =
             false;
+          // Greyed out while it worked, it lost the keyboard's place to the page.
+          if (document.activeElement === document.body) el('tcRun').focus({ preventScroll: true });
         }
       }, 20);
     });
@@ -5145,63 +6062,43 @@ const TINT = {
   let started = false;
   let startPromise = null;
   /*
-   * And the page's own markup, kept before anything is written over it.
-   *
-   * Saying "the data is not here yet" replaces the whole of the body - which
-   * is also every element the working page is built out of. Say it once and
-   * the pickers, the lists and the boxes this fills in are gone; a later
-   * attempt that succeeds then goes looking for them and throws on the first
-   * one, leaving the page stuck on a message about a file that is present.
-   *
-   * A load can fail for a moment and be worth trying again - a server that
-   * blinked, a connection that dropped - so the message has to be undoable.
-   * The markup is put back before anything is filled in.
+   * One of the files this page cannot open without did not come: said to the
+   * router, which puts its note and its "Try again" on the page (app.js,
+   * lateToolFailed). Nothing here has been written over, so a second try
+   * starts from the same page as the first.
    */
-  let shell = null;
+  function missing(what) {
+    const error = new Error(what);
+    error.missingData = true;
+    return error;
+  }
   async function runStart() {
     const bundled = window.ROTMG_BUNDLE && window.ROTMG_BUNDLE.sources
       && window.ROTMG_BUNDLE.sources.theoryText;
     let raw = bundled;
+    // Asked for together, and waited for one after the other below: none of them needs another to be read.
+    const asked = readyAccess(), effects = loadStatusInfo(), pieces = loadGearInfo();
+    asked.catch(() => {});
     if (!raw) {
       for (const url of ['assets/theory/theorycraft.json', '../data/TheoryCraft/theorycraft.json']) {
-        raw = await fetch(url).then(r => r.ok ? r.text() : '').catch(() => '');
+        raw = await readFile(url).catch(() => '');
         if (raw) break;
       }
     }
-    if (!raw) {
-      el('tcWelcome').hidden = true;
-      el('tcBody').hidden = false;
-      const box = el('tcBody');
-      if (box) {
-        if (shell === null) shell = box.innerHTML;
-        box.innerHTML = '<p class="tc-missing">The build data is not here yet. '
-          + 'Run <code>node tools/build-theorycraft.js</code>.</p>';
-      }
-      return false;
-    }
+    if (!raw) throw missing('Theory Crafting could not read theorycraft.json (written by tools/build-theorycraft.js).');
     data = JSON.parse(raw);
     data.byClass = {}; data.byItem = {}; data.byEnch = {}; data.byBoss = {};
     for (const one of data.classes) data.byClass[one.name] = one;
     for (const one of data.items) data.byItem[one.name] = one;
     for (const one of data.enchants) data.byEnch[one.id] = one;
     for (const one of data.bosses) data.byBoss[one.name] = one;
-    statusInfo = await loadStatusInfo();
-    gearInfo = await loadGearInfo();
-    await loadAccess();
+    statusInfo = await effects;
+    gearInfo = await pieces;
+    await loadAccess(asked);
     try { profile = BuildProgression.normalize(JSON.parse(localStorage.getItem(PROFILE_STORE)), access); }
     catch (_) { profile = null; }
-    if (!(await loadRules())) {
-      el('tcWelcome').hidden = true;
-      el('tcBody').hidden = false;
-      const box = el('tcBody');
-      if (box) box.textContent = 'The enchanting data could not be loaded. Reload this page before planning a build.';
-      return false;
-    }
+    if (!(await loadRules())) throw missing('The enchanting data could not be loaded. Reload this page before planning a build.');
     started = true;
-    {
-      const box = el('tcBody');
-      if (shell !== null && box) { box.innerHTML = shell; shell = null; }
-    }
 
     // The sheet's address, once, for every icon on the page to point at.
     {
@@ -5220,7 +6117,8 @@ const TINT = {
         + sheetStyleUrl((bundle && bundle.indexSheet) || 'assets/index/sheet.png') + ')');
     }
     fillPickers();
-    if (!recall()) tabs = [fresh('Wizard')];
+    const nothingKept = !recall();
+    if (nothingKept) tabs = [fresh('Wizard')];
     /*
      * A build kept from an older visit may name a class, an item, an
      * enchantment or an enemy the game has since renamed or taken away, on any
@@ -5243,27 +6141,8 @@ const TINT = {
     }
     wire();
     wireProgress();
-    /*
-     * And a build carried in by the address wins over what was left here
-     * last time - somebody following a link came to see that build, not the
-     * one they were working on. It arrives as a new tab so it cannot take
-     * anybody's work away from them.
-     */
-    let shared = null;
-    try { shared = buildFromAddress(); } catch (e) { shared = null; }
-    if (shared) {
-      /*
-       * Reloading the page reads the same address again. The build it carries
-       * is already here from the first time unless the reader changed it, so
-       * that tab is shown rather than a second copy added on every reload.
-       */
-      const token = packBuild(shared);
-      const had = tabs.findIndex(one => { try { return packBuild(one) === token; } catch (e) { return false; } });
-      if (had >= 0) onTab = had;
-      else { tabs.push(shared); onTab = tabs.length - 1; }
-      build = tabs[onTab];
-      keep();
-    }
+    /* Somebody sent a build to a first visitor sees it, whole catalogue and all, before being asked anything. */
+    if (takeAddress(nothingKept) && !profile) profile = everyItem();
     paint();
     if (!profile) editProfile();
     keepPainting();
@@ -5282,7 +6161,13 @@ const TINT = {
   function start() {
     if (started) {
       resumeMotion();
+      if (takeAddress(false)) {
+        if (!profile) { profile = everyItem(); profileDraft = null; }
+        paint();
+      }
       openWantedBuild();
+      // Left on the question about dungeons: it is asked again, or the page would stand empty.
+      if (profileDraft) drawProgress();
       return Promise.resolve(true);
     }
     if (startPromise) return startPromise;
@@ -5307,6 +6192,7 @@ const TINT = {
     tabs.push(got);
     onTab = tabs.length - 1;
     build = got;
+    dropUndo();
     keep(); paint();
     return true;
   }
@@ -5319,6 +6205,7 @@ const TINT = {
    * checked against this page's own catalogue rather than trusted, since the
    * index holds things this page deliberately does not offer.
    */
+  /* Whether it was taken in, not whether it changed anything: whoever hands it over asks again until then. */
   function put(said) {
     if (!data || !build || !said) return false;
     let moved = false;
@@ -5328,6 +6215,7 @@ const TINT = {
       tabs.push(start);
       onTab = tabs.length - 1;
       build = start;
+      dropUndo();
       moved = true;
     }
     if (known(data.byItem, said.item)) {
@@ -5337,13 +6225,15 @@ const TINT = {
       const kind = data.byClass[build.klass];
       const takes = kind && (kind.slots || [])[HANDS.findIndex(one => one[0] === hand)];
       if (hand && build.gear[hand] && (takes === undefined || takes === item.slot)) {
+        noteUndo();
+        for (let at = 0; at < 4; at++) delete build.locked[hand + ':' + at];
         build.gear[hand] = { name: item.name, slots: 4, ench: [null, null, null, null] };
         moved = true;
       }
     }
     if (known(data.byBoss, said.target)) { build.boss = said.target; moved = true; }
     if (moved) { keep(); paint(); }
-    return moved;
+    return true;
   }
 
   return { start, share, open, put };

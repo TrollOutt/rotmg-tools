@@ -5,13 +5,9 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #070a10;
     font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; color: #7b8496; }
-  canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+  #map, #sky { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
   canvas.drag { cursor: grabbing; }
   #sky { pointer-events: none; }
-  #seen { color: #8b96ab; }
-  #seen i { font-style: normal; opacity: .6; }
-  #seen b { font-size: 14px; font-weight: 650; color: #e8eef8;
-    font-variant-numeric: tabular-nums; }
   /*
    * Stood in the middle of something else.
    *
@@ -27,31 +23,112 @@
      for the next ten minutes. What is switched on is already the right size,
      so there is nothing anybody would have wanted to ease. */
   body.unheard #map, body.unheard #sky { opacity: 0; }
-  body.bare #chat, body.bare #knobs, body.bare #panel,
   body.bare #bench { display: none !important; }
   /*
-   * The writing is the exception, and it fades rather than being taken away.
-   *
-   * It sits on its own gradient into the page's near-black, so dropping the
-   * whole bar's opacity takes the words and the dark they are written on
-   * together - which is a fade to black rather than four lines vanishing off
-   * a picture. It cannot be `display` for the same reason: there is nothing
-   * to interpolate between none and flex.
+   * The writing is the exception, and it fades rather than being taken away:
+   * see #hud below. Faded, it is hidden besides, so nothing in it takes the
+   * keyboard while the atlas is scenery.
    */
-  body.bare #bar { opacity: 0; }
 
-  #bar {
-    position: absolute; left: 0; right: 0; bottom: 0; padding: 7px 12px;
-    display: flex; gap: 20px; align-items: baseline;
-    background: linear-gradient(rgba(7,10,16,0), rgba(7,10,16,.92) 55%);
-    pointer-events: none;
-    transition: opacity .5s ease;
+  /*
+   * What is laid over the map, in the page's own three looks.
+   *
+   * Everything here is written against these few names. The page around the
+   * atlas says which look is on (see "the page's look" in the script) and the
+   * names change; no rule below knows which look it is drawing.
+   */
+  :root {
+    --face: "Segoe UI", system-ui, -apple-system, sans-serif;
+    --box: rgba(10,13,20,.9); --lift: rgba(255,255,255,.06); --well: rgba(0,0,0,.34);
+    --rim: rgba(255,255,255,.16); --rim-2: rgba(255,255,255,.4);
+    --ink: #d7deea; --strong: #f4f7fc; --mute: #a3aebf;
+    --on: #ffcb70; --on-fill: rgba(255,203,112,.13); --focus: #ffcb70;
+    --r: 8px; --r-2: 6px; --edge: 0 2px 10px rgba(0,0,0,.45);
+    /* The colour each statistic wears everywhere on the site. */
+    --hp: #58cfda; --mp: #f4d24c; --att: #ca46dd; --def: #8b9cb3;
+    --spd: #58da6e; --dex: #ff5f2a; --vit: #dd0c32; --wis: #4b9be7;
+    --rookie: #86d98e; --adept: #ffcb70; --veteran: #f2725c;
   }
-  #where { color: #b9c2d4; }
+  html[data-look="old-school"] {
+    --face: Tahoma, Verdana, "Segoe UI", sans-serif;
+    --box: #363636; --lift: #4a4a4a; --well: #262626; --rim: #6a6a6a; --rim-2: #a8a8a8;
+    --ink: #f4f4f4; --strong: #fff; --mute: #c4c4c4;
+    --on: #ffd24a; --on-fill: #4d4526; --focus: #ffd24a; --r: 0px; --r-2: 0px;
+    --edge: inset 1px 1px 0 rgba(255,255,255,.2), inset -1px -1px 0 rgba(0,0,0,.45), 3px 3px 0 rgba(0,0,0,.5);
+  }
+  html[data-look="slate"] {
+    --face: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --box: #181b1f; --lift: #20242a; --well: #101214; --rim: #2f353d; --rim-2: #565e69;
+    --ink: #e9ebee; --strong: #fff; --mute: #a6aeb8;
+    --on: #e9ebee; --on-fill: #30353d; --focus: #6aa5ff; --r: 10px; --r-2: 8px; --edge: none;
+  }
+
+  /*
+   * The map's own furniture, standing in the part of the window that is still
+   * map: it ends where the panel on the right begins, and where a record the
+   * page has laid on the left ends. It lets the pointer through; what is to be
+   * pressed takes it back.
+   */
+  #hud {
+    position: absolute; top: 0; bottom: 0; left: var(--from-left, 0px); right: var(--from-right, 0px); z-index: 3;
+    container: hud / inline-size; pointer-events: none;
+    font: 13px/1.35 var(--face); color: var(--ink);
+    transition: right .22s cubic-bezier(.2,.7,.3,1), left .22s cubic-bezier(.2,.7,.3,1), opacity .5s ease, visibility 0s;
+  }
+  body.bare #hud { opacity: 0; visibility: hidden; transition: opacity .5s ease, visibility 0s .5s; }
+  #hud button, #hud input { font: inherit; color: inherit; }
+  #hud button { cursor: pointer; }
+  #hud button:focus-visible, #panel button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  kbd { font: 600 10px/1 var(--face); color: var(--mute); border: 1px solid var(--rim); border-radius: 3px;
+    padding: 2px 4px; background: var(--well); }
+
+  /* ---- the search ---- */
+  #find { position: absolute; left: 24px; top: 33px; width: min(330px, calc(100% - 124px)); pointer-events: auto; }
+  .find-field { position: relative; display: flex; align-items: center; gap: 7px; height: 40px; box-sizing: border-box;
+    padding: 0 6px 0 10px; background: var(--box); border: 1px solid var(--rim); border-radius: var(--r); box-shadow: var(--edge); }
+  .find-field:focus-within { border-color: var(--on); }
+  .find-lens { flex: none; width: 24px; height: 24px; display: grid; place-items: center; font-size: 19px; line-height: 1; color: var(--mute); }
+  #findInput { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0; border: 0; background: none; outline: none; color: var(--strong); font-size: 14px; }
+  #findInput::placeholder { color: var(--mute); opacity: 1; }
+  #findSaid { flex: none; font-size: 12px; color: var(--mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #findSaid:empty { display: none; }
+  .find-step { flex: none; display: flex; gap: 3px; }
+  .find-step[hidden], #findShut[hidden], .find-field:has(#findShut:not([hidden])) kbd { display: none; }
+  .find-step button, #findShut { width: 26px; height: 28px; padding: 0; line-height: 1; font-size: 15px;
+    background: var(--lift); border: 1px solid var(--rim); border-radius: var(--r-2); }
+  .find-step button:hover, #findShut:hover { border-color: var(--rim-2); color: var(--strong); }
+  #findList { margin: 4px 0 0; padding: 4px; list-style: none; max-height: min(52vh, 420px); overflow-y: auto; scrollbar-width: thin;
+    scrollbar-color: var(--rim) transparent; background: var(--box); border: 1px solid var(--rim); border-radius: var(--r); box-shadow: var(--edge); }
+  #findList[hidden] { display: none; }
+  #findList li { display: grid; grid-template-columns: 34px minmax(0,1fr) auto; align-items: center; gap: 9px; padding: 3px 8px 3px 4px;
+    border: 1px solid transparent; border-radius: var(--r-2); cursor: pointer; }
+  #findList li[aria-selected="true"] { background: var(--on-fill); border-color: var(--on); }
+  #findList li.none { display: block; margin: 0; padding: 8px; color: var(--mute); cursor: default; }
+  .find-pic { width: 34px; height: 34px; display: grid; place-items: center; }
+  .find-pic canvas { width: 32px; height: 32px; }
+  .find-pic img { max-width: 32px; max-height: 32px; object-fit: contain; image-rendering: pixelated; }
+  .find-name { min-width: 0; line-height: 1.2; }
+  .find-name b { display: block; font-weight: 600; color: var(--strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .find-name i { font-style: normal; font-size: 11px; color: var(--mute); }
+  #findList li > em { font-style: normal; font-size: 12px; color: var(--mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  /* ---- along the bottom ---- */
+  #foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; }
+  #bar { box-sizing: border-box; width: 100%; padding: 22px 14px 12px; display: flex; gap: 14px; align-items: flex-end;
+    background: linear-gradient(rgba(7,10,16,0), rgba(7,10,16,.86) 70%); }
+  #zone { align-self: center; min-width: 0; font-weight: 600; color: var(--strong); text-shadow: 0 1px 2px #000, 0 0 4px #000; white-space: nowrap; }
+  #zone:empty { display: none; }
+  #zone i { font-style: normal; font-weight: 600; margin-left: 6px; }
+  #hint { margin-left: auto; align-self: center; color: #c3ccda; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+  #hint span { margin-left: 12px; }
+  body.watching #hint { display: none; }
+  #seen { align-self: center; color: var(--mute); white-space: nowrap; }
+  #seen i { font-style: normal; }
+  #seen b { font-size: 14px; font-weight: 650; color: var(--strong); font-variant-numeric: tabular-nums; }
   #chat {
-    position: absolute; left: 12px; bottom: 34px; max-width: 52ch;
-    pointer-events: none; line-height: 1.5;
-    padding: 7px 10px; border-radius: 5px;
+    max-width: min(52ch, calc(100% - 28px)); box-sizing: border-box; margin: 0 14px;
+    font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace;
+    padding: 7px 10px; border-radius: var(--r-2);
     background: rgba(7,10,16,.62);
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.05);
     transition: background .25s, opacity .25s;
@@ -60,173 +137,120 @@
   #chat.bare { background: rgba(7,10,16,.16); box-shadow: none; opacity: .55; }
   #chat .said { color: #a7b2c6; }
   #chat .who { color: #cfa96a; }
-  /* The two switches a reader of the map has, first in the bar along the
-     bottom: laid out in its row rather than each measured into place over
-     it, so neither one covers the writing and the chat one can change its
-     words without walking into the sky one. The bar lets the pointer
-     through; these take it back. */
-  #knobs {
-    display: flex; gap: 6px; flex: none; pointer-events: auto;
-  }
+
+  /* ---- the switches: a picture, its name and its key ---- */
+  #knobs { display: flex; gap: 4px; flex: none; pointer-events: auto; }
   #knobs button {
-    font: 11px ui-monospace, monospace; color: #8b94a6;
-    background: rgba(7,10,16,.6); border: 0; border-radius: 4px;
-    padding: 2px 7px; cursor: pointer;
+    position: relative; box-sizing: border-box; width: 64px; height: 56px; padding: 5px 0 3px; display: flex; flex-direction: column;
+    align-items: center; justify-content: space-between; font-size: 11px; line-height: 1.1; color: var(--ink);
+    background: var(--box); border: 1px solid var(--rim); border-radius: var(--r); box-shadow: var(--edge);
   }
-  #knobs button:hover { color: #cfd6e6; }
-  /*
-   * The clouds, put away and brought back, from the top right - and only
-   * while there is weather to see: it is the client's own cloud, struck
-   * through while the sky is full and whole once it has been cleared. Framed,
-   * the page around the atlas draws the same switch beside its own cross,
-   * so this one is only for the atlas opened on its own.
-   */
-  #skyKnob {
-    position: absolute; top: 14px; right: 14px; z-index: 4;
-    display: grid; place-items: center; width: 48px; height: 36px; padding: 0;
-    border: 0; background: none; cursor: pointer; color: #cfd6e6;
-    filter: drop-shadow(0 1px 2px rgba(0,0,0,.85));
-    transition: transform .15s ease, filter .15s ease;
-  }
-  #skyKnob:hover { transform: scale(1.08); filter: drop-shadow(0 1px 2px rgba(0,0,0,.85)) brightness(1.15); }
-  #skyKnob:focus-visible { outline: 1px solid #79c5e8; outline-offset: 2px; border-radius: 6px; }
-  body.framed #skyKnob, #skyKnob[hidden] { display: none; }
-  /* Beside the panel rather than over its own close button. */
-  #panel.is-open ~ #skyKnob { right: calc(min(var(--panel-w, 420px), 92vw) + 14px); }
-  .cloud-art {
-    position: relative; display: block; width: 26px; height: 9px;
-    background-repeat: no-repeat; image-rendering: pixelated;
-  }
-  /* Struck through in red while the clouds are there: the stop sign on them. */
+  #knobs button:hover { border-color: var(--rim-2); color: var(--strong); }
+  #knobs button[aria-pressed="true"] { border-color: var(--on); background: linear-gradient(var(--on-fill), var(--on-fill)), var(--box); color: var(--strong); }
+  #knobs button[aria-pressed="mixed"] { border-color: var(--on); border-style: dashed; }
+  #knobs button:disabled { cursor: default; color: var(--mute); border-color: var(--rim); }
+  #knobs button:disabled .knob-art { opacity: .35; }
+  #knobs kbd { position: absolute; top: 4px; right: 5px; padding: 0; background: none; border: 0; }
+  .knob-art { width: 32px; height: 32px; display: grid; place-items: center; background: center / contain no-repeat; image-rendering: pixelated;
+    font: 700 17px/1 var(--face); }
+  .cloud-art { position: relative; display: block; width: 40px; height: 14px; background-repeat: no-repeat; image-rendering: pixelated; }
+  /* Struck through in red once they have been put away: the stop sign on them. */
   .cloud-art.struck::after {
-    content: ''; position: absolute; left: -4px; right: -4px; top: 50%; height: 3px; margin-top: -1.5px;
-    background: #e5484d; border-radius: 2px; transform: rotate(-24deg);
-    box-shadow: 0 0 0 1.5px rgba(12,11,18,.9);
+    content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px;
+    background: #e5484d; transform: rotate(-24deg); box-shadow: 0 0 0 1.5px rgba(12,11,18,.9);
   }
+  #legend { align-self: flex-end; display: flex; flex-direction: column; justify-content: center; gap: 2px; box-sizing: border-box; height: 56px; padding: 0 10px;
+    font-size: 11px; line-height: 1.2; background: var(--box); border: 1px solid var(--rim); border-radius: var(--r); box-shadow: var(--edge); }
+  #legend[hidden] { display: none; }
+  #legend span { display: flex; align-items: center; gap: 6px; }
+  #legend i { width: 10px; height: 10px; box-shadow: 0 0 0 1px #000; }
+  .rookie { --tone: var(--rookie); } .adept { --tone: var(--adept); } .veteran { --tone: var(--veteran); }
+  #legend i { background: var(--tone); }
+  #zone i { color: var(--tone); }
 
-  /* A creature in a panel: picture, name, the way to it in the Index, and what
-     it drops as the pictures a player knows them by. */
-  .cast { display: grid; gap: 4px; }
-  .who { padding: 7px 9px 8px; border-radius: 7px; }
-  .who:nth-child(odd) { background: rgba(255,255,255,.04); }
-  .who-top { display: flex; align-items: center; gap: 10px; min-width: 0; margin-bottom: 6px; }
-  .who-top .to-index { padding: 2px 9px; }
-  /* The creature, then what it leaves: one line, the creature in a well of its
-     own and its drops set off past a rule, so the two never read as one row. */
-  .who-line { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .who-line > .who-go, .who-line > .who-face { flex: none; }
-  .who-face { display: inline-grid; place-items: center; padding: 3px; border-radius: 8px;
-    background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
-  .who-top b { font-weight: 600; color: #e3eaf5; font-size: calc(.98em * var(--kt, 1)); min-width: 0; }
-  .who-top em { font-style: normal; color: #7c8899; font-size: .72em; white-space: nowrap; }
-  .who-go { display: inline-flex; align-items: center; gap: 12px; min-width: 0; padding: 0; margin: 0;
-    font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
-  .who-go:hover b, .who-go:focus-visible b { color: #ffcb70; }
-  .who-go:hover .face, .who-go:focus-visible .face { filter: brightness(1.15); }
-  .who-go:focus-visible { outline: 1px solid #ffcb70; outline-offset: 3px; border-radius: 4px; }
-  .to-index {
-    margin-left: auto; flex: none; cursor: pointer; font: inherit; font-size: calc(11px * var(--kt, 1)); font-weight: 600;
-    color: #ffcb70; background: rgba(255,203,112,.08); border: 1px solid rgba(255,203,112,.4);
-    border-radius: 999px; padding: 4px 11px; white-space: nowrap;
-  }
-  .to-index:hover, .to-index:focus-visible { background: rgba(255,203,112,.18); border-color: #ffcb70; outline: none; }
-  .who-drops { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; flex: 1 1 auto; min-width: 0;
-    padding-left: 10px; border-left: 1px solid rgba(255,255,255,.14); }
-  .drops-row { display: flex; flex-wrap: wrap; gap: 4px; }
-  .drop { display: inline-grid; place-items: center; width: calc(36px * var(--k, 1)); height: calc(36px * var(--k, 1)); padding: 0;
-    border-radius: 6px; background: rgba(255,255,255,.05); border: 1px solid transparent; }
-  /* A dungeon it opens, drawn as its portal: set apart past a thin rule, and
-     round with a violet glow instead of a square - a way somewhere, not a thing
-     to pick up. */
-  .gates { display: inline-flex; gap: 5px; align-items: center; padding-left: 9px; margin-left: 4px;
-    border-left: 1px solid rgba(186,140,255,.35); }
-  .drop.portal { border-radius: 50%; background: radial-gradient(circle, rgba(150,100,255,.28), rgba(150,100,255,.04) 70%);
-    box-shadow: 0 0 0 1px rgba(186,140,255,.45), 0 0 10px rgba(150,100,255,.35); }
-  button.drop.portal:hover, button.drop.portal:focus-visible { border-color: transparent;
-    box-shadow: 0 0 0 1px #d6b8ff, 0 0 14px rgba(170,120,255,.6); }
-  .drop.portal img { width: calc(30px * var(--k, 1)); height: calc(30px * var(--k, 1)); object-fit: contain; image-rendering: pixelated; }
-  /* A picture cut from the Index's sheet is sized in pixels where it is drawn,
-     so it is grown whole - its cell, its sheet and its place on the sheet. */
-  .drop .pic { zoom: var(--k, 1); }
-  .drops .pic { zoom: var(--kc, 1); }
-  /* A blueprint beside the item it unlocks in the Forge: one frame round both. */
-  .pair { display: inline-flex; gap: 2px; padding: 1px; border-radius: 7px;
-    background: rgba(121,197,232,.16); box-shadow: inset 0 0 0 1px rgba(121,197,232,.35); }
-  .pair .drop { background: rgba(9,12,19,.7); }
-  button.drop { cursor: pointer; }
-  button.drop:hover, button.drop:focus-visible { border-color: #ffcb70; outline: none; }
-  .pic { display: inline-block; background-repeat: no-repeat; image-rendering: pixelated; flex: none; }
-  .pic.none { width: 20px; height: 20px; border-radius: 4px; background: rgba(255,255,255,.06); }
-  .tier-run { font-size: 11px; color: #8b96ab; }
-  .kit-row .pic { align-self: center; }
-  .kit-row .to-index { margin-left: 8px; padding: 2px 8px; font-size: 10px; }
-  .haul-go { all: unset; display: block; cursor: pointer; border-radius: 6px; }
-  .haul-go:hover figcaption, .haul-go:focus-visible figcaption { color: #ffcb70; }
-  .haul-go:focus-visible { outline: 1px solid #ffcb70; }
-  .drops > button { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font: inherit;
-    font-size: 11px; padding: 3px 9px 3px 4px; border-radius: 999px; border: 0;
-    background: rgba(120,132,158,.14); color: #a3aec2; }
-  .drops > span { display: inline-flex; align-items: center; gap: 5px; }
-  .drops > button:hover, .drops > button:focus-visible { color: #ffcb70; outline: none; }
-  .who-head { display: flex; gap: 10px; align-items: center; margin: 6px 0 2px; }
-  .who-head .face {
-    width: 34px; height: 34px; background-repeat: no-repeat;
-    image-rendering: pixelated; flex: none;
-  }
-  .who-head div { display: flex; flex-direction: column; }
-  .who-head span { color: #9fb0c4; }
-  .stat-row, .kit-row { display: flex; gap: 8px; align-items: baseline; padding: 1px 0; }
-  .stat-row i, .kit-row i { font-style: normal; color: #7b8496; width: 8ch; flex: none; }
-  .stat-row .bar {
-    flex: 1; height: 4px; background: rgba(255,255,255,.08); border-radius: 2px;
-    overflow: hidden; align-self: center;
-  }
-  .stat-row .bar span { display: block; height: 100%; background: #6f8fbf; }
-  .stat-row b { color: #cfd6e6; }
-  .stat-row u { text-decoration: none; color: #6d7688; }
-  .kit-row b { color: #cfd6e6; }
-  .kit-row em { font-style: normal; color: #8b94a6; margin-left: auto; text-align: right; }
-  .life .bags { display: inline-flex; gap: 2px; vertical-align: middle; }
-  .life .bag {
-    width: 11px; height: 11px; image-rendering: pixelated; opacity: .95;
-  }
-  #hint { margin-left: auto; opacity: .5; }
-  /*
-   * In a frame too narrow for the bar's one line.
-   *
-   * Left to itself the row squeezed every part into a column a few words
-   * wide - the count on five lines, the hint on six - which is a third of a
-   * phone's height in grey type over the map. Here the parts take a line
-   * each instead: the switches and where the cursor is, then the count, then
-   * the hint, and the chat stands above the three of them.
-   */
-  @media (max-width: 620px) {
-    #bar { flex-wrap: wrap; gap: 2px 14px; padding: 18px 12px 9px; }
-    #count, #hint, #watching { flex-basis: 100%; margin-left: 0; }
-    body.watching #watching { margin-left: 0; }
-    #chat { bottom: 92px; max-width: calc(100% - 24px); }
-  }
-  #watching { color: #cfd6e6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  /* Spectating, the line says who is being watched instead of how to drive. */
-  body.watching #hint { display: none; }
-  body.watching #watching { margin-left: auto; }
-  #knobs button[aria-pressed="true"] { color: #ffe9a8; }
+  /* ---- spectating: who is fighting, and what ---- */
+  #watching { flex: 0 1 auto; margin: 0 auto; display: flex; align-items: stretch; gap: 6px; min-width: 0; pointer-events: auto; }
+  #watching[hidden] { display: none; }
+  .fight-step { flex: none; width: 30px; padding: 0; font-size: 18px; line-height: 1; background: var(--box); border: 1px solid var(--rim); border-radius: var(--r); box-shadow: var(--edge); }
+  .fight-step:not(:disabled):hover { border-color: var(--rim-2); color: var(--strong); }
+  #hud .fight-step:disabled { cursor: default; color: var(--rim); }
+  .fighter { box-sizing: border-box; width: 290px; min-width: 0; height: 72px; padding: 7px 8px; display: flex; gap: 9px; align-items: center;
+    background: var(--box); border: 1px solid var(--rim); border-radius: var(--r); box-shadow: var(--edge); }
+  .fighter.is-foe { width: 270px; }
+  #hud .portrait { flex: none; width: 56px; height: 56px; padding: 0; background: var(--well); border: 1px solid var(--rim); border-radius: var(--r-2); }
+  #hud .portrait:not(:disabled):hover { border-color: var(--on); }
+  #hud .portrait:disabled { cursor: default; }
+  .portrait canvas { display: block; width: 54px; height: 54px; position: static; cursor: inherit; }
+  .fighter-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 3px; align-content: center; }
+  .fighter-name { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; line-height: 1.2; }
+  .fighter-name b { font-weight: 600; color: var(--strong); overflow: hidden; text-overflow: ellipsis; }
+  .fighter-name i { font-style: normal; font-size: 11px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; }
+  .fighter-name em { margin-left: auto; font-style: normal; font-weight: 700; color: var(--strong); }
+  .fighter-name em:empty { display: none; }
+  .gauge { position: relative; height: 14px; overflow: hidden; background: #05070b; border: 1px solid rgba(0,0,0,.7); box-shadow: 0 0 0 1px rgba(255,255,255,.08);
+    font-size: 11px; line-height: 14px; font-weight: 600; text-align: center; color: #fff; font-variant-numeric: tabular-nums; }
+  .gauge s { position: absolute; inset: 0; text-decoration: none; transform-origin: 0 50%; background: var(--tone); filter: brightness(.72); transition: transform .12s linear; }
+  .gauge b { position: relative; font-weight: 600; text-shadow: 0 1px 1px #000, 0 0 3px #000; }
+  .t-hp { --tone: var(--hp); } .t-mp { --tone: var(--mp); }
+  .fighter.is-foe .gauge { height: 18px; line-height: 18px; }
+  .fighter-gear { flex: none; display: grid; grid-template-columns: 27px 27px; gap: 2px; }
+  .fighter-gear > * { width: 27px; height: 27px; box-sizing: border-box; display: grid; place-items: center; padding: 0; background: var(--well);
+    border: 1px solid var(--rim); border-radius: var(--r-2); }
+  .fighter-gear button:hover { border-color: var(--on); }
 
-  /* The panel a zone opens into. */
+  @container hud (max-width: 900px) { #hint { display: none; } }
+  @container hud (max-width: 1040px) {
+    #bar { flex-wrap: wrap; row-gap: 8px; }
+    #watching { order: -1; flex: 1 0 100%; justify-content: flex-start; }
+  }
+  @container hud (max-width: 660px) {
+    #find { left: 12px; width: min(330px, calc(100% - 100px)); }
+    #bar { padding: 18px 10px 10px; gap: 8px; }
+    #knobs { flex: 1 1 100%; }
+    #knobs kbd { display: none; }
+    #knobs button { flex: 1 1 0; width: auto; max-width: 62px; }
+    #legend { height: auto; flex-direction: row; gap: 12px; padding: 5px 10px; order: -1; }
+    #zone { order: -1; }
+    #chat { margin: 0 10px; max-width: calc(100% - 20px); }
+    .fighter, .fighter.is-foe { flex: 1 1 0; width: auto; height: auto; padding: 6px; }
+    .fighter { flex-wrap: wrap; }
+    .fighter-gear { flex: 1 0 100%; grid-template-columns: repeat(4, 27px); }
+    #hud .portrait { width: 42px; height: 42px; } .portrait canvas { width: 40px; height: 40px; }
+    .fighter-text { flex: 1 1 60px; }
+    .fight-step { width: 24px; }
+  }
+  @container hud (max-width: 460px) {
+    .fighter-name { flex-wrap: wrap; column-gap: 5px; row-gap: 0; }
+    .fighter-gear { display: none; }
+    .fighter-name b { flex: 1 1 auto; }
+    .find-lens { display: none; }
+    #hud .portrait { width: 36px; height: 36px; } .portrait canvas { width: 34px; height: 34px; }
+    .fighter, .fighter.is-foe { gap: 6px; }
+    .fight-step { width: 20px; }
+    .gauge { font-size: 10px; letter-spacing: -.2px; }
+  }
+  /* No room for both figures: the bar says how much of it is left. */
+  @container hud (max-width: 370px) { .gauge .of { display: none; } }
+  /* A record and the panel both pulled wide: the strip of map between them is too thin to stand anything on. */
+  @container hud (max-width: 240px) { #find, #foot { display: none; } }
+  /* A finger has no key to press; and a phone zooms the page into a field written smaller than this. */
+  @media (pointer: coarse) { kbd { display: none; } #findInput { font-size: 16px; } }
+
+  /* ---- the panel a zone opens into ---- */
   /* As wide as it was last pulled to, never narrower than it reads at and
      never so wide that the map is gone; a little of the map shows through. */
   #panel {
-    position: absolute; top: 0; right: 0; bottom: 0; width: min(var(--panel-w, 420px), 92vw);
-    background: rgba(9,12,19,.86); border-left: 1px solid rgba(255,255,255,.12);
+    position: absolute; top: 0; right: 0; bottom: 0; z-index: 5; width: min(var(--panel-w, 420px), 92vw); box-sizing: border-box;
+    background: var(--box); border-left: 1px solid var(--rim);
     -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
-    display: flex; flex-direction: column; color: #cfd8e6; font-size: 14px;
-    transform: translateX(100%); transition: transform .22s cubic-bezier(.2,.7,.3,1);
+    display: flex; flex-direction: column; color: var(--ink); font: 13px/1.4 var(--face);
+    transform: translateX(100%); visibility: hidden; transition: transform .22s cubic-bezier(.2,.7,.3,1), visibility 0s .22s;
   }
+  #panel.is-open { transform: none; visibility: visible; transition: transform .22s cubic-bezier(.2,.7,.3,1), visibility 0s; }
+  body.bare #panel { display: none; }
   #panelBody {
-    /* What is inside grows with the room it is given: pulled wider, the panel
-       draws its pictures larger rather than the same ones further apart. */
     container: panel / inline-size;
-    flex: 1 1 auto; min-height: 0; padding: 18px 20px 26px 22px; overflow-y: auto;
+    flex: 1 1 auto; min-height: 0; padding: 16px 18px 24px; overflow-y: auto; overflow-x: hidden;
     /* It scrolls; it does not advertise that it scrolls. A light bar down
        the edge of a dark panel is the brightest thing on the page. */
     scrollbar-width: none; -ms-overflow-style: none;
@@ -241,121 +265,196 @@
     content: ''; position: absolute; left: 3px; top: 50%; width: 3px; height: 46px; margin-top: -23px;
     border-radius: 2px; background: rgba(255,255,255,.2); transition: background .15s ease;
   }
-  #panelGrip:hover::after, #panel.is-sizing #panelGrip::after { background: #ffcb70; }
+  #panelGrip:hover::after, #panel.is-sizing #panelGrip::after { background: var(--on); }
   #panel.is-sizing { transition: none; user-select: none; }
-  #panel.is-open { transform: none; }
-  #panel h2 { margin: 0 28px 0 0; font-size: calc(1.18rem * var(--kt, 1)); color: #f2f6fc; letter-spacing: .01em; }
-  #panel .sub { margin: 4px 0 14px; font-size: .8em; color: #8d9bb0; }
-  /* The rank a realm gives the place, said the way the game says it. */
-  .rank { display: inline-block; margin: 7px 0 0; padding: 2px 9px; border-radius: 999px;
-    font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 600;
-    border: 1px solid currentColor; }
-  .rank.rookie { color: #86d98e; } .rank.veteran { color: #7fbcf5; }
-  .rank.seasonal { color: #c79bf0; } .rank.other { color: #ffcb70; }
-  #panel .shut {
-    position: absolute; top: 12px; right: 12px; width: 24px; height: 24px;
-    border-radius: 6px; border: 1px solid rgba(255,255,255,.14);
-    background: rgba(255,255,255,.05); color: inherit; cursor: pointer; font: inherit;
+  /* On a phone it comes up from the bottom, and the place it is about stays in sight above it. */
+  @media (max-width: 620px) {
+    #panel { left: 0; top: auto; width: auto; height: min(62%, 600px); border-left: 0; border-top: 1px solid var(--rim); transform: translateY(100%); }
+    #panelGrip { display: none; }
+    #panelBody { padding: 14px 14px 20px; }
   }
-  #panel h3 { margin: 20px 0 8px; font-size: calc(.8rem * var(--kt, 1)); letter-spacing: .13em;
-    text-transform: uppercase; color: #ffcb70;
-    border-bottom: 1px solid rgba(255,203,112,.2); padding-bottom: 5px; }
-  #panel h3 span { float: right; color: #7c8899; letter-spacing: 0; text-transform: none;
-    font-weight: 400; }
+  #panel button { font: inherit; color: inherit; cursor: pointer; }
+  #panel .shut { position: absolute; top: 14px; right: 14px; width: 28px; height: 28px; padding: 0; z-index: 1; font-size: 15px; line-height: 1;
+    border-radius: var(--r-2); border: 1px solid var(--rim); background: var(--lift); }
+  #panel .shut:hover { border-color: var(--rim-2); color: var(--strong); }
+  .head { display: flex; align-items: center; gap: 10px; min-height: 28px; margin: 0 38px 12px 0; }
+  .head h2 { margin: 0; min-width: 0; font-size: 19px; line-height: 1.15; font-weight: 650; color: var(--strong); }
+  .head p { margin: 1px 0 0; color: var(--mute); }
+  .head .thumb { flex: none; }
+  .head-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  /* The rank a realm gives the place, said the way the game says it. */
+  .rank { padding: 1px 8px; border-radius: var(--r); font-size: 12px; font-weight: 600; color: var(--tone, var(--ink)); border: 1px solid currentColor; }
+  #panel .chip { padding: 1px 8px; font-size: 12px; border: 1px solid var(--rim); border-radius: var(--r); background: var(--lift); }
+  #panel button.chip:hover { border-color: var(--on); color: var(--strong); }
+  #panel h3 { margin: 14px 0 7px; font-size: 13px; font-weight: 600; color: var(--strong); }
+  #panel h3 span { color: var(--mute); font-weight: 400; }
   /* A heading that folds what is under it away, and back. */
-  #panel h3 .fold { all: unset; box-sizing: border-box; display: block; width: 100%; cursor: pointer; }
-  #panel h3 .fold::before { content: '▾'; display: inline-block; width: 1.1em; transition: transform .15s ease; }
+  #panel h3 .fold { display: flex; align-items: center; gap: 6px; width: 100%; padding: 0; background: none; border: 0; font-weight: 600; text-align: left; }
+  #panel h3 .fold::before { content: ''; width: 0; height: 0; border: 4px solid transparent; border-top: 6px solid var(--mute); border-bottom: 0; transition: transform .15s ease; }
   #panel h3 .fold[aria-expanded="false"]::before { transform: rotate(-90deg); }
-  #panel h3 .fold:hover, #panel h3 .fold:focus-visible { color: #ffe0a3; }
+  #panel h3 .fold:hover { color: var(--on); }
   .folded > .fold-body { display: none; }
-  .life { display: grid; gap: 2px; }
-  .life div { display: flex; gap: 11px; align-items: center;
-    padding: 4px 6px; border-radius: 5px; }
-  .life div:nth-child(odd) { background: rgba(255,255,255,.035); }
-  .life b { font-weight: 500; color: #e3eaf5; font-size: .88em; }
-  .life em { margin-left: auto; font-style: normal; color: #7c8899; font-size: .76em; }
-  .life i { font-style: normal; color: #ffcb70; font-size: .68em; letter-spacing: .06em;
-    text-transform: uppercase; margin-left: 8px; }
-  /* An encounter or a hero: one picture, sized to the row. */
-  .face { flex: none; width: calc(40px * var(--kf, 1)); height: calc(40px * var(--kf, 1)); object-fit: contain;
-    image-rendering: pixelated; }
-  /* How much of the floor is what. */
-  /* Tiers of gear: the slot's own icon, and the run that falls here. */
-  .tiers { margin: 4px 0 12px; }
-  .tiers div { display: flex; align-items: center; gap: 9px; padding: 3px 0; }
-  .tiers .slot { width: calc(18px * var(--kf, 1)); height: calc(18px * var(--kf, 1)); image-rendering: pixelated; flex: none; opacity: .85; }
-  .tiers b { flex: 1; font-weight: 500; color: #9aa4ba; font-size: calc(12.5px * var(--kt, 1)); }
-  .tiers em { font-style: normal; color: #d7c98a; font-size: calc(13.5px * var(--kt, 1)); letter-spacing: .3px; }
-  .tiers em u { text-decoration: none; color: #6f7b90; padding: 0 2px; }
-  #panel h4 { margin: 12px 0 6px; font-size: 10.5px; font-weight: 600; letter-spacing: .09em;
-    text-transform: uppercase; color: #6f7b90; }
-  .haul { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(66px * var(--kf, 1)), 1fr));
-    gap: 8px; margin-bottom: 10px; }
-  .haul figure { margin: 0; text-align: center; }
-  .haul img { width: calc(36px * var(--k, 1)); height: calc(36px * var(--k, 1)); object-fit: contain; image-rendering: pixelated; }
-  .haul figcaption { font-size: calc(10px * var(--kt, 1)); line-height: 1.25; color: #8b96ab; margin-top: 3px;
-    overflow-wrap: anywhere; }
-  .drops { display: flex; flex-wrap: wrap; gap: 5px; margin: 2px 0 12px; }
-  .drops > span { font-size: 11px; padding: 3px 9px 3px 4px; border-radius: 999px;
-    background: rgba(120,132,158,.14); color: #a3aec2; }
-  .drops > span.bare { padding-left: 9px; }
-  .drops > button, .drops > span { font-size: calc(11px * var(--kt, 1)); }
-  /*
-   * Pulling the panel wider gives it room, not size: the pictures, portraits
-   * and writing stay as they are and more of them fit on a line. (It scaled
-   * them up with the width for a while; a wide panel read as a zoomed one.)
-   */
-  .life u.stat { display: block; text-decoration: none; font-size: 10px; color: #6f7b90; }
-  .life u.shots { display: block; text-decoration: none; font-size: 10px; color: #c98f7a; }
-  .life u.shots u { text-decoration: none; color: #66707f; padding: 0 1px; }
-  .life .held { display: block; font-size: 9px; color: #7d86a6; }
-  .soil { display: grid; gap: 5px; font-size: .8em; }
-  .soil div { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
-  .soil b { font-weight: 400; color: #c3ccdb; }
-  .soil em { font-style: normal; color: #8d9bb0; }
-  .soil u { grid-column: 1 / -1; height: 3px; border-radius: 2px; text-decoration: none;
-    background: rgba(255,255,255,.09); }
-  .soil u s { display: block; height: 100%; border-radius: 2px; background: #ffcb70; opacity: .55; }
-  .art { image-rendering: pixelated; background-repeat: no-repeat; flex: none; }
-  .art.runs { animation: run var(--time) steps(var(--steps)) infinite; }
-  @keyframes run { from { background-position-x: 0; } to { background-position-x: calc(-1 * var(--w)); } }
-  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: .8em; }
-  .facts span { display: flex; flex-direction: column; gap: 1px;
-    background: rgba(255,255,255,.04); border-radius: 5px; padding: 6px 8px; }
-  .facts i { font-style: normal; color: #8d9bb0; font-size: .82em; }
-  .facts b { font-weight: 500; color: #e9eff8; }
-  @media (prefers-reduced-motion: reduce) { .art.runs { animation: none; } }
+
+  /* The dungeons that open here: each its own portal, named. */
+  .gate-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 4px; }
+  .gate { position: relative; }
+  #panel .gate-go { box-sizing: border-box; width: 100%; height: 100%; min-height: 68px; padding: 3px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    background: var(--lift); border: 1px solid transparent; border-radius: var(--r-2); font-size: 11px; line-height: 1.12; text-align: center; overflow-wrap: anywhere; }
+  .gate-go img { flex: none; width: 36px; height: 36px; object-fit: contain; image-rendering: pixelated; }
+  .gate-go span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  #panel button.gate-go:hover { border-color: var(--on); color: var(--strong); }
+  /* Its boss can be trained: the game's own sword, twice. */
+  #panel .train { position: absolute; top: 2px; right: 2px; width: 24px; height: 24px; padding: 0; background: var(--box); border: 1px solid var(--rim-2); border-radius: var(--r-2); }
+  #panel .train:hover { border-color: var(--on); background: linear-gradient(var(--on-fill), var(--on-fill)), var(--box); }
+  .train i { position: absolute; inset: 2px; background: center / contain no-repeat; image-rendering: pixelated; }
+  .train i + i { transform: scaleX(-1); }
+
+  /* The tiers that fall here: the slot's own icon, and the run. */
+  .tiers { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+  .tiers span { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 3px; background: var(--lift); border-radius: var(--r-2);
+    font-size: 12px; font-weight: 600; color: var(--strong); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tiers img { width: 20px; height: 20px; image-rendering: pixelated; }
+  .tiers i { font-style: normal; font-weight: 400; font-size: 11px; color: var(--mute); }
+
+  /* A thing that falls, as the picture a player knows it by. */
+  .drops-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .drop { display: inline-grid; place-items: center; box-sizing: border-box; width: 38px; height: 38px; padding: 0;
+    border-radius: var(--r-2); background: var(--lift); border: 1px solid transparent; }
+  .drop img { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+  #panel button.drop:hover { border-color: var(--on); }
+  .pic { display: inline-block; background-repeat: no-repeat; image-rendering: pixelated; flex: none; }
+  /* A blueprint beside the item it unlocks in the Forge: one frame round both. */
+  .pair { display: inline-flex; border-radius: var(--r-2); box-shadow: 0 0 0 1px rgba(121,197,232,.45); }
+  .gates { display: inline-flex; gap: 4px; }
+  .drop.portal { background: var(--well); border-color: rgba(186,140,255,.55); }
+  .tier-run { font-size: 12px; color: var(--mute); }
+
+  /* ---- the creatures: a row of tabs, one of them looked at, and the rest ---- */
+  .tabs { display: flex; gap: 4px; margin: 16px 0 6px; }
+  #panel .tabs button { flex: 1 1 auto; padding: 5px 6px; background: var(--lift); border: 1px solid transparent; border-radius: var(--r-2); white-space: nowrap; }
+  #panel .tabs button:hover { border-color: var(--rim-2); }
+  #panel .tabs button[aria-selected="true"] { border-color: var(--on); background: var(--on-fill); color: var(--strong); }
+  .tabs button span { color: var(--mute); margin-left: 4px; }
+  /* The panel pulled to its narrowest, and a small phone: four tabs and five kinds of gear still stand on one line each. */
+  @container panel (max-width: 350px) {
+    .tabs, .tiers { gap: 3px; }
+    #panel .tabs button { padding: 5px 2px; font-size: 12px; }
+    .tabs button span { margin-left: 3px; }
+    .tiers span { padding: 4px 1px; gap: 3px; font-size: 11px; }
+    .tiers img { width: 16px; height: 16px; }
+  }
+  .look { display: flex; gap: 10px; min-height: 92px; padding: 8px; box-sizing: border-box; background: var(--well); border: 1px solid var(--rim); border-radius: var(--r-2); }
+  .look > .face { width: 56px; height: 56px; }
+  .look-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 5px; align-content: start; }
+  .look-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+  .look-name b { font-size: 14px; color: var(--strong); }
+  .fig { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--tone); white-space: nowrap; }
+  .fig u { text-decoration: none; font-weight: 400; font-size: 11px; }
+  .t-att { --tone: var(--att); } .t-def { --tone: var(--def); } .t-spd { --tone: var(--spd); }
+  .t-dex { --tone: var(--dex); } .t-vit { --tone: var(--vit); } .t-wis { --tone: var(--wis); }
+  .beasts { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 4px; margin-top: 4px; }
+  #panel .beast { min-width: 0; min-height: 76px; padding: 5px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    background: var(--lift); border: 1px solid transparent; border-radius: var(--r-2); font-size: 11px; line-height: 1.12; text-align: center; overflow-wrap: anywhere; }
+  #panel .beast:hover, #panel .beast.is-looked { border-color: var(--rim-2); color: var(--strong); }
+  .face { flex: none; width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
+  /* The one whose record is open on the left, and the thing that was searched for. */
+  #panel .is-shown, #panel .is-shown:hover { border-color: var(--on); background: var(--on-fill); color: var(--strong); }
+  #panel .is-sought { box-shadow: 0 0 0 1px #000, 0 0 0 3px #ffe6b0; }
+  .none { margin: 14px 0 0; color: var(--mute); }
+
+  /* ---- an adventurer ---- */
+  .sheet { display: grid; grid-template-columns: 58px minmax(0,1fr); gap: 5px 10px; align-items: center; }
+  .sheet > canvas { position: static; width: 54px; height: 54px; cursor: auto; grid-row: span 2; padding: 1px; background: var(--well); border: 1px solid var(--rim); border-radius: var(--r-2); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 16px; }
+  .stat-row { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; }
+  .stat-row i { font-style: normal; font-weight: 700; font-size: 12px; color: var(--tone); }
+  .stat-row span { height: 6px; background: var(--well); box-shadow: 0 0 0 1px rgba(255,255,255,.07); }
+  .stat-row s { display: block; height: 100%; background: var(--tone); }
+  .stat-row b { color: var(--strong); font-weight: 600; }
+  .stat-row u { text-decoration: none; color: var(--mute); font-weight: 400; }
+  .kit { display: grid; gap: 4px; }
+  #panel .kit-row { box-sizing: border-box; width: 100%; min-height: 44px; padding: 4px 8px 4px 5px; display: flex; align-items: center; gap: 10px; text-align: left; background: var(--lift);
+    border: 1px solid transparent; border-radius: var(--r-2); }
+  #panel button.kit-row:hover { border-color: var(--on); }
+  .kit-row > .pic, .kit-row > .slot { flex: none; width: 32px; height: 32px; }
+  .kit-row > .slot { opacity: .45; image-rendering: pixelated; }
+  .kit-row b { display: block; font-weight: 600; color: var(--strong); line-height: 1.25; }
+  .kit-row em { font-style: normal; font-size: 12px; color: var(--mute); }
+  .doing { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .doing span { padding: 5px 7px; background: var(--lift); border-radius: var(--r-2); font-size: 11px; line-height: 1.25; color: var(--mute); }
+  .doing b { display: block; font-size: 14px; font-weight: 600; color: var(--tone, var(--strong)); font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) { #hud, #panel, .gauge s { transition: none !important; } }
 </style>
 <canvas id="map"></canvas>
 <!-- The weather, on its own glass over the map: see "frontResting" in frame(). -->
 <canvas id="sky" aria-hidden="true"></canvas>
-<!-- The line round a creature in the panels' pictures: one pixel, the side-on neighbours only, as the map draws it. -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <filter id="ink-1" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
-    <feOffset in="SourceAlpha" dx="1" dy="0" result="a"/><feOffset in="SourceAlpha" dx="-1" dy="0" result="b"/>
-    <feOffset in="SourceAlpha" dx="0" dy="1" result="c"/><feOffset in="SourceAlpha" dx="0" dy="-1" result="d"/>
-    <feMerge result="m"><feMergeNode in="a"/><feMergeNode in="b"/><feMergeNode in="c"/><feMergeNode in="d"/></feMerge>
-    <feFlood flood-color="#000" result="k"/><feComposite in="k" in2="m" operator="in" result="ink"/>
-    <feMerge><feMergeNode in="ink"/><feMergeNode in="SourceGraphic"/></feMerge>
-  </filter>
-</defs></svg>
-<aside id="panel"><div id="panelGrip" title="drag to widen · double-click to reset"></div><button class="shut" id="shut" title="close">×</button><div id="panelBody"></div></aside>
-<div id="chat"></div>
-<button id="skyKnob" type="button" aria-pressed="false" aria-label="Hide the clouds" title="Hide the clouds" hidden><span class="cloud-art struck" aria-hidden="true"></span></button>
-<div id="bar">
-  <div id="knobs">
-    <button id="chatKnob" type="button">chat</button>
-    <button id="watchKnob" type="button" aria-pressed="false" title="follow the fighting (f)">spectate</button>
+<div id="hud"></div>
+<aside id="panel"><div id="panelGrip"></div><button class="shut" id="shut" type="button" title="Close" aria-label="Close">×</button><div id="panelBody"></div></aside>
+<script>
+/*
+ * What is laid over the map: the search, the switches and the spectator's
+ * frame. Written from here rather than as markup, because the site's
+ * catalogues hold every word its markup says and the Atlas is in English.
+ */
+/* Framed, it opens as scenery: said before any of it is written, or a slow line showed the search and the switches behind the front page until the last script was in. */
+if (window.parent !== window) document.body.classList.add('bare');
+document.getElementById('panel').setAttribute('aria-label', 'What is here');
+document.getElementById('panelGrip').title = 'Drag to widen, double-click to reset';
+document.getElementById('hud').innerHTML = `
+  <div id="find" role="search">
+    <div class="find-field">
+      <span class="find-lens" aria-hidden="true">⌕</span>
+      <input id="findInput" type="text" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Dungeon, creature, item, zone" aria-label="Search the map"
+        role="combobox" aria-expanded="false" aria-controls="findList" aria-autocomplete="list">
+      <span id="findSaid" aria-live="polite"></span>
+      <span id="findStep" class="find-step" hidden><button type="button" data-by="-1" title="Previous zone" aria-label="Previous zone">‹</button><button type="button" data-by="1" title="Next zone (Enter)" aria-label="Next zone">›</button></span>
+      <button id="findShut" type="button" title="Clear (Esc)" aria-label="Clear the search" hidden>×</button>
+      <kbd aria-hidden="true">/</kbd>
+    </div>
+    <ul id="findList" role="listbox" aria-label="On the map" hidden></ul>
   </div>
-  <span id="where">—</span>
-  <span id="zone"></span>
-  <span id="count"></span>
-  <span id="watching" hidden></span>
-  <span id="seen" hidden><b id="seenAll">&ndash;</b> <i>visitors total</i>
-    <b id="seenToday">&ndash;</b> <i>today</i>
-    <b id="seenNow">&ndash;</b> <i>here now</i></span>
-  <span id="hint">drag to pan · wheel to zoom · a/e to turn · f to spectate · double-click to fit</span>
-</div>
+  <div id="foot">
+    <div id="chat"></div>
+    <div id="bar">
+      <div id="knobs" role="toolbar" aria-label="The map">
+        <button id="namesKnob" type="button" data-key="n" aria-pressed="false" title="Zone names (N)"><i class="knob-art"></i><span>Names</span><kbd aria-hidden="true">N</kbd></button>
+        <button id="rankKnob" type="button" data-key="d" aria-pressed="false" title="Difficulty of each zone (D)"><i class="knob-art"></i><span>Difficulty</span><kbd aria-hidden="true">D</kbd></button>
+        <button id="skyKnob" type="button" aria-pressed="false" data-key="c" title="Clouds (C)"><i class="knob-art"><span class="cloud-art" aria-hidden="true"></span></i><span>Clouds</span><kbd aria-hidden="true">C</kbd></button>
+        <button id="watchKnob" type="button" data-key="f" aria-pressed="false" title="Follow the fighting (F)"><i class="knob-art"></i><span>Spectate</span><kbd aria-hidden="true">F</kbd></button>
+        <button id="chatKnob" type="button" data-key="t" aria-pressed="true" title="Chat: shown, faint or off (T)"><i class="knob-art"></i><span>Chat</span><kbd aria-hidden="true">T</kbd></button>
+        <button id="fitKnob" type="button" data-key="0" title="The whole realm (0)"><i class="knob-art"></i><span>Fit</span><kbd aria-hidden="true">0</kbd></button>
+      </div>
+      <div id="legend" hidden><span class="rookie"><i></i>Rookie</span><span class="adept"><i></i>Adept</span><span class="veteran"><i></i>Veteran</span></div>
+      <span id="zone"></span>
+      <div id="watching" role="group" aria-label="The fight being watched" hidden>
+        <button type="button" class="fight-step" data-fight-by="-1" title="Previous fight (←)" aria-label="Previous fight">‹</button>
+        <div class="fighter">
+          <button type="button" class="portrait" id="watchWho" title="Stats and gear" aria-label="Stats and gear"><canvas data-f="who"></canvas></button>
+          <div class="fighter-text">
+            <div class="fighter-name"><b data-f="name"></b><i data-f="kind"></i></div>
+            <div class="gauge t-hp" title="HP"><s data-f="hpBar"></s><b data-f="hp"></b></div>
+            <div class="gauge t-mp" title="MP"><s data-f="mpBar"></s><b data-f="mp"></b></div>
+          </div>
+          <div class="fighter-gear" data-f="gear"></div>
+        </div>
+        <div class="fighter is-foe">
+          <button type="button" class="portrait" disabled><canvas data-f="foeArt"></canvas></button>
+          <div class="fighter-text">
+            <div class="fighter-name"><b data-f="foe"></b><em data-f="many" title="Characters on it"></em></div>
+            <div class="gauge t-hp" title="HP"><s data-f="foeBar"></s><b><span data-f="foeHp"></span><span class="of" data-f="foeTop"></span></b></div>
+            <div class="fighter-name"><span class="fig t-def" data-f="foeDef"></span></div>
+          </div>
+        </div>
+        <button type="button" class="fight-step" data-fight-by="1" title="Next fight (→)" aria-label="Next fight">›</button>
+      </div>
+      <span id="seen" hidden><b id="seenAll">&ndash;</b> <i>visitors total</i>
+        <b id="seenToday">&ndash;</b> <i>today</i>
+        <b id="seenNow">&ndash;</b> <i>here now</i></span>
+      <span id="hint"><span>Drag to pan</span><span>Wheel to zoom</span><span><kbd id="turnKey">Q</kbd> <kbd>E</kbd> to turn</span></span>
+    </div>
+  </div>
+`;
+</script>
 <script>'use strict';
 /*
  * The black line round a character or a creature, one rule for every page.
@@ -1112,9 +1211,7 @@ const canvas = document.getElementById('map');
 let ctx = canvas.getContext('2d', { alpha: false });
 const skyCanvas = document.getElementById('sky');
 const skyCtx = skyCanvas.getContext('2d');
-const whereAt = document.getElementById('where');
 const zoneAt = document.getElementById('zone');
-const countAt = document.getElementById('count');
 const panel = document.getElementById('panel');
 const panelBody = document.getElementById('panelBody');
 
@@ -3513,6 +3610,95 @@ function drawLit(box, id, alpha) {
   ctx.restore();
 }
 
+/* ---------------- how hard each place is, and where a thing is ---------------- */
+/*
+ * Two sheets laid over the ground while they are asked for: every place in the
+ * colour of its rank, and - when something has been searched for - the shade
+ * over everywhere it is not. Each is painted once, one pixel to two tiles, and
+ * is one picture to draw after that; neither exists until it is wanted.
+ *
+ * Both are for reading the realm from far off. Close in, the ground is what
+ * there is to look at, so they thin out on the way down and are not drawn at
+ * all by the time a creature can be made out.
+ */
+const OVER = 2;                          // tiles to one of their pixels
+const RANK_INK = { Rookie: [134, 217, 142], Adept: [255, 203, 112], Veteran: [242, 114, 92] };
+const rankOf = rank => (RANK_INK[rank] ? rank.toLowerCase() : '');
+const overFades = scale => Math.max(0, Math.min(1, (6 - scale) / 3));
+const pixelOf = (r, g, b, a) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
+
+function overSheet(paint) {
+  if (!mask) return null;
+  const w = Math.ceil(mask.w / OVER), h = Math.ceil(mask.h / OVER);
+  const zones = new Uint8Array(w * h), land = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const at = (Math.min(mask.h - 1, y * OVER) * mask.w + Math.min(mask.w - 1, x * OVER)) * 4;
+    zones[y * w + x] = mask.data[at + 2];
+    land[y * w + x] = mask.data[at] < A.mask.sea ? 1 : 0;
+  }
+  const off = document.createElement('canvas');
+  off.width = w; off.height = h;
+  const pen = off.getContext('2d'), out = pen.createImageData(w, h);
+  paint(new Uint32Array(out.data.buffer), zones, land, w, h);
+  pen.putImageData(out, 0, 0);
+  return off;
+}
+
+let rankOn = false, rankSheet = null;
+function drawRanks() {
+  return rankSheet || (rankSheet = overSheet((px, zones, land, w, h) => {
+    const rank = new Uint8Array(256), ink = [0], line = pixelOf(8, 10, 16, 205);
+    Object.keys(RANK_INK).forEach((name, i) => {
+      ink.push(pixelOf(...RANK_INK[name], 112));
+      for (const zone of A.zones) if (zone.rank === name) rank[zone.id] = i + 1;
+    });
+    for (let i = 0; i < px.length; i++) {
+      const mine = rank[zones[i]];
+      if (!mine) continue;
+      // Where one difficulty meets another, a line.
+      const right = i % w < w - 1 ? rank[zones[i + 1]] : mine, under = i + w < px.length ? rank[zones[i + w]] : mine;
+      px[i] = (right && right !== mine) || (under && under !== mine) ? line : ink[mine];
+    }
+  }));
+}
+
+/*
+ * What was searched for: its name, the places that have it, and which of them
+ * the view was last taken to (-1 while it is standing back to show them all).
+ */
+let found = null, foundMark = 0;
+function drawFound() {
+  if (!found) return null;
+  return found.sheet || (found.sheet = overSheet((px, zones, land, w, h) => {
+    const has = new Uint8Array(256);
+    for (const id of found.zones) has[id] = 1;
+    const shade = pixelOf(5, 8, 15, 172), rim = pixelOf(255, 226, 164, 255), soft = pixelOf(255, 214, 130, 120);
+    const inside = i => i >= 0 && i < px.length && has[zones[i]];
+    for (let i = 0; i < px.length; i++) {
+      if (!land[i]) continue;
+      if (!has[zones[i]]) { px[i] = shade; continue; }
+      if (!inside(i - 1) || !inside(i + 1) || !inside(i - w) || !inside(i + w)) px[i] = rim;
+      else if (!inside(i - 2) || !inside(i + 2) || !inside(i - 2 * w) || !inside(i + 2 * w)) px[i] = soft;
+    }
+  }));
+}
+
+/* Whichever of the two is up, on the chart being drawn: of the map only. On the front page the world is scenery. */
+function drawOver(box) {
+  const strong = !bare && (rankOn || found) ? overFades(view.scale) : 0;
+  if (!strong) return;
+  const at = toScreen(B.minX, B.minY, box);
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.globalAlpha = strong;
+  for (const sheet of [rankOn && drawRanks(), drawFound()]) {
+    if (sheet) ctx.drawImage(sheet, at.x, at.y, sheet.width * OVER * view.scale, sheet.height * OVER * view.scale);
+  }
+  ctx.restore();
+}
+/* What of them a kept picture of the ground was drawn with. */
+const overKey = () => (bare ? '' : (rankOn ? 'r' : '') + (found ? foundMark : ''));
+
 /* ---------------- what lives there ---------------- */
 /*
  * One creature to about twelve hundred tiles of its own patch, floored and
@@ -3700,8 +3886,6 @@ function populate() {
   }
   standUpLandmarks();
   if (combatData) installAlienReactors();
-  countAt.textContent = alive.length + ' creatures and ' + landmarks.length
-    + ' set pieces across ' + A.zones.length + ' zones';
 }
 
 let populationClock = 0;
@@ -3755,8 +3939,6 @@ function balancePopulation(delta) {
       }
     }
   }
-  countAt.textContent = alive.length + ' creatures and ' + landmarks.length
-    + ' set pieces across ' + A.zones.length + ' zones';
 }
 
 const isAlien = kind => /^AI Alien /.test(kind.name || '')
@@ -3798,15 +3980,17 @@ function landmarkKind(mark, data) {
      * binding. They still become live actors using the existing Atlas boss
      * art and roster stats, rather than remaining decorative PNGs. */
     return {
-      name: mark.name, displayName: mark.name, role: mark.role,
+      name: mark.name, displayName: mark.name, id: mark.id, role: mark.role,
       hp: mark.hp || 10000, def: mark.def || 0, exp: mark.exp || 0,
       shots: mark.shots || [],
       sprite: { file: mark.art, boss: true, frames: 1, size: 40 }
     };
   }
   return {
-    type: Number(mark.type), name: data.name || mark.name, displayName: mark.name,
-    hp: data.hp || mark.hp || 10000, def: data.def || mark.def || 0,
+    type: Number(mark.type), name: data.name || mark.name, displayName: mark.name, id: mark.id,
+    // The Index's figures where the page carries them: they are of today's client, the recording is older.
+    hp: (mark.was && mark.hp) || data.hp || mark.hp || 10000,
+    def: (mark.was ? mark.def : data.def || mark.def) || 0,
     exp: data.exp || mark.exp || 0, role: mark.role, shots: data.attacks || [],
     sprite: {
       file: data.sprite.file, combat: true,
@@ -3825,7 +4009,7 @@ function installLiveLandmarks() {
   if (!combatData || !landmarks.length) return;
   for (let i = landmarks.length - 1; i >= 0; i--) {
     const mark = landmarks[i];
-    const type = combatData.landmarkBindings && combatData.landmarkBindings[mark.name];
+    const type = combatData.landmarkBindings && combatData.landmarkBindings[mark.was || mark.name];
     const data = type && combatData.enemies[type];
     const kind = landmarkKind({ ...mark, type }, data);
     const pace = Math.max(1.4, Math.min(3.2,
@@ -3875,8 +4059,6 @@ function installAlienReactors() {
       alive.push(child);
     }
   }
-  countAt.textContent = alive.length + ' creatures and ' + landmarks.length
-    + ' set pieces across ' + A.zones.length + ' zones';
 }
 
 /*
@@ -4438,7 +4620,7 @@ function standUpLandmarks() {
       for (let tries = 0; tries < 400; tries++) {
         const x = x0 + roll() * (x1 - x0 + 1), y = y0 + roll() * (y1 - y0 + 1);
         if (!canStand(x, y, zone.id)) continue;
-        landmarks.push({ name: one.name, art: one.art, role, x, y, home: zone.id,
+        landmarks.push({ name: one.name, was: one.was, id: one.id, art: one.art, role, x, y, home: zone.id,
           hp: one.hp, def: one.def, exp: one.exp, shots: one.shots });
         stoodUp[role]++;
         break;
@@ -7026,7 +7208,14 @@ function drawLandmarks(box) {
  * the parent page's when there is one (a kept copy carries it inline), the
  * served file otherwise, and the old strip if neither can be had.
  */
-const CLASS_PICS = {"768":{"x":288,"y":817,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"775":{"x":16,"y":793,"w":8,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"782":{"x":288,"y":833,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"784":{"x":0,"y":817,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"785":{"x":576,"y":817,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"796":{"x":448,"y":793,"w":8,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"797":{"x":0,"y":833,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"798":{"x":288,"y":801,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"799":{"x":576,"y":809,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"800":{"x":160,"y":793,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"801":{"x":0,"y":809,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"802":{"x":880,"y":793,"w":8,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"803":{"x":576,"y":801,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"804":{"x":576,"y":825,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"805":{"x":0,"y":825,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"806":{"x":288,"y":809,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"817":{"x":288,"y":825,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"818":{"x":0,"y":801,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"819":{"x":592,"y":793,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}}};
+const CLASS_PICS = {"768":{"x":288,"y":813,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"775":{"x":0,"y":789,"w":8,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"782":{"x":288,"y":829,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"784":{"x":0,"y":813,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"785":{"x":576,"y":813,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"796":{"x":432,"y":789,"w":8,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"797":{"x":0,"y":829,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"798":{"x":288,"y":797,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"799":{"x":576,"y":805,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"800":{"x":144,"y":789,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"801":{"x":0,"y":805,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"802":{"x":864,"y":789,"w":8,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"803":{"x":576,"y":797,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"804":{"x":576,"y":821,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"805":{"x":0,"y":821,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"806":{"x":288,"y":805,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"817":{"x":288,"y":821,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"818":{"x":0,"y":797,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}},"819":{"x":576,"y":789,"w":16,"h":8,"size":100,"poses":{"0/0":[0],"0/1":[1,2,3],"0/2":[4,5],"2/0":[6],"2/1":[7,8,9],"2/2":[10,11],"3/0":[12],"3/1":[13,14,15],"3/2":[16,17]}}};
+/* The pictures on the switches, and what a player calls each wandering creature: read from the Index by the page build. */
+const INDEX_ART = {"life":{"517":["Pink Blob","enemy:Pink Blob#Pink Blob"],"518":["Dragon Egg"],"519":["White Dragon Whelp","enemy:White Dragon Whelp#White Dragon Whelp"],"521":["Adult White Dragon","enemy:Adult White Dragon#Adult White Dragon"],"525":["Gray Blob","enemy:Gray Blob#Gray Blob"],"526":["Big Green Slime","enemy:Big Green Slime#Big Green Slime"],"527":["Little Green Slime","enemy:Little Green Slime#Little Green Slime"],"764":["Man-Eating Sprout"],"1033":["Sea Dragon"],"1063":["Easter Egg Basket"],"1064":["Easter Egg Basket","enemy:Easter Egg Basket#Easter Egg Basket High"],"1066":["Dread Angler"],"1541":["Elf Archer","enemy:Elf Archer#Elf Archer"],"1542":["Elf Swordsman","enemy:Elf Swordsman#Elf Swordsman"],"1543":["Elf Mage","enemy:Elf Mage#Elf Mage"],"1545":["Elf Wizard","enemy:Elf Wizard#Elf Wizard"],"1554":["Goblin Rogue","enemy:Goblin Rogue#Goblin Rogue"],"1555":["Goblin Warrior","enemy:Goblin Warrior#Goblin Warrior"],"1556":["Goblin Mage","enemy:Goblin Mage#Goblin Mage"],"1572":["Fire Sprite","enemy:Fire Sprite#Fire Sprite"],"1573":["Ice Sprite","enemy:Ice Sprite#Ice Sprite"],"1574":["Magic Sprite","enemy:Magic Sprite#Magic Sprite"],"1577":["Orc Warrior","enemy:Orc Warrior#Orc Warrior"],"1578":["Orc Mage","enemy:Orc Mage#Orc Mage"],"1579":["Orc Queen","enemy:Orc Queen#Orc Queen"],"1580":["Orc King","enemy:Orc King#Orc King"],"1583":["Earth Golem","enemy:Earth Golem#Earth Golem"],"1585":["Paper Golem","enemy:Paper Golem#Paper Golem"],"1594":["Undead Dwarf Warrior","enemy:Undead Dwarf Warrior#Undead Dwarf Warrior"],"1595":["Undead Dwarf Axebearer","enemy:Undead Dwarf Axebearer#Undead Dwarf Axebearer"],"1596":["Undead Dwarf Mage","enemy:Undead Dwarf Mage#Undead Dwarf Mage"],"1598":["Undead Dwarf King","enemy:Undead Dwarf King#Undead Dwarf King"],"1599":["Soulless Dwarf","enemy:Soulless Dwarf#Soulless Dwarf"],"1600":["Undead Dwarf God","enemy:Undead Dwarf God#Undead Dwarf God"],"1602":["Ogre Mage","enemy:Ogre Mage#Ogre Mage"],"1603":["Ogre Warrior","enemy:Ogre Warrior#Ogre Warrior"],"1604":["Ogre Wizard","enemy:Ogre Wizard#Ogre Wizard"],"1605":["Ogre King","enemy:Ogre King#Ogre King"],"1610":["Night Elf Archer","enemy:Night Elf Archer#Night Elf Archer"],"1611":["Night Elf Warrior","enemy:Night Elf Warrior#Night Elf Warrior"],"1612":["Night Elf Mage","enemy:Night Elf Mage#Night Elf Mage"],"1613":["Night Elf Veteran","enemy:Night Elf Veteran#Night Elf Veteran"],"1615":["Night Elf King","enemy:Night Elf King#Night Elf King"],"1616":["Lizard God","enemy:Lizard God#Lizard God"],"1736":["Easily Enraged Bunny","enemy:Easily Enraged Bunny#Easily Enraged Bunny"],"1745":["Forest Nymph","enemy:Forest Nymph#Forest Nymph"],"2304":["Shield Orc Queen","enemy:Shield Orc Queen#Shield Orc Key"],"2305":["Shield Orc King","enemy:Shield Orc King#Shield Orc Flooder"],"2306":["Shield Orc Warrior","enemy:Shield Orc Warrior#Shield Orc Shield"],"2375":["Wasp Queen","enemy:Wasp Queen#Wasp Queen"],"2376":["Worker Wasp","enemy:Worker Wasp#Worker Wasp"],"2377":["Warrior Wasp","enemy:Warrior Wasp#Warrior Wasp"],"2378":["Warrior Bee","enemy:Warrior Bee#Warrior Bee"],"2379":["Scout Bee","enemy:Scout Bee#Scout Bee"],"2380":["Fighter Bee","enemy:Fighter Bee#Fighter Bee"],"2384":["Shambling Sludge","enemy:Shambling Sludge#Shambling Sludge"],"2389":["Swarm","enemy:Swarm#Swarm"],"2391":["Urgle","enemy:Urgle#Urgle"],"2470":["New Candy Gnome"],"2471":["Mysterious Crystal","enemy:Mysterious Crystal#New Mysterious Crystal"],"2490":["Rock Construct","enemy:Rock Construct#City Rock Bot"],"2491":["Wood Construct","enemy:Wood Construct#City Paper Bot"],"2492":["Steel Construct","enemy:Steel Construct#City Steel Bot"],"3669":["Beach Bum"],"5719":["Easily Enraged Bunny","enemy:Easily Enraged Bunny#Easily Enraged Bunny Challenger"],"5721":["Goblin Mage","enemy:Goblin Mage#Goblin Mage Challenger"],"5722":["Elf Wizard","enemy:Elf Wizard#Elf Wizard Challenger"],"9819":["Scutosaurus"],"9820":["Colossal Mantis"],"9821":["Bulbous Perforator"],"9825":["Green Fingers"],"9826":["Snapdragon"],"9827":["Vegetarian Tiger"],"9828":["Sunflower Sentinel"],"9829":["Snow Wolf"],"9830":["Rhinoceros"],"9831":["Runic Golem"],"9832":["Snow Troll"],"14714":["Hunter Dragonfly"],"15653":["Hunter Centaur","enemy:Hunter Centaur#Hunter Centaur"],"17019":["Grand Dragonfly"],"17732":["Sprite God","enemy:Sprite God#Sprite Forest God"],"17733":["Sprite Child","enemy:Sprite Child#Sprite Forest Child"],"17734":["Blazing Sprite"],"17735":["Noxious Sprite"],"17736":["Hazardous Sprite"],"17737":["Corrupt Sprite"],"17738":["Evergreen Sprite"],"17898":["Banshee"],"17899":["Wraith"],"17900":["Skeleton of the Damned"],"17901":["Werewolf Berserker"],"17902":["Creepy Beholder"],"17903":["Pumpkin Brute"],"21762":["Little Blue Jelly"],"21763":["Little Pink Jelly"],"21764":["Little Green Jelly"],"21765":["Sandsman Archer"],"21766":["Sandsman Sorcerer"],"21767":["Sandsman King"],"21768":["Giant Crab"],"21769":["Sand Devil"],"21770":["Pirate"],"21771":["Piratess"],"21772":["Snake"],"21773":["Little Scorpion"],"21774":["Scorpion Queen"],"21775":["Bandit Leader"],"21776":["Bandit"],"21781":["Goblin Rogue"],"21782":["Goblin Warrior"],"21783":["Goblin Mage"],"21784":["Skeleton","enemy:Skeleton#New Low Skeleton"],"21791":["Undead Hobbit Rogue"],"21792":["Undead Hobbit Archer"],"21793":["Undead Hobbit Mage"],"21794":["Sumo Master"],"21796":["Tawny Warg"],"21797":["Demon Warg"],"21798":["Desert Werewolf"],"21799":["Fire Golem"],"21800":["Darkness Golem"],"21807":["Sand Phantom"],"21809":["Nomadic Shaman"],"21810":["Great Lizard"],"21833":["Dwarf Axebearer"],"21834":["Dwarf Mage"],"21835":["Dwarf Veteran"],"21836":["Dwarf King"],"21837":["Metal Golem"],"21838":["Clockwork Golem"],"21839":["Weretiger"],"21840":["Wereleopard"],"21841":["Werepanther"],"21842":["Werelion"],"21843":["Horned Drake"],"21844":["Drake Baby"],"21845":["Big Ladybug"],"21846":["Black Bat"],"21847":["Minotaur"],"21848":["Flayer"],"21849":["Flayer Veteran"],"21850":["Flayer God"],"21851":["Flamer King"],"21852":["Flamer"],"21888":["Leviathan","enemy:Leviathan#Reef Leviathan"],"21889":["Medusa","enemy:Medusa#City Medusa"],"21890":["Beholder","enemy:Beholder#City Beholder"],"21891":["Flying Brain","enemy:Flying Brain#City Flying Brain"],"21892":["Slime God","enemy:Slime God#City Slime God"],"21893":["Ent God","enemy:Ent God#City Ent God"],"21894":["Ghost God","enemy:Ghost God#Hallows Ghost God"],"21895":["Djinn","enemy:Djinn#City Djinn"],"21896":["White Demon","enemy:White Demon#Hell White Demon"],"21955":["Headless Horseman","enemy:Headless Horseman#Hallows Horseman"],"21956":["Corsair Crab","enemy:Corsair Crab#New Corsair Crab"],"21957":["Sting Spider","enemy:Sting Spider#New Sting Spider"],"21958":["Great Owl","enemy:Great Owl#New Great Owl"],"22034":["New Beach Bum"],"24137":["Candy Gnome"],"29034":["Dark Elf Scout","enemy:Dark Elf Scout#Dark Elf Scout"],"29209":["Hadopelagic Jellyfish"],"29221":["Abyssal Kraken"],"29232":["Abyssal Squid"],"29233":["Abyssal Hydra"],"29234":["Abyssal Siren"],"29442":["Ice Giant"],"29443":["Frost Dragon"],"29458":["Spore Spreader"],"29459":["Overgrown Lily"],"29555":["Tundra Tribe Leader"],"29643":["Dark Elf Royal Guard","enemy:Dark Elf Royal Guard#Dark Elf Royal Guard"],"29839":["Dark Elf Queen","enemy:Dark Elf Queen#Dark Elf Queen"],"30573":["Spitting Arachnid"],"30575":["Animate Sigillaria"],"31166":["Man-Eating Flytrap"],"31508":["Snow Yeti"],"31509":["Hadopelagic Submersible"],"31632":["Blood Ooze"],"31633":["Blood Hound"],"31634":["Bloodroot Treant"],"31635":["Shadow Lurker"],"31636":["Ravenous Harpy"],"31637":["Ghoul"],"32714":["Dark Elf Swordsman","enemy:Dark Elf Swordsman#Dark Elf Swordsman"],"32725":["Dark Elf Cleric","enemy:Dark Elf Cleric#Dark Elf Cleric"],"44155":["X Treasure Chest"],"44156":["Greedy Crab"],"44158":["Beached Buccaneer"],"45856":["Alien Soldier"],"45857":["Alien Caster"],"45858":["Alien Elite"],"45859":["Alien Mini Satellite"],"45860":["Alien Mini Tank"],"45861":["Alien Tank"],"45862":["Alien Pod"],"46049":["Snowman"],"46080":["Lil' Snowman","enemy:Lil' Snowman#RSM Lil' Snowman Forest"],"46082":["Small Snowman","enemy:Small Snowman#RSM Small Snowman Plains"],"46084":["Snowman","enemy:Snowman#RSM Snowman Forest"],"49340":["Flying Seahorse"],"49341":["Enchanted Turtle"],"49342":["Smelly Octopus"],"49343":["Silvery Narwhal"],"49344":["Rampant Walrus"],"49414":["Zombie Cleric"],"49415":["Crusader Skeleton"],"49416":["Revenant"],"49627":["Skeleton Worshipper"],"49628":["Flying Vampire"],"49629":["Sickly Vampire Bat"],"49630":["Ghastly Nun"],"49631":["Unsung Jester"],"49633":["Nameless Gladiator"],"49634":["Vagabond Satyr"],"49896":["Burning Bones"],"49897":["Tormented Soul"],"49898":["Harrowed Fiend"],"49899":["Risen Hellhound"],"49900":["Brimstone Wyvern"],"49901":["Sunken Soul"],"49902":["Undead Pirate"],"49903":["Sea Hag"],"49905":["Drowned Sailor"],"49906":["Ocean Spirit"],"49967":["Sprite Beast"],"50130":["Cerberus"],"50131":["Raging Ifrit"],"52432":["Haunted Treasure"],"56086":["Alien Champion"],"56087":["Alien Sage"],"56088":["Alien Shadow"],"56089":["Alien Buster"],"56090":["Alien Destroyer"],"56091":["Alien Spoder"]},"cast":{"Sunken Treasure":{"hp":9000,"def":30,"id":"enemy:Sunken Treasure#Sunken Treasure"},"Crystal Worm Father":{"hp":75000,"def":40,"id":"enemy:Crystal Worm Father#New GC Enc Boss"},"Lord of the Lost Lands":{"hp":100000,"def":30,"id":"enemy:Lord of the Lost Lands"},"Cube God":{"name":"Ice Cube God","id":"enemy:Ice Cube God"},"Grand Sphinx":{"name":"Jolly Sphinx","id":"enemy:Jolly Sphinx"},"Rock Dragon":{"hp":8000,"def":10,"id":"enemy:Rock Dragon#New LOD Rock Dragon Body Eye"},"Skull Shrine":{"name":"Snow Shrine","id":"enemy:Snow Shrine"},"Killer Bee Nest":{"id":"enemy:Killer Bee Nest#EH Event Hive"},"Hermit God":{"name":"Hat God","id":"enemy:Hat God"},"Ghost Ship":{"name":"Frozen Ship","id":"enemy:Frozen Ship"},"Ghost King":{"id":"enemy:Ghost King#New Actual Ghost King"}},"knobs":{"names":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAUUlEQVR42mMochP5j4QZWgPEwHhihCQYM8Akm3zF/rcGIPDECEkwRlEAwrMZmMAKQDRcgaKiIliSgYEBRZJ4E2RkZOAKcLoBZDwuBTCvYfUFAEaCbkij7YIiAAAAAElFTkSuQmCC","rank":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAcElEQVR42mVOsQkAIRDLBHYW7uBibuAUlla2biG4hFi7yT05VIQXQmIS7g5rNqzZhDy8U7week2SY5BirAzvFNT0WUIxlpCDt8RMwz1OACgejXefnMfwyl4TcgyEOqf4O5KlY5Lp6SpOYInMcP+v9wGJWpqcThctYwAAAABJRU5ErkJggg==","watch":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAiklEQVR42qWQ0Q2AIAwFO4GruIIbOIebuIUzuIQfDsMKNW2oKaVQDU1eAr2DFOBOCSSIyNG9iDcFT/Z4IdlDX/bjEygBpWjt/IHLK2gq5DJKU4h4JSzTypExI14IAtU65O8bKdTc5oMjQsRhPy8KaolCvcy6HLRkAiYuB0f8FX5jC8of9Pj4BKMXPMjSqjtR6qJCAAAAAElFTkSuQmCC","chat":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAe0lEQVR42mOY2dfJEBCcDscg/sy+zv9QzMCApgAsERcW8p+BgQFCgwRAEiBcnd/8f8vGaWDJ5/23IQpAAtgUgABYQXd5FlgAhG3tXf7D+P8ViiAKqvObQRhsAsxekCIQjaIApNvW3gVkIthUEA1WAHM9TAFMUVxYCBgDACf2dgGn5KRnAAAAAElFTkSuQmCC","fit":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA70lEQVR42oWTvQ3CMBCFvQ0DkCaiYQBaJCQmIWmYgAEoKKFglUBFAwUNLYgRDj3LdzxfHDjpU/z3ns/xOUhXh/dhbKAvXS3yanMw9l0riZCJMZiJNchEhdemEtAXJ2gXGZgLbJBN7nfbyGmytDbw6/gIthMLNqNF/GrcLmefWYhpsBiLFBggC7Q1NBOgR7AOi9UA+HHetGiAXdZtI/PZI4K2grlBAxUqbMDH+5uBUq3ukZ9H4A7/LMT0+IwGHHwTWR1YwbjwBqVrzLLwJsiiJE6lbAY9E611pST2BmbCde/fAIujQXoURulhuQeUrf0AO1zGDUP0VDQAAAAASUVORK5CYII="}};
+/* The cast as the Index has it today: `was` is the name the drops, the pictures and the map's own objects go by. */
+for (const zone of A.zones) for (const one of [...(zone.encounters || []), ...(zone.heroes || [])]) {
+  const now = INDEX_ART && INDEX_ART.cast && INDEX_ART.cast[one.name];
+  if (now) Object.assign(one, { was: one.name }, now);
+}
 let classSheetImg = null;
 function classSheet() {
   if (classSheetImg) return classSheetImg;
@@ -7229,9 +7418,103 @@ function drawBeacons(box, time) {
  * A hundred names scattered over the ground is a legend printed on the map,
  * and it hides the thing it describes - which here is the realm itself, drawn
  * tile for tile. So only the patch under the pointer, or the one that has been
- * opened, is named, and it is named where it is rather than in a list.
+ * opened, is named, and it is named where it is rather than in a list - unless
+ * somebody has asked for the names, or for the places that have a thing.
  */
+let namesOn = false;
+/*
+ * A name, written once and kept: stroked and filled text is a slow thing to
+ * draw forty of on every frame, and a small picture of it is not. The far view
+ * breaks a name of two words over two lines, which is how it fits its place.
+ */
+const labels = new Map();
+function labelArt(text, px, ink) {
+  const key = text + '|' + px + '|' + ink;
+  let art = labels.get(key);
+  if (art) return art;
+  const dpr = screenDpr(), lines = text.split('\n'), high = px * 1.12;
+  const off = document.createElement('canvas'), pen = off.getContext('2d');
+  const face = '600 ' + px + 'px ui-monospace, Consolas, monospace';
+  pen.font = face;
+  const wide = Math.ceil(Math.max(...lines.map(line => pen.measureText(line).width))) + 8, tall = Math.ceil(high * lines.length) + 8;
+  off.width = Math.ceil(wide * dpr); off.height = Math.ceil(tall * dpr);
+  pen.scale(dpr, dpr);
+  pen.font = face; pen.textAlign = 'center'; pen.textBaseline = 'middle';
+  pen.lineJoin = 'round'; pen.lineWidth = 4;
+  lines.forEach((line, i) => {
+    const y = 4 + high * (i + 0.5);
+    pen.strokeStyle = 'rgba(5,8,13,.85)'; pen.strokeText(line, wide / 2, y);
+    pen.fillStyle = ink; pen.fillText(line, wide / 2, y);
+  });
+  art = { off, w: wide, h: tall };
+  if (labels.size > 240) labels.clear();
+  labels.set(key, art);
+  return art;
+}
+/*
+ * The names asked for, largest place first, and none over another: a name with
+ * no room waits until the view is close enough to give it some, and comes up
+ * rather than appearing.
+ */
+/*
+ * Where a name stands: as deep inside its place as there is room for a line of
+ * writing. The middle of a place that goes round another is in the other one,
+ * and a name standing there is a name on the wrong place.
+ */
+const spots = new Map();
+function spotOf(zone) {
+  if (!mask) return zone.at;
+  const kept = spots.get(zone.id);
+  if (kept) return kept;
+  const [x0, y0, x1, y1] = zone.box, step = Math.max(x1 - x0, y1 - y0, 40) / 40;
+  const cols = Math.ceil((x1 - x0) / step) + 3, rows = Math.ceil((y1 - y0) / step) + 3;
+  const far = new Float32Array(cols * rows);
+  const at = (i, j) => [x0 + (i - 0.5) * step, y0 + (j - 0.5) * step];
+  for (let j = 1; j < rows - 1; j++) for (let i = 1; i < cols - 1; i++) {
+    if (zoneOf(...at(i, j)) === zone.id) far[j * cols + i] = 1e6;
+  }
+  // How far each part of it is from its edge; writing is wide, so sideways counts for half.
+  const near = (n, m, cost) => { if (far[m] + cost < far[n]) far[n] = far[m] + cost; };
+  for (let n = cols; n < far.length; n++) { near(n, n - 1, 0.5); near(n, n - cols, 1); }
+  for (let n = far.length - cols - 1; n >= 0; n--) { near(n, n + 1, 0.5); near(n, n + cols, 1); }
+  let best = zone.at, most = 0;
+  for (let j = 1; j < rows - 1; j++) for (let i = 1; i < cols - 1; i++) {
+    const [x, y] = at(i, j), off = Math.hypot(x - zone.at[0], y - zone.at[1]) / step;
+    const good = far[j * cols + i] - off * 0.06;
+    if (far[j * cols + i] > 0 && good > most) { most = good; best = [x, y]; }
+  }
+  spots.set(zone.id, best);
+  return best;
+}
+const BY_SIZE = [...A.zones].sort((a, b) => b.tiles - a.tiles);
+const nameShown = new Map();
+let namesAt = 0;
+function drawAllNames(box) {
+  const now = performance.now(), step = Math.min(1, (now - namesAt) / 160);
+  namesAt = now;
+  const px = Math.max(10, Math.min(13, Math.round(Math.min(box.w, box.h) / 62)));
+  const taken = [];
+  for (const zone of BY_SIZE) {
+    const sought = found && found.zones.includes(zone.id);
+    if (!namesOn && !sought) continue;
+    const spot = spotOf(zone), at = place(spot[0], spot[1], box);
+    if (!at || at.x < 0 || at.y < 0 || at.x > box.w || at.y > box.h) { nameShown.delete(zone.id); continue; }
+    const lit = zone.id === chosen || zone.id === hovered;
+    const art = labelArt(view.scale < 0.9 ? zone.name.replace(' ', '\n') : zone.name, px, lit || sought ? '#ffe6b0' : '#e8eef8');
+    const x = at.x - art.w / 2, y = at.y - art.h / 2;
+    const clear = lit || taken.every(t => x + art.w - 4 < t[0] || x + 4 > t[2] || y + art.h - 4 < t[1] || y + 4 > t[3]);
+    const was = nameShown.get(zone.id) || 0;
+    const show = Math.max(0, Math.min(1, was + (clear ? step : -step)));
+    nameShown.set(zone.id, show);
+    if (clear) taken.push([x, y, x + art.w, y + art.h]);
+    if (!show) continue;
+    ctx.globalAlpha = show * (found && !sought ? 0.45 : 1);
+    ctx.drawImage(art.off, x, y, art.w, art.h);
+  }
+  ctx.globalAlpha = 1;
+}
 function drawNames(box) {
+  if (namesOn || found) { ctx.imageSmoothingEnabled = true; drawAllNames(box); }
   const named = chosenBeacon || (view.scale >= BEACON_NEAR ? hoveredBeacon : null);
   if (named) {
     const at = place(named.x, named.y, box) || { x: -999, y: -999 };
@@ -7244,10 +7527,11 @@ function drawNames(box) {
     return;
   }
   const show = chosen || hovered;
-  if (!show) return;
+  // Already among the names above.
+  if (!show || namesOn || (found && found.zones.includes(show))) return;
   const zone = zoneById.get(show);
   if (!zone) return;
-  const at = place(zone.at[0], zone.at[1], box);
+  const spot = spotOf(zone), at = place(spot[0], spot[1], box);
   if (!at || at.x < 0 || at.y < 0 || at.x > box.w || at.y > box.h) return;
   /*
    * Sized without rounding, which is the whole of why it used to shake.
@@ -7345,11 +7629,11 @@ function askKnown(then) {
  */
 function knownId(name, kinds) { return atlasData.knownId(name, kinds); }
 const quoted = text => String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-/* The way to the Index page about it, or nothing. */
-function indexButton(name, kinds) {
+/* The way to the Index page about it: a button holding what it is handed, or nothing when the Index has no such record. */
+function indexButton(name, kinds, look, inner) {
   const id = knownId(name, kinds);
-  return id ? '<button type="button" class="to-index" data-index="' + quoted(id) + '"'
-    + ' title="Open ' + quoted(name) + ' in the Index">Index →</button>' : '';
+  return id ? '<button type="button"' + (look ? ' class="' + look + '"' : '') + ' data-index="' + quoted(id) + '"'
+    + ' title="' + quoted(name) + '">' + (inner || quoted(name)) + '</button>' : '';
 }
 /* An item as the Index draws it: one cell of its sheet, scaled up whole. */
 function itemPic(name, size) {
@@ -7392,7 +7676,7 @@ function portalOf(name) { return atlasData.portalOf(name); }
 function blueprintFor(blueprint, beside) { return atlasData.blueprintFor(blueprint, beside); }
 /* One drop as its square: a picture that opens it in the Index when it can. */
 function dropCell(drop, note) {
-  const title = quoted(drop + (note ? ' — ' + note : ''));
+  const title = quoted(drop + (note ? ', ' + note : ''));
   const portal = portalOf(drop);
   if (portal && typeof asset === 'function') {
     const id = knownId(drop, ['portal']);
@@ -7401,7 +7685,7 @@ function dropCell(drop, note) {
       ? '<button type="button" class="drop portal" data-index="' + quoted(id) + '" title="' + title + '">' + img + '</button>'
       : '<span class="drop portal" title="' + title + '">' + img + '</span>';
   }
-  const pic = itemPic(drop, 30) || kindPic(drop, 30);
+  const pic = itemPic(drop, 32) || kindPic(drop, 32);
   if (!pic) return '';
   const id = knownId(drop, ['item']);
   return id
@@ -7449,30 +7733,61 @@ function dropsOf(name) {
 }
 /* Whichever panel is open is drawn again once all of that arrives. */
 function knownThen() {
+  sayFinds();
+  fightSaid = '';                        // the gear in the spectator's frame has its pictures now
   if (!panel.classList.contains('is-open')) return;
+  const at = panelBody.scrollTop;
   if (chosenFolk) openFolk(chosenFolk);
   else if (chosenBeacon) openBeacon(chosenBeacon);
   else if (chosen) openZone(chosen);
+  panelBody.scrollTop = at;
 }
 /*
  * Going there. Framed, the page around this owns the Index and is asked to
  * open it; opened on its own, the atlas simply goes to the site's page.
  */
-panelBody.addEventListener('click', event => {
+document.addEventListener('click', event => {
+  const train = event.target.closest('[data-fight]');
+  if (train) { tellHost({ rotmg: 'train', fight: train.dataset.fight }); return; }
   const go = event.target.closest('[data-index]');
   if (!go) return;
   const id = go.dataset.index;
-  if (window.parent !== window) {
-    try { window.parent.postMessage({ rotmg: 'index', id }, '*'); } catch (e) { /* gone */ }
-  } else {
-    location.href = new URL('../../#index?open=' + encodeURIComponent(id), location.href).href;
-  }
+  if (window.parent !== window) { tellHost({ rotmg: 'index', id }); showRecord(id); }
+  else location.href = new URL('../../#index?open=' + encodeURIComponent(id), location.href).href;
 });
+function tellHost(what) {
+  try { window.parent.postMessage(what, '*'); } catch (e) { /* gone */ }
+}
+/*
+ * The record the page has laid open beside the map: what it is about is marked
+ * in the panel for as long as it is there. Another place, beacon or adventurer
+ * opened puts it away - it was about something in the last one.
+ */
+let record = '', panelAbout = null;
+function showRecord(id) {
+  record = id || '';
+  for (const was of panelBody.querySelectorAll('.is-shown')) was.classList.remove('is-shown');
+  if (!record) return;
+  for (const one of panelBody.querySelectorAll('[data-index]')) one.classList.toggle('is-shown', one.dataset.index === record);
+}
+function panelIs(about, html) {
+  if (panelAbout !== about) {
+    if (record) { tellHost({ rotmg: 'index-close' }); record = ''; }
+    panelBody.scrollTop = 0;
+  }
+  panelAbout = about;
+  panelBody.innerHTML = html;
+  steadyLook();
+  for (const spot of panelBody.querySelectorAll('canvas[data-zone]')) zoneThumb(spot);
+  if (record) showRecord(record);
+  panel.classList.add('is-open');
+  rollKinds();
+}
 
 /*
  * A heading that folds its part of the panel away. Which ones are folded is
- * remembered by their title, so the Monsters folded in one place are folded
- * in the next one opened too.
+ * remembered by their title, so what is folded in one place is folded in the
+ * next one opened too.
  */
 const folded = new Set();
 try { for (const one of JSON.parse(localStorage.getItem('atlas.folded') || '[]')) folded.add(one); }
@@ -7521,52 +7836,267 @@ function rollKinds() {
 }
 
 /*
- * One creature: its picture and its name, the way to it in the Index, and
- * what it leaves behind. How hard it is and how it shoots are left to the
- * Index page the button opens - in a panel over a map, what somebody wants
- * to know about a thing is whether it is worth killing.
+ * A place, small: its own ground in its own shape, off the picture of the realm
+ * the far view is already made of.
  */
-function whoRow(name, art, note) {
-  const drops = dropsOf(name);
-  /*
-   * The name on a line of its own, and under it everything on one line: the
-   * creature in its own well, then past a rule what it drops and the portal it
-   * opens. The drops used to start on a second line indented under the name,
-   * so every creature cost two rows of pictures where one holds them all.
-   * Its picture and its name both open its Index page, as the button says.
-   */
-  const id = knownId(name, ['enemy']);
-  const go = (inner, quiet) => id
-    ? '<button type="button" class="who-go" data-index="' + quoted(id) + '"'
-      + (quiet ? ' tabindex="-1"' : '') + ' title="Open ' + quoted(name) + ' in the Index">' + inner + '</button>'
-    : inner;
-  return '<div class="who">'
-    + '<div class="who-top">' + go('<b>' + name + '</b>')
-    + (note ? '<em>' + note + '</em>' : '')
-    + indexButton(name, ['enemy']) + '</div>'
-    + '<div class="who-line">' + go('<span class="who-face">' + art + '</span>', true)
-    + (drops ? '<div class="who-drops">' + drops + '</div>' : '') + '</div>'
-    + '</div>';
+const THUMB_Z = Math.min(5, COARSEST);
+function zoneThumb(spot) {
+  const zone = zoneById.get(Number(spot.dataset.zone));
+  if (!zone || !mask) return;
+  const [x0, y0, x1, y1] = zone.box, wide = x1 - x0 + 1, tall = y1 - y0 + 1;
+  const side = Number(spot.dataset.side) || 34, dpr = screenDpr(), px = Math.round(side * dpr);
+  spot.width = spot.height = px;
+  spot.style.width = spot.style.height = side + 'px';
+  const pen = spot.getContext('2d'), k = (px - 2) / Math.max(wide, tall);
+  const left = (px - wide * k) / 2, top = (px - tall * k) / 2;
+  // Its shape first, then its ground wherever the shape is.
+  const cut = pen.createImageData(px, px);
+  for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
+    if (zoneOf(x0 + (x - left) / k, y0 + (y - top) / k) === zone.id) cut.data[(y * px + x) * 4 + 3] = 255;
+  }
+  pen.putImageData(cut, 0, 0);
+  pen.globalCompositeOperation = 'source-in';
+  pen.fillStyle = zone.colour || '#7d8496';
+  pen.fillRect(0, 0, px, px);
+  pen.globalCompositeOperation = 'source-atop';
+  const span = A.chunk * (1 << THUMB_Z), img = chunkImage(THUMB_Z, Math.floor(x0 / span) + '_' + Math.floor(y0 / span));
+  const lay = () => {
+    if (!img.naturalWidth) return;
+    const per = img.naturalWidth / span;                       // its pixels to a tile
+    const cx = Math.floor(x0 / span) * span, cy = Math.floor(y0 / span) * span;
+    pen.drawImage(img, (x0 - cx) * per, (y0 - cy) * per, wide * per, tall * per, left, top, wide * k, tall * k);
+  };
+  if (img.complete) lay(); else img.addEventListener('load', lay, { once: true });
 }
 
 /*
- * A row of creatures with their pictures, used by both panels.
+ * Where the figure is in its frame. The frames of a large creature are cut for
+ * its widest pose, and in a small box the room round it is most of the box.
  */
-function livesList(list) {
-  if (!list || !list.length) return '<p class="sub">Nothing was met here.</p>';
-  return '<div class="cast">' + list.map(one => {
-    const s = one.sprite;
-    const k = Math.max(2, Math.min(6, Math.round(30 / s.height)));
-    const style = 'width:' + (s.tile * k) + 'px;height:' + (s.height * k) + 'px;filter:url(#ink-1);'
-      + 'background-image:url(' + asset('life/' + s.file) + ');'
-      + 'background-size:' + (s.tile * s.frames * k) + 'px 100%;'
-      + '--w:' + (s.tile * s.frames * k) + 'px;--steps:' + s.frames + ';'
-      + '--time:' + (s.frames * 0.24).toFixed(2) + 's';
-    return whoRow(one.name,
-      '<span class="art' + (s.frames > 1 ? ' runs' : '') + '" style="' + style + '"></span>',
-      one.seen + ' seen');
-  }).join('') + '</div>';
+const figures = new Map();
+function figureIn(img, sx, sy, sw, sh) {
+  const key = img.src + '|' + sx + '|' + sy;
+  let at = figures.get(key);
+  if (at) return at;
+  at = [0, 0, sw, sh];
+  try {
+    const off = document.createElement('canvas'), pen = off.getContext('2d', { willReadFrequently: true });
+    off.width = sw; off.height = sh;
+    pen.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    const dots = pen.getImageData(0, 0, sw, sh).data;
+    let x0 = sw, y0 = sh, x1 = -1, y1 = -1;
+    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+      if (dots[(y * sw + x) * 4 + 3] < 40) continue;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (x1 >= x0) at = [x0, y0, x1 - x0 + 1, y1 - y0 + 1];
+  } catch (e) { /* a picture that cannot be read is shown whole */ }
+  figures.set(key, at);
+  return at;
 }
+
+/*
+ * Somebody or something as they stand on the map, still, in a box of its own:
+ * the same cell off the same sheet, with the same line round it.
+ */
+function portrait(canvas, kind) {
+  const sprite = kind && kind.sprite, cls = kind && CLASS_PICS && CLASS_PICS[kind.type];
+  const dpr = screenDpr(), side = Math.round((Number(canvas.dataset.side) || 54) * dpr), pen = canvas.getContext('2d');
+  canvas.width = canvas.height = side;
+  if (!sprite && !cls) return;
+  const img = cls ? classSheet() : artFor(sprite);
+  const draw = () => {
+    if (canvas.dataset.kind !== String(kind.type || kind.name)) return;       // it shows somebody else by now
+    if (!img.naturalWidth) return;
+    const poses = (cls || sprite).poses, first = poses && Object.values(poses)[0] ? Object.values(poses)[0][0] : 0;
+    const tw = cls ? cls.w : sprite.tile || img.naturalWidth, th = cls ? cls.h : sprite.height || img.naturalHeight;
+    const fx = cls ? cls.x + first * tw : first * tw, fy = cls ? cls.y : 0;
+    // An adventurer's is as wide as it is tall: the rest is room for a swing.
+    const [ox, oy, sw, sh] = cls ? [0, 0, Math.min(tw, th), th] : figureIn(img, fx, fy, tw, th);
+    const sx = fx + ox, sy = fy + oy;
+    let k = (side - 4 * dpr) / Math.max(sw, sh);
+    if (k >= 1) k = Math.floor(k);
+    pen.clearRect(0, 0, side, side);
+    pen.imageSmoothingEnabled = k < 1;
+    const w = sw * k, h = sh * k, x = Math.round((side - w) / 2), y = Math.round((side - h) / 2);
+    if (sprite && sprite.combat && carriesLine.has(sprite.file) || (sprite && sprite.boss && !cls)) pen.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    else RealmOutline.draw(pen, img, sx, sy, sw, sh, x, y, w, h, cls ? 1 : SS);
+  };
+  canvas.dataset.kind = String(kind.type || kind.name);
+  if (img.complete && img.naturalWidth) draw(); else img.addEventListener('load', draw, { once: true });
+}
+
+/* ---------------- what falls in a place ---------------- */
+/*
+ * The dungeons of the realm the site's own trainer has a boss for, and which:
+ * the names of its fights are its own, so the table is written by hand.
+ */
+const TRAINS = { 'The Nest': 'killer-bee-queen', 'Plagued Nest': 'plagued-nest', 'Moonlight Village': 'kitsune-umi',
+  'The Shatters': 'patience', 'Fungal Cavern': 'crystal-worm' };
+function gateCell(one) {
+  const inner = '<img src="' + asset('loot/' + one.art) + '" alt="" loading="lazy"><span>' + quoted(one.name) + '</span>';
+  const sword = '<i style="background-image:url(' + asset('loot/weapon.png') + ')"></i>';
+  return '<div class="gate">'
+    + (indexButton(one.name, ['portal'], 'gate-go', inner) || '<div class="gate-go">' + inner + '</div>')
+    + (framed && TRAINS[one.name] ? '<button type="button" class="train" data-fight="' + TRAINS[one.name] + '" title="Train the boss of '
+      + quoted(one.name) + '" aria-label="Train the boss of ' + quoted(one.name) + '">' + sword + sword + '</button>' : '')
+    + '</div>';
+}
+/*
+ * The useful half of a drop table is not the list of names but the tiers: a
+ * place is worth walking into because tier eleven armour falls in it, not
+ * because a health potion does. So each kind of gear is the icon of the slot
+ * it goes in and the run of tiers that falls here.
+ */
+const GEAR = ['Weapons', 'Alternate Weapons', 'Abilities', 'Armor', 'Rings'];
+function lootList(loot) {
+  if (!loot) return '';
+  const gates = (loot.dungeons || []).map(gateCell).join('');
+  const tiers = Object.keys(loot.tiers || {}).sort((a, b) => (GEAR.indexOf(a) + 1 || 99) - (GEAR.indexOf(b) + 1 || 99)).map(kind => {
+    const run = loot.tiers[kind], slot = (loot.slots || {})[kind];
+    return '<span title="' + quoted(kind) + ', tiers ' + run[0] + (run.length > 1 ? ' to ' + run[run.length - 1] : '') + '">'
+      + (slot ? '<img src="' + asset('loot/' + slot) + '" alt="' + quoted(kind) + '">' : quoted(kind))
+      + (/^Alternate/.test(kind) ? '<i>alt</i>' : '')
+      + 'T' + run[0] + (run.length > 1 ? '–' + run[run.length - 1] : '') + '</span>';
+  }).join('');
+  return (gates ? '<div class="gate-grid">' + gates + '</div>' : '')
+    + (tiers ? '<div class="tiers">' + tiers + '</div>' : '')
+    + haulRow(loot);
+}
+/*
+ * And everything that is a named thing rather than a tier, each its picture and
+ * a way into the Index. A blueprint stands framed with the item it unlocks, a
+ * kind of drop turns through the things it may be, and what has no picture is
+ * said by name once the pictures have been asked for.
+ */
+function haulRow(loot) {
+  const art = new Map((loot.gear || []).map(one => [knownName(one.name), one.art]));
+  const names = [];
+  for (const name of [...(loot.gear || []).map(one => one.name), ...(loot.items || [])]) {
+    if (!kinOf.mundane(name) && !names.includes(name)) names.push(name);
+  }
+  const cell = (name, note) => dropCell(name, note)
+    || (art.has(knownName(name)) ? '<span class="drop" title="' + quoted(name) + '"><img src="' + asset('loot/' + art.get(knownName(name))) + '" alt="" loading="lazy"></span>' : '');
+  const print = new Map();
+  for (const name of names) {
+    const item = / Blueprint$/.test(name) ? blueprintFor(name, names) : '';
+    if (item && !print.has(item)) print.set(item, name);
+  }
+  const beside = new Set(print.values()), cells = [], said = [];
+  for (const name of names) {
+    if (beside.has(name)) continue;
+    const one = cell(name);
+    if (!one) { said.push(name); continue; }
+    const paper = print.get(name) && cell(print.get(name), 'unlocks ' + name + ' in the Forge');
+    cells.push(paper ? '<span class="pair">' + one + paper + '</span>' : one);
+  }
+  return (cells.length ? '<div class="drops-row">' + cells.join('') + '</div>' : '')
+    + (known && said.length ? '<p class="tier-run">' + said.map(quoted).join(' · ') + '</p>' : '');
+}
+
+/* ---------------- who lives there ---------------- */
+/*
+ * The creatures of a place, a tab to each part of its cast, each a grid of
+ * pictures. Over the grid stands the one being looked at - its life, its
+ * defence and what it leaves - so that going through a place's creatures is a
+ * matter of pointing at them, and nothing below moves while you do.
+ *
+ * An encounter and a Hero of Oryx are not in the walked recording at all -
+ * the things a realm is visited for are exactly the things a stroll through
+ * it does not meet - so they come from the imported reference, with pictures
+ * cut from the client and carried into the atlas beside it.
+ */
+let castTab = '', castPick = '';         // the one on show, and the one last chosen by hand
+try { castPick = localStorage.getItem('atlas.tab') || ''; } catch (e) { /* no storage */ }
+let cast = [];                           // the parts of the cast on show: { say, was, list }
+let looked = null;
+const faceOf = one => (one.art ? '<img class="face" src="' + asset('boss/' + one.art) + '" alt="" loading="lazy">' : '<span class="face"></span>');
+/* As tall as the fullest of them needs, from the start: nothing under the box moves while they are pointed at. */
+function steadyLook() {
+  const box = document.getElementById('look'), part = cast.find(one => one.say === castTab), was = looked;
+  if (!box || !part) return;
+  let most = 0;
+  box.style.minHeight = '';
+  for (const one of part.list) { box.innerHTML = lookAt(one); most = Math.max(most, box.offsetHeight); }
+  box.innerHTML = lookAt(was);
+  box.style.minHeight = most + 'px';
+}
+function lookAt(one) {
+  looked = one;
+  const figs = (one.hp ? '<span class="fig t-hp">' + one.hp.toLocaleString('en') + ' <u>HP</u></span>' : '')
+    + (one.def !== undefined ? '<span class="fig t-def">' + one.def + ' <u>DEF</u></span>' : '');
+  return faceOf(one) + '<div class="look-text"><div class="look-name"><b>' + quoted(one.name) + '</b>' + figs + '</div>' + dropsOf(one.was || one.name) + '</div>';
+}
+function castPart() {
+  const part = cast.find(one => one.say === castTab);
+  const first = part.list.find(one => found && knownName(one.name) === found.key) || part.list[0];
+  return '<div class="look" id="look">' + lookAt(first) + '</div>'
+    + '<div class="beasts" role="tabpanel" aria-label="' + part.say + '">' + part.list.map((one, i) => {
+      const id = one.id || knownId(one.name, ['enemy']);
+      return '<button type="button" class="beast' + (one === first ? ' is-looked' : '') + sought(one.name) + '" data-beast="' + i + '"'
+        + (id ? ' data-index="' + quoted(id) + '"' : '') + '>' + faceOf(one) + '<span>' + quoted(one.name) + '</span></button>';
+    }).join('') + '</div>';
+}
+/* Marked where what was searched for is one of the things in the panel. */
+const sought = name => (found && found.key === knownName(name) ? ' is-sought' : '');
+function castTabs(parts) {
+  cast = parts.filter(one => one.list && one.list.length);
+  if (!cast.length) return '';
+  const open = cast.find(one => found && one.list.some(who => knownName(who.name) === found.key))
+    || cast.find(one => one.say === castPick)
+    // What this panel used to keep instead of a tab: the parts folded away.
+    || cast.find(one => !folded.has(one.was)) || cast[0];
+  castTab = open.say;
+  return '<div class="tabs" role="tablist">' + cast.map(one => '<button type="button" role="tab" data-tab="' + one.say + '" aria-selected="' + (one === open)
+    + '"' + (one === open ? '' : ' tabindex="-1"') + '>' + one.say + '<span>' + one.list.length + '</span></button>').join('') + '</div><div id="castPart">' + castPart() + '</div>';
+}
+function pickTab(say) {
+  castTab = castPick = say;
+  try { localStorage.setItem('atlas.tab', say); } catch (e) { /* no storage */ }
+  for (const one of panelBody.querySelectorAll('[data-tab]')) {
+    const on = one.dataset.tab === say;
+    one.setAttribute('aria-selected', String(on));
+    one.tabIndex = on ? 0 : -1;
+  }
+  document.getElementById('castPart').innerHTML = castPart();
+  steadyLook();
+  if (record) showRecord(record);
+  rollKinds();
+}
+panelBody.addEventListener('click', event => {
+  const tab = event.target.closest('[data-tab]');
+  if (tab) pickTab(tab.dataset.tab);
+  const go = event.target.closest('[data-go]');
+  if (go) goFrom(go.dataset.go);
+});
+panelBody.addEventListener('keydown', event => {
+  const on = event.target.closest('[data-tab]');
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+  if (!on || !step) return;
+  event.preventDefault(); event.stopPropagation();
+  const all = [...panelBody.querySelectorAll('[data-tab]')], to = all[(all.indexOf(on) + step + all.length) % all.length];
+  pickTab(to.dataset.tab);
+  to.focus();
+});
+/* Looked at by pointing - after a moment, so a pointer on its way to the drops
+   above does not change them by crossing the row between - or by the keyboard, at once. */
+let lookClock = 0;
+function lookOver(cell) {
+  const part = cast.find(one => one.say === castTab), one = part && cell && part.list[Number(cell.dataset.beast)];
+  if (!one || one === looked) return;
+  document.getElementById('look').innerHTML = lookAt(one);
+  for (const was of panelBody.querySelectorAll('.beast.is-looked')) was.classList.remove('is-looked');
+  cell.classList.add('is-looked');
+  if (record) showRecord(record);
+  rollKinds();
+}
+panelBody.addEventListener('pointerover', event => {
+  clearTimeout(lookClock);
+  const cell = event.target.closest('.beast');
+  if (cell) lookClock = setTimeout(lookOver, 90, cell);
+});
+panelBody.addEventListener('focusin', event => lookOver(event.target.closest('.beast')));
+panelBody.addEventListener('click', event => lookOver(event.target.closest('.beast')));
 
 /*
  * A beacon is inside a place without being of it. It has its own guardian and
@@ -7576,178 +8106,63 @@ function livesList(list) {
  */
 let chosenBeacon = null;
 let hoveredBeacon = null;
+const BEACON_SAYS = { active: 'Active', teleport: 'Teleport', captured: 'Captured' };
 function openBeacon(beacon) {
   askKnown(knownThen);
-  chosen = 0;
+  chosen = 0; chosenFolk = null;
   chosenBeacon = beacon;
-  const zone = zoneById.get(beacon.zone);
-  panelBody.innerHTML = '<h2>' + beacon.name + ' Beacon</h2>'
-    + '<p class="sub">' + beacon.state + ' · at ' + beacon.x + ', ' + beacon.y + '</p>'
-    + '<div class="facts">'
-    + '<span><i>standing in</i> ' + (zone ? zone.name : 'unclaimed ground') + '</span>'
-    + '<span><i>guardians met</i> ' + (beacon.guards || []).length + '</span>'
-    + '</div>'
-    + (beacon.guardian
-      ? fold('Guardian', 0, castList([beacon.guardian.name ? beacon.guardian : { name: beacon.guardian }]))
-      : '')
-    /*
-     * The ground's other guardians, if it has any this one is not. A beacon
-     * whose guardian is the only one its ground has would otherwise print it
-     * twice, once under each heading.
-     */
-    + (() => {
-      const mine = beacon.guardian && (beacon.guardian.name || beacon.guardian);
-      const rest = ((zone && zone.guardians) || []).filter(one => one.name !== mine);
-      return rest.length ? fold('Others on this ground', rest.length, castList(rest)) : '';
-    })()
-    + fold('Standing round it', (beacon.guards || []).length || 0, livesList(beacon.guards));
-  panel.classList.add('is-open');
-  rollKinds();
+  const zone = zoneById.get(beacon.zone), who = beacon.guardian;
+  panelIs(beacon, '<div class="head"><div><h2>' + quoted(beacon.name) + ' Beacon</h2><p class="head-line">'
+    + (BEACON_SAYS[beacon.state] ? '<span class="rank">' + BEACON_SAYS[beacon.state] + '</span>' : '')
+    + (zone ? '<button type="button" class="chip" data-go="zone:' + zone.id + '">' + quoted(zone.name) + '</button>' : '')
+    + '</p></div></div>'
+    + (castTabs([{ say: 'Guardian', was: 'Guardian', list: who ? [who.name ? who : { name: who }] : [] }])
+      || '<p class="none">No guardian is known for this one.</p>'));
+}
+/* From a panel to a place or a beacon on the map. */
+function goFrom(where) {
+  const [kind, id] = where.split(':');
+  if (kind === 'zone') { openZone(Number(id)); flyToZone(Number(id)); return; }
+  const beacon = A.beacons[Number(id)];
+  if (!beacon) return;
+  openBeacon(beacon);
+  flyTo(beacon.x - 14, beacon.y - 14, beacon.x + 14, beacon.y + 14, 16);
 }
 
 /*
- * A row of pictures for a part of the cast.
- *
- * An encounter and a Hero of Oryx are not in the walked recording at all -
- * the things a realm is visited for are exactly the things a stroll through
- * it does not meet - so they come from the imported reference, with pictures
- * cut from the client and carried into the atlas beside it.
+ * A place. What falls there first - the dungeons that open, the tiers, the
+ * named things - because that is what a place is gone to for; then who has to
+ * be killed for it.
  */
-function castList(list, note) {
-  if (!list || !list.length) return '';
-  return '<div class="cast">' + list.map(one => whoRow(one.name,
-    one.art
-      ? '<img class="face" src="' + asset('boss/' + one.art) + '" alt="" loading="lazy">'
-      : '<span class="face"></span>',
-    [one.onMap ? 'on the map' : '', note || ''].filter(Boolean).join(' · ')
-  )).join('') + '</div>';
-}
-
-/*
- * What can fall in a place.
- *
- * The useful half of a drop table is not the list of names but the tiers: a
- * place is worth walking into because tier eleven armour falls in it, not
- * because a health potion does. So the tiers of each kind of gear are drawn
- * as a run - eight to twelve - and everything that is a named thing rather
- * than a tier follows underneath.
- */
-const GEAR = ['Weapons', 'Alternate Weapons', 'Armor', 'Rings', 'Abilities'];
-function lootList(loot) {
-  if (!loot) return '';
-  const art = file => asset('loot/' + file);
-
-  /*
-   * A tier line is not an item and cannot be given an item's picture: "Tier 8
-   * Weapons" is a hundred different swords. What it can be given is the icon
-   * of the slot it goes in, which is the thing the reader is actually asking
-   * about - what can I put in my weapon hand from here, and how good - so the
-   * slot icon carries the run from the lowest tier that falls to the highest.
-   */
-  const kinds = Object.keys(loot.tiers)
-    .sort((a, b) => (GEAR.indexOf(a) + 1 || 99) - (GEAR.indexOf(b) + 1 || 99));
-  const rows = kinds.map(kind => {
-    const t = loot.tiers[kind];
-    const slot = (loot.slots || {})[kind];
-    const icon = slot ? '<img class="slot" src="' + art(slot) + '" alt="" loading="lazy">'
-      : '<span class="slot"></span>';
-    return '<div>' + icon + '<b>' + kind + '</b>'
-      + '<em>' + t[0] + (t.length > 1 ? '<u>–</u>' + t[t.length - 1] : '') + '</em></div>';
-  }).join('');
-
-  // The things that have a picture of their own, each under it - and each a
-  // way into the Index where the Index holds it.
-  const shelf = (title, list, kinds) => (list && list.length)
-    ? '<h4>' + title + '</h4><div class="haul">' + list.map(one => {
-      const inner = '<img src="' + art(one.art) + '" alt="" loading="lazy">'
-        + '<figcaption>' + one.name + '</figcaption>';
-      const id = knownId(one.name, kinds);
-      return id
-        ? '<figure><button type="button" class="haul-go" data-index="' + quoted(id) + '"'
-          + ' title="Open ' + quoted(one.name) + ' in the Index">' + inner + '</button></figure>'
-        : '<figure>' + inner + '</figure>';
-    }).join('') + '</div>'
-    : '';
-
-  return '<div class="tiers">' + rows + '</div>'
-    + shelf('Dungeons', loot.dungeons, ['portal'])
-    + shelf('Named gear', loot.gear, ['item'])
-    + (() => {
-      const loose = (loot.items || []).filter(one => !kinOf.mundane(one));
-      if (!loose.length) return '';
-      const everything = loose.concat((loot.gear || []).map(one => one.name));
-      return '<h4>Also falls here</h4><p class="drops">' + loose.map(one => {
-        const id = knownId(one, ['item']);
-        const pic = itemPic(one, 20) || kindPic(one, 20);
-        const item = / Blueprint$/.test(one) ? blueprintFor(one, everything) : '';
-        const title = 'Open ' + one + ' in the Index' + (item ? ' — it unlocks ' + item + ' in the Forge' : '');
-        return id
-          ? '<button type="button" data-index="' + quoted(id) + '" title="' + quoted(title) + '">' + pic + one + '</button>'
-          : '<span' + (pic ? '' : ' class="bare"') + (item ? ' title="' + quoted('unlocks ' + item + ' in the Forge') + '"' : '')
-            + '>' + pic + one + '</span>';
-      }).join('') + '</p>';
-    })();
-}
-
 function openZone(id) {
   askKnown(knownThen);
   const zone = zoneById.get(id);
   if (!zone) return;
   chosen = id;
-  chosenBeacon = null;
-  const beacons = A.beacons.filter(b =>
-    b.x >= zone.box[0] && b.x <= zone.box[2] && b.y >= zone.box[1] && b.y <= zone.box[3]).length;
-  const wide = zone.box[2] - zone.box[0] + 1, tall = zone.box[3] - zone.box[1] + 1;
-
-  const here = A.beacons.filter(b =>
-    b.x >= zone.box[0] && b.x <= zone.box[2] && b.y >= zone.box[1] && b.y <= zone.box[3]);
-  const said = {
-    ground: 'from the ground it is laid with',
-    roads: 'from the roads that cross it',
-    creatures: 'from the creatures that live in it',
-    walked: 'by someone who has walked it'
-  }[zone.from] || ('zone ' + zone.id + ', still unnamed');
-  const rank = zone.rank || '';
-  const badge = rank
-    ? '<div class="rank ' + (/rookie/i.test(rank) ? 'rookie'
-      : /veteran/i.test(rank) ? 'veteran'
-      : /seasonal/i.test(rank) ? 'seasonal' : 'other') + '">' + rank + '</div>'
-    : '';
-
-  const roster = (title, list, note) => (list && list.length)
-    ? fold(title, list.length, castList(list, note)) : '';
-
-  panelBody.innerHTML = '<h2>' + zone.name + '</h2>'
-    + '<p class="sub">' + zone.tiles.toLocaleString() + ' tiles, ' + wide + ' by ' + tall
-    + ' &middot; named ' + said + '</p>'
-    + badge
-    + '<div class="facts">'
-    + '<span><i>beacons</i><b>' + here.length + '</b></span>'
-    + '<span><i>ground</i><b>' + (zone.ground || '&mdash;') + '</b></span>'
-    + '<span><i>middle</i><b>' + zone.at[0] + ', ' + zone.at[1] + '</b></span>'
-    + '<span><i>kinds met</i><b>' + (zone.lives ? zone.lives.length : 0) + '</b></span>'
-    + '</div>'
-
-    /*
-     * The roster first, because it is the answer to what lives here. It comes
-     * from the reference rather than from the walk: the things a realm is
-     * visited for are exactly the things a stroll through it does not meet.
-     */
-    + roster('Encounters', zone.encounters)
-    + roster('Heroes of Oryx', zone.heroes)
-    + roster('Monsters', zone.regular)
-    + roster('Beacon guardians', zone.guardians)
-
-    /*
-     * And it ends here. What used to follow - the beacons of the place, and
-     * everything met while walking it - said the same things over again in
-     * different words: the guardian was already under its own heading, and
-     * the walk's list is the roster with the client's names on it instead of
-     * the reference's, which reads as twice as many creatures as there are.
-     */
-    + (zone.loot ? fold('What falls here', 0, lootList(zone.loot)) : '');
-  panel.classList.add('is-open');
-  rollKinds();
+  chosenBeacon = null; chosenFolk = null;
+  // Its own, not every beacon inside the box drawn round it.
+  const beacons = A.beacons.map((one, i) => [one, i]).filter(([one]) => one.zone === zone.id);
+  const loot = zone.loot && lootList(zone.loot);
+  panelIs(zone, '<div class="head"><canvas class="thumb" data-zone="' + id + '" data-side="52"></canvas><div><h2>' + quoted(zone.name) + '</h2><p class="head-line">'
+    + (zone.rank ? '<span class="rank ' + rankOf(zone.rank) + '">' + zone.rank + '</span>' : '')
+    // Two of one name are the name once, and a number for each of the others.
+    + beacons.map(([one, i], at) => {
+      const nth = beacons.slice(0, at).filter(([was]) => was.name === one.name).length + 1, name = quoted(one.name) + ' Beacon';
+      return '<button type="button" class="chip" data-go="beacon:' + i + '" title="Go to it" aria-label="' + name + (nth > 1 ? ' ' + nth : '') + '">' + (nth > 1 ? nth : name) + '</button>';
+    }).join('')
+    + '</p></div></div>'
+    + fold('What falls here', 0, loot)
+    + castTabs([
+      { say: 'Encounters', was: 'Encounters', list: zone.encounters },
+      { say: 'Heroes', was: 'Heroes of Oryx', list: zone.heroes },
+      { say: 'Monsters', was: 'Monsters', list: zone.regular },
+      { say: 'Guardian', was: 'Beacon guardians', list: zone.guardians }
+    ]));
+  if (found) {
+    for (const cell of panelBody.querySelectorAll('.gate-go, .drop')) {
+      if (knownName((cell.title || cell.textContent).split(', unlocks ')[0]) === found.key) cell.classList.add('is-sought');
+    }
+  }
 }
 /*
  * One adventurer, in full.
@@ -7759,69 +8174,71 @@ function openZone(id) {
  * the sheet the game shows you, filled in from the same numbers.
  */
 const STAT_NAMES = [
-  ['hp', 'life', 'hpTop'], ['mp', 'magic', 'mpTop'], ['att', 'attack', 'attTop'],
-  ['def', 'defence', 'defTop'], ['pace', 'speed', 'paceTop'], ['dex', 'dexterity', 'dexTop'],
-  ['vit', 'vitality', 'vitTop'], ['wis', 'wisdom', 'wisTop']
+  ['hp', 'HP', 'hpTop'], ['mp', 'MP', 'mpTop'], ['att', 'ATT', 'attTop'],
+  ['def', 'DEF', 'defTop'], ['pace', 'SPD', 'paceTop'], ['dex', 'DEX', 'dexTop'],
+  ['vit', 'VIT', 'vitTop'], ['wis', 'WIS', 'wisTop']
 ];
-
+/* A statistic said in its own colour: +5 DEF. */
+const inStat = (n, stat) => {
+  const tag = { MAXHP: 'HP', MAXMP: 'MP', LIFE: 'HP', MANA: 'MP', PACE: 'SPD' }[stat] || stat;
+  return '<span class="fig t-' + tag.toLowerCase() + '">' + n + ' ' + tag + '</span>';
+};
+const tidy = n => String(Math.round(n * 10) / 10);
+function kitRow(slot, piece, icon) {
+  const blank = '<img class="slot" src="' + asset('loot/' + icon) + '" alt="">';
+  if (!piece) return '<div class="kit-row">' + blank + '<span><em>No ' + slot + '</em></span></div>';
+  const shot = piece.shot, says = [];
+  if (shot) {
+    says.push(shot.low + (shot.high !== shot.low ? '–' + shot.high : '') + (shot.many > 1 ? ' × ' + shot.many : '') + ' damage');
+    if (shot.reach) says.push(tidy(shot.reach) + ' tiles');
+    if (shot.pierce) says.push('ignores ' + '<span class="fig t-def">DEF</span>');
+  }
+  if (piece.mp) says.push('costs ' + inStat(piece.mp, 'MP'));
+  for (const stat of Object.keys(piece.worn || {})) says.push(inStat((piece.worn[stat] > 0 ? '+' : '') + piece.worn[stat], stat.toUpperCase()));
+  const inner = (itemPic(piece.name, 32) || blank)
+    + '<span><b>' + quoted(piece.name) + '</b>' + (says.length ? '<em>' + says.join(' · ') + '</em>' : '') + '</span>';
+  return indexButton(piece.name, ['item'], 'kit-row', inner) || '<div class="kit-row">' + inner + '</div>';
+}
+const SLOTS = [['weapon', 'weapon', 'weapon.png'], ['ability', 'ability', 'ability.png'], ['armor', 'armour', 'armor.png'], ['ring', 'ring', 'ring.png']];
+/* What only changes when they go up a level or put something else on. */
+const folkIs = one => [one.level, ...SLOTS.map(([, key]) => (one.kind[key] ? one.kind[key].name : ''))].join('|');
+let sheetIs = '';
+/* And what moves while you read it, put where it belongs without drawing the rest again. */
+function folkNow(one) {
+  const put = (key, text) => { const at = panelBody.querySelector('[data-now="' + key + '"]'); if (at && at.textContent !== text) at.textContent = text; };
+  const run = (key, part) => { const at = panelBody.querySelector('[data-run="' + key + '"]'); if (at) at.style.transform = 'scaleX(' + Math.max(0, Math.min(1, part || 0)).toFixed(3) + ')'; };
+  put('hp', Math.max(0, Math.round(one.hp)) + ' / ' + one.full); run('hp', one.hp / one.full);
+  put('mp', Math.max(0, Math.round(one.mp)) + ' / ' + one.mpFull); run('mp', one.mp / one.mpFull);
+  put('kills', String(one.kills)); put('exp', Math.round(one.exp).toLocaleString('en'));
+}
 function openFolk(one) {
   askKnown(knownThen);
   chosenFolk = one;
   chosen = 0; chosenBeacon = null;
   const kind = one.kind;
-  const art = kind.sprite
-    ? '<span class="face" style="filter:url(#ink-1);background-image:url(' + asset('life/' + kind.sprite.file)
-      + ');background-size:' + (kind.sprite.frames * 100) + '% 100%"></span>'
-    : '<span class="face"></span>';
-
+  sheetIs = folkIs(one);
   const bars = STAT_NAMES.map(([key, label, top]) => {
-    const now = one.at[key] || 0;
-    const most = kind[top] || now || 1;
-    const part = Math.max(0, Math.min(1, now / most));
-    return '<div class="stat-row"><i>' + label + '</i>'
-      + '<span class="bar"><span style="width:' + (part * 100).toFixed(1) + '%"></span></span>'
-      + '<b>' + now + '</b><u>/' + most + '</u></div>';
+    const now = one.at[key] || 0, most = kind[top] || now || 1;
+    return '<div class="stat-row t-' + label.toLowerCase() + '"><i>' + label + '</i>'
+      + '<span><s style="width:' + (Math.max(0, Math.min(1, now / most)) * 100).toFixed(1) + '%"></s></span>'
+      + '<b>' + now + ' <u>/ ' + most + '</u></b></div>';
   }).join('');
-
-  const gear = [['weapon', kind.weapon], ['ability', kind.ability],
-    ['armour', kind.armour], ['ring', kind.ring]].map(([slot, piece]) => {
-    if (!piece) return '<div class="kit-row"><i>' + slot + '</i><b>&mdash;</b></div>';
-    const shot = piece.shot;
-    const says = [];
-    if (shot) {
-      says.push(shot.low + (shot.high !== shot.low ? '\u2013' + shot.high : '') + ' damage');
-      if (shot.reach) says.push(shot.reach + ' tiles');
-      if (shot.many > 1) says.push(shot.many + ' shots');
-      if (shot.pierce) says.push('through armour');
-    }
-    if (piece.mp) says.push(piece.mp + ' magic');
-    if (piece.worn) {
-      for (const k of Object.keys(piece.worn)) says.push('+' + piece.worn[k] + ' ' + k.toLowerCase());
-    }
-    return '<div class="kit-row"><i>' + slot + '</i>' + itemPic(piece.name, 18) + '<b>' + piece.name + '</b>'
-      + indexButton(piece.name, ['item'])
-      + (says.length ? '<em>' + says.join(' \u00b7 ') + '</em>' : '') + '</div>';
-  }).join('');
-
-  const shooting = kind.weapon && kind.weapon.shot
-    ? (SHOTS_AT(one.at.dex) * (kind.weapon.shot.rate || 1)).toFixed(1) + ' a second' : '&mdash;';
-
-  panelBody.innerHTML = '<h2>' + (one.name || kind.name) + '</h2>'
-    + '<p class="sub">' + kind.name + ' &middot; level ' + one.level + '</p>'
-    + '<div class="who-head">' + art
-    + '<div><span>' + Math.round(one.hp) + ' / ' + one.full + ' life</span>'
-    + '<span>' + Math.round(one.mp) + ' / ' + one.mpFull + ' magic</span></div></div>'
-    + '<h3>What they are</h3><div class="stats">' + bars + '</div>'
-    + '<h3>What they carry</h3><div class="kit">' + gear + '</div>'
-    + '<h3>How they fight</h3><div class="facts">'
-    + '<span><i>shooting</i><b>' + shooting + '</b></span>'
-    + '<span><i>moving</i><b>' + PACE_AT(one.at.pace).toFixed(1) + ' tiles/s</b></span>'
-    + '<span><i>healing</i><b>' + HEAL_AT(one.at.vit).toFixed(1) + ' /s</b></span>'
-    + '<span><i>magic back</i><b>' + MANA_AT(one.at.wis).toFixed(1) + ' /s</b></span>'
-    + '<span><i>killed</i><b>' + one.kills + '</b></span>'
-    + '<span><i>experience</i><b>' + Math.round(one.exp) + '</b></span>'
-    + '</div>';
-  panel.classList.add('is-open');
+  const shots = kind.weapon && kind.weapon.shot ? tidy(SHOTS_AT(one.at.dex) * (kind.weapon.shot.rate || 1)) : '0';
+  const gauge = key => '<div class="gauge t-' + key + '"><s data-run="' + key + '"></s><b data-now="' + key + '"></b></div>';
+  panelIs(one, '<div class="head"><div><h2>' + quoted(one.name || kind.name) + '</h2><p>' + quoted(kind.name) + ' · level ' + one.level + '</p></div></div>'
+    + '<div class="sheet"><canvas></canvas>' + gauge('hp') + gauge('mp') + '</div>'
+    + '<h3>Stats</h3><div class="stats">' + bars + '</div>'
+    + '<h3>Gear</h3><div class="kit">' + SLOTS.map(([say, key, icon]) => kitRow(say, kind[key], icon)).join('') + '</div>'
+    + '<h3>In the fight</h3><div class="doing">'
+    + '<span><b>' + shots + '</b>shots a second</span>'
+    + '<span class="t-spd"><b>' + tidy(PACE_AT(one.at.pace)) + '</b>tiles a second</span>'
+    + '<span><b data-now="kills"></b>killed</span>'
+    + '<span class="t-hp"><b>+' + tidy(HEAL_AT(one.at.vit)) + '</b>HP a second</span>'
+    + '<span class="t-mp"><b>+' + tidy(MANA_AT(one.at.wis)) + '</b>MP a second</span>'
+    + '<span><b data-now="exp"></b>experience</span>'
+    + '</div>');
+  portrait(panelBody.querySelector('.sheet canvas'), kind);
+  folkNow(one);
 }
 
 /* Whichever of them is under the pointer, once they are big enough to hit. */
@@ -7840,7 +8257,7 @@ function folkUnder(px, py, box) {
 }
 
 function shutPanel() {
-  chosen = 0; chosenBeacon = null; chosenFolk = null;
+  chosen = 0; chosenBeacon = null; chosenFolk = null; panelAbout = null;
   panel.classList.remove('is-open');
 }
 /*
@@ -7850,15 +8267,23 @@ function shutPanel() {
  * open and how wide, and stands its buttons beside it.
  */
 let panelSaid = '';
+let sheetHigh = 0, sideWide = 0;                          // how much of the map it covers: of a phone's, and of anything else's
+let recordWide = 0;                                       // and the record the page has laid over the left of it
+const asSheet = matchMedia('(max-width: 620px)');         // where it comes up from the bottom instead
 function tellPanel() {
-  if (window.parent === window) return;
   const open = panel.classList.contains('is-open');
-  const wide = open ? Math.round(panel.getBoundingClientRect().width) : 0;
+  // Up from the bottom it stands beside nothing: the corner is still the map's.
+  const wide = open && !asSheet.matches ? Math.round(panel.offsetWidth) : 0;
+  sheetHigh = open && asSheet.matches ? panel.offsetHeight : 0;
+  sideWide = wide;
   const now = open + ':' + wide;
   if (now === panelSaid) return;
   panelSaid = now;
+  document.documentElement.style.setProperty('--from-right', wide + 'px');
+  if (window.parent === window) return;
   try { window.parent.postMessage({ rotmg: 'panel', open, wide }, '*'); } catch (e) { /* gone */ }
 }
+addEventListener('resize', tellPanel);
 new MutationObserver(tellPanel).observe(panel, { attributes: true, attributeFilter: ['class'] });
 document.getElementById('shut').addEventListener('click', shutPanel);
 
@@ -7880,7 +8305,7 @@ document.getElementById('shut').addEventListener('click', shutPanel);
   let kept = USUAL;
   try { kept = Number(localStorage.getItem('atlas.panel')) || USUAL; } catch (e) { /* no storage */ }
   set(kept);
-  const keep = px => { try { localStorage.setItem('atlas.panel', String(px)); } catch (e) { /* no storage */ } };
+  const keep = px => { steadyLook(); try { localStorage.setItem('atlas.panel', String(px)); } catch (e) { /* no storage */ } };
   let from = null;
   grip.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;
@@ -8294,7 +8719,8 @@ function keepInSight(box, delta) {
       || Math.abs(want.y - view.y) > near
       || Math.abs(want.scale / Math.max(1e-6, view.scale) - 1) > 0.002;
     resting = settling ? 0 : resting + delta;
-    if (resting >= HOME_AFTER && overOcean()) { walkingHome = true; resting = 0; }
+    // Somewhere that was asked for by name is somewhere to be, sea or not.
+    if (resting >= HOME_AFTER && !chosen && !found && overOcean()) { walkingHome = true; resting = 0; }
   }
   if (!walkingHome) return;
 
@@ -8410,10 +8836,11 @@ function setWatch(on) {
   watch.subject = null; watch.zoom = 1; watch.look = 0;
   watch.pinned = false; watch.placed = false;
   watchKnob.setAttribute('aria-pressed', on ? 'true' : 'false');
-  watchKnob.textContent = on ? 'spectating' : 'spectate';
-  watchSaid.hidden = !on;
+  watchSaid.hidden = true;               // until there is somebody to watch
   document.body.classList.toggle('watching', on);
-  if (!on) watchSaid.textContent = '';
+  fightsSeen.length = 0; fightSaid = ''; fightIn = 0;
+  // Their gear is drawn with the Index's pictures; asked for once the camera has got there.
+  if (on) setTimeout(() => { if (watch.on) askKnown(knownThen); }, 1500);
 }
 
 function stepWatch(box, delta) {
@@ -8472,18 +8899,101 @@ function stepWatch(box, delta) {
   }
   if (!watch.placed) return;
   want.x = watch.x; want.y = watch.y;
+  if (sheetHigh || sideWide || recordWide) {   // the fight, in the middle of what is left of the map
+    const by = inWorld((sideWide - recordWide) / 2, sheetHigh ? sheetHigh / 2 - 30 : 0);
+    want.x += by.x; want.y += by.y;
+  }
   // Room for the whole of the fight: the weapon's reach either side, and what stands at the end of it.
   const across = reach * 2.3 + 12 + (engaged && isBig(beast) ? 6 : 0);
   want.scale = holdZoom(Math.max(14, Math.min(40, Math.min(box.w, box.h) / across)) * watch.zoom, box);
   walkingHome = false; resting = 0;
-  const said = one.name + ', ' + one.kind.name + ' lv ' + one.level
-    + (beast ? ' \u00b7 ' + (beast.kind.displayName || beast.kind.name) + ' '
-      + Math.max(1, Math.round(100 * beast.hp / beast.full)) + '%'
-      + (beast.onIt > 1 ? ' \u00b7 ' + beast.onIt + ' on it' : '') : '');
-  if (watchSaid.textContent !== said) watchSaid.textContent = said;
+  if (watchSaid.hidden) watchSaid.hidden = false;
+  sayFight(one, beast, delta);
 }
 
-watchKnob.addEventListener('click', () => setWatch(!watch.on));
+/* --------------------------------------------------------------------
+ * The spectator's frame: who is being watched, and what they are fighting.
+ *
+ * Both are read off the fight itself as often as a bar needs to move, and the
+ * page is touched only where something has changed since it last was.
+ * ------------------------------------------------------------------ */
+const frameOf = {};
+for (const at of document.querySelectorAll('#watching [data-f]')) frameOf[at.dataset.f] = at;
+const frameSaid = {};
+let fightIn = 0, fightSaid = '';
+const fightBack = document.querySelector('[data-fight-by="-1"]');
+/* What a player calls it, and its record: the client's own names are "AI Alien Soldier" and "Tundra Giant". */
+const lifeRow = kind => (INDEX_ART && INDEX_ART.life[kind.type]) || null;
+const lifeName = kind => kind.displayName || (lifeRow(kind) || [kind.name])[0];
+function lifeId(kind) {
+  if (kind.id) return kind.id;
+  const row = lifeRow(kind);
+  return (row && (row[1] || 'enemy:' + row[0])) || knownId(lifeName(kind), ['enemy']);
+}
+function sayFight(one, beast, delta) {
+  if ((fightIn -= delta) > 0) return;
+  fightIn = 0.1;
+  const put = (key, text) => { if (frameSaid[key] !== text) { frameSaid[key] = text; frameOf[key].textContent = text; } };
+  const run = (key, part) => {
+    const k = Math.round(Math.max(0, Math.min(1, part || 0)) * 200) / 200;
+    if (frameSaid[key] !== k) { frameSaid[key] = k; frameOf[key].style.transform = 'scaleX(' + k + ')'; }
+  };
+  put('name', one.name || one.kind.name);
+  put('kind', one.kind.name + ' ' + one.level);
+  put('hp', Math.max(0, Math.round(one.hp)) + ' / ' + one.full); run('hpBar', one.hp / one.full);
+  put('mp', Math.max(0, Math.round(one.mp)) + ' / ' + one.mpFull); run('mpBar', one.mp / one.mpFull);
+  put('foe', beast ? lifeName(beast.kind) : 'Between fights');
+  put('foeHp', beast ? Math.max(0, Math.round(beast.hp)).toLocaleString('en') : '');
+  put('foeTop', beast ? ' / ' + Math.round(beast.full).toLocaleString('en') : '');
+  run('foeBar', beast ? beast.hp / beast.full : 0);
+  put('foeDef', beast && beast.kind.def ? beast.kind.def + ' DEF' : '');
+  put('many', beast && beast.onIt > 1 ? '×' + beast.onIt : '');
+  const back = fightsSeen.some(standsYet);
+  if (fightBack.disabled === back) fightBack.disabled = !back;
+  const wears = folkIs(one), now = one.name + '|' + wears + '|' + (beast ? beast.kind.type || beast.kind.name : '') + '|' + !!known;
+  if (now === fightSaid) return;
+  fightSaid = now;
+  portrait(frameOf.who, one.kind);
+  const foeArt = frameOf.foeArt, id = beast ? lifeId(beast.kind) : '';
+  if (beast) portrait(foeArt, beast.kind);
+  else { foeArt.dataset.kind = ''; foeArt.getContext('2d').clearRect(0, 0, foeArt.width, foeArt.height); }
+  const door = foeArt.parentElement;
+  door.disabled = !id;
+  if (id) { door.dataset.index = id; door.title = lifeName(beast.kind); } else { delete door.dataset.index; door.title = ''; }
+  frameOf.gear.innerHTML = SLOTS.map(([say, key, icon]) => {
+    const piece = one.kind[key];
+    if (!piece) return '<span title="No ' + say + '"></span>';
+    const pic = itemPic(piece.name, 24) || '<img src="' + asset('loot/' + icon) + '" alt="" width="24" height="24" style="image-rendering:pixelated;opacity:.5">';
+    return indexButton(piece.name, ['item'], '', pic) || '<span title="' + quoted(piece.name) + '">' + pic + '</span>';
+  }).join('');
+}
+/*
+ * The next fight: the best one going on that the camera is not on and has not
+ * just been to; and back, to the last one watched that is still standing.
+ */
+const fightsSeen = [];
+const standsYet = was => was !== watch.subject && was.down <= 0 && folk.includes(was);
+function nextFight(by) {
+  if (!watch.on) return;
+  if (by < 0) {
+    while (fightsSeen.length) {
+      const was = fightsSeen.pop();
+      if (standsYet(was)) { watchSubject(was, false); return; }
+    }
+    return;
+  }
+  const here = watch.subject, busy = here && here.target;
+  const going = folk.filter(one => one !== here && one.target !== busy).map(one => [fightWorth(one), one]).filter(one => one[0] > 0.2).sort((a, b) => b[0] - a[0]);
+  const best = going.find(one => !fightsSeen.includes(one[1])) || going[0];
+  if (!best) return;
+  if (here) { fightsSeen.push(here); if (fightsSeen.length > 12) fightsSeen.shift(); }
+  watchSubject(best[1], false);
+}
+document.getElementById('watching').addEventListener('click', event => {
+  const by = event.target.closest('[data-fight-by]');
+  if (by) nextFight(Number(by.dataset.fightBy));
+  else if (event.target.closest('#watchWho') && watch.subject) openFolk(watch.subject);
+});
 
 /*
  * The turn only lives close in, and lets go as you pull back.
@@ -8532,6 +9042,7 @@ function groundFlat(box, now) {
   const ground = drawGround(box);
   drawWater(box, now);
   drawRoads(box);
+  drawOver(box);
   if (chosen) drawLit(box, chosen, 0.16);
   else if (hovered) drawLit(box, hovered, 0.1);
   return ground;
@@ -8566,7 +9077,7 @@ function groundGlobe(box, now) {
   const plain = globePlain();
   const grain = dpr;
   const say = still ? [Math.round(view.x * 8), Math.round(view.y * 8),
-    hovered, chosen, arrived, TUNE.turn].join() : null;
+    hovered, chosen, arrived, TUNE.turn, overKey()].join() : null;
   const key = still ? [say, Math.round(view.scale * 4096), box.w, box.h].join() : null;
   const sized = box.w + 'x' + box.h;
   const moving = globeWas !== null && sized !== globeWas;
@@ -8642,6 +9153,7 @@ function groundGlobe(box, now) {
   const ground = drawGround(big);
   drawWater(big, still ? 0 : now);
   drawRoads(big);
+  drawOver(big);
   if (chosen) drawLit(big, chosen, 0.16);
   else if (hovered) drawLit(big, hovered, 0.1);
   /*
@@ -8842,6 +9354,7 @@ function groundTilted(box, now) {
   const ground = drawGround(big);
   drawWater(big, now);
   drawRoads(big);
+  drawOver(big);
   if (chosen) drawLit(big, chosen, 0.16);
   else if (hovered) drawLit(big, hovered, 0.1);
   flatCtx.restore();
@@ -8964,35 +9477,10 @@ function settleInto(box) {
 }
 
 /*
- * How much of the chat you want: all of it, a whisper of it, or none. It sits
- * over the map, so somebody reading the map has to be able to push it out of
- * the way without losing it, and the choice is remembered.
- *
- * Wired once, at the start. It used to sit inside the frame function, so the
- * knob was found again and given another click listener sixty times a second
- * - three and a half thousand of them a minute, none of them ever removed,
- * and every one firing on a click.
- */
-{
-  const knob = document.getElementById('chatKnob');
-  const words = ['chat', 'chat \u00b7 faint', 'chat \u00b7 off'];
-  const show = () => { knob.textContent = words[chatShy]; };
-  knob.addEventListener('click', () => {
-    chatShy = (chatShy + 1) % 3;
-    try { localStorage.setItem('atlas.chat', String(chatShy)); } catch (e) { /* no storage */ }
-    show();
-  });
-  show();
-}
-/*
- * And the sky's switch.
- *
- * It is only offered while there is weather to put away: from far off the
- * cloud is part of the picture, and close in it has already parted, so the
- * switch shows over the range the cloud is actually in the way. Framed, the
- * page around the atlas draws it beside its own cross and this says when; on
- * its own the atlas draws it in its own corner. Both are the client's cloud
- * off the same sheet as the weather, struck through while the sky is full.
+ * The sky's switch, among the others: the client's own cloud off the same
+ * sheet as the weather, struck through once it has been put away. It can be
+ * pressed while there is weather to put away; close in the cloud has already
+ * parted.
  *
  * A sky coming back starts from where the camera is now: the drag it was
  * keeping was not kept while it was away, and picking it up again would throw
@@ -9016,8 +9504,8 @@ function skyIcon() {
 }
 function dressCloud(node, icon, struck) {
   if (!node || !icon) return;
-  const k = 40 / icon.cut[2];
-  node.style.width = '40px';
+  const k = 36 / icon.cut[2];
+  node.style.width = '36px';
   node.style.height = Math.round(icon.cut[3] * k) + 'px';
   node.style.backgroundImage = 'url(' + icon.src + ')';
   node.style.backgroundSize = (icon.sheet[0] * k) + 'px ' + (icon.sheet[1] * k) + 'px';
@@ -9034,25 +9522,337 @@ function tellSky() {
   const now = (can ? 'can' : 'not') + (clearSky ? ':clear' : ':weather');
   if (now === skySaid) return;
   skySaid = now;
-  if (framed) {
-    try { window.parent.postMessage({ rotmg: 'clouds', can, clear: clearSky, icon }, '*'); } catch (e) { /* gone */ }
-    return;
-  }
-  skyKnob.hidden = !can;
-  skyKnob.setAttribute('aria-pressed', clearSky ? 'true' : 'false');
-  const says = clearSky ? 'Show the clouds' : 'Hide the clouds';
-  skyKnob.title = says;
-  skyKnob.setAttribute('aria-label', says);
-  dressCloud(skyKnob.querySelector('.cloud-art'), icon, !clearSky);
+  skyKnob.disabled = !can;
+  skyKnob.setAttribute('aria-pressed', clearSky ? 'false' : 'true');
+  dressCloud(skyKnob.querySelector('.cloud-art'), icon, clearSky);
 }
-skyKnob.addEventListener('click', () => setClearSky(!clearSky));
-/* The page around it throws the same switch from its own corner. */
+
+/* --------------------------------------------------------------------
+ * Looking for something.
+ *
+ * A dungeon, a creature, an item or a place, typed: the places that have it
+ * are outlined and the rest of the realm goes into shade; Enter flies to the
+ * first of them, and to the next. The names are the realm's own cast and loot,
+ * read once, the first time the field is used.
+ * ------------------------------------------------------------------ */
+const findBox = document.getElementById('find');
+const findInput = document.getElementById('findInput');
+const findList = document.getElementById('findList');
+const findSaid = document.getElementById('findSaid');
+const findStep = document.getElementById('findStep');
+const findShut = document.getElementById('findShut');
+let findables = null;
+function readFindables() {
+  if (findables) return findables;
+  const all = new Map();
+  const put = (say, name, zone, more) => {
+    const key = knownName(name), id = say + '|' + key;
+    let one = all.get(id);
+    if (!one) all.set(id, one = { say, name: name.replace(/[‘’]/g, "'"), key, zones: [], ...more });
+    if (!one.zones.includes(zone.id)) one.zones.push(zone.id);
+  };
+  for (const zone of BY_SIZE) {
+    put('Zone', zone.name, zone, { rank: zone.rank });
+    for (const one of (zone.loot && zone.loot.dungeons) || []) put('Dungeon', one.name, zone, { pic: 'loot/' + one.art });
+    for (const [say, key] of [['Encounter', 'encounters'], ['Hero of Oryx', 'heroes'], ['Monster', 'regular'], ['Beacon guardian', 'guardians']]) {
+      for (const one of zone[key] || []) put(say, one.name, zone, { pic: one.art ? 'boss/' + one.art : '', was: one.was });
+    }
+    for (const one of (zone.loot && zone.loot.gear) || []) put('Item', one.name, zone, { pic: 'loot/' + one.art });
+    for (const name of (zone.loot && zone.loot.items) || []) if (!kinOf.mundane(name)) put('Item', name, zone);
+  }
+  // And whoever else walks there, under the name the Index gives them: one of the cast already is one line, not two.
+  const met = new Map([...all.values()].filter(one => !/^(Zone|Dungeon|Item)$/.test(one.say)).map(one => [one.key, one]));
+  for (const zone of BY_SIZE) for (const kind of zone.lives || []) {
+    const name = lifeName(kind), one = met.get(knownName(name));
+    if (!one) { put('Monster', name, zone, { kind }); met.set(knownName(name), all.get('Monster|' + knownName(name))); }
+    else if (!one.zones.includes(zone.id)) one.zones.push(zone.id);
+  }
+  findables = [...all.values()];
+  return findables;
+}
+const plainText = text => knownName(text).normalize('NFD').replace(/[̀-ͯ']/g, '');
+/* The best of them for what was typed: every word somewhere in the name, a name that starts with it first. */
+function matching(typed) {
+  const say = plainText(typed), words = say.split(' ').filter(Boolean);
+  if (!words.length) return [];
+  const got = [];
+  readFindables().forEach((one, i) => {
+    // Answers to both its names while the game calls it by another.
+    const name = one.plain || (one.plain = plainText(one.name + (one.was && one.was !== one.name ? ' ' + one.was : '')));
+    if (!words.every(word => name.includes(word))) return;
+    const rank = name === say ? 0 : name.startsWith(say) ? 1 : words.every(word => (' ' + name).includes(' ' + word)) ? 2 : 3;
+    got.push([rank, i, one]);
+  });
+  return got.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 24).map(one => one[2]);
+}
+const findPic = one => (one.say === 'Zone' ? '<canvas data-zone="' + one.zones[0] + '" data-side="32"></canvas>'
+  : one.kind ? '<canvas data-life data-side="32"></canvas>'
+  : one.pic ? '<img src="' + asset(one.pic) + '" alt="" loading="lazy">' : itemPic(one.name, 32) || kindPic(one.name, 32));
+const inPlaces = n => n + (n === 1 ? ' zone' : ' zones');
+let finds = [], findAt = -1, listFor = null;
+function sayFinds() {
+  if (listFor === null || findList.hidden) return;
+  findList.innerHTML = finds.length ? finds.map((one, i) => '<li role="option" id="find-' + i + '" data-find="' + i + '" aria-selected="' + (i === findAt) + '">'
+    + '<span class="find-pic">' + findPic(one) + '</span><span class="find-name"><b>' + quoted(one.name) + '</b><i>' + one.say
+    + (one.rank ? ' · <span class="' + rankOf(one.rank) + '" style="color:var(--tone)">' + one.rank + '</span>' : '') + '</i></span><em>' + inPlaces(one.zones.length) + '</em></li>').join('')
+    : '<li class="none">Not on the map</li>';
+  for (const spot of findList.querySelectorAll('canvas[data-zone]')) zoneThumb(spot);
+  for (const spot of findList.querySelectorAll('canvas[data-life]')) portrait(spot, finds[Number(spot.closest('[data-find]').dataset.find)].kind);
+}
+function openFinds() {
+  listFor = findInput.value;
+  finds = matching(listFor);
+  findAt = finds.length ? 0 : -1;
+  const open = !!plainText(listFor);
+  findList.hidden = !open;
+  findInput.setAttribute('aria-expanded', String(open));
+  if (open) { sayFinds(); findList.scrollTop = 0; }
+  pointFind();
+  findShut.hidden = !listFor && !found;
+}
+function pointFind() {
+  for (const one of findList.querySelectorAll('[data-find]')) one.setAttribute('aria-selected', String(Number(one.dataset.find) === findAt));
+  if (findAt >= 0 && !findList.hidden) {
+    findInput.setAttribute('aria-activedescendant', 'find-' + findAt);
+    const on = document.getElementById('find-' + findAt);
+    if (on) on.scrollIntoView({ block: 'nearest' });
+  } else findInput.removeAttribute('aria-activedescendant');
+}
+function shutFinds() {
+  if (findList.hidden) return false;
+  findList.hidden = true;
+  findInput.setAttribute('aria-expanded', 'false');
+  findInput.removeAttribute('aria-activedescendant');
+  return true;
+}
+/* What is up: how many places, and which of them the view is on. */
+function sayFound() {
+  const n = found ? found.zones.length : 0;
+  findSaid.textContent = !found ? '' : found.at < 0 ? inPlaces(n) : n > 1 ? (found.at + 1) + ' / ' + n : '';
+  findStep.hidden = n < 2;
+  findShut.hidden = !found && !findInput.value;
+}
+function setFound(one) {
+  setWatch(false);
+  shutPanel();
+  found = one && one.zones.length ? { name: one.name, key: one.key, zones: one.zones, at: -1, sheet: null } : null;
+  foundMark++;
+  findInput.value = one ? one.name : '';
+  shutFinds();
+  sayFound();
+  if (!found) return;
+  if (found.zones.length === 1) goFound(1);
+  else fly(homeView(size()));
+}
+function goFound(by) {
+  if (!found) return;
+  const n = found.zones.length;
+  found.at = found.at < 0 ? (by > 0 ? 0 : n - 1) : (found.at + by + n) % n;
+  setWatch(false);
+  openZone(found.zones[found.at]);
+  flyToZone(found.zones[found.at]);
+  sayFound();
+}
+findInput.addEventListener('focus', () => { askKnown(knownThen); if (!found && findInput.value) openFinds(); else findInput.select(); });
+findInput.addEventListener('input', openFinds);
+findInput.addEventListener('blur', () => { shutFinds(); findInput.value = found ? found.name : ''; sayFound(); });
+findInput.addEventListener('keydown', event => {
+  const open = !findList.hidden, step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+  if (step && open && finds.length) { findAt = (findAt + step + finds.length) % finds.length; pointFind(); event.preventDefault(); }
+  else if (event.key === 'Enter') {
+    event.preventDefault();
+    if (open) { if (finds[findAt]) setFound(finds[findAt]); }
+    else if (found) goFound(event.shiftKey ? -1 : 1);
+  } else if (event.key === 'Escape') {
+    event.preventDefault(); event.stopPropagation();
+    if (shutFinds()) { findInput.value = found ? found.name : ''; sayFound(); }
+    else if (found) setFound(null);
+    else findInput.blur();
+  }
+});
+// Pressed rather than clicked, so the field keeps the keyboard and the next Enter flies.
+findList.addEventListener('pointerdown', event => event.preventDefault());
+findList.addEventListener('click', event => {
+  const one = event.target.closest('[data-find]');
+  if (one) setFound(finds[Number(one.dataset.find)]);
+});
+findList.addEventListener('pointermove', event => {
+  const one = event.target.closest('[data-find]');
+  if (one && Number(one.dataset.find) !== findAt) { findAt = Number(one.dataset.find); pointFind(); }
+});
+findStep.addEventListener('click', event => {
+  const by = event.target.closest('[data-by]');
+  if (by) goFound(Number(by.dataset.by));
+});
+findShut.addEventListener('click', () => { setFound(null); findInput.focus(); });
+/*
+ * And asked for from outside, by a name off the Index: "Find it on the map".
+ * Held until there is a map to find it on - the frame may still be opening
+ * out, or loading. One record of the Index may stand for several places here:
+ * its "Desert" is the Mid Desert and the High Desert.
+ */
+let asked = '';
+function findAsked() {
+  if (!asked || bare || !mask || settleFor > 0 || tripFor > 0) return;
+  const key = knownName(asked), name = asked;
+  let all = readFindables().filter(one => one.key === key);
+  if (!all.length) all = readFindables().filter(one => one.say === 'Zone' && one.key.endsWith(' ' + key));
+  asked = '';
+  if (all.length) { setFound({ name, key, zones: BY_SIZE.map(zone => zone.id).filter(id => all.some(one => one.zones.includes(id))) }); return; }
+  setFound(null);
+  findInput.value = name;
+  findInput.focus();
+  openFinds();
+}
+
+/* --------------------------------------------------------------------
+ * The switches, each its picture, its name and its key.
+ *
+ * What each is set to is remembered, except the two that are acts rather than
+ * settings: spectating, and standing back to the whole realm.
+ * ------------------------------------------------------------------ */
+const knob = Object.fromEntries(['names', 'rank', 'watch', 'chat', 'fit'].map(name => [name, document.getElementById(name + 'Knob')]));
+for (const [name, button] of Object.entries(knob)) {
+  const art = button.querySelector('.knob-art'), pic = INDEX_ART && INDEX_ART.knobs[name];
+  if (pic) art.style.backgroundImage = 'url(' + pic + ')';
+  else art.textContent = button.querySelector('kbd').textContent;
+}
+const keep = (key, value) => { try { localStorage.setItem(key, value); } catch (e) { /* no storage */ } };
+const kept = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+const pressed = (button, on) => button.setAttribute('aria-pressed', String(on));
+function setNames(on) { namesOn = on; pressed(knob.names, on); keep('atlas.names', on ? 'on' : 'off'); }
+function setRank(on) {
+  rankOn = on; pressed(knob.rank, on); keep('atlas.rank', on ? 'on' : 'off');
+  document.getElementById('legend').hidden = !on;
+}
+/*
+ * How much of the chat you want: all of it, a whisper of it, or none. It sits
+ * over the map, so somebody reading the map has to be able to push it out of
+ * the way without losing it, and the choice is remembered.
+ */
+const CHAT_SAYS = ['Chat', 'Faint', 'Chat off'];
+function setChat(shy) {
+  chatShy = shy;
+  keep('atlas.chat', String(shy));
+  pressed(knob.chat, ['true', 'mixed', 'false'][shy]);
+  knob.chat.querySelector('span').textContent = CHAT_SAYS[shy];
+}
+if (kept('atlas.names') === 'on') setNames(true);
+if (kept('atlas.rank') === 'on') setRank(true);
+setChat(chatShy);
+const SWITCHES = {
+  n: () => setNames(!namesOn), d: () => setRank(!rankOn), c: () => { if (!skyKnob.disabled) setClearSky(!clearSky); },
+  f: () => setWatch(!watch.on), t: () => setChat((chatShy + 1) % 3), 0: () => standBack()
+};
+document.getElementById('knobs').addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (button && !button.disabled) SWITCHES[button.dataset.key]();
+});
+/* The whole realm, level: what a double-click on the map does. */
+function standBack() { setWatch(false); shutPanel(); fly(homeView(size())); }
+
+/* --------------------------------------------------------------------
+ * The keyboard.
+ *
+ * Escape closes one thing at a time, the last laid on top first: the record,
+ * the panel, what was searched for, the spectator's seat - and with nothing
+ * left, the atlas itself, which is the framing page's to close.
+ * ------------------------------------------------------------------ */
+function backOut() {
+  if (record && framed) { tellHost({ rotmg: 'index-close' }); showRecord(''); }
+  else if (shutFinds()) { /* only that */ }
+  else if (panel.classList.contains('is-open')) shutPanel();
+  else if (found) setFound(null);
+  else if (watch.on) setWatch(false);
+  else if (framed) tellHost({ rotmg: 'sky', keys: true });
+}
+const heldKeys = new Set();
+const PANS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+const PAN = 620;                         // screen pixels a second with an arrow held
+addEventListener('keydown', event => {
+  if (bare) return;
+  if (event.key === 'Escape') { event.preventDefault(); backOut(); return; }
+  const on = event.target;
+  if (event.ctrlKey || event.metaKey || event.altKey || (on && /^(INPUT|TEXTAREA)$/.test(on.tagName))) return;
+  const key = event.key.toLowerCase();
+  let took = true;
+  if (key === '/') findInput.focus();
+  /* The two keys either side of W on whatever keyboard this is: Q and E, or A and E. */
+  else if (event.code === 'KeyQ') turnBy(-TURN_STEP);
+  else if (event.code === 'KeyE') turnBy(TURN_STEP);
+  else if (watch.on && (key === 'arrowleft' || key === 'arrowright')) { if (!event.repeat) nextFight(key === 'arrowright' ? 1 : -1); }
+  else if (PANS[event.key]) heldKeys.add(event.key);
+  else if (key === '+' || key === '=' || key === '-') zoomBy(key === '-' ? 1 / 1.25 : 1.25);
+  else if (event.code === 'Digit0' || event.code === 'Numpad0') SWITCHES[0]();
+  else if (SWITCHES[key] && !event.repeat) SWITCHES[key]();
+  else took = false;
+  if (took) event.preventDefault();
+});
+addEventListener('keyup', event => heldKeys.delete(event.key));
+addEventListener('blur', () => heldKeys.clear());
+function stepKeys(delta) {
+  if (!heldKeys.size) return;
+  if (watch.on) setWatch(false);
+  let x = 0, y = 0;
+  for (const key of heldKeys) { x += PANS[key][0]; y += PANS[key][1]; }
+  const by = inWorld(x * PAN * delta, y * PAN * delta);
+  landHere();
+  want.x += by.x; want.y += by.y;
+  walkingHome = false; resting = 0;
+}
+function zoomBy(k) {
+  if (watch.on) { watch.zoom = Math.max(0.35, Math.min(2.5, watch.zoom * k)); return; }
+  landHere();
+  want.scale = holdZoom(want.scale * k, size());
+  walkingHome = false; resting = 0;
+}
+/* Which letters those two keys are, said by the keyboard itself where it can be asked. */
+{
+  const say = letter => { document.getElementById('turnKey').textContent = letter.toUpperCase(); };
+  if (/^fr\b/i.test(navigator.language || '')) say('a');
+  try {
+    if (navigator.keyboard && navigator.keyboard.getLayoutMap) {
+      navigator.keyboard.getLayoutMap().then(map => { if (map.get('KeyQ')) say(map.get('KeyQ')); }).catch(() => { /* not told */ });
+    }
+  } catch (e) { /* not told */ }
+}
+
+/* --------------------------------------------------------------------
+ * What the framing page says: what to look for, that Escape was pressed on
+ * its side, and the record it has laid over the left of the map.
+ * ------------------------------------------------------------------ */
 window.addEventListener('message', event => {
   if (event.source !== window.parent) return;
   const said = event.data;
-  if (!said || said.rotmg !== 'clear-sky') return;
-  setClearSky(said.on !== false);
+  if (!said || !framed) return;
+  if (said.rotmg === 'find') { asked = String(said.name || ''); findAsked(); }
+  else if (said.rotmg === 'escape') { if (!bare) backOut(); }
+  else if (said.rotmg === 'record') {
+    // Closed, the keyboard is back on what opened it.
+    const from = !said.open && document.activeElement === document.body && panelBody.querySelector('.is-shown');
+    if (from) from.focus({ preventScroll: true });
+    showRecord(said.open ? String(said.id || record) : '');
+    // Laid right across the map, there is no map left to stand beside it.
+    const wide = said.open ? Number(said.wide) || 0 : 0;
+    recordWide = wide < innerWidth - 240 ? wide : 0;
+    document.documentElement.style.setProperty('--from-left', recordWide + 'px');
+  }
 });
+/*
+ * The page's look. The three looks are the page's to choose; this only carries
+ * the name of the one that is on, as it is and whenever it changes.
+ */
+if (framed) {
+  try {
+    const page = window.parent.document.documentElement;
+    const look = () => {
+      if (page.dataset.uiTheme) document.documentElement.dataset.look = page.dataset.uiTheme;
+      else delete document.documentElement.dataset.look;
+    };
+    look();
+    new MutationObserver(look).observe(page, { attributes: true, attributeFilter: ['data-ui-theme'] });
+  } catch (e) { /* framed by somebody else's page: the usual look */ }
+}
 
 /*
  * How often to draw at all.
@@ -9237,6 +10037,8 @@ function frame(now) {
   if (!(want.scale > 0.001)) want.scale = 0.02;
   const box = size();
   if (settleFor > 0) { settleFor--; settleInto(box); }
+  if (asked) findAsked();
+  stepKeys(delta);
   stepWatch(box, delta);
   keepInSight(box, delta);
   unwindTurn(delta);
@@ -9276,13 +10078,17 @@ function frame(now) {
   // The card is live: the one being watched is still fighting behind it.
   if (chosenFolk && panel.classList.contains('is-open')) {
     if (chosenFolk.down > 0) shutPanel();
-    else if ((sheetIn -= delta) <= 0) { sheetIn = 0.5; openFolk(chosenFolk); }
+    else if ((sheetIn -= delta) <= 0) {
+      sheetIn = 0.2;
+      if (folkIs(chosenFolk) === sheetIs) folkNow(chosenFolk); else openFolk(chosenFolk);
+    }
   }
   const marks = drawLandmarks(box);
   drawBeacons(box, now);
-  drawNames(box);
   baseKept = { ground, living, marks };
   paintWeather(box, now, delta, glass);
+  // Over the weather, not under it: a name washed out by a cloud is not a name.
+  if (!bare) drawNames(box);
 
   if (pointer) {
     const t = toTile(pointer.x, pointer.y, box);
@@ -9291,12 +10097,19 @@ function frame(now) {
     hoveredBeacon = view.scale >= BEACON_NEAR
       ? beaconUnder(pointer.x, pointer.y, box) : null;
     const zone = zoneById.get(hovered);
-    whereAt.textContent = 'tile ' + Math.floor(t.x) + ', ' + Math.floor(t.y)
-      + '   z' + ground.z + '   ' + ground.drawn + ' chunks   ' + living + ' alive   '
-      + marks + ' set pieces';
-    zoneAt.textContent = zone ? zone.name : (here && here.biome === A.mask.sea ? 'open water' : '');
+    sayZone(zone, here);
     canvas.style.cursor = (zone || hoveredBeacon) ? 'pointer' : 'crosshair';
   }
+}
+
+/* The place under the pointer, by name and by rank, beside the switches. */
+let zoneSaid = null;
+function sayZone(zone, here) {
+  const now = zone || (here && here.biome === A.mask.sea ? 'sea' : '');
+  if (now === zoneSaid) return;
+  zoneSaid = now;
+  zoneAt.className = zone ? rankOf(zone.rank) : '';
+  zoneAt.innerHTML = zone ? quoted(zone.name) + '<i>' + (zone.rank || '') + '</i>' : now ? 'Open water' : '';
 }
 
 /* ---------------- getting about ---------------- */
@@ -9349,7 +10162,8 @@ window.addEventListener('message', event => {
   const said = event.data;
   if (!said || said.rotmg !== 'bare') return;
   bare = said.on !== false;
-  if (bare) setWatch(false);
+  if (bare) { setWatch(false); if (found) setFound(null); heldKeys.clear(); asked = ''; }
+  flying = false;
   if (!bare) ensureMask();
   /* Said, and said as nothing, are different: `of: null` gives the framing
      back to the ordinary fit, which is how the ring hands the atlas over to
@@ -9376,6 +10190,49 @@ window.addEventListener('message', event => {
    */
   if (said.snap !== false) { view.scale = want.scale; view.x = want.x; view.y = want.y; }
 });
+
+/*
+ * Taken somewhere: a journey of its own length, to a view of its own, landing
+ * in the middle of what is still map - beside the panel, not behind it. A hand
+ * on the map, a key or the wheel ends it where it has got to.
+ */
+let flying = false;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function fly(to) {
+  want.x = to.x; want.y = to.y; want.scale = to.scale;
+  walkingHome = false; resting = 0;
+  heldKeys.clear();
+  if (calm.matches) { view.x = to.x; view.y = to.y; view.scale = to.scale; tripFor = 0; return; }
+  tripAt = { x: view.x, y: view.y, scale: view.scale };
+  tripFrom = performance.now(); tripFor = 900;
+  flying = true;
+}
+function landHere() {
+  if (flying && tripFor > 0) { tripFor = 0; want.x = view.x; want.y = view.y; want.scale = view.scale; }
+  flying = false;
+}
+function flyTo(x0, y0, x1, y1, most, spot) {
+  const box = size(), open = panel.classList.contains('is-open');
+  const left = recordWide;
+  const right = open && !asSheet.matches ? panel.offsetWidth : 0, low = open && asSheet.matches ? panel.offsetHeight : 84, top = 84;
+  const w = Math.max(120, box.w - left - right), h = Math.max(120, box.h - low - top);
+  const whole = Math.max(homeView(box).scale, Math.min(most, w / ((x1 - x0) * 1.2), h / ((y1 - y0) * 1.2)));
+  // Over a panel that covers the lower half there is only ground to land on from close enough for the world to fill the window.
+  const scale = holdZoom(Math.max(whole, low > 84 ? Math.hypot(box.w, box.h) / 2 / PLANET : 0), box);
+  const [cx, cy] = scale > whole && spot ? spot : [(x0 + x1) / 2, (y0 + y1) / 2];
+  const k = view.scale / scale, off = inWorld((left - right) / 2 * k, (top - low) / 2 * k);
+  fly({ x: cx - off.x, y: cy - off.y, scale });
+}
+/* On a phone the panel comes up over the lower half of the map: a place it would cover is gone to, so it is seen above. */
+function keepClear(id) {
+  if (!asSheet.matches) return;
+  const box = size(), spot = spotOf(zoneById.get(id)), at = place(spot[0], spot[1], box);
+  if (at && at.y > box.h - panel.offsetHeight - 30) flyToZone(id);
+}
+function flyToZone(id) {
+  const zone = zoneById.get(id);
+  if (zone) flyTo(zone.box[0], zone.box[1], zone.box[2], zone.box[3], 3, spotOf(zone));
+}
 
 function fit() {
   const home = homeView(size());
@@ -9415,6 +10272,7 @@ canvas.addEventListener('wheel', event => {
    * roll of several notches still leaves the thing under the pointer under
    * the pointer when it all settles.
    */
+  landHere();
   const keep = { x: view.x, y: view.y, scale: view.scale };
   view.x = want.x; view.y = want.y; view.scale = want.scale;
   const under = toTile(event.offsetX, event.offsetY, box);
@@ -9546,6 +10404,7 @@ function carryTo(x, y) {
 
 canvas.addEventListener('pointerdown', event => {
   down.set(event.pointerId, { x: event.offsetX, y: event.offsetY });
+  landHere();
   if (down.size === 1) { moved = 0; takeHold(event.offsetX, event.offsetY); }
   else {
     // A second finger ends the drag and begins a pinch.
@@ -9662,29 +10521,25 @@ function letGo(event, lifted) {
    */
   const who = folkUnder(event.offsetX, event.offsetY, box);
   if (who) { if (watch.on) watchSubject(who, true); openFolk(who); return; }
-  const near = beaconUnder(event.offsetX, event.offsetY, box);
+  // And only from as close as it answers to the pointer: from further off, a
+  // press on a place that happened to land by its beacon opened the beacon.
+  const near = view.scale >= BEACON_NEAR ? beaconUnder(event.offsetX, event.offsetY, box) : null;
   if (near) { openBeacon(near); return; }
   const zone = zoneOf(t.x, t.y);
-  if (zone) openZone(zone); else shutPanel();
+  if (!zone) { shutPanel(); return; }
+  openZone(zone);
+  keepClear(zone);
+  if (found && found.zones.includes(zone)) { found.at = found.zones.indexOf(zone); sayFound(); }
 }
 canvas.addEventListener('pointerup', event => letGo(event, true));
 canvas.addEventListener('pointercancel', event => letGo(event, false));
-canvas.addEventListener('pointerleave', () => { pointer = null; hovered = 0; hoveredBeacon = null; });
+canvas.addEventListener('pointerleave', () => { pointer = null; hovered = 0; hoveredBeacon = null; sayZone(null, null); });
 /* The same things, said the way the thing in your hands does them. */
 if (matchMedia('(pointer: coarse)').matches) {
-  document.getElementById('hint').textContent =
-    'drag to pan · pinch to zoom · twist to turn · double-tap to fit';
+  document.getElementById('hint').innerHTML = '<span>Drag to pan</span><span>Pinch to zoom</span><span>Twist to turn</span>';
 }
 canvas.addEventListener('dblclick', () => { setWatch(false); shutPanel(); fit(); });
 addEventListener('resize', () => { if (!from) size(); });
-addEventListener('keydown', event => {
-  if (event.key === 'Escape') { setWatch(false); shutPanel(); return; }
-  const on = event.target;
-  if (on && (on.tagName === 'INPUT' || on.tagName === 'TEXTAREA')) return;
-  if (event.key === 'a' || event.key === 'A') { turnBy(-TURN_STEP); event.preventDefault(); }
-  else if (event.key === 'e' || event.key === 'E') { turnBy(TURN_STEP); event.preventDefault(); }
-  else if (event.key === 'f' || event.key === 'F') { setWatch(!watch.on); event.preventDefault(); }
-});
 
 /* --------------------------------------------------------------------
  * How many people are here.

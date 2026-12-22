@@ -26,7 +26,7 @@ html[data-ui-theme="old-school"], [data-ui-theme="old-school"]#skinViewerRoot {
   --line-soft: #474747;
   --text: #f4f4f4;
   --muted: #bdbdbd;
-  --dim: #8c8c8c;
+  --dim: #b4b4b4;
   --accent: #ffd24a;
   --accent-deep: #c79a1e;
   --title: #ffffff;
@@ -83,6 +83,8 @@ html[data-ui-theme="old-school"] :is(h1, h2, h3, h4, button, th, summary, .tab, 
   text-shadow: var(--a-ink-shadow);
 }
 html[data-ui-theme="old-school"] :is(h1, h2, h3) { font-weight: 700; letter-spacing: 0; }
+/* The pixel type has one weight: a bold made up from it smears. */
+html[data-ui-theme="old-school"] .pm-title { font-weight: 400; }
 html[data-ui-theme="old-school"] .masthead h1 { color: #fff; text-shadow: 2px 2px 0 #000; }
 /* Column heads and small labels are said plainly, not tracked out in capitals. */
 html[data-ui-theme="old-school"] :is(thead th, .ui-style-label, .pn-kind, .voucher-old-k, .voucher-panel h3) {
@@ -173,26 +175,77 @@ html[data-ui-theme="old-school"] thead th { background: #2b2b2b; border-bottom: 
 html[data-ui-theme="old-school"] tbody tr:hover td { background: rgb(255 255 255 / .05); }
 
 /* ---- slots: what an item, a dungeon or a pet sits in ---- */
-html[data-ui-theme="old-school"] :is(.fame-tile, .item-card, .item-empty, .slot-card, .tc-slot, .tc-dungeon-card, .tc-biome-rank, .tc-boss,
+html[data-ui-theme="old-school"] :is(.fame-tile, .item-card, .slot-card, .tc-slot, .tc-dungeon-card, .tc-biome-rank, .tc-boss,
   .ixb-tile, .ixb-cell, .ixb-famcard, .pn-tile, .st-card, .st-tile, .pc-block, .fc-dos, .picker-row),
-html[data-ui-theme="old-school"] #pagePets :is(.pet, .pf-tile, .it, .eff > div, .readout div) {
+html[data-ui-theme="old-school"] #pagePets :is(.pf-tile, .it, .eff > div, .readout .sum, .lc-best > button, .lc-tree .gate) {
   background: #454545;
   border: 1px solid #111;
   box-shadow: inset 1px 1px 0 rgb(255 255 255 / .14), inset -1px -1px 0 rgb(0 0 0 / .4);
 }
+/* The class figures wear the stats' own colours, which this grey drowns: a darker cell under each. */
+html[data-ui-theme="old-school"] .ixb-cstat { border-radius: 0; background: rgb(0 0 0 / .38); }
 html[data-ui-theme="old-school"] :is(.fame-tile, .tc-dungeon-card, .tc-biome-rank, .tc-boss, .ixb-tile, .ixb-famcard, .pn-tile,
-  .picker-row, .item-empty):hover,
-html[data-ui-theme="old-school"] #pagePets :is(.pet, .pf-tile, .it):hover {
+  .picker-row):hover,
+html[data-ui-theme="old-school"] #pagePets :is(.pf-tile, .it, .lc-best > button, .lc-tree .gate):hover {
   background: #5a5a5a; border-color: #111;
   box-shadow: inset 1px 1px 0 rgb(255 255 255 / .22), inset -1px -1px 0 rgb(0 0 0 / .4);
 }
+/* Fame Sweep's sum: a bar of the same stone as the windows under it. */
+html[data-ui-theme="old-school"] .fame-sum {
+  background: #363636; border: 1px solid #111; border-radius: 0;
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / .16), inset -1px -1px 0 rgb(0 0 0 / .4), var(--a-drop);
+}
+/* On a phone the dungeons' window has thinner sides, and its title bar stops at them. */
+@media (max-width: 760px) {
+  html[data-ui-theme="old-school"] #pageFame .column.results > .card > header { margin-inline: -8px; }
+}
+/* The four pieces of gear are tiles here, not ruled columns: room inside each edge, and the gold rim round a kept one. */
+html[data-ui-theme="old-school"] .tc-gear-card .tc-gear { column-gap: 4px; }
+html[data-ui-theme="old-school"] .tc-gear-card .tc-gear .tc-slot { padding: 4px 8px 8px; }
+html[data-ui-theme="old-school"] .tc-gear-card .tc-gear .tc-slot.is-held { border-color: var(--a-gold) !important; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .5); }
+html[data-ui-theme="old-school"] .tc-gear-card .tc-slot.is-held::before { content: none; }
 /* Chosen: the gold rim the game puts round what is selected. */
 html[data-ui-theme="old-school"] :is(.fame-tile.is-wanted, .tc-biome-rank[aria-pressed="true"], .tc-boss.is-on, .ixb-row.is-on,
   .ixb-fam.is-on, .picker-row.is-chosen, .slot-card.is-locked),
-html[data-ui-theme="old-school"] #pagePets :is(.pet.on, .pf-tile.is-on, .it.on) {
+html[data-ui-theme="old-school"] #pagePets :is(.pf-tile.is-on, .it.on, .lc-best > [aria-pressed="true"], .lc-tree .head.on) {
   background: #3a3524; border-color: var(--a-gold);
   box-shadow: inset 0 0 0 1px rgb(255 210 74 / .5);
 }
+
+/* ---- the characters: what is chosen sits in a slot, what is read is sunk into the window ---- */
+html[data-ui-theme="old-school"] :is(.class-tile, .sheet-tool, .roster-choice) {
+  background: #454545; border: 1px solid #111;
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / .14), inset -1px -1px 0 rgb(0 0 0 / .4);
+  transition: none;
+}
+html[data-ui-theme="old-school"] :is(.class-tile, .sheet-tool, .roster-choice):hover {
+  background: #5a5a5a; border-color: #111;
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / .22), inset -1px -1px 0 rgb(0 0 0 / .4);
+}
+html[data-ui-theme="old-school"] :is(.roster-choice.is-on, .roster-tile.is-shown) {
+  background: #3a3524; border-color: var(--a-gold); box-shadow: inset 0 0 0 1px rgb(255 210 74 / .5);
+}
+html[data-ui-theme="old-school"] :is(.sheet-block, .sheet-stats, .sheet-stage, .class-stage, .roster-tile-stage, .sheet-pet-pic) {
+  background: #2a2a2a; box-shadow: var(--a-sunk);
+}
+html[data-ui-theme="old-school"] button.sheet-stage:hover { background: #343434; }
+html[data-ui-theme="old-school"] .class-kit { opacity: 1; }
+html[data-ui-theme="old-school"] .class-name { letter-spacing: -.03em; }
+html[data-ui-theme="old-school"] .roster-item { background: #545454; box-shadow: var(--a-raised); }
+html[data-ui-theme="old-school"] #charactersRoot .roster-select {
+  background: linear-gradient(45deg, transparent 50%, #fff 50%) calc(100% - 16px) 50% / 5px 5px no-repeat,
+    linear-gradient(135deg, #fff 50%, transparent 50%) calc(100% - 11px) 50% / 5px 5px no-repeat, #1e1e1e;
+}
+/* A pet's rarity is a list in its own colour, inside the badge that already has the rim. */
+html[data-ui-theme="old-school"] #pagePets .who .rarsel { border: 0; background: none; box-shadow: none; color: var(--c); }
+html[data-ui-theme="old-school"] #pagePets .fam { border-bottom-color: #1c1c1c; }
+/* ---- the Enchant Calculator ---- */
+/* What carries a stat's colour sits sunk and dark: vitality red on the raised grey was hard to read. */
+html[data-ui-theme="old-school"] :is(.item-goals .tc-goal, .tc-goal[data-goal^="stat:"], .tc-goal[data-goal^="regen:"], .stat-chip, .or-chip, .tier-key, .rarity-key) { background: #272727; box-shadow: var(--a-sunk); }
+html[data-ui-theme="old-school"] :is(.item-goals .tc-goal.is-on, .stat-chip.on, .tier-key.on) { background: #3a3524; border-color: var(--a-gold); }
+html[data-ui-theme="old-school"] .rarity-key[aria-pressed="true"] { background: rgb(var(--r) / .16); }
+html[data-ui-theme="old-school"] .need { background: transparent; }
+html[data-ui-theme="old-school"] .wall-shelf { background: #222; box-shadow: var(--a-sunk); }
 
 /* ---- the front page ---- */
 html[data-ui-theme="old-school"] .ring-stage { --ink: 0, 0%, 78%; --ring-lit: #ffd24a; }
@@ -213,3 +266,14 @@ html[data-ui-theme="old-school"] .ring-core b { letter-spacing: .08em; font-weig
   box-shadow: inset 1px 1px 0 rgb(255 255 255 / .16), inset -1px -1px 0 rgb(0 0 0 / .4), 4px 4px 0 rgb(0 0 0 / .5);
 }
 :host([data-ui-theme="old-school"]) :is(h2, h3, button, .panel-title) { text-shadow: 1px 1px 0 #000; }
+
+/* Its letters are wider: ten tools and the search still fit a 1280 window. */
+html[data-ui-theme="old-school"][data-ui-nav="bar"] .site-nav-item { padding: 4px 6px 4px 4px; }
+/* Dark words on gold carry no shadow of their own. */
+:host([data-ui-theme="old-school"]) :is(.stage-tools button.selected, .dye-target-tab.active, .combo-dialog-save) { text-shadow: none; }
+/* The page's gold, which the sheets each panel carries its own colours in would otherwise keep out. */
+:host([data-ui-theme="old-school"]) .ui-host { --ui-hi: 255 210 74 !important; --ui-lo: 150 118 30 !important; --ui-glow: 255 210 74 !important; }
+:host([data-ui-theme="old-school"]) :is(.give-menu, .combo-dialog) { background: #2b2b2b; border-color: #111; }
+
+/* On this theme's lighter grey a stat's own colour needs the dark under it. */
+html[data-ui-theme="old-school"] .pn-stat { background: color-mix(in srgb, var(--tint) 10%, #171717); }

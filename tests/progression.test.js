@@ -108,6 +108,18 @@ const shipped = P.catalogue(index, wiki, raw.items, require('../web/realmeye-dat
 for (const id of ['dungeon:pirate-cave', 'dungeon:oryx-s-sanctuary', 'dungeon:the-shatters', 'place:Sprite Forest']) {
   assert(shipped.zones.some(z => z.id === id), 'Missing place: ' + id);
 }
+{
+  // The short file the built site reads instead of the whole Index (pack, unpack): the same answers come out.
+  const access = { catalogue: shipped, aliases: P.itemAliases(index), limited: new Set(['Some Limited Sword']) };
+  const back = P.unpack(JSON.parse(JSON.stringify(P.pack(access))));
+  assert.deepEqual(back.catalogue.sources, shipped.sources);
+  assert.deepEqual(back.catalogue.starter, shipped.starter);
+  assert.deepEqual(back.catalogue.zones.map(z => z.id), shipped.zones.map(z => z.id));
+  assert.deepEqual(back.aliases, access.aliases);
+  assert.deepEqual(back.limited, access.limited);
+  assert([...shipped.sources.values()].some(found => found.size === 0) && [...back.catalogue.sources.values()].some(found => found.size === 0),
+    'an item known to fall nowhere is not the same as an unknown one');
+}
 const knownZones = new Set(shipped.zones.map(z => z.id));
 {
   // A place links to the Index only through a record the Index holds.

@@ -57,6 +57,22 @@
     warmed = true;
     for (const start of warmers.splice(0)) start();
   }
+  /*
+   * A file that did not come leaves its half of every card out. The card is drawn without it; the file is
+   * asked for again twice, then once more with each card opened, and the card is drawn again when it comes.
+   */
+  const missing = new Map();
+  const ASK_AGAIN = [600, 2500];
+  function missed(url, load, tries = 0) {
+    missing.set(url, load);
+    if (tries < ASK_AGAIN.length) setTimeout(() => askAgain(url, tries + 1), ASK_AGAIN[tries]);
+  }
+  function askAgain(url, tries = ASK_AGAIN.length) {
+    const load = missing.get(url);
+    if (!load) return;
+    missing.delete(url);
+    load().then(() => { if (pending <= 0) redraw(); }, () => missed(url, load, tries));
+  }
   /* Une seule requête par fichier, quel que soit le nombre de lecteurs : l'Index lit le même enrichissement (ROT-C-05). */
   function sharedJson(url) {
     const shared = window.ROTMG_SHARED_DATA || (window.ROTMG_SHARED_DATA = {});
@@ -73,22 +89,39 @@
    */
   whenWarm(() => {
     const kept = window.ROTMG_BUNDLE && window.ROTMG_BUNDLE.sources && window.ROTMG_BUNDLE.sources.gearText;
-    (kept ? Promise.resolve(JSON.parse(kept)) : fetch('assets/index/gear-effects.json').then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-      .then(j => { window.RealmGearEffects = j.items || {}; }).catch(() => { window.RealmGearEffects = {}; }).finally(settled);
+    const load = () => (kept ? Promise.resolve(JSON.parse(kept)) : fetch('assets/index/gear-effects.json').then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+      .then(j => { window.RealmGearEffects = j.items || {}; });
+    load().catch(() => { window.RealmGearEffects = {}; missed('gear-effects', load); }).finally(settled);
   });
   // One shared reader for both layouts; keep each request in its original phase.
   const cardData = FichesData.createCardData({
     getSources: () => (window.ROTMG_BUNDLE || {}).sources,
     fetchCommunity: url => sharedJson(url),
     fetchForge: url => fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))),
-    settled
+    settled, missed
   });
   whenWarm(() => cardData.loadCommunity());
   const communityRecords = () => cardData.communityRecords();
   whenWarm(() => cardData.loadForge());
   const forgeExtra = () => cardData.forgeExtra();
+  /*
+   * What an enchantment makes a weapon fire, one row per kind of shot. A combo
+   * is given by the shots of its whole cycle, one row for each.
+   */
+  function enchantFires(r) {
+    const n = v => Number.isInteger(v) ? v.toLocaleString('en-US') : String(v), span = f => '<span class="fc2-range">' + n(f.low) + (f.low !== f.high ? '–' + n(f.high) : '') + '</span>';
+    return EnchantEngine.shotKinds(r.sub).flatMap(kind => kind.shots.map(f => {
+      const combo = kind.shots.length > 1, many = combo ? Math.round(f.many * f.volley.length) : f.volley ? f.volley.join('/') : kind.many;
+      return {
+        title: kind.set ? 'Fires instead' + (kind.at ? ' of its ' + (['', 'second', 'third'][kind.at] || kind.at + 1 + 'th') + ' attack' : '') : 'Fires as well', damage: (many === 1 && !combo ? '' : many + ' × ') + span(f),
+        how: [combo ? 'in a combo of ' + f.volley.length + ' steps' : f.volley ? 'in turn' : '', f.burst ? 'in bursts of ' + f.burst.many : '',
+          'at ' + Math.round(f.rate * 100) + '% rate of fire', f.pierce ? 'ignores defense' : '', f.through ? 'hits multiple targets' : '',
+          kind.ahead ? 'from ' + n(kind.ahead) + ' to ' + n(kind.far) + ' tiles away' : (combo ? n(f.reach) : kind.near === kind.far ? n(kind.far) : n(kind.near) + '–' + n(kind.far)) + ' tiles'].filter(Boolean).join(' · ')
+      };
+    }));
+  }
   // Both card layouts read the same lazy payload, including in the kept copy.
-  window.RealmCardExtras = { forge: forgeExtra, read: readCardFile, asset: cardAssetUrl, warm, whenWarm, sharedJson };
+  window.RealmCardExtras = { forge: forgeExtra, read: readCardFile, asset: cardAssetUrl, warm, whenWarm, sharedJson, missed, enchantFires };
   const index = () => window.ROTMG_SHARED_DATA && window.ROTMG_SHARED_DATA.index;
   function recs() {
     const s = index();
@@ -100,8 +133,8 @@
   /* Les monstres qui bougent : la boucle de marche que le client leur dessine, découpée pour l'Atlas
      (tools/generate-realm-animations.py) et rangée sous leur identifiant client. */
   let moving = {};
-  whenWarm(() => readCardFile('assets/realm-monster-animations/index.json').then(t => JSON.parse(t))
-    .then(j => { moving = j || {}; }).catch(() => {}).finally(settled));
+  const loadMoving = () => readCardFile('assets/realm-monster-animations/index.json').then(t => JSON.parse(t)).then(j => { moving = j || {}; });
+  whenWarm(() => loadMoving().catch(() => missed('animations', loadMoving)).finally(settled));
   /* A picture of someone - a skin, a class, a creature - wears the one outline every page lays on a character (web/outline.js). */
   const inkOf = (r, scale) => r && (r.kind === 'skin' || r.kind === 'class' || r.kind === 'enemy') && window.RealmOutline
     ? 'filter:' + window.RealmOutline.filter(scale) + ';' : '';
@@ -118,9 +151,9 @@
   let statusData = null;
   whenWarm(() => {
     const kept = window.ROTMG_BUNDLE && window.ROTMG_BUNDLE.sources && window.ROTMG_BUNDLE.sources.statusText;
-    (kept ? Promise.resolve(JSON.parse(kept)) : fetch('assets/index/status-effects.json').then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-      .then(j => { statusData = { sheet: j.sheet, wiki: j.wiki, byName: new Map((j.effects || []).map(e => [e.name, e])) }; })
-      .catch(() => {}).finally(settled);
+    const load = () => (kept ? Promise.resolve(JSON.parse(kept)) : fetch('assets/index/status-effects.json').then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+      .then(j => { statusData = { sheet: j.sheet, wiki: j.wiki, byName: new Map((j.effects || []).map(e => [e.name, e])) }; });
+    load().catch(() => missed('status-effects', load)).finally(settled);
   });
   function statusIcon(name, side) {
     const e = statusData && statusData.byName.get(name);
@@ -365,7 +398,8 @@
     return clientMap.get(id);
   };
   let famSheet = null;
-  whenWarm(() => readCardFile('assets/index/collection-icons.json').then(t => JSON.parse(t)).then(j => { famSheet = j; }).catch(() => {}).finally(settled));
+  const loadIcons = () => readCardFile('assets/index/collection-icons.json').then(t => JSON.parse(t)).then(j => { famSheet = j; });
+  whenWarm(() => loadIcons().catch(() => missed('collection-icons', loadIcons)).finally(settled));
   /* L'icône de famille du client (CollectionIcon_N), la même que dans l'infobulle du jeu. */
   function famIcon(n, cls) {
     if (n === undefined || !famSheet || !famSheet.have.includes(n)) return '';
@@ -428,6 +462,7 @@
       const never = (r.refuses || '').split(',').filter(Boolean).map(x => chip(esc(x), 'fc2-no')).join('');
       parts.push(part('Effect', (r.about ? '<ul class="ix-does"><li>' + esc(r.about) + '</li></ul>' : '') + factsDl(rows)
         + (fits ? linkRows([['Goes on', fits]]) : '') + (never ? linkRows([['Never on', never]]) : '')));
+      if (r.sub) parts.push(part('What it fires', factsDl(enchantFires(r).map(f => [f.title, '<b>' + f.damage + '</b> ' + f.how]))));
     }
     if (r.kind === 'set') {
       if (!penaltyOf(r)) parts.push(part('Full set skin', setSkin(r, true)));
@@ -454,8 +489,8 @@
       parts.push(community, forgePart);
     }
     /* Ce que la fiche actuelle dit et qu'aucun bloc ci-dessus n'a repris. */
-    const said = /^(slot|tier|soulbound|wearing it|life|armour|unlocks at level|picture|(the )?four pieces give|\d+ pieces|pieces|turns you into|for wearing all four|how often it rolls|goes on|never on|not beside)$/i;
-    const rest = card.factRows.filter(([k]) => !said.test(k) && !/^[a-z]+ \(\d\)$/i.test(k) && !(r.kind === 'class' && /^(life|magic|attack|defence|speed|dexterity|vitality|wisdom)$/i.test(k)));
+    const said = /^(slot|tier|soulbound|wearing it|life|armour|defense|unlocks at level|picture|(the )?four pieces give|\d+ pieces|pieces|turns you into|for wearing all four|how often it rolls|goes on|never on|not beside)$/i;
+    const rest = card.factRows.filter(([k]) => !said.test(k) && !/^[a-z]+ \(\d\)$/i.test(k) && !(r.kind === 'class' && /^(life|magic|mana|attack|defence|defense|speed|dexterity|vitality|wisdom)$/i.test(k)));
     if (rest.length) parts.push(part('Facts', factsDl(rest.map(([k, v]) => [k, esc(v)]))));
     return blockOf(parts, 'fc2-sheet');
   }
@@ -638,7 +673,11 @@
     return steps.length > 0 && steps.every(w => Object.values(w).length && Object.values(w).every(v => v < 0));
   };
 
-  /* Les bonus du set palier par palier, puis ce que le set complet donne avec les stats de ses pièces. */
+  /*
+   * Les bonus du set palier par palier, puis ce que le set complet donne avec les stats de ses pièces.
+   * The client gives what each piece more adds; a row says what so many pieces give, all told, as the
+   * head of the card and Theory do. The price of a costly set stays line by line, as its note says.
+   */
   function setTable(set) {
     const ks = Object.keys(set.steps || {});
     if (!ks.length) return '';
@@ -648,9 +687,11 @@
     const total = {};
     if (withPieces) { pieces.forEach(o => addStats(total, o.worn)); ks.forEach(n => addStats(total, set.steps[n])); }
     const used = STAT_ORDER.filter(k => ks.some(n => set.steps[n][k] !== undefined) || (withPieces && total[k]));
+    const sum = {}, given = {};
+    for (const n of ks) given[n] = penalty ? set.steps[n] : { ...addStats(sum, set.steps[n]) };
     const cell = (k, v) => '<td style="--tint:' + TINT[k] + '">' + (v ? signed(v) : '') + '</td>';
     return '<div class="ix-realm-table"><table><thead><tr><th></th>' + used.map(k => '<th style="--tint:' + TINT[k] + '">' + STAT_SHORT_FR[k] + '</th>').join('')
-      + '</tr></thead><tbody>' + ks.map(n => '<tr><td>' + (penalty ? (n === '4' ? 'Four worn' : (n === '2' ? 'Two' : 'Three') + ' worn') : n === '4' ? 'Full set' : n + ' pieces') + '</td>' + used.map(k => cell(k, set.steps[n][k])).join('') + '</tr>').join('')
+      + '</tr></thead><tbody>' + ks.map(n => '<tr><td>' + (penalty ? (n === '4' ? 'Four worn' : (n === '2' ? 'Two' : 'Three') + ' worn') : n === '4' && (set.pieces || []).length <= 4 ? 'Full set' : n + ' pieces') + '</td>' + used.map(k => cell(k, given[n][k])).join('') + '</tr>').join('')
       + (withPieces ? '<tr class="fc2-settotal"><td>Full set + pieces</td>' + used.map(k => cell(k, total[k])).join('') + '</tr>' : '')
       + '</tbody></table></div>'
       + (penalty ? '<p class="fc2-note">Not a bonus: wearing more than one costs these stats, and each line adds to the one above it.</p>' : '');
@@ -720,7 +761,8 @@
   };
   const marked = (url, mark) => url + (mark ? '?v=' + encodeURIComponent(mark) : '');
   let projData = null, projMark = '';
-  whenWarm(() => readCardFile('assets/index/projectiles.json', { cache: 'no-cache' }).then(t => { projData = JSON.parse(t); projMark = markOf(t); }).catch(() => {}).finally(settled));
+  const loadShots = () => readCardFile('assets/index/projectiles.json', { cache: 'no-cache' }).then(t => { projData = JSON.parse(t); projMark = markOf(t); });
+  whenWarm(() => loadShots().catch(() => missed('projectiles', loadShots)).finally(settled));
   const projOf = r => projData && projData.items[r.clientId || r.name];
 
   /* Ce que fait le tir, dit une fois, sous l'animation. */
@@ -1402,8 +1444,9 @@
 
   /* ---------- le skin, animé depuis les images du Skin Viewer ---------- */
   let looks = null, skinTypes = null;
-  whenWarm(() => Promise.all([readCardFile('assets/skins/generated/looks.json', { cache: 'no-cache' }).then(t => JSON.parse(t)), readCardFile('assets/skins/generated/skins.json', { cache: 'no-cache' }).then(t => JSON.parse(t))])
-    .then(([l, s]) => { looks = l; skinTypes = new Map((s.skins || []).map(x => [x.id, x.type])); }).catch(() => {}).finally(settled));
+  const loadLooks = () => Promise.all([readCardFile('assets/skins/generated/looks.json', { cache: 'no-cache' }).then(t => JSON.parse(t)), readCardFile('assets/skins/generated/skins.json', { cache: 'no-cache' }).then(t => JSON.parse(t))])
+    .then(([l, s]) => { looks = l; skinTypes = new Map((s.skins || []).map(x => [x.id, x.type])); });
+  whenWarm(() => loadLooks().catch(() => missed('looks', loadLooks)).finally(settled));
   const skinCanvas = (skinId, big) => '<canvas class="fc2-skin' + (big ? ' is-big' : '') + '" data-skin="' + esc(skinId) + '" width="96" height="96"></canvas>';
   function bootSkins(box) {
     if (!looks) return;
@@ -1573,7 +1616,7 @@
   }
 
   /* ---------- la fiche d'un statut ---------- */
-  const MODEL_SAY = { def: 'Defence', taken: 'Damage taken', damage: 'Weapon damage', rate: 'Attack speed', bleed: 'Life lost a second',
+  const MODEL_SAY = { def: 'Defense', taken: 'Damage taken', damage: 'Weapon damage', rate: 'Attack speed', bleed: 'Life lost a second',
     range: 'Shot range', speed: 'Walking speed', shots: 'Shots a volley', dealt: 'Damage dealt', hpregen: 'Life a second', mpregen: 'Magic a second' };
   const modelSays = m => (MODEL_SAY[m.what] || m.what) + (m.op === 'zero' ? ' counts as 0' : m.op === 'x' ? ' ×' + m.value : ' ' + (m.value > 0 ? '+' : '') + m.value);
   // What Theory Crafting's damage figures take into account.
@@ -1775,9 +1818,10 @@
     for (const box of hosts()) {
       const last = drawn.get(box);
       if (!last || !box.firstElementChild) continue;
+      const keep = box.scrollTop;
       box.innerHTML = last;
       const html = build(box);
-      if (html) { box.innerHTML = html; settle(box); }
+      if (html) { box.innerHTML = html; settle(box); box.scrollTop = keep; }
     }
   }
   /* "+N more" under "Where it comes from": the other source cards are already in the grid, hidden. */
@@ -1787,11 +1831,26 @@
     more.parentNode.querySelectorAll('.pg-src[hidden]').forEach(c => { c.hidden = false; });
     more.remove();
   });
+  /* While the card's files come: who it is, at the place and the size it will have, and grey where the figures will be. */
+  function waitingCard(box) {
+    const card = readCard(box), r = rec(card.id) || eventRec(card.id) || { name: card.name };
+    const L = r.labels || [], slots = (index() || {}).slots || {};
+    const kind = r.kind === 'item' && slots[r.slot] ? slots[r.slot][0] : (box.querySelector('.ix-kind') || {}).textContent || '';
+    const tier = !isGear(r) ? '' : r.tier !== undefined ? 'T' + r.tier : ['UT', 'ST'].find(x => L.includes(x)) || '';
+    const cls = tier && !/\d/.test(tier) ? tier.toLowerCase() : 't';
+    box.classList.add('pc-host');
+    box.innerHTML = '<div class="fc-root fc2 is-waiting" data-laid="1" aria-busy="true"><div class="fc-bar"><div class="fc-tools">' + card.doors + card.away + card.love + '</div></div>'
+      + '<div class="pc pg pg-columns"><header class="pg-hero"><div class="pg-stage">' + (art(r, 96) || '') + '</div><div class="pg-id"><p class="pg-eyebrow"><span>' + esc(kind) + '</span>'
+      + (tier ? '<span class="pg-tier is-' + cls + '">' + tier + '</span>' : '') + '</p><h2 class="pg-name is-' + cls + '">' + esc(r.said || r.name || '') + '</h2></div></header>'
+      + '<div class="pg-figs">' + '<div class="pg-fig pc-grey"></div>'.repeat(3) + '</div><div class="pg-sec pc-grey"></div><div class="pg-sec pc-grey"></div></div></div>';
+  }
+  window.RealmCardExtras.redraw = redraw;
   function onCard(box) {
     if (!box.firstElementChild || box.querySelector('.fc-root')) return;
     warm();
     drawn.set(box, box.innerHTML);
-    if (pending > 0) { box.style.visibility = 'hidden'; return; }
+    for (const url of [...missing.keys()]) askAgain(url);
+    if (pending > 0) { waitingCard(box); return; }
     const html = build(box);
     if (html) { box.innerHTML = html; settle(box); }
   }
@@ -1855,8 +1914,11 @@
   let D = null, projectiles = null, moving = {};
   // Read with the first card's data, like the reads above (RealmCardExtras.whenWarm).
   window.RealmCardExtras.whenWarm(() => {
-    window.RealmCardExtras.read('assets/index/projectiles.json').then(t => JSON.parse(t)).then(j => { projectiles = j; }).catch(() => {});
-    window.RealmCardExtras.read('assets/realm-monster-animations/index.json').then(t => JSON.parse(t)).then(j => { moving = j || {}; }).catch(() => {});
+    const { read, missed } = window.RealmCardExtras;
+    const shots = () => read('assets/index/projectiles.json').then(t => JSON.parse(t)).then(j => { projectiles = j; });
+    const loops = () => read('assets/realm-monster-animations/index.json').then(t => JSON.parse(t)).then(j => { moving = j || {}; });
+    shots().catch(() => missed('card-projectiles', shots));
+    loops().catch(() => missed('card-animations', loops));
   });
   const rec = id => D && D.all.get(id);
   const isSomeone = r => r && (r.kind === 'skin' || r.kind === 'class' || r.kind === 'enemy');
@@ -1876,7 +1938,8 @@
    * where a boss will appear) is no picture; the initials stand in for it.
    */
   let alpha = null;
-  (async () => {
+  // Read with the first card's data too: a megabyte of picture that no page without a card has any use for.
+  window.RealmCardExtras.whenWarm(async () => {
     try {
       const img = new Image();
       img.src = window.RealmCardExtras.asset('assets/index/sheet.png');
@@ -1886,8 +1949,10 @@
       const g = c.getContext('2d', { willReadFrequently: true });
       g.drawImage(img, 0, 0);
       alpha = { w: c.width, data: g.getImageData(0, 0, c.width, c.height).data };
+      // A card laid out before the sheet was read has its pictures uncut: once more, with it.
+      if (HOST_IDS.some(id => { const box = document.getElementById(id); return box && box.querySelector('.fc-root[data-laid]'); })) window.RealmCardExtras.redraw();
     } catch (e) { alpha = null; }
-  })();
+  });
   const drawnMemo = new Map();
   function drawnIn(rect) {
     if (!alpha) return null;
@@ -2074,6 +2139,41 @@
   // How many shots one press fires, and at what rate: every channel's shots, the first channel's rate.
   const shotsOf = r => { const ch = channelsOf(r); return ch.length ? ch.reduce((s, f) => s + manyOf(r, f, ch), 0) : Math.max(r.shots || 0, 1); };
   const rateOf = r => { const f = channelsOf(r)[0]; return f ? ownRate(r, f) : (parseFloat(facts(r).rate_of_fire) / 100) || 1; };
+  /*
+   * What leaves at once, said beside the damage of the first shot: the list's
+   * rule (shotsSay, web/index-browse.js). Shots of another damage are counted
+   * apart, never under the first one's: Damnation is one ball "+2 others", not
+   * three shots of a thousand. Volleys that differ say from how many to how
+   * many, and rates that differ from which to which (the Cold Front's five).
+   */
+  function shotsSay(r) {
+    const ch = channelsOf(r), f = ch[0] || {}, all = Math.round(shotsOf(r)), own = Math.round(manyOf(r, f, ch));
+    const shots = k => k + (k === '1' || k === 1 ? ' shot' : ' shots');
+    if (ch.some(x => x.low !== f.low || x.high !== f.high)) return shots(own) + ' +' + (all - own) + (all - own > 1 ? ' others' : ' other');
+    const few = f.volley ? Math.min(...f.volley) : 0, most = f.volley ? Math.max(...f.volley) : 0;
+    return few !== most ? (few ? few + '–' : 'up to ') + most + ' shots' : shots(all);
+  }
+  /*
+   * The same for one use of an ability, and what it all comes to. It throws what
+   * its activation says (Primal Arcana: eight), not what the projectile it names
+   * would on its own, and the bolts it releases when it goes off (`procs`,
+   * tools/build-gear-effects.js): the Wandering Souls Spell's five are like its
+   * first, the Huntsman's Volley's twenty-one do a quarter of its arrow.
+   */
+  const inHand = (r, procs) => [{ low: r.fires[0].low, high: r.fires[0].high, many: (r.cast && r.cast.shots) || shotsOf(r) },
+    ...(procs || []).filter(p => p.on === 'ability' && p.kind === 'bullets').map(p => ({ low: p.low, high: p.high, many: p.shots * (p.proc || 1) }))];
+  function castSay(bolts) {
+    const [f] = bolts, count = list => +list.reduce((sum, x) => sum + (x.many || 1), 0).toFixed(1);
+    const like = count(bolts.filter(x => x.low === f.low && x.high === f.high)), others = +(count(bolts) - like).toFixed(1);
+    if (like + others <= 1) return '';
+    return like + (like === 1 ? ' shot' : ' shots') + (others ? ' +' + others + (others === 1 ? ' other' : ' others') : '')
+      + ' · ' + n(bolts.reduce((sum, x) => sum + (x.many || 1) * (x.low + x.high) / 2, 0)) + ' in all';
+  }
+  function rateSay(r) {
+    const rates = channelsOf(r).map(f => ownRate(r, f)), all = rates.length ? rates : [rateOf(r)];
+    const low = Math.round(Math.min(...all) * 100), high = Math.round(Math.max(...all) * 100);
+    return (low === high ? '' : low + '–') + high + '%';
+  }
   const peersMemo = new Map();
   function peers(r) {
     if (peersMemo.has(r.slot)) return peersMemo.get(r.slot);
@@ -2103,23 +2203,24 @@
     if (r.hand === 'weapon' && f && f.high) {
       const dps = dpsOf(r);
       out.push(figure('Damage a second', n(Math.round(dps)), 'with 75 <b style="color:' + TINT.ATT + '">ATT</b> and 75 <b style="color:' + TINT.DEX + '">DEX</b>', standing(r, dps, dpsOf)));
-      out.push(figure('Each shot', n(f.low) + (f.low !== f.high ? '–' + n(f.high) : ''), (shotsOf(r) > 1 ? shotsOf(r) + ' shots · ' : '1 shot · ') + Math.round(rateOf(r) * 100) + '% rate',
+      out.push(figure('Each shot', n(f.low) + (f.low !== f.high ? '–' + n(f.high) : ''), shotsSay(r) + ' · ' + rateSay(r) + ' rate',
         standing(r, (f.low + f.high) / 2, x => { const y = (x.fires || [])[0]; return y && y.high ? (y.low + y.high) / 2 : 0; })));
       out.push(figure('Range', n(f.reach) + '<small> tiles</small>', rangeWord(f.reach), standing(r, f.reach, x => ((x.fires || [])[0] || {}).reach || 0)));
     } else if (r.hand === 'ability') {
       if (r.mp) out.push(figure('Costs', r.mp + '<small> MP</small>', r.cool ? n(r.cool) + 's cooldown' : '', null, TINT.MAXMP));
-      // An ability throws what its activation says (Primal Arcana: eight), not what the projectile it names would on its own.
-      // The bolts it releases when it goes off count too (Wandering Souls Spell: six).
-      const own = (((window.RealmGearEffects || {})[r.name] || {}).procs || []).filter(p => p.on === 'ability' && p.kind === 'bullets').reduce((all, p) => all + p.shots * (p.proc || 1), 0);
-      const thrown = ((r.cast && r.cast.shots) || shotsOf(r)) + own;
-      if (f && f.high) out.push(figure('Damage', n(f.low) + (f.low !== f.high ? '–' + n(f.high) : ''),
-        thrown > 1 ? thrown + ' shots · ' + n(thrown * (f.low + f.high) / 2) + ' in all' : ''));
+      const hand = f && f.high ? castSay(inHand(r, ((window.RealmGearEffects || {})[r.name] || {}).procs)) : '';
+      if (f && f.high) out.push(figure('Damage', n(f.low) + (f.low !== f.high ? '–' + n(f.high) : ''), hand));
+      // A sigil's animal throws its own, where it is not the same: the Silken Sigil's spider six for the Druid's three.
+      for (const form of r.forms || []) {
+        const x = form.fires[0], all = castSay(form.fires);
+        if (!f || x.low !== f.low || x.high !== f.high || all !== hand) out.push(figure(esc(form.name), n(x.low) + (x.low !== x.high ? '–' + n(x.high) : ''), all || '1 shot'));
+      }
       const heal = (r.conditions || []).find(c => c.effect === 'Healing' && c.amount);
       if (heal) out.push(figure('Heals', String(+heal.amount), 'over ' + heal.duration + 's · ' + (heal.range ? heal.range + ' tiles' : 'the party'), null, TINT.MAXHP));
     }
     const worn = r.worn || {};
     const stats = STAT_ORDER.filter(k => worn[k]);
-    if (stats.length && out.length < 4) {
+    if (stats.length && out.length < (r.forms ? 5 : 4)) {
       out.push('<div class="pg-fig pg-stats"><span class="pg-fig-l">On equip</span><div>' + stats.map(k => '<b style="color:' + TINT[k] + '">' + (worn[k] > 0 ? '+' : '') + worn[k] + ' <small>' + STAT_SHORT[k] + '</small></b>').join('') + '</div></div>');
     }
     return out.length ? '<div class="pg-figs">' + out.join('') + '</div>' : '';
@@ -2137,7 +2238,7 @@
     const many = shotsOf(r), kinds = channelsOf(r).length;
     if (kinds > 1) out.push(['⋔', kinds + ' different shots together', 'each with its own damage and reach, see its simulation']);
     else if (many > 1) out.push(['⋔', many + ' shots at once', 'fanned out in front of you']);
-    if (sh.pierce) out.push(['⛨', 'Ignores defense', 'every hit lands in full, whatever the armour']);
+    if (sh.pierce) out.push(['⛨', 'Ignores defense', 'every hit lands in full, whatever the defense']);
     if (sh.multi) out.push(['⇶', 'Goes through enemies', 'one shot can hit several of them']);
     if (sh.cover) out.push(['▦', 'Goes through walls', 'and through anything else in its way']);
     if (sh.boom) out.push(['↺', 'Comes back', 'like a boomerang, hitting on the way back too']);
@@ -2297,64 +2398,75 @@
     [/^forge$/i, 'item:Forge Chest Unlocker', 'made at the Forge'],
     [/exaltation/i, 'item:Exaltation Banner of Attack', 'a reward for exalting a class'],
   ];
-  function gearSource(r) {
-    const rel = relations(r), f = facts(r), cx = extra(r);
+  // For a set, `pieces`: it comes from wherever its pieces do, and is never one of its own sources.
+  function gearSource(r, pieces = []) {
+    const own = new Set(pieces.map(p => p.id)), f = facts(r), cx = extra(r);
+    const rel = relations(r).concat(pieces.flatMap(p => relations(p).filter(x => !x.type.startsWith('blueprint_')).map(x => ({ ...x, piece: p }))));
+    // Each source once: its picture, its name, what it does, and - for a set - which of the pieces it gives.
     const cards = [], blue = [];
-    const card = (into, pic, title, sub, id) => into.push((id ? '<button type="button" class="ix-jump pg-src" data-open="' + esc(id) + '">' : '<div class="pg-src is-plain">')
-      + '<span class="pg-src-pic">' + pic + '</span><span class="pg-src-t"><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (id ? '</button>' : '</div>'));
-    const seenNames = new Set();
+    const card = (into, pic, title, sub, id, piece) => { const one = { pic, title, sub, id, of: piece ? [piece] : [] }; into.push(one); return one; };
+    const draw = c => (c.id ? '<button type="button" class="ix-jump pg-src" data-open="' + esc(c.id) + '">' : '<div class="pg-src is-plain">')
+      + '<span class="pg-src-pic">' + c.pic + '</span><span class="pg-src-t"><b>' + c.title + '</b>'
+      + (c.of.length ? '<span class="pg-src-who">' + c.of.slice(0, 8).map(p => art(p, 20)).join('') + (c.of.length > 8 ? '<small>+' + (c.of.length - 8) + '</small>' : '') + '</span>' : '')
+      + (c.sub && !c.of.length ? '<small>' + c.sub + '</small>' : '') + '</span>' + (c.id ? '</button>' : '</div>');
+    const seen = new Map();
+    // Said already: not drawn twice, but the piece it was found for is noted.
+    const again = (key, piece) => { const c = seen.get(key); if (c && piece && !c.of.includes(piece)) c.of.push(piece); return Boolean(c); };
     const places = new Map();
+    // "Shop, bought with Realm Gold" says what a second card, "Realm Gold gives it", would.
+    const shop = rel.some(x => x.toRealmEye && /^shop$/i.test(pretty(x.toRealmEye)));
     for (const x of rel) {
       const blueprint = x.type.startsWith('blueprint_');
       const kind = x.type.replace(/^blueprint_/, '');
       if (kind !== 'dropped_by' && kind !== 'obtained_through') continue;
       const into = blueprint ? blue : cards;
       const o = x.to && rec(x.to);
+      if (o && (own.has(o.id) || (shop && o.name === 'Realm Gold'))) continue;
       if (o) {
-        const base = String(o.name).replace(/^Heroic /, '');
-        if (seenNames.has(base + blueprint)) continue;
-        seenNames.add(base + blueprint);
+        const key = String(o.name).replace(/^Heroic /, '') + blueprint;
+        if (again(key, x.piece)) continue;
         if (o.kind === 'enemy') {
           // Gathered by the place they live in: a player farms a dungeon, not a creature.
-          const home = homeOf(o), key = (home ? home.id : o.id) + '|' + blueprint;
-          const at = places.get(key) || places.set(key, { home, into, who: [] }).get(key);
-          at.who.push(o);
+          const home = homeOf(o), at = (home ? home.id : o.id) + '|' + blueprint;
+          const one = places.get(at) || places.set(at, { home, into, who: [], of: [] }).get(at);
+          if (!one.who.includes(o)) one.who.push(o);
+          if (x.piece && !one.of.includes(x.piece)) one.of.push(x.piece);
         } else if (o.kind === 'portal' && /Nexus/.test(o.name) && f.obtained_through) {
           // "Nexus Portal" stands for the Nexus's shop: RealmEye's sentence says what is bought there.
           const box = [...D.all.values()].find(it => it.kind === 'item' && f.obtained_through.indexOf(it.name) === 0);
-          if (box) card(into, art(box, 40), esc(box.name), 'bought in the Nexus, it can hold this', box.id);
-          else card(into, art(o, 40), 'The Nexus', esc(f.obtained_through), o.id);
-        } else card(into, art(o, 40), esc(o.said || o.name), kind === 'dropped_by' ? 'drops it' : 'gives it', o.id);
+          seen.set(key, box ? card(into, art(box, 40), esc(box.name), 'bought in the Nexus, it can hold this', box.id, x.piece)
+            : card(into, art(o, 40), 'The Nexus', esc(f.obtained_through), o.id, x.piece));
+        } else seen.set(key, card(into, art(o, 40), esc(o.said || o.name), kind === 'dropped_by' ? 'drops it' : 'gives it', o.id, x.piece));
       } else if (x.toRealmEye && recNamed(pretty(x.toRealmEye))) {
         // A page RealmEye links by name only: the client's own record of that name, with its picture.
         const o2 = recNamed(pretty(x.toRealmEye));
-        if (seenNames.has(o2.name + blueprint)) continue;
-        seenNames.add(o2.name + blueprint);
-        card(into, art(o2, 40), esc(o2.said || o2.name), /chest/i.test(o2.name) ? 'a reward chest that can hold it' : kind === 'dropped_by' ? 'drops it' : 'gives it', o2.id);
+        if (own.has(o2.id) || again(o2.name + blueprint, x.piece)) continue;
+        seen.set(o2.name + blueprint, card(into, art(o2, 40), esc(o2.said || o2.name), /chest/i.test(o2.name) ? 'a reward chest that can hold it' : kind === 'dropped_by' ? 'drops it' : 'gives it', o2.id, x.piece));
       } else if (x.toRealmEye) {
         const word = pretty(x.toRealmEye);
-        if (seenNames.has(word + blueprint)) continue;
-        seenNames.add(word + blueprint);
+        if (again(word + blueprint, x.piece)) continue;
         // A part of the game rather than a thing in it: the client's own picture that players know it by.
         const said = STANDS.find(([rx]) => rx.test(word));
         const stand = said && rec(said[1]);
-        card(into, stand ? art(stand, 40) : '<span class="pg-src-glyph">' + (/chest/i.test(word) ? '▣' : '✦') + '</span>', esc(word.replace(/ And /, ' and ')), stand ? said[2] : /chest/i.test(word) ? 'a reward chest' : '', null);
+        seen.set(word + blueprint, card(into, stand ? art(stand, 40) : '<span class="pg-src-glyph">' + (/chest/i.test(word) ? '▣' : '✦') + '</span>', esc(word.replace(/ And /, ' and ')), stand ? said[2] : /chest/i.test(word) ? 'a reward chest' : '', null, x.piece));
       }
     }
-    for (const { home, into, who } of places.values()) {
+    for (const { home, into, who, of } of places.values()) {
       const names = who.map(e => e.name);
       const sub = '<span class="pg-src-who">' + who.filter(hasFace).slice(0, 4).map(e => alive(e, 20)).join('') + '</span>' + esc(names.slice(0, 2).join(', ') + (names.length > 2 ? ' +' + (names.length - 2) : ''));
-      if (home) card(into, art(home, 40), esc(home.said || home.name), sub, home.id);
-      else card(into, alive(who[0], 40), esc(who[0].name), 'drops it', who[0].id);
+      const one = home ? card(into, art(home, 40), esc(home.said || home.name), sub, home.id) : card(into, alive(who[0], 40), esc(who[0].name), 'drops it', who[0].id);
+      one.of = of;
     }
+    // A set is farmed where most of its pieces are.
+    if (pieces.length) cards.sort((a, b) => b.of.length - a.of.length);
     // Places first, the creatures with no known home after, chests last.
     if (!cards.length) return '';
     const MAX = 8, more = cards.length - MAX;
     const bagName = cx.bag === undefined ? '' : BAG_SAY[cx.bag] === 'Egg' ? 'an egg basket' : ('a' + (/^[AEIOU]/.test(BAG_SAY[cx.bag]) ? 'n ' : ' ') + BAG_SAY[cx.bag].toLowerCase() + ' bag');
     return '<section class="pg-sec pg-source"><h3>Where it comes from</h3>'
       + (bagName ? '<p class="pg-bagsay">' + bagArt(cx.bag, 32) + '<span>Drops in <b>' + bagName + '</b></span></p>' : '')
-      + '<div class="pg-srcs">' + cards.slice(0, MAX).join('')
-      + cards.slice(MAX).map(c => c.replace(/^<(button|div) /, '<$1 hidden ')).join('')
+      + '<div class="pg-srcs">' + cards.slice(0, MAX).map(draw).join('')
+      + cards.slice(MAX).map(c => draw(c).replace(/^<(button|div) /, '<$1 hidden ')).join('')
       + (more > 0 ? '<button type="button" class="pg-src is-more pg-more">+' + more + ' more</button>' : '') + '</div>'
       + '</section>';
   }
@@ -2392,7 +2504,8 @@
       const kin = [...fam.querySelectorAll('.ix-jump[data-open]')].filter(b => b.dataset.open !== r.id).map(b => thing(b.dataset.open, 32)).join('');
       recipes.push('<div class="pc-recipe"><span class="pc-recipe-say">or by sacrificing ' + many + ' of its family</span><div class="pc-recipe-line is-kin">' + kin + '</div></div>');
     }
-    if (dis) recipes.push('<div class="pc-recipe"><span class="pc-recipe-say">Dismantled</span><div class="pc-recipe-line">' + '<span class="pc-keep">' + thing(r.id, 40) + gives + '</span>' + mats(dis) + '</div></div>');
+    // What the site says comes back when it is dismantled; nothing, for some, and then there is no recipe to draw.
+    if (dis && mats(dis)) recipes.push('<div class="pc-recipe"><span class="pc-recipe-say">Dismantled</span><div class="pc-recipe-line">' + '<span class="pc-keep">' + thing(r.id, 40) + gives + '</span>' + mats(dis) + '</div></div>');
     if (recipes.length) parts.push('<div class="pc-forge"><h4 class="pc-h">At the forge</h4>' + recipes.join('') + '</div>');
     // The enchanting, read from the site's block: a slot drawn for each, with what it costs.
     if (ench) {
@@ -2410,6 +2523,8 @@
     }
     return '<section class="pg-sec pc-craft">' + parts.join('') + '</section>';
   }
+  // Said on the name itself, for who wonders at the words in brackets.
+  const twinSay = r => r.twin && /\)$/.test(r.said || r.name) && window.RealmI18n ? ' title="' + esc(RealmI18n.t('index.duplicate.warning')) + '"' : '';
   /* ---------------- the three gear cards ---------------- */
   function gearHero(r, root, compact) {
     const t = tierOf(r), f = facts(r);
@@ -2419,8 +2534,8 @@
     const shot = shotArt(r, compact ? 32 : 40);
     return '<header class="pg-hero' + (compact ? ' is-compact' : '') + '">'
       + '<div class="pg-stage">' + art(r, compact ? 64 : 96) + (shot ? '<span class="pg-shot" title="Its shot">' + shot + '</span>' : '') + '</div>'
-      + '<div class="pg-id"><p class="pg-eyebrow"><span>' + esc(slotSay(r)) + '</span>' + (t.say ? '<span class="pg-tier is-' + t.cls + '">' + esc(f.tier || t.say) + '</span>' : '') + '</p>'
-      + '<h2 class="pg-name is-' + t.cls + '">' + esc(r.said || r.name) + '</h2>'
+      + '<div class="pg-id"><p class="pg-eyebrow"><span>' + esc(slotSay(r)) + '</span>' + (t.say ? '<span class="pg-tier is-' + t.cls + '">' + esc(f.tier && !/^\d+$/.test(f.tier) ? f.tier : t.say) + '</span>' : '') + '</p>'
+      + '<h2 class="pg-name is-' + t.cls + '"' + twinSay(r) + '>' + esc(r.said || r.name) + '</h2>'
       + '<div class="pg-who">' + classes.map(c => open(c, art(c, 24), 'pg-class')).join('')
       + (set ? open(set, art(set, 20) + '<span>' + esc(set.name) + '</span>', 'pg-set') : '') + '</div>'
       + (prose && !compact ? '<p class="pg-desc">' + esc(prose.textContent) + '</p>' : '') + '</div></header>';
@@ -2750,10 +2865,25 @@
     const text = ((root.dataset.said || '') || (r.about || '').replace(/\r?\n/g, ' ')).trim();
     return '<header class="pg-hero"><div class="pg-stage">' + (r.kind === 'enemy' ? alive(r, 96) : art(r, 96)) + '</div>'
       + '<div class="pg-id"><p class="pg-eyebrow">' + eyebrow.map((e, i) => '<span' + (i ? ' class="pg-tier is-' + (tone || 't') + '"' : '') + '>' + e + '</span>').join('') + '</p>'
-      + '<h2 class="pg-name' + (tone ? ' is-' + tone : '') + '">' + esc(r.said || r.name) + '</h2>'
+      + '<h2 class="pg-name' + (tone ? ' is-' + tone : '') + '"' + twinSay(r) + '>' + esc(r.said || r.name) + '</h2>'
       + (chips ? '<div class="pg-who">' + chips + '</div>' : '')
       + (text ? '<p class="pg-desc">' + esc(text) + '</p>' : '') + '</div></header>';
   }
+
+  /* The steps of a set, added up: from how many worn, up to how many, and what they come to together. */
+  const WORN = { 2: 'Two', 3: 'Three', 4: 'Four' };
+  function setSteps(r) {
+    // A step past the pieces there are is out of reach: the client writes a fourth for the three Heirlooms.
+    const most = (r.pieces || []).length || Infinity;
+    const steps = Object.entries(r.steps || {}).filter(([k]) => +k <= most).sort((a, b) => a[0] - b[0]), sum = {};
+    for (const [, adds] of steps) for (const [k, v] of Object.entries(adds)) sum[k] = (sum[k] || 0) + v;
+    return { from: steps.length ? +steps[0][0] : 0, full: steps.length ? +steps[steps.length - 1][0] : 0, sum };
+  }
+  // Everybody an event brings out: those it calls at a mark of the realm's score, and those of its waves.
+  const crowdOf = e => new Set([...e.spawns.map(s => s.id || s.name), ...(e.waves || []).flatMap(w => w.enemies.map(x => x.id))].filter(Boolean));
+
+  // The lists of the Index rank and describe gear by the card's own sums (web/index-browse.js).
+  Object.assign(window.RealmCardExtras, { dps: dpsOf, shots: shotsOf, set: setSteps, crowd: crowdOf });
 
   /* -- each kind: its eyebrow, its chips, its figures, its parts -- */
   const KINDS = {
@@ -2766,7 +2896,7 @@
       const chips = homes.slice(0, 3).map(p => chipOf(p)).join('') + immune.map(s => '<span class="pg-chip">' + statusArt(s, 16) + '<span>Immune to ' + esc(s) + '</span></span>').join('');
       const figs = [];
       if (r.hp) figs.push(figure('Life', n(r.hp) + '<small> HP</small>', 'before the party scales it', null, TINT.MAXHP));
-      if (r.def !== undefined) figs.push(figure('Defense', n(r.def), r.def >= 100 ? 'only armour-piercing shots get through' : r.def ? 'taken off every hit' : 'every hit lands in full', null, TINT.DEF));
+      if (r.def !== undefined) figs.push(figure('Defense', n(r.def), r.def >= 100 ? 'only armor-piercing shots get through' : r.def ? 'taken off every hit' : 'every hit lands in full', null, TINT.DEF));
       if (exp) figs.push(figure('Experience', exp, 'shared by who hits it'));
       // What its own page lists as dropping (the potions) and what the items' pages say drop from it.
       const drops = [...new Map(linkIds(blocks, /dropping/i).filter(x => x.kind === 'item').concat(dropsOf(r.id)).map(x => [x.id, x])).values()];
@@ -2799,14 +2929,18 @@
     set(r, root, blocks) {
       const f = facts(r), pieces = (r.pieces || []).map(p => rec('item:' + p)).filter(Boolean);
       const cls = linkIds(blocks, /^Class/i).filter(x => x.kind === 'class');
-      const figs = [statFigure('Full set adds', r.worn), figure('Pieces', String(pieces.length), pieces.length ? 'bonuses from 2 worn' : '')];
+      // What wearing the set adds is its own steps, which add up; what the pieces give by themselves is on the pieces.
+      const { from, full, sum } = setSteps(r), costs = full && Object.values(sum).every(v => v <= 0);
+      const figs = [full ? statFigure(costs ? (WORN[full] || full) + ' worn cost' : full < pieces.length ? 'Any ' + full + ' add' : 'Full set adds', sum) : '',
+        figure('Pieces', String(pieces.length), !full ? '' : full < pieces.length ? 'any ' + full + ' of them give it all' : costs ? '' : 'bonuses from ' + from + ' worn')];
+      if (!pieces.length) figs.pop();                    // nobody says which pieces: no box saying nought
       if (f.total_xp_bonus) figs.push(figure('XP bonus', esc(f.total_xp_bonus), 'with every piece worn'));
       const parts = [];
-      parts.push(sec('Its pieces', '<div class="pd-tiles">' + pieces.map(it => itemTile(it, 48)).join('') + '</div>'));
+      if (pieces.length) parts.push(sec('Its pieces', '<div class="pd-tiles">' + pieces.map(it => itemTile(it, 48)).join('') + '</div>'));
       const bonus = blocks.get('Set bonus'); if (bonus) parts.push(bonus);
       const skin = blocks.get('Full set skin'), stage = skin && skin.querySelector('.fc2-bigart');
       if (skin && !stage) parts.push(skin);
-      const src = gearSource(r); if (src) parts.push(node(src).firstElementChild);
+      const src = gearSource(r, pieces); if (src) parts.push(node(src).firstElementChild);
       const note = blocks.get('Notes'); if (note) parts.push(note);
       return { eyebrow: ['Set'].concat(f.set_generation ? [esc(f.set_generation)] : []), chips: cls.map(c => chipOf(c, 24)).join('') + (f.soulbound ? '<span class="pg-chip">Soulbound</span>' : ''), figs, parts, stage, keep: [/^Links|^Other data|^Tags|^Where to get it|^Pieces|^Full set skin/] };
     },
@@ -2844,18 +2978,26 @@
       return { eyebrow: [esc(slotSay(r) || (r.use ? 'Consumable' : 'Item'))].concat(t.say ? [t.say] : []), tone: t.cls !== 't' ? t.cls : '', chips: r.sb ? '<span class="pg-chip">Soulbound</span>' : '', figs, parts, keep: [/^Economy|^Links|^Tags|^Other data|^Where to get it|^Effects|^Notes/] };
     },
     enchant(r, root, blocks) {
-      const fits = String(r.fits || '').split(',').filter(Boolean).map(x => x.charAt(0) + x.slice(1).toLowerCase());
+      // It goes on what carries every one of its labels. A label only a few items carry is no word to a player: they are shown instead.
+      const asked = String(r.fits || '').split(',').filter(Boolean);
+      const own = asked.length > 1 ? [...new Map([...D.all.values()].filter(o => o.kind === 'item' && !o.twin && !o.folded && asked.every(x => (o.labels || []).includes(x))).map(o => [o.said || o.name, o])).values()] : [];
+      const say = { UT: 'Untiered', NEO_ALIEN: 'Neo Alien', SUMMONPOWERED: 'Summon-powered gear', AOO: 'Agents of Oryx', HEAVY: 'Heavy armor', LEATHER: 'Leather armor' };
+      const kinds = /^(SWORD|DAGGER|BOW|WAND|STAFF|KATANA|TACHI|FLAIL|LONGBOW|DUALBLADE|MORNINGSTAR|SPELLBLADE|HEAVY|LEATHER|ROBE)$/, kind = asked.some(x => kinds.test(x));
+      const fits = asked.filter(x => say[x] || kinds.test(x) || /^(ABILITY|RING|ALIEN|HYDROFLOW|RETROWINDS)$/.test(x) || (/^(WEAPON|ARMOR)$/.test(x) && !kind)).map(x => say[x] || x.charAt(0) + x.slice(1).toLowerCase());
       const pools = (r.outLinks || []).filter(l => /favoured|pool/i.test(l[0])).map(l => rec(l[1])).filter(Boolean);
       const rare = r.weight >= 1000 ? 'common' : r.weight >= 500 ? 'uncommon' : r.weight >= 100 ? 'rare' : 'very rare';
-      const figs = [figure('Goes on', fits.join(', ') || 'any gear', r.refuses ? 'never on ' + String(r.refuses).toLowerCase().replace(/,/g, ', ') : '')];
+      const figs = [figure('Goes on', fits.join(', ') || 'Any gear', r.refuses ? 'never on ' + String(r.refuses).toLowerCase().replace(/,/g, ', ') : '')];
       if (r.weight) figs.push(figure('Rolls', rare, 'weight ' + n(r.weight) + ' in its pools'));
       if (r.pools) figs.push(figure('Pools', n(r.pools), 'that can roll it'));
       const parts = [sec('What it does', '<p class="pk-big">' + esc(r.about || '').replace(/\r?\n/g, '<br>') + '</p>')];
+      const fires = r.sub ? window.RealmCardExtras.enchantFires(r) : [];
+      if (fires.length) parts.push(sec('What it fires', '<div class="pg-figs">' + fires.map(f => figure(f.title, f.damage, f.how)).join('') + '</div>'));
       // A pool has no picture of its own: it is shown with the enchantment it favours.
       if (pools.length) parts.push(sec('Favoured by', '<div class="pg-srcs">' + pools.map(p => srcCard(p.art ? p : Object.assign({}, p, { art: r.art }), 'rolls it more often')).join('') + '</div>'));
       const awaken = linkIds(blocks, /awaken/i).filter(x => x.kind === 'item');
       if (awaken.length) parts.push(sec('Awakens on', tilesOf(awaken)));
-      return { eyebrow: ['Enchantment'].concat((r.labels || []).includes('UNIQUE') ? ['Unique'] : []), chips: '', figs, parts, quiet: true, keep: [/^Effect|^Links|^Tags/] };
+      else if (own.length && own.length < 13) parts.push(sec('Only on', tilesOf(own)));
+      return { eyebrow: ['Enchantment'].concat((r.labels || []).includes('UNIQUE') ? ['Unique'] : []), chips: '', figs, parts, quiet: true, keep: [/^Effect|^What it fires|^Links|^Tags/] };
     },
     status(r, root, blocks) {
       const bad = r.tone === 'bad';
@@ -2869,7 +3011,7 @@
         const said = x.textContent.replace(it.name, '').trim();
         return itemTile(it, 40, esc(said));
       }).join('') + '</div>';
-      const figs = [figure('It is', bad ? 'Harmful' : 'Helpful', bad ? 'to whoever carries it' : 'to whoever carries it', null, bad ? '#ff6b6b' : '#6ee07a'),
+      const figs = [figure('It is', bad ? 'Harmful' : 'Helpful', 'to whoever carries it', null, bad ? '#ff6b6b' : '#6ee07a'),
         figure('Gear', String(count(hurt) + count(help)), 'that inflicts or grants it'),
         figure('Creatures', String(count(beasts)), 'that inflict it')];
       const parts = [];
@@ -2877,7 +3019,7 @@
       if (hurt) parts.push(sec('Gear that inflicts it <small>' + count(hurt) + '</small>', gearTiles(hurt)));
       if (help) parts.push(sec('Gear that grants it <small>' + count(help) + '</small>', gearTiles(help)));
       if (beasts) { const list = [...beasts.querySelectorAll('[data-open]')].map(x => rec(x.dataset.open)).filter(Boolean); parts.push(sec('Creatures that inflict it <small>' + count(beasts) + '</small>', faceRow(list, 32, 40))); }
-      return { eyebrow: ['Status effect'], chips: '', figs, parts, keep: [/^Links|^Tags|^Gear that|^Creatures that/], art: statusArt(r.name, 72) };
+      return { eyebrow: ['Status effect'], chips: '', figs, parts, quiet: true, keep: [/^Links|^Tags|^Gear that|^Creatures that/], art: statusArt(r.name, 72) };
     },
     event(r, root, blocks) {
       const e = r.event, face = r.artOf && rec(r.artOf);
@@ -2886,7 +3028,7 @@
       const first = e.begins !== undefined ? e.begins : marks[0];
       const figs = [
         figure('First mark', first !== undefined ? first + '%' : 'not known', e.begins !== undefined ? 'of the realm’s score, where it begins' : 'of the realm’s score'),
-        figure('Creatures', String(e.spawns.length), 'it brings out'),
+        figure('Creatures', String(crowdOf(e).size), 'it brings out'),
         e.waves ? figure('Waves', String(e.waves.length), 'declared by the client, Adept then Veteran')
           : figure('Marks', String(marks.length), marks.length ? marks.slice(0, 6).join('%, ') + '%' + (marks.length > 6 ? '…' : '') : 'none given')
       ];
@@ -2911,11 +3053,10 @@
       const skins = (r.inLinks || []).filter(l => l[0] === 'worn by').map(l => rec(l[1])).filter(Boolean);
       const figs = ['<div class="pg-fig pg-stats pk-wide"><span class="pg-fig-l">At its best (8/8)</span><div>' + statChips(top, false) + '</div></div>'];
       const parts = [];
-      const stats = [...blocks.values()].find(b => /^Stats/.test(titleOf(b))); if (stats) parts.push(stats);
       if (kit.length) parts.push(sec('Starts with', '<div class="pd-tiles">' + kit.map(it => itemTile(it, 44)).join('') + '</div>'));
       const vs = [...blocks.values()].find(b => /^Against all/.test(titleOf(b))); if (vs) parts.push(vs);
       if (skins.length) parts.push(sec('Its skins <small>' + skins.length + '</small>', faceRow(skins, 32, 30)));
-      return { eyebrow: ['Class'], chips: '', figs, parts, keep: [/^Links|^Other data|^Tags/] };
+      return { eyebrow: ['Class'], chips: '', figs, parts, keep: [/^Links|^Other data|^Tags|^Stats/] };
     }
   };
 

@@ -189,6 +189,25 @@ const sources = {
   })()),
 };
 
+/*
+ * What Theory Crafting asks of the Index and of RealmEye's archive - where an
+ * item falls, what else the client calls it, whether it is Limited - worked
+ * out here by the page's own functions, so that opening it does not mean
+ * reading the whole of both (web/progression.js, pack). Only for the gear the
+ * bench has: nothing asks about the rest.
+ */
+sources.theoryAccessText = (() => {
+  const BuildProgression = require(path.join(web, 'progression.js'));
+  const index = JSON.parse(sources.indexText), items = JSON.parse(sources.theoryText).items;
+  const community = sources.realmeyeEnrichmentText ? JSON.parse(sources.realmeyeEnrichmentText) : null;
+  const known = new Set(items.map(item => item.name));
+  return JSON.stringify(BuildProgression.pack({
+    catalogue: BuildProgression.catalogue(index, JSON.parse(sources.wikiText), items, JSON.parse(sources.realmLootText), sources.dungeonText, community),
+    aliases: new Map([...BuildProgression.itemAliases(index)].filter(([name]) => known.has(name))),
+    limited: new Set([...BuildProgression.limitedFrom(community)].filter(name => known.has(name)))
+  }));
+})();
+
 /* ---------------------------------------------------------------- *
  * 2. Sprites                                                        *
  * ---------------------------------------------------------------- */
@@ -595,7 +614,7 @@ const cardCss = readWeb('fiches-c.css');
 // The redesigned cards read these alongside the Index. The kept HTML needs
 // their exact committed bytes too; the served startup pays for none of them.
 const cardFiles = Object.fromEntries([
-  'assets/index/projectiles.json', 'assets/index/collection-icons.json',
+  'assets/index/quick.json', 'assets/index/projectiles.json', 'assets/index/collection-icons.json',
   'assets/realm-monster-animations/index.json',
   'assets/skins/generated/looks.json', 'assets/skins/generated/skins.json',
   'assets/skins/generated/dyes.json', 'assets/realm-biomes/index.json'
@@ -603,7 +622,7 @@ const cardFiles = Object.fromEntries([
 const cardImages = Object.fromEntries([
   'assets/index/projectiles.png', 'assets/index/collection-icons.png',
   'assets/index/loot-bags.png', 'assets/index/forge-ui.png',
-  'assets/skins/textures/looks.png'
+  'assets/skins/textures/looks.png', 'assets/skins/generated/walk.png'
 ].map(file => [file, 'data:image/png;base64,' + fs.readFileSync(path.join(web, file)).toString('base64')]));
 cardImages['assets/index/status-icons.png'] = statusSheet;
 for (const [id, file] of Object.entries(JSON.parse(cardFiles['assets/realm-monster-animations/index.json']))) {
@@ -630,6 +649,12 @@ const lookCss = readWeb('ui-style.css');
 const lookSource = readWeb('ui-style.js');
 const lookStyleTag = '<link rel="stylesheet" href="ui-style.css" data-ui-style>';
 const lookScriptTag = '<script src="ui-style.js"></script>';
+// The menu of the tools and the search box over any page. Its pictures are one small strip, written into its style.
+const navCss = readWeb('site-nav.css').replace('url(assets/ui/nav.png)', () => 'url(data:image/png;base64,'
+  + fs.readFileSync(path.join(web, 'assets', 'ui', 'nav.png')).toString('base64') + ')');
+const navSource = readWeb('site-nav.js');
+const navStyleTag = '<link rel="stylesheet" href="site-nav.css">';
+const navScriptTag = '<script src="site-nav.js"></script>';
 // The themes it can switch to (web/themes): whole stylesheets, each under html[data-ui-theme]. They
 // keep the data-ui-theme-sheet mark, from which the script copies them into the Skin Viewer's shadow root.
 const themeNames = ['old-school', 'slate'];
@@ -639,9 +664,11 @@ let page = readWeb('index.html');
 
 const styleTag = '<link rel="stylesheet" href="style.css">';
 const scriptTags = "<script src=\"locales.js\"></script>\n<script src=\"i18n.js\"></script>\n<script src=\"outline.js\"></script>\n<script src=\"sprite-animation.js\"></script>\n<script src=\"engine.js\"></script>\n<script src=\"items.js\"></script>\n<script src=\"fame.js\"></script>\n<script src=\"fame-page.js\"></script>\n<script src=\"whats-new.js\"></script>\n<script src=\"progression.js\"></script>\n<script data-lazy-src=\"theory-engine.js\"></script>\n<script data-lazy-src=\"theorycraft.js\"></script>\n<script data-lazy-src=\"index-search.js\"></script>\n<script data-lazy-src=\"index-filter.js\"></script>\n<script data-lazy-src=\"index-grouping.js\"></script>\n<script data-lazy-src=\"index-families.js\"></script>\n<script data-lazy-src=\"index-page.js\"></script>\n<script data-lazy-src=\"index-browse.js\"></script>\n<script data-lazy-src=\"pet-fame-engine.js\"></script>\n<script data-lazy-src=\"pet-fame-data.js\"></script>\n<script data-lazy-src=\"pet-fame.js\"></script>\n<script src=\"roster.js\"></script>\n<script src=\"characters-page.js\"></script>\n<script src=\"router-contract.js\"></script>\n<script src=\"app-data.js\"></script>\n<script src=\"app.js\"></script>\n<script src=\"home-snake.js\"></script>";
-if (!page.includes(styleTag) || !page.includes(scriptTags)
+// The front page's name, as web/index.html asks for it.
+const nameTag = 'src="assets/ring/realm-tools.png" data-art="assets/ring/realm-tools.png"';
+if (!page.includes(styleTag) || !page.includes(scriptTags) || !page.includes(nameTag) || (page.match(/<script data-first-frame>/g) || []).length !== 2
   || !page.includes(cardDataTag) || !page.includes(cardStyleTag) || !page.includes(cardScriptTag)
-  || !page.includes(lookStyleTag) || !page.includes(lookScriptTag) || !page.includes(petStyleTag)
+  || !page.includes(lookStyleTag) || !page.includes(lookScriptTag) || !page.includes(navStyleTag) || !page.includes(navScriptTag) || !page.includes(petStyleTag)
   || !page.includes(snakeStyleTag) || !page.includes(snakeScriptTag)
   || !page.includes(winterStyleTag) || !page.includes(winterScriptTag)) {
   console.error('Build failed: web/index.html no longer contains the tags this script replaces.');
@@ -693,7 +720,67 @@ delete served.clientForgeText;
 // The refreshed bench catalogue is paid for when the bench is opened.
 // The downloadable copy still embeds it, together with its sheet.
 delete served.theoryText;
+delete served.theoryAccessText;
 delete served.realmLootText;
+
+// Two tables of the realm's ground that only the retired map (web/realm-map.js) ever read.
+delete served.realmTerrain;
+delete served.realmBeacons;
+
+/*
+ * What a first visit is not made to wait for.
+ *
+ * The served page is downloaded whole before its last script can run, so what
+ * it carries is paid for by everybody, on every page. It carries what the
+ * calculator opens with. These are asked for by whoever needs them instead:
+ *
+ *   - the pictures of the front page and of Fame Sweep's dungeons, each a file
+ *     beside the page (assets/gui, or a lighter copy: tools/pack-pictures.py);
+ *   - where each item sits on the Index's sheet, which app.js reads from
+ *     assets/index/item-art.json when the bundle has none (ensureItemArt);
+ *   - What's New, which reads assets/whats-new itself; the page keeps the
+ *     headline its bell says and the date the calculator's status line says;
+ *   - every language but the one the site is written in.
+ *
+ * An address carries a digest of the file it names, so a browser never shows
+ * a kept picture for a new one. The copy made to be downloaded has nothing
+ * beside it, and carries all of it as before.
+ */
+const digestOf = data => require('crypto').createHash('sha256').update(data).digest('hex').slice(0, 10);
+const LIGHTER = JSON.parse(fs.readFileSync(path.join(web, 'assets', 'home', 'lighter.json'), 'utf8'));
+/** @type {[string, string][]} What has to stand beside the page: from the repository, to docs/. */
+const beside = [];
+function addressOf(source, at) {
+  const bytes = fs.readFileSync(path.join(root, source));
+  const light = LIGHTER[source];
+  const fresh = light && light.of === digestOf(bytes);
+  if (light && !fresh) console.log(`  ${source} has changed since its lighter copy was made: the original is served (npm run pack-pictures)`);
+  const from = fresh ? 'web/' + light.file : source, to = fresh ? light.file : at;
+  beside.push([from, to]);
+  return to.split('/').map(part => encodeURIComponent(part).replace(/[!'()*]/g, ch => '%' + ch.charCodeAt(0).toString(16))).join('/')
+    + '?v=' + digestOf(fs.readFileSync(path.join(root, from)));
+}
+const servedAssets = Object.fromEntries(Object.entries(assets).map(([key, data]) => {
+  const [, folder, file] = key.split('/');
+  return [key, ['Page Art', 'Dungeon Icons'].includes(folder)
+    ? addressOf('data/' + key, 'assets/gui/' + folder.toLowerCase().replace(/ /g, '-') + '/' + file) : data];
+}));
+const servedName = addressOf('web/assets/ring/realm-tools.png', 'assets/ring/realm-tools.png');
+const servedSheet = indexSheet ? addressOf('web/assets/index/sheet.png', 'assets/index/sheet.png') : '';
+const notes = (whatsNew.index && whatsNew.index.notes) || {};
+const servedNews = { index: null, art: {},
+  bell: { notes: { date: notes.date, title: notes.title, subtitle: notes.subtitle }, made: whatsNew.index && whatsNew.index.made } };
+/* How large the files a tool waits for are once they are unpacked, for its loading picture (LOADS in web/app.js). */
+const servedSizes = {
+  'assets/index/index.json': Buffer.byteLength(servedIndexText + '\n'),
+  'assets/theory/theorycraft.json': fs.statSync(path.join(root, 'data', 'TheoryCraft', 'theorycraft.json')).size,
+  'assets/theory/access.json': Buffer.byteLength(sources.theoryAccessText)
+};
+const servedLocales = localesSource.replace(/=(\{.*\});\s*$/, (whole, all) => '=' + JSON.stringify({ en: JSON.parse(all).en }) + ';\n');
+if (servedLocales.length >= localesSource.length || !servedLocales.includes('{"en":{')) {
+  console.error('Build failed: web/locales.js has changed shape; its English half could not be taken out for the served page.');
+  process.exit(1);
+}
 
 /*
  * The one tool that cannot come with you.
@@ -726,9 +813,9 @@ const SKIN_VIEWER_PARTS = [
 
 const SKIN_VIEWER_MOVED = `
   <!-- Put here by tools/build-standalone.js, in the kept copy only. -->
-  <p class="home-elsewhere">The <b>Skin Viewer</b> is the one tool that is not in
-  this file. It draws out of the client's own character sheets — seventy-five
-  megabytes of them — so it stays on
+  <p class="home-elsewhere">The <b>Skin Viewer</b> and the <b>Realm Atlas</b> are not in
+  this file. They draw out of the client's own sheets, far too heavy to carry,
+  so they stay on
   <a href="https://trolloutt.github.io/rotmg-tools/#skins">the website</a>.</p>
 `;
 
@@ -762,7 +849,6 @@ const LAZY_SCRIPTS = [
   ['index-page.js', indexSource], ['index-browse.js', browseSource],
   ['pet-fame-engine.js', petEngineSource], ['pet-fame-data.js', petDataSource], ['pet-fame.js', petPageSource]
 ];
-const digestOf = text => require('crypto').createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 10);
 const lazyOrInline = (name, source, served) => served
   ? `<script data-lazy-src="${name}" data-version="${digestOf(source)}"></script>`
   : `<script>\n${safe(source)}\n</script>`;
@@ -848,14 +934,46 @@ const CSP = [
 ].join('; ');
 const cspTag = `<meta http-equiv="Content-Security-Policy" content="${CSP}">`;
 
+/*
+ * What a link to the site shows where it is pasted (Discord, reddit). Those
+ * sites read the head of the page and nothing else, and ask for the picture
+ * by its whole address: every tool shares this one page, so they share the
+ * card. The kept copy has no address to be linked by, and goes without.
+ */
+const SITE = 'https://trolloutt.github.io/rotmg-tools/';
+const SITE_SAYS = 'Every item, boss and dungeon of Realm of the Mad God, with calculators for builds, enchantments, fame and pets.';
+const shareCard = path.join(web, 'assets', 'share', 'card.png');
+const shareTags = [
+  `<meta name="description" content="${SITE_SAYS}">`,
+  '<meta property="og:type" content="website">',
+  '<meta property="og:site_name" content="Realm Tools">',
+  '<meta property="og:title" content="Realm Tools">',
+  `<meta property="og:description" content="${SITE_SAYS}">`,
+  `<meta property="og:url" content="${SITE}">`,
+  ...(fs.existsSync(shareCard) ? [
+    `<meta property="og:image" content="${SITE}assets/share/card.png">`,
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    '<meta property="og:image:alt" content="The Realm Tools sign over the realm, with ten classes standing round its edge">',
+    '<meta name="twitter:card" content="summary_large_image">'
+  ] : [])
+].join('\n  ');
+/* The served page without the comments its scripts and styles were written with (tools/strip-comments.js). */
+const { stripScript, stripStyle } = require('./strip-comments');
+const leaner = html => html
+  .replace(/(<script(?: data-first-frame)?>\n)([\s\S]*?)(\n<\/script>)/g, (whole, open, source, close) => open + stripScript(source) + close)
+  .replace(/(<style(?: [^>]*)?>\n)([\s\S]*?)(\n<\/style>)/g, (whole, open, source, close) => open + stripStyle(source) + close);
+
 const dress = (bundleSources, { skins = true } = {}) =>
   (skins ? readWeb('index.html') : withoutSkinViewer(readWeb('index.html')))
   .replace('<meta charset="utf-8">', whole => skins ? `${whole}\n  ${cspTag}` : whole)
+  // The front page's name by its own address, and what its first frame needs; the kept copy shows the cards, whole at once.
+  .replace(nameTag, () => skins ? `src="${servedName}"` : nameTag.replace(/^src="[^"]*" /, ''))
+  .replace(/<script data-first-frame>[\s\S]*?<\/script>\n/g, whole => skins ? whole : '')
   .replace('<!--TRAINING_ENTRY-->', () => skins
     ? `<style>${readWeb('training/entry.css')}</style>\n${readWeb('training/entry.html')}` : '')
-  .replace('</title>', () => `</title>\n  ${faviconTag}`
-    + (skins ? Object.keys(ringArt).map(file =>
-      `\n  <link rel="preload" as="image" href="assets/ring/${encodeURI(file)}">`).join('') : ''))
+  .replace('</title>', () => `</title>\n  ${skins ? shareTags + '\n  ' : ''}${faviconTag}`
+    + (skins ? `\n  <link rel="preload" as="image" href="${servedName}">` : ''))
   .replace(styleTag, () => `<style>\n${css}\n</style>`)
   .replace(cardStyleTag, () => `<style>\n${bundleSources.indexText
     ? cardCss.replace(/url\(([^)]+)\)/g, (whole, file) => cardImages[file] ? 'url(' + cardImages[file] + ')' : whole)
@@ -867,19 +985,24 @@ const dress = (bundleSources, { skins = true } = {}) =>
   .replace(winterScriptTag, () => `<script>\n${safe(winterSource)}\n</script>`)
   .replace(cardDataTag, () => `<script>\n${safe(cardDataSource)}\n</script>`)
   .replace(cardScriptTag, () => `<script>\n${safe(cardSource)}\n</script>`)
+  .replace(navStyleTag, () => `<style>\n${navCss}\n</style>`)
+  .replace(navScriptTag, () => `<script>\n${safe(navSource)}\n</script>`)
   .replace(lookStyleTag, () => `<style data-ui-style>\n${lookCss}\n</style>`)
   .replace(themeStyleTag('old-school'), () => `<style data-ui-theme-sheet>\n${themeCss['old-school']}\n</style>`)
   .replace(themeStyleTag('slate'), () => `<style data-ui-theme-sheet>\n${themeCss.slate}\n</style>`)
   .replace(lookScriptTag, () => `<script>\n${safe(lookSource)}\n</script>`)
   .replace(scriptTags, () => [
-    `<script>window.ROTMG_BUNDLE=${jsonForScript({ built, changes, sources: bundleSources, assets, itemArt,
-      whatsNew: skins ? whatsNew : keptNews,
-      theorySheet: skins ? '' : theorySheet, indexSheet: bundleSources.indexText ? indexSheet : '',
+    `<script>window.ROTMG_BUNDLE=${jsonForScript({ built, changes, sources: bundleSources,
+      assets: skins ? servedAssets : assets, itemArt: skins ? null : itemArt,
+      whatsNew: skins ? servedNews : keptNews,
+      ...(skins ? { sizes: servedSizes, beside: { 'assets/ring/realm-tools.png': servedName,
+        'assets/atlas/index.html': addressOf('web/assets/atlas/index.html', 'assets/atlas/index.html') } } : {}),
+      theorySheet: skins ? '' : theorySheet, indexSheet: skins ? servedSheet : indexSheet,
       statusSheet: bundleSources.statusText ? statusSheet : '',
       homeSnake: bundleSources.indexText ? homeSnakeImage : '',
       winter: winterBundle,
       ...(bundleSources.indexText ? { cardFiles, cardImages, petImages } : {}) })};</script>`,
-    `<script>\n${safe(localesSource)}\n</script>`,
+    `<script>\n${safe(skins ? servedLocales : localesSource)}\n</script>`,
     `<script>\n${safe(i18nSource)}\n</script>`,
     `<script>\n${safe(outlineSource)}\n</script>`,
     `<script>\n${safe(spriteAnimationSource)}\n</script>`,
@@ -909,7 +1032,7 @@ const dress = (bundleSources, { skins = true } = {}) =>
   ].join('\n'))
   .replace('</head>', () => `  <meta name="generator" content="rotmg-enchant-calculator standalone build ${built}">\n</head>`);
 
-page = dress(served);
+page = leaner(dress(served));
 const kept = dress(sources, { skins: false });
 
 // Refuse before writing, so a failed build never leaves a broken artifact
@@ -1025,7 +1148,7 @@ console.log(`  sprites ${kb(assetBytes)} raw -> ${kb(JSON.stringify(assets).leng
   console.log(`  items   ${Object.keys((itemArt && itemArt.art) || {}).length} pictures on the index sheet, ${kb(JSON.stringify(itemArt || {}).length)} of rectangles`);
 console.log(`  realm   ${Object.keys(realmMonsterSprites).length} client sprites + ${Object.keys(realmCatalogSprites).length} imported sprites + ${Object.keys(realmMonsterAnimations).length} animated loops inlined`);
 console.log(`  total   ${kb(fs.statSync(outFile).size)}`);
-console.log('  every sprite the interface can request is embedded.');
+console.log(`  every sprite the interface can request is embedded, or one of ${beside.length} pictures beside the page.`);
 const carried = carryAcross(path.join(web, 'assets', 'atlas'), path.join(pagesDir, 'assets', 'atlas'),
   (here, entry) => entry.isFile() && /^z\d+$/.test(path.basename(path.dirname(here)))
     && entry.name.endsWith('.png') && fs.existsSync(here.replace(/\.png$/, '.webp')));
@@ -1035,6 +1158,13 @@ const carried = carryAcross(path.join(web, 'assets', 'atlas'), path.join(pagesDi
  */
 carryAcross(path.join(web, 'assets', 'index'), path.join(pagesDir, 'assets', 'index'));
 carryAcross(path.join(web, 'assets', 'home'), path.join(pagesDir, 'assets', 'home'));
+// What's New, which the served page reads when it is opened: its index, its pictures and the updates before it.
+carryAcross(path.join(web, 'assets', 'whats-new'), path.join(pagesDir, 'assets', 'whats-new'));
+// And each picture the served page asks for by an address of its own (addressOf).
+for (const [from, to] of beside) {
+  fs.mkdirSync(path.dirname(path.join(pagesDir, to)), { recursive: true });
+  fs.copyFileSync(path.join(root, from), path.join(pagesDir, to));
+}
 
 /*
  * carryAcross copied the development Index. Replace it with the public
@@ -1067,6 +1197,7 @@ carryAcross(path.join(web, 'assets', 'realm-monster-animations'), path.join(page
 carryAcross(path.join(web, 'assets', 'ui'), path.join(pagesDir, 'assets', 'ui'));
 fs.mkdirSync(path.join(pagesDir, 'assets', 'theory'), { recursive: true });
 fs.writeFileSync(path.join(pagesDir, 'assets', 'theory', 'progression.json'), sources.realmLootText + '\n');
+fs.writeFileSync(path.join(pagesDir, 'assets', 'theory', 'access.json'), sources.theoryAccessText);
 
 /*
  * The Atlas normally receives this through its parent bundle. Keep the same
@@ -1086,6 +1217,10 @@ if (theorySheet) {
 fs.mkdirSync(path.join(pagesDir, 'assets', 'ring'), { recursive: true });
 for (const file of Object.keys(ringArt)) {
   fs.copyFileSync(path.join(ringDir, file), path.join(pagesDir, 'assets', 'ring', file));
+}
+if (fs.existsSync(shareCard)) {
+  fs.mkdirSync(path.join(pagesDir, 'assets', 'share'), { recursive: true });
+  fs.copyFileSync(shareCard, path.join(pagesDir, 'assets', 'share', 'card.png'));
 }
 /*
  * Reported whether or not anything moved: the point is what the page will

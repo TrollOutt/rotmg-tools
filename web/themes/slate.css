@@ -138,6 +138,9 @@ html[data-ui-theme="slate"] :is(a, button, input, select, textarea, summary, [ta
 html[data-ui-theme="slate"] body, html[data-ui-theme="slate"] body * { scrollbar-color: var(--b-line-2) transparent; }
 html[data-ui-theme="slate"] a { color: var(--b-blue); text-underline-offset: 3px; }
 html[data-ui-theme="slate"] a:hover { color: var(--b-blue-hi); }
+/* The tools of the menu are places, not links in a sentence. */
+html[data-ui-theme="slate"] .site-nav-item:not([aria-current]) { color: var(--muted); }
+html[data-ui-theme="slate"] .site-nav-item:is(:hover, [aria-current]) { color: var(--text); }
 
 /* ---- type: a large light title, a clear panel title, plain labels ---- */
 html[data-ui-theme="slate"] .masthead h1 {
@@ -151,12 +154,11 @@ html[data-ui-theme="slate"] :is(h2, h3, h4) { font-weight: 600; }
 html[data-ui-theme="slate"] body :is(b, strong, th, summary) { font-weight: 600; }
 /* A few small labels were written in lower case and put in capitals by the
    stylesheet; said plainly they still start with a capital. */
-html[data-ui-theme="slate"] :is(.tc-take, .tc-index-open, .tc-hold, .pn-why, .slot-state, .or-lead)::first-letter,
+html[data-ui-theme="slate"] :is(.tc-take, .tc-index-open, .tc-hold, .pn-why, .or-lead)::first-letter,
 html[data-ui-theme="slate"] #pagePets .node .tagx::first-letter { text-transform: uppercase; }
 html[data-ui-theme="slate"] .card > header h2 { font-weight: 600; color: var(--title); }
-html[data-ui-theme="slate"] :is(.field-label, .slot-state, .or-lead, .filter-caption, .ui-style-label),
-html[data-ui-theme="slate"] thead th,
-html[data-ui-theme="slate"] .tiers legend {
+html[data-ui-theme="slate"] :is(.field-label, .or-lead, .filter-caption, .ui-style-label),
+html[data-ui-theme="slate"] thead th {
   font-weight: 600; color: var(--muted);
 }
 
@@ -231,7 +233,8 @@ html[data-ui-theme="slate"] .corner-button[aria-expanded="true"],
 html[data-ui-theme="slate"] .ixb-bar button.is-on,
 html[data-ui-theme="slate"] .pm-tabs button.is-on,
 html[data-ui-theme="slate"] .fame-avail .filter-chip.on,
-html[data-ui-theme="slate"] :is(.tc-slot, .tc-ench, .tc-mix-one).is-held .tc-hold {
+html[data-ui-theme="slate"] .tc-slot.is-held > .tc-slot-head > .tc-hold,
+html[data-ui-theme="slate"] :is(.tc-ench, .tc-mix-one).is-held .tc-hold {
   background: var(--b-ink) !important; border-color: var(--b-ink) !important; color: #101214 !important; font-weight: 600;
 }
 html[data-ui-theme="slate"] :is(.filter-chip.on, .ixb-chip.is-on, .ix-chip.is-on, .tc-fx[aria-pressed="true"], .tc-search-filter.is-on) :is(b, small, i, em),
@@ -280,6 +283,7 @@ html[data-ui-theme="slate"] .tab-group {
   padding: 3px; align-items: center;
 }
 html[data-ui-theme="slate"] .tab-group.is-collapsed { border-radius: 999px; }
+@media (max-width: 1040px) { html[data-ui-theme="slate"] #tabBar .tab-group:not(.is-collapsed) { border-radius: 18px; } }
 
 /* ---- somewhere to type: the raised fill, a hairline, a ring when it has the cursor ---- */
 html[data-ui-theme="slate"] :is(.field-control, .ixb-find, .pn-find, .fame-sort),
@@ -316,14 +320,14 @@ html[data-ui-theme="slate"] tbody tr:hover td { background: var(--b-raised); }
 html[data-ui-theme="slate"] :is(.fame-tile, .item-card, .slot-card, .tc-slot, .tc-dungeon-card, .tc-biome-rank, .tc-boss,
   .ixb-tile, .ixb-famcard, .pn-tile, .st-card, .st-tile, .pc-block, .fc-dos, .stat),
 html[data-ui-theme="slate"] .ix-folds li,
-html[data-ui-theme="slate"] #pagePets :is(.pet, .pf-tile, .it, .eff > div, .readout div) {
+html[data-ui-theme="slate"] #pagePets :is(.pf-tile, .it, .eff > div, .readout .sum) {
   background: var(--b-raised);
   border: 1px solid transparent;
   border-radius: 10px;
 }
 html[data-ui-theme="slate"] :is(.fame-tile, .tc-dungeon-card, .tc-biome-rank, .tc-boss, .ixb-tile, .ixb-famcard, .pn-tile):hover,
 html[data-ui-theme="slate"] .st-tile[data-n]:hover,
-html[data-ui-theme="slate"] #pagePets :is(.pet, .pf-tile, .it):hover {
+html[data-ui-theme="slate"] #pagePets :is(.pf-tile, .it):hover {
   background: var(--b-hover); border-color: var(--b-line-2);
 }
 /* Chosen: a clearly lighter tile inside a ring of ink - the whole edge, never one side. */
@@ -331,14 +335,11 @@ html[data-ui-theme="slate"] :is(.fame-tile.is-wanted, .tc-boss.is-on, .ixb-tile.
 html[data-ui-theme="slate"] .tc-biome-rank[aria-pressed="true"],
 html[data-ui-theme="slate"] .pm-menu button.is-on,
 html[data-ui-theme="slate"] .ixb-dd-menu > button.is-on,
-html[data-ui-theme="slate"] #pagePets :is(.pet.on, .pf-tile.is-on) {
+html[data-ui-theme="slate"] #pagePets :is(.pf-tile.is-on, .lc-tree .head.on) {
   background: var(--b-lit); border-color: var(--b-ink); color: var(--text-strong);
 }
 html[data-ui-theme="slate"] :is(.ixb-row, .ixb-fam, .picker-row):hover { background: var(--b-raised); }
 html[data-ui-theme="slate"] .ixb-cell { background: var(--b-raised); border-radius: 8px; }
-html[data-ui-theme="slate"] .item-empty { border: 1px dashed var(--b-line-2); border-radius: 10px; background: transparent; }
-html[data-ui-theme="slate"] .item-empty:hover { background: var(--b-raised); border-color: var(--muted); }
-html[data-ui-theme="slate"] .item-empty-icon { background: var(--b-raised); color: var(--muted); border-radius: 10px; }
 html[data-ui-theme="slate"] .item-art { background: var(--b-panel); border: 0; border-radius: 10px; }
 
 
@@ -365,6 +366,9 @@ html[data-ui-theme="slate"] .fame-tab-name:focus { outline: 2px solid var(--b-bl
 
 /* ---- Theory Crafting: the same furniture, at the page's own tight measure ---- */
 html[data-ui-theme="slate"] .tc-goal { color: var(--muted); }
+html[data-ui-theme="slate"] .tier-key.on { background: var(--b-raised); border-color: var(--b-line-2); }
+/* A stat keeps its colour when chosen, which a light pill would wash out. */
+html[data-ui-theme="slate"] .item-goals .tc-goal.is-on { background: var(--b-raised) !important; border-color: var(--b-ink) !important; color: var(--text-strong) !important; }
 html[data-ui-theme="slate"] .tc-dot { opacity: 1; }
 html[data-ui-theme="slate"] .tc-face { background: var(--b-raised); border: 0; }
 html[data-ui-theme="slate"] .tc-bar { background: var(--b-line); }
@@ -382,6 +386,7 @@ html[data-ui-theme="slate"] .tc-slot:hover,
 html[data-ui-theme="slate"] .tc-gear-card .tc-gear .tc-slot:hover { border-color: var(--b-line-2); }
 html[data-ui-theme="slate"] .tc-slot.is-held,
 html[data-ui-theme="slate"] .tc-gear-card .tc-gear .tc-slot.is-held { border-color: var(--b-ink); }
+html[data-ui-theme="slate"] .tc-gear-card .tc-slot.is-held::before { content: none; }
 html[data-ui-theme="slate"] .tc-boss { border-radius: 8px; }
 html[data-ui-theme="slate"] .tc-target-group > summary { font-size: 12.5px; font-weight: 600; color: var(--muted); }
 html[data-ui-theme="slate"] .tc-target-group.has-on:not([open]) > summary { color: var(--text-strong); }
@@ -413,7 +418,7 @@ html[data-ui-theme="slate"] :is(.tc-difficulty-slider, .tc-distance input)::-moz
 /* ---- Fame Sweep ---- */
 /* A collection's progress is the row's own ground filled from the left: a flat grey, where it was a blue wash. */
 html[data-ui-theme="slate"] .fame-coll {
-  border-radius: 8px; padding: 7px 10px;
+  border-radius: 8px; padding: 2px 10px;
   background: linear-gradient(to right, var(--b-line) var(--fill, 0%), transparent var(--fill, 0%)), var(--b-raised);
 }
 html[data-ui-theme="slate"] .fame-coll:hover { border-color: var(--b-line-2); }
@@ -421,13 +426,16 @@ html[data-ui-theme="slate"] .fame-coll.is-focus {
   border-color: var(--b-ink); color: var(--text-strong);
   background: linear-gradient(to right, #474e58 var(--fill, 0%), transparent var(--fill, 0%)), var(--b-lit);
 }
-html[data-ui-theme="slate"] .fame-collections { gap: 4px; }
+html[data-ui-theme="slate"] .fame-collections { gap: 3px; }
 html[data-ui-theme="slate"] .fame-avail .filter-chip { border-width: 1px; color: var(--muted); }
 html[data-ui-theme="slate"] .base-fame input { border-width: 1px; border-color: var(--b-line); }
 html[data-ui-theme="slate"] .base-fame input:focus { border-color: var(--b-blue); }
-html[data-ui-theme="slate"] .fame-tally :is(.is-total th, .is-total .fame-num) { border-top-width: 1px; }
-html[data-ui-theme="slate"] .fame-tally th { font-size: inherit; font-weight: 400; }
-html[data-ui-theme="slate"] .fame-bar span { background: var(--b-ink); }
+/* The sum: a panel like the others, its tabs being pills and not standing on it. */
+html[data-ui-theme="slate"] .fame-sum { background: var(--b-panel); border-color: var(--b-line); border-radius: 12px; box-shadow: none; }
+html[data-ui-theme="slate"] .fame-sum > * { border-color: var(--b-line); }
+html[data-ui-theme="slate"] #pageFame .masthead { align-items: center; margin-bottom: 8px; }
+html[data-ui-theme="slate"] #pageFame .masthead h1 { padding-bottom: 0; }
+html[data-ui-theme="slate"] #fameGrid .fame-tile-name.is-tight { letter-spacing: -.55px !important; }
 
 /* ---- the Index and its cards ----
  * The cards were built on wells - a black veil sunk into the panel. Here a
@@ -445,6 +453,7 @@ html[data-ui-theme="slate"] .pc-slot { border: 1px dashed var(--b-line-2); backg
 html[data-ui-theme="slate"] .pg-shot { border-color: var(--b-line-2); }
 html[data-ui-theme="slate"] .ixb-head h2 { font-family: var(--b-display) !important; font-weight: 600; letter-spacing: -.02em !important; }
 html[data-ui-theme="slate"] .ixb-t b { font-weight: 600; }
+html[data-ui-theme="slate"] .ixb-hub .ixb-t b { font-size: 17px; }
 html[data-ui-theme="slate"] .ixb-fam { border-radius: 10px; }
 html[data-ui-theme="slate"] .ixb-glyph { background: var(--b-lit); }
 html[data-ui-theme="slate"] .ixb-famcard .ixb-t { border-bottom-color: var(--b-line); }
@@ -460,7 +469,7 @@ html[data-ui-theme="slate"] .ixb-bar button { border-radius: 8px; }
  * #ffcb70 was the page's second accent: its big figures, its kickers, its
  * steps. There is one accent here and these are not actions, so they are ink.
  * The gold of fame, of what is kept and of Divine is another gold and stays. */
-html[data-ui-theme="slate"] :is(.pn-numbers b, .pm-count b, .pc-fig b, .rc-say.is-dmg, .pg-ico),
+html[data-ui-theme="slate"] :is(.pn-numbers b, .pm-count b, .cr-fig b, .rc-say.is-dmg, .pg-ico),
 html[data-ui-theme="slate"] .st-card em,
 html[data-ui-theme="slate"] .st-steps li::before,
 html[data-ui-theme="slate"] .st-pair > i,
@@ -473,7 +482,7 @@ html[data-ui-theme="slate"] :is(.news-bell-kick, .pd-eyebrow),
 html[data-ui-theme="slate"] .st-week h4,
 html[data-ui-theme="slate"] .voucher-panel h3,
 html[data-ui-theme="slate"] .st-place .st-pays { color: var(--muted); }
-html[data-ui-theme="slate"] :is(.pn-numbers b, .pm-count b, .pc-fig b),
+html[data-ui-theme="slate"] :is(.pn-numbers b, .pm-count b, .cr-fig b),
 html[data-ui-theme="slate"] .st-card em { font-weight: 600; }
 html[data-ui-theme="slate"] .pn-why.is-changed { background: var(--b-lit); color: var(--text); }
 html[data-ui-theme="slate"] :is(.st-track, .fc2-track) i { background: var(--b-ink); }
@@ -497,28 +506,34 @@ html[data-ui-theme="slate"] .voucher-reward.has-card:hover { background: var(--b
  * lighter than the panel, never darker.
  */
 html[data-ui-theme="slate"] .audit-steps > li,
-html[data-ui-theme="slate"] :is(.tc-alts-pick, .voucher-code, .voucher-reward, .pn-pill, .pn-fx) {
+html[data-ui-theme="slate"] :is(.tc-alts-pick, .tc-next-one, .voucher-code, .voucher-reward, .pn-pill, .pn-fx) {
   background: var(--b-raised); border-color: transparent;
 }
 html[data-ui-theme="slate"] .tc-alts-pick:hover { background: var(--b-hover); border-color: var(--b-line-2); }
 html[data-ui-theme="slate"] .pm-nav .arrow { background: transparent; border-color: var(--b-line); }
 html[data-ui-theme="slate"] .pm-nav .arrow:hover:not(:disabled) { background: var(--b-hover); border-color: var(--b-line-2); }
 
+/* ---- the characters: this face is wider than the pixel one a name is drawn in elsewhere ---- */
+html[data-ui-theme="slate"] #charactersRoot :is(.sheet-name, .class-say h2) { font-size: 26px; line-height: 1.15; font-weight: 600; letter-spacing: -.02em !important; }
+
 /* ---- What's New ---- */
 html[data-ui-theme="slate"] .pm-title { font-family: var(--b-display) !important; font-weight: 600; letter-spacing: -.025em !important; line-height: 1.02; }
+/* This type is wider than the pixel one: a size down, so a title holds on a line and the words under it stay on the card. */
+html[data-ui-theme="slate"] .pm-over .pm-title { font-size: clamp(1.8em, min(8.4cqw, 6.6vh), 4.6em); }
 html[data-ui-theme="slate"] .pm-kick { color: var(--muted); font-size: .86em; }
 html[data-ui-theme="slate"] .pm-tabs { gap: 6px; }
-html[data-ui-theme="slate"] .pl-table th { background: var(--b-panel); border-bottom: 1px solid var(--b-line); font-size: 12.5px; color: var(--muted); }
+/* The head holds still over the rows that scroll under it, so it cannot be clear as the other tables' are. */
+html[data-ui-theme="slate"] .pl-table thead { background: var(--b-panel); }
+html[data-ui-theme="slate"] .pl-table thead tr th { background: var(--b-panel); border-bottom: 1px solid var(--b-line); font-size: 12.5px; color: var(--muted); }
 html[data-ui-theme="slate"] .pl-story > nav { border-right-color: var(--b-line); }
 html[data-ui-theme="slate"] .pl-story nav button { background: var(--b-raised); border-color: transparent; border-radius: 10px; }
 html[data-ui-theme="slate"] .pl-story nav button:hover { background: var(--b-hover); border-color: var(--b-line-2); }
 html[data-ui-theme="slate"] .pl-story nav button.is-on { background: var(--b-lit); border-color: var(--b-ink); }
 html[data-ui-theme="slate"] .pl-story nav .sp .pn-stage { background: var(--b-panel); }
-html[data-ui-theme="slate"] .pm-mosaic .pn-stage { background: var(--b-raised); border-radius: 10px; }
+html[data-ui-theme="slate"] :is(.pw-tile, .pw-tale) { background: var(--b-raised); border-radius: 10px; }
 /* The one being looked at: a ring of ink all the way round (an outline, since nothing here casts a shadow). */
-html[data-ui-theme="slate"] .pm-mosaic [data-n]:hover,
+html[data-ui-theme="slate"] :is(.pw-tile, .pw-tale):hover,
 html[data-ui-theme="slate"] .pc-gearrow .pn-stage:hover { outline: 1px solid var(--b-line-2); background: var(--b-hover); }
-html[data-ui-theme="slate"] .pm-mosaic [data-n].is-on,
 html[data-ui-theme="slate"] .pc-gearrow .pn-stage.is-on { outline: 2px solid var(--b-ink); background: var(--b-lit); }
 html[data-ui-theme="slate"] .pl-read .pl-text::-webkit-scrollbar-thumb { background: var(--b-line-2); }
 
@@ -527,10 +542,9 @@ html[data-ui-theme="slate"] #pagePets .fam { background: var(--b-panel); color: 
 html[data-ui-theme="slate"] #pagePets .fam.cur { color: var(--text-strong); }
 html[data-ui-theme="slate"] #pagePets .ab { background: var(--b-raised); border-color: transparent; border-radius: 10px; }
 html[data-ui-theme="slate"] #pagePets .ab input[type=number] { background: var(--b-panel); }
-html[data-ui-theme="slate"] #pagePets :is(.pet canvas, .who canvas) { background: var(--b-raised); border: 0; }
-html[data-ui-theme="slate"] #pagePets .pet { border-radius: 8px; background: transparent; }
-html[data-ui-theme="slate"] #pagePets .pet:hover { background: var(--b-raised); border-color: transparent; }
-html[data-ui-theme="slate"] #pagePets .pet.on { background: var(--b-lit); border-color: var(--b-ink); }
+html[data-ui-theme="slate"] #pagePets .who canvas { background: var(--b-raised); border: 0; }
+html[data-ui-theme="slate"] #pagePets .who .rarsel { border: 0; background: none; color: var(--c); }
+html[data-ui-theme="slate"] #pagePets .fam:hover { background: var(--b-raised); }
 html[data-ui-theme="slate"] #pagePets .eff > div { border-color: transparent; }
 html[data-ui-theme="slate"] #pagePets .arena { border: 0; border-radius: 10px; }
 html[data-ui-theme="slate"] #pagePets .who .lockbtn { background: transparent; border-color: var(--b-line); border-radius: 999px; }
@@ -540,7 +554,10 @@ html[data-ui-theme="slate"] #pagePets .used { background: var(--b-raised); borde
 html[data-ui-theme="slate"] #pagePets .used small { color: var(--muted); }
 html[data-ui-theme="slate"] #pagePets .node .pad { background: var(--b-raised); }
 html[data-ui-theme="slate"] #pagePets .node.here .pad { outline: 2px solid var(--c); outline-offset: 3px; }
-html[data-ui-theme="slate"] #pagePets :is(.detail, .lc-best > div, .lc-steps .st) { background: var(--b-raised); border-color: transparent; border-radius: 10px; }
+html[data-ui-theme="slate"] #pagePets :is(.lc-best > button, .lc-tree .gate) { background: var(--b-raised); border-color: transparent; border-radius: 10px; }
+html[data-ui-theme="slate"] #pagePets :is(.lc-best > button, .lc-tree .gate):hover { background: var(--b-hover); border-color: var(--b-line-2); }
+html[data-ui-theme="slate"] #pagePets .lc-best > [aria-pressed="true"] { background: var(--b-lit); border-color: var(--b-ink); }
+html[data-ui-theme="slate"] #pagePets .lc-tree { background: none; border-color: var(--b-line); border-radius: 10px; }
 html[data-ui-theme="slate"] #pagePets .lc-table tbody tr.on { background: var(--b-lit); }
 html[data-ui-theme="slate"] #pagePets .tip { background: var(--b-panel); border-color: var(--b-line-2); border-radius: 10px; }
 
@@ -595,32 +612,30 @@ html[data-ui-theme="slate"] body[data-home="ring"] #pageHome .home-head h1.home-
 :host([data-ui-theme="slate"]) .panel-title { border-bottom-color: #23282e; }
 :host([data-ui-theme="slate"]) .panel-title b { font-weight: 600; color: #f4f5f7; }
 
-:host([data-ui-theme="slate"]) :is(.section-label, .chosen-head, .chosen-kind, .list-head),
-:host([data-ui-theme="slate"]) .filter-box-head > span { font-size: 12.5px; font-weight: 600; color: #9ba3ad; }
-:host([data-ui-theme="slate"]) .chosen-kind { font-size: 11.5px; }
-:host([data-ui-theme="slate"]) .filter-box { background: transparent; border: 0; padding: 0; margin-top: 14px; }
+:host([data-ui-theme="slate"]) :is(.filter-box-head > span, .ways-head, .combo-workbench-title strong) { font-size: 12px; font-weight: 600; color: #9ba3ad; }
 
 /* Somewhere to type, and a plain button. */
 :host([data-ui-theme="slate"]) input { background: #20242a; border: 1px solid #2b3037; border-radius: 10px; padding: 8px 12px; }
 :host([data-ui-theme="slate"]) input:focus { border-color: #6aa5ff; outline: 2px solid rgb(106 165 255 / .35); }
 :host([data-ui-theme="slate"]) input[type="range"] { background: transparent; border: 0; padding: 0; accent-color: #6aa5ff; outline: none; }
 :host([data-ui-theme="slate"]) button { background: transparent; border-color: #2b3037; border-radius: 10px; }
-:host([data-ui-theme="slate"]) :is(.stage-tools button, .dye-tools button, .combo-saved-actions button, .panel-expand):hover { background: #282d34; border-color: #3b414a; }
+:host([data-ui-theme="slate"]) :is(.dye-tools button, .look-actions > button, .list-empty button):not(:disabled):hover { background: #282d34; border-color: #3b414a; }
 
 /* Chips and the segmented switches: a pill track, the chosen one a light pill. */
-:host([data-ui-theme="slate"]) .filter-chip { background: transparent; border: 1px solid #2b3037; border-radius: 999px; color: #9ba3ad; font-weight: 500; font-size: 12px; padding: 4px 11px; }
+:host([data-ui-theme="slate"]) .filter-chip { background: transparent; border: 1px solid #2b3037; border-radius: 999px; color: #9ba3ad; font-weight: 500; font-size: 12px; padding: 2px 9px; }
 :host([data-ui-theme="slate"]) .filter-chip:hover { background: #282d34; border-color: #3b414a; color: #fff; }
 :host([data-ui-theme="slate"]) .filter-chip.chosen { background: #e9ebee; border-color: #e9ebee; color: #101214; font-weight: 600; }
-:host([data-ui-theme="slate"]) :is(.world-mode, .studio-theme-controls, .library-modes, .browse-mode-switch, .dye-target-switch) {
+:host([data-ui-theme="slate"]) .filter-chip.chosen small { color: #4a515b; }
+:host([data-ui-theme="slate"]) :is(.world-mode, .studio-theme-controls, .stage-camera, .dye-target-switch) {
   background: #20242a; border: 1px solid #2b3037; border-radius: 999px; padding: 2px; gap: 2px; overflow: visible;
 }
-:host([data-ui-theme="slate"]) :is(.world-mode, .studio-theme-controls, .library-modes, .browse-mode-switch) button,
+:host([data-ui-theme="slate"]) :is(.stage-tools button, .list-tabs button),
 :host([data-ui-theme="slate"]) .dye-target-tab {
   background: transparent; border: 0; border-radius: 999px; color: #9ba3ad; font-weight: 500;
 }
-:host([data-ui-theme="slate"]) :is(.world-mode, .studio-theme-controls, .library-modes, .browse-mode-switch) button:hover,
+:host([data-ui-theme="slate"]) .stage-tools button:hover,
 :host([data-ui-theme="slate"]) .dye-target-tab:hover { background: transparent; color: #fff; }
-:host([data-ui-theme="slate"]) :is(.world-mode, .studio-theme-controls, .library-modes, .browse-mode-switch) button.selected,
+:host([data-ui-theme="slate"]) :is(.stage-tools button.selected, .list-tabs button.selected),
 :host([data-ui-theme="slate"]) .dye-target-tab.active { background: #e9ebee; color: #101214; font-weight: 600; }
 :host([data-ui-theme="slate"]) .dye-target-box .dye-target-switch { border-radius: 14px; }
 :host([data-ui-theme="slate"]) .dye-target-box .dye-target-tab { border-radius: 12px; }
@@ -628,37 +643,39 @@ html[data-ui-theme="slate"] body[data-home="ring"] #pageHome .home-head h1.home-
 
 /* A class, a skin, a dye: a raised tile; the chosen one a lighter tile in a ring of ink.
    (The viewer names its two lists by id, so they are named the same way here.) */
-:host([data-ui-theme="slate"]) :is(.class-pick, .card, .dye-slot, .chosen-card, .combo-saved-card),
+:host([data-ui-theme="slate"]) :is(.class-pick, .card, .chosen-card, .way, .combo-saved-select),
 :host([data-ui-theme="slate"]) #skins .skin.card,
 :host([data-ui-theme="slate"]) #dyeList .dye.card {
   background: #20242a; border: 1px solid transparent; border-radius: 10px;
 }
-:host([data-ui-theme="slate"]) :is(.class-pick, .card, .dye-slot, .combo-saved-card):hover,
+:host([data-ui-theme="slate"]) :is(.class-pick, .card, button.way, .combo-saved-select):hover,
 :host([data-ui-theme="slate"]) #skins .skin.card:hover,
 :host([data-ui-theme="slate"]) #dyeList .dye.card:hover { background: #282d34; border-color: #3b414a; }
-:host([data-ui-theme="slate"]) :is(.class-pick.chosen, .card.chosen, .dye-slot.active, .class-pick.class-folded, .combo-saved-card.current),
+:host([data-ui-theme="slate"]) :is(.class-pick.chosen, .card.chosen, .combo-saved-card.current .combo-saved-select),
 :host([data-ui-theme="slate"]) #skins .skin.card.chosen,
 :host([data-ui-theme="slate"]) #dyeList .dye.card.chosen {
   background: #30353d; border-color: #e9ebee; color: #fff;
 }
 :host([data-ui-theme="slate"]) .all-pick .all-glyph { color: #9ba3ad; }
-:host([data-ui-theme="slate"]) :is(.thumb, .chosen-art, .dye-preview, .combo-saved-preview) { background: #181b1f; border-color: transparent; border-radius: 8px; }
+:host([data-ui-theme="slate"]) :is(.thumb, .dye-preview) { background: #181b1f; border-color: transparent; border-radius: 8px; }
+:host([data-ui-theme="slate"]) :is(.chosen-art, .way, .combo-saved-select, .give-face, .class-pick) .thumb { background: transparent; }
+:host([data-ui-theme="slate"]) :is(button.chosen-main, .chosen-actions button, .way-set button, .combo-delete) { border-color: transparent; border-radius: 8px; }
+:host([data-ui-theme="slate"]) :is(button.chosen-main, .chosen-actions button, .way-set button):hover { background: #282d34; }
+:host([data-ui-theme="slate"]) .way.way-from { background: transparent; }
 :host([data-ui-theme="slate"]) .card-copy b { font-weight: 600; }
 :host([data-ui-theme="slate"]) .chosen-name { font-weight: 600; }
 
 /* The one that does the thing. */
-:host([data-ui-theme="slate"]) :is(.chosen-open, .combo-dialog-save, .combo-use) {
+:host([data-ui-theme="slate"]) .combo-dialog-save {
   background: #6aa5ff; border: 1px solid #6aa5ff; color: #07111f; font-weight: 600; border-radius: 10px;
 }
-:host([data-ui-theme="slate"]) :is(.chosen-open, .combo-dialog-save, .combo-use):hover { background: #8bbaff; border-color: #8bbaff; filter: none; }
-:host([data-ui-theme="slate"]) .save-combo { border-color: #2b3037; border-radius: 999px; }
-:host([data-ui-theme="slate"]) .save-combo:hover { background: #282d34; border-color: #3b414a; }
+:host([data-ui-theme="slate"]) .combo-dialog-save:hover { background: #8bbaff; border-color: #8bbaff; filter: none; }
 
 /* The stage and what stands round it. */
 :host([data-ui-theme="slate"]) .stage-body canvas, :host([data-ui-theme="slate"]) .sandbox-stack { border-radius: 10px; }
-:host([data-ui-theme="slate"]) .combo-workbench { background: transparent; border-color: #23282e; }
-:host([data-ui-theme="slate"]) .combo-shelf-empty { color: #848d99; }
+:host([data-ui-theme="slate"]) .give-menu { background: #20242a; border: 1px solid #3b414a; border-radius: 12px; }
+:host([data-ui-theme="slate"]) .give-row { border-color: transparent; }
+:host([data-ui-theme="slate"]) .give-row:not([aria-disabled]):is(:hover, :focus-visible) { background: #30353d; }
 :host([data-ui-theme="slate"]) .combo-dialog { background: #181b1f; border: 1px solid #3b414a; border-radius: 16px; }
 :host([data-ui-theme="slate"]) .combo-dialog-backdrop { background: rgb(8 9 11 / .72); }
 :host([data-ui-theme="slate"]) .panel-resize-grip::after { background: #3b414a; }
-:host([data-ui-theme="slate"]) .sandbox-place { color: #9ba3ad; }

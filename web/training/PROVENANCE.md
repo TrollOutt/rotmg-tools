@@ -9,12 +9,14 @@ No licence file was found in that tree and the upstream README gives no reuse li
 - `engine.js`: the archive's `webgame.js`, wrapped as a pure factory with strict
   JSDoc types. Mechanics and 60 Hz simulation are retained. English messages
   replace French messages; no damage, collision or enemy rules were redesigned.
-- `ui.html`, `ui.css`, `ui_*.js`: the archive's wizard, equipment controls, pause,
-  results, best-run path and animated backdrop, adapted to English and the host.
+- `ui_*.js`: the archive's equipment rules, pause, results, best-run path and
+  animated backdrop, adapted to English and the host. The lobby (`ui.html`,
+  `shell.css`) and the look of every screen (`ui.css`) are Realm Tools' own and
+  replace the archive's five-step wizard.
 - `renderer.js`, `loop.js`: rendering and loop code from the supplied template's
   renderer, with the UI assembly split into source files. No generated standalone
   HTML or assembled `web.tpl.html` is a build input. Python is not required.
-- `room.json`, `assets/sprites.json`, all twelve PNGs and two WOFF2 fonts:
+- `room.json`, `assets/sprites.json`, all twelve PNGs and the Inter WOFF2 font:
   copied from the user archive. The archive itself remains untouched.
 
 ## Derivation and accuracy
@@ -64,8 +66,8 @@ Healing, Damaging, Dazed, Armored and every secondary item effect are excluded.
 The Index status catalogue establishes that Invulnerable does not block
 Bleeding/status damage; that existing engine behaviour is preserved.
 HP/DEF/SPD are editable equipped totals: selecting gear does not add worn stats
-again. An explicit button applies the Index's class caps rather than silently
-overwriting user totals on a class change.
+again. Choosing a class applies its Index caps; one click then gives the
+character's Theory Crafting build, those caps, or the simulator's two presets.
 
 ## Temporary max-HP consumables (Training Ground 3)
 
@@ -170,15 +172,16 @@ this simulator's animated character/room fixture; no second catalogue is added.
 
 ## Fonts
 
-Unmodified supplied Inter and Press Start 2P WOFF2 files are distributed with
+Unmodified Inter and Grenze Gotisch (latin) WOFF2 files are distributed with
 their complete copyright notices and SIL Open Font License 1.1 texts:
 
 - [Inter-OFL.txt](fonts/Inter-OFL.txt), retrieved from
   https://github.com/rsms/inter/blob/master/LICENSE.txt
-- [PressStart2P-OFL.txt](fonts/PressStart2P-OFL.txt), retrieved from
-  https://github.com/google/fonts/blob/main/ofl/pressstart2p/OFL.txt
+- [GrenzeGotisch-OFL.txt](fonts/GrenzeGotisch-OFL.txt), from the
+  `@fontsource-variable/grenze-gotisch` package, as the font itself: the titles
+  of the boss trainer use the same one.
 
-The archive did not include those licence texts. No RIN picture or ChronoType
+The archive did not include Inter's licence text. No RIN picture or ChronoType
 font is carried.
 
 ## Level and menu layout
@@ -192,11 +195,18 @@ and saved settings are forced to it, so every scenario, fixture and best-run key
 keeps its previous meaning. Older saves that stored another level are read with
 that field ignored; their records stay under their existing keys.
 
-The five settings steps are laid out to fit the window without a scrollbar of
-their own (two-column cards, one-line stat rows, text that collapses on short
-windows). On phones the key map and the long explanations are dropped because the
-game itself needs a keyboard. These are interface changes only: no rule, damage,
-collision or timing value is touched.
+The menu is one screen, a twin of the boss trainer's preparation screen in this
+room's colours: the character and its three totals on the left, the fight's
+settings and the way in at the centre, the King and the best run on the right.
+The prepared swaps, the max-HP boost, the handicap and the controls open lists
+of their own. The damage shown under each projectile is the engine's own formula
+(`onHit`) for the totals chosen; `tests/training-swaps.test.js` compares the two.
+In touch play a tap on the arena is the space bar. These are interface changes
+only: no rule, damage, collision or timing value is touched.
+
+The class pictures are the client's, from the Theory Crafting sheet:
+`tools/build-training.js` cuts each class standing and its three walking frames
+into `training/classes.png`.
 
 ## Build
 

@@ -137,13 +137,6 @@
   --dim: #a39cb1;
 }
 
-/* The front page's cards lay a film of their own over their background; on a picture it would hide it. */
-.home-card.ui-textured .home-card-film {
-  background: transparent !important;
-  box-shadow: none !important;
-  filter: none !important;
-}
-
 /* ---------------- frame: ornate ---------------- */
 /*
  * A three-pixel rail - dark at the very edge, then the metal - with a soft

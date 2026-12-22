@@ -13,11 +13,12 @@ module.exports = function(sources, raw, withEngine = true, globals = {}) {
     numbersFor, optimiseSteps, optimise, optimiseAsync, scoreOf, goalsOf, bestAlone, shareOf, sharesOf, aimOf, accessible, beatenOnes, enchantsFor, itemsFor, compatibleItemsFor,
     setGearInfo(value) { gearInfo = value; },
     indexItemAliases, fresh, GOALS, loadStatusInfo, effectsFor, fxOf, durationOf,
-    distanceControl, wireDistance, syncDistance, normaliseDistance, distanceOf, packBuild, unpackBuild, recall, keep, sayGoal,
+    distanceControl, wireDistance, syncDistance, normaliseDistance, distanceOf, packBuild, unpackBuild, takeAddress, recall, keep, sayGoal,
+    tabsNow() { return { tabs, onTab, build }; },
     recalled() { build = tabs[onTab]; return build; },
     setStatusInfo(value) { statusInfo = value; },
     limitedFrom, setLimited(value) { limitedNames = value; },
-    prepareAccessible, searchItems, handoverFor, buildHandover, gearSignature, alternativesOf, bareOf,
+    prepareAccessible, searchItems, setSlots, mended, shortEnch, doesEnch, goalMeasure, withoutPiece, wearing, gainOf, byGain, putOn, noteUndo, undoLast, upgradesFrom, measuredLike, fightFigures, slotApart, lasting, movedBy, handoverFor, buildHandover, gearSignature, alternativesOf, bareOf, firesAtOnce, rateSays,
     progression(catalogue, saved) { access = catalogue; profile = saved; beatenSearch.invalidate(); },
     configure(raw) {
       profile = { version: 1, mode: 'best', zones: [] };

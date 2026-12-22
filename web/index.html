@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="pet-fame.css">
   <link rel="stylesheet" href="snake-board.css">
   <link rel="stylesheet" href="winter-scene.css">
+  <link rel="stylesheet" href="site-nav.css">
   <link rel="stylesheet" href="ui-style.css" data-ui-style>
   <link rel="stylesheet" href="themes/old-school.css" data-ui-theme-sheet>
   <link rel="stylesheet" href="themes/slate.css" data-ui-theme-sheet>
@@ -16,6 +17,44 @@
   <link rel="stylesheet" href="./theme-ui-test.css"> -->
 </head>
 <body>
+<script data-first-frame>
+/*
+ * What the first frame shows, said before anything is drawn.
+ *
+ * The page is one long document, and app.js, which decides what stands on it,
+ * is at its end: until it had all arrived a visitor was shown the cards the
+ * front page keeps for a copy with no atlas beside it, and then everything
+ * jumped. So the few answers the stylesheet waits for are given here: which
+ * page was asked for, the reader's own look, and - on the front page - whether
+ * this window has the ring or the column, and how much room the world takes.
+ * app.js says all of it again, and tests/first-frame.test.js holds the two to
+ * the same arithmetic. With no scripts at all, the cards stand as they did.
+ */
+(function () {
+  var body = document.body, root = document.documentElement, W = innerWidth, H = innerHeight;
+  var asked = /^#\/?(enchant|theory|fame|index|skins|news|pets|characters)(\?|$)/.exec(location.hash);
+  body.dataset.page = asked ? asked[1] : 'home';
+  var look = {};
+  try { look = JSON.parse(localStorage.getItem('rotmg-ui-style-v2')) || {}; } catch (e) { /* the site's own */ }
+  if (/^(old-school|slate)$/.test(look.theme)) root.dataset.uiTheme = look.theme;
+  root.dataset.uiNav = /^(side|menu)$/.test(look.nav) ? look.nav : 'bar';
+  if (asked) {
+    if (asked[1] === 'theory' || asked[1] === 'index') body.dataset.loading = asked[1];   // its empty frames (app.js, LOADS)
+    return;
+  }
+  var edge = Math.max(20, Math.min(48, Math.round(W * .02))), half = W / 2 - edge;
+  var across = half / (1.09 + 310 / 164);
+  if (across < 164 * .85) across = (half - 310 * .85) / 1.09;
+  else if (across > 164 * 1.7) across = (half - 310 * 1.7) / 1.09;
+  var world = Math.min(.225 * H, 280, (H - 2 * edge) / 3.3 * 164 / 94, across);
+  var wheel = world >= 140 && !(window.matchMedia && matchMedia('(hover: none)').matches);
+  body.dataset.home = 'ring';
+  body.dataset.ring = wheel ? 'wheel' : 'list';
+  if (!wheel) { body.dataset.first = 'list'; return; }
+  body.style.setProperty('--core', Math.round(world * 2) + 'px');
+  body.style.setProperty('--core-room', Math.round(world * 2.32) + 'px');
+})();
+</script>
 <!-- A quiet field of stars, shared by every tool page so each one reads as
      the same sky the atlas floats in. The way in keeps its own realm and its
      own planet; this only shows once you have left it. Pure CSS: nothing
@@ -148,7 +187,7 @@
          hand, carried as a picture because no font here can say it. The words
          stay as the picture's alt, which is what a reader hears and what
          shows if the file is ever missing. -->
-    <h1 class="home-mark"><img class="ring-drift" data-art="assets/ring/realm-tools.png" alt="Realm Tools" width="900" height="262"></h1>
+    <h1 class="home-mark"><img class="ring-drift" src="assets/ring/realm-tools.png" data-art="assets/ring/realm-tools.png" alt="Realm Tools" width="900" height="262"></h1>
     <p id="seen" class="seen" hidden>
       <span><b id="seenAll">&ndash;</b> visitors total</span>
       <span><b id="seenToday">&ndash;</b> today</span>
@@ -158,7 +197,7 @@
 
   <div class="home-notes">
     <button type="button" class="news-bell" data-go="news">
-      <span class="news-bell-glyph" aria-hidden="true">🔔</span>
+      <span class="news-bell-art" aria-hidden="true"></span>
       <span class="news-bell-words"><span class="news-bell-kick"></span><span class="news-bell-text">What's New</span></span>
       <span class="news-bell-dot" aria-hidden="true"></span>
     </button>
@@ -240,7 +279,7 @@
       <img class="home-card-art" data-art="Page Art/Forge.png" alt="">
       <span class="home-card-title">Theory Crafting</span>
       <span class="home-card-line">What a build would actually do.</span>
-      <small>Dress a class in anything the game has, enchant every slot, and watch the damage move as the enemy's armour rises. Then let it hunt for something better.</small>
+      <small>Dress a class in anything the game has, enchant every slot, and watch the damage move as the enemy's defense rises. Then let it hunt for something better.</small>
       <em class="home-card-go">Open →</em>
     </button>
 
@@ -310,10 +349,6 @@
       <iframe id="realmFrame" title="Realm Atlas" loading="lazy"></iframe>
       <span class="globe-glass" aria-hidden="true"></span>
       <span class="globe-name"><b>Realm Atlas</b></span>
-      <!-- The clouds, put away and brought back. Shown by app.js only while the
-           atlas says there is weather in the way at the zoom it is at. -->
-      <button type="button" id="globeSky" class="globe-sky" aria-pressed="false"
-        aria-label="Hide the clouds" title="Hide the clouds" hidden><span class="globe-sky-art struck" aria-hidden="true"></span></button>
       <button type="button" id="globeShut" class="globe-shut" aria-label="Close the atlas">✕</button>
       <!-- A thing the atlas's panel points at, shown from the Index over that
            panel rather than by leaving the map. Filled by app.js. -->
@@ -321,7 +356,7 @@
         <!-- The same handle the atlas panel has, since the record lies over it. -->
         <div id="atlasIndexGrip" class="atlas-index-grip" title="drag to widen · double-click to reset"></div>
         <header class="atlas-index-head">
-          <button type="button" id="atlasIndexBack" class="atlas-index-back"><span aria-hidden="true">←</span> <span data-back="zone">Back to the zone</span><span data-back="record" hidden>Back</span></button>
+          <button type="button" id="atlasIndexBack" class="atlas-index-back"><span aria-hidden="true">×</span></button>
           <button type="button" id="atlasIndexFull" class="atlas-index-full" title="Leave the atlas for this record's Index page">Open in the Index <span aria-hidden="true">→</span></button>
         </header>
         <p id="atlasIndexWait" class="atlas-index-wait" hidden>Reading the Index…</p>
@@ -352,18 +387,19 @@
     <button type="button" class="link-button back" data-go="home">← All tools</button>
     <h1>Pet Fame Calculator</h1>
     <span class="fame-avail pf-tabs" id="pfTabs" role="tablist"><button type="button" class="filter-chip on" role="tab" aria-selected="true" data-t="calc">Calculator</button><button type="button" class="filter-chip" role="tab" aria-selected="false" data-t="cheap">Cheapest Legendary</button></span>
+    <div id="pfWhose" data-i18n-skip hidden></div>
     <div class="masthead-row">
-      <span class="lbl calc-only">Level to max</span>
-    <span class="fame-avail calc-only" id="pfUpTo"><button class="filter-chip" data-v="1">1st ability</button><button class="filter-chip" data-v="2">1st + 2nd</button><button class="filter-chip on" data-v="3">All 3</button></span>
-    <span class="lbl calc-only">Your yard</span>
-    <select id="pfYard" class="yard-sel calc-only" title="The yard you already own. It rises with the road: fusing into a rarity needs that rarity's yard."><option value="0">Common</option><option value="1">Uncommon</option><option value="2">Rare</option><option value="3">Legendary</option><option value="4">Divine</option></select>
-    <span class="lbl">Pay with</span>
-    <span class="fame-avail" id="pfPay"><button class="filter-chip on" data-v="fame">Fame</button><button class="filter-chip" data-v="gold">Gold</button></span>
+      <span class="pf-set" id="pfUpToSet"><span class="lbl">Level to max</span>
+    <span class="fame-avail" id="pfUpTo"><button class="filter-chip" data-v="1">1st ability</button><button class="filter-chip" data-v="2">1st + 2nd</button><button class="filter-chip on" data-v="3">All 3</button></span></span>
+    <span class="pf-set"><span class="lbl">Your yard</span>
+    <select id="pfYard" class="yard-sel" aria-label="Your yard" title="The yard you already own. It rises with the road: fusing into a rarity needs that rarity's yard."><option value="0">Common</option><option value="1">Uncommon</option><option value="2">Rare</option><option value="3">Legendary</option><option value="4">Divine</option></select></span>
+    <span class="pf-set"><span class="lbl">Pay with</span>
+    <span class="fame-avail" id="pfPay"><button class="filter-chip on" data-v="fame">Fame</button><button class="filter-chip" data-v="gold">Gold</button></span></span>
     </div>
   </header>
   <div class="pf-grid">
     <div class="pf-main">
-    <section class="card">
+    <section class="card pf-c-pets">
       <header><span class="step-badge">1</span><h2>Pets</h2><span class="header-aside" id="pfPetCount"></span></header>
       <div class="pf-body">
         <div class="gems" id="pfRarity" role="group" aria-label="Narrow the pets to a rarity"></div>
@@ -375,37 +411,35 @@
 
     <div class="pf-col pf-center">
       <div class="pf-top">
-        <section class="card">
+        <section class="card pf-c-yard">
           <header><h2>In the yard</h2><span class="fame-avail" id="pfModes" style="margin-left:auto"><button class="filter-chip on" data-m="action">Action</button><button class="filter-chip" data-m="walk">Walk</button><button class="filter-chip" data-m="attack">Attack</button></span></header>
-          <div class="arena"><canvas id="pfArena"></canvas><span class="tag" id="pfArenaTag"></span></div>
+          <div class="arena"><canvas id="pfArena"></canvas><span class="caps" id="pfArenaTag"></span></div>
         </section>
-        <section class="card">
-          <header><span class="step-badge">2</span><h2>Your pet</h2><span class="header-aside">drag a level — the road follows</span></header>
+        <section class="card pf-c-pet">
+          <header><span class="step-badge">2</span><h2>Your pet</h2><p class="hint" id="pfHint"></p></header>
           <div class="pf-body">
             <div class="who" id="pfWho"></div>
-            <div id="pfAbs" style="display:grid;gap:4px"></div>
-            <p class="hint" id="pfHint"></p>
+            <div id="pfAbs" class="abs"></div>
           </div>
         </section>
       </div>
-      <section class="card">
-        <header><span class="step-badge">3</span><h2>Road to Divine</h2><span class="header-aside">drag the white line — the levels follow</span></header>
+      <section class="card pf-c-road">
+        <header><span class="step-badge">3</span><h2>Road to Divine</h2><span class="fame-avail" id="pfCount" role="group"></span></header>
         <div class="pf-body">
           <div class="road" id="pfRoad"></div>
-          <div class="chart"><svg id="pfChart"></svg></div>
-          <div class="legend" id="pfLegend"></div>
-          <div class="readout" id="pfReadout"></div>
+          <div class="chart"><svg id="pfChart"></svg><div class="legend" id="pfLegend"></div></div>
+          <div class="readout" id="pfReadout" data-i18n-skip></div>
         </div>
       </section>
     </div>
 
     <div class="pf-col pf-right">
-      <section class="card">
+      <section class="card pf-c-eff">
         <header><span class="step-badge">4</span><h2>What it does</h2><span class="header-aside">at your level · at level 100</span></header>
         <div class="eff" id="pfEff"></div>
       </section>
-      <section class="card">
-        <header><span class="step-badge">5</span><h2>Food</h2><span class="header-aside" id="pfFoodHead"></span></header>
+      <section class="card pf-c-food">
+        <header><span class="step-badge">5</span><h2>Food</h2></header>
         <div class="pf-body">
           <div class="used" id="pfUsed"></div>
           <div class="sortbar"><span>Sort by</span><span class="fame-avail" id="pfFoodSort"><button class="filter-chip" data-s="value"></button><button class="filter-chip" data-s="fp">FP given</button></span></div>
@@ -414,14 +448,13 @@
       </section>
     </div>
   </div>
-    <!-- The cheapest way to one Legendary pet: every egg to start from, priced like the calculator. -->
+    <!-- The cheapest way to one Legendary pet: every egg to start from, priced like the calculator, and its fusions as a tree. -->
     <section class="card pf-cheap" id="pfCheap" hidden>
-      <header><h2>Cheapest road to Legendary</h2><span class="header-aside">no feeding: only the fusions, and the yard if you do not have it yet</span><label class="lc-yard">Yard you already own <select id="pfCheapYard"><option value="0">Common</option><option value="1">Uncommon</option><option value="2">Rare</option><option value="3">Legendary</option><option value="4">Divine</option></select></label></header>
+      <header><h2>Cheapest road to Legendary</h2><span class="fame-avail" id="pfGoal" role="group"></span><span class="lc-pick"><select id="pfEggs"></select></span><span class="lc-pick" hidden><select id="pfCheapFood"></select></span></header>
       <div class="pf-body">
-        <div class="lc-best" id="pfBest"></div>
-        <div class="lc-wrap"><table class="lc-table" id="pfRoutes"></table></div>
-        <div class="lc-steps" id="pfSteps"></div>
-        <p class="hint" id="pfCheapNote"></p>
+        <div class="lc-best" id="pfBest" data-i18n-skip></div>
+        <div class="lc-tree" id="pfTree" data-i18n-skip></div>
+        <div class="lc-wrap"><table class="lc-table" id="pfRoutes" data-i18n-skip></table></div>
       </div>
     </section>
   </div>
@@ -509,66 +542,12 @@
       was a scroll away; at the head of the results it pushed the plan down.
     -->
     <section id="itemOptimizer" class="card enchant-optimizer" hidden>
-      <header>
-        <h2>Optimize Build For</h2>
-      </header>
-
-      <div id="itemOptimizeGoals" class="tc-goals">
-        <div class="tc-goal-row">
-          <span>
-            <button type="button" class="tc-goal is-on"
-              data-item-goal="dps" style="--tint:#e08a3c">
-              <span class="tc-dot"></span>Damage a second
-            </button>
-          </span>
-        </div>
-
-        <div class="tc-goal-row">
-          <span>
-            <button type="button" class="tc-goal"
-              data-item-goal="stat:hp" style="--tint:#58cfda">
-              <span class="tc-dot"></span>Life
-            </button>
-            <button type="button" class="tc-goal"
-              data-item-goal="stat:mp" style="--tint:#f4d24c">
-              <span class="tc-dot"></span>Magic
-            </button>
-            <button type="button" class="tc-goal"
-              data-item-goal="stat:att" style="--tint:#ca46dd">
-              <span class="tc-dot"></span>Attack
-            </button>
-            <button type="button" class="tc-goal"
-              data-item-goal="stat:def" style="--tint:#8b9cb3">
-              <span class="tc-dot"></span>Defence
-            </button>
-            <button type="button" class="tc-goal"
-              data-item-goal="stat:spd" style="--tint:#58da6e">
-              <span class="tc-dot"></span>Speed
-            </button>
-            <button type="button" class="tc-goal"
-              data-item-goal="stat:dex" style="--tint:#ff5f2a">
-              <span class="tc-dot"></span>Dexterity
-            </button>
-            <button type="button" class="tc-goal"
-              data-item-goal="stat:vit" style="--tint:#dd0c32">
-              <span class="tc-dot"></span>Vitality
-            </button>
-            <button type="button" class="tc-goal"
-              data-item-goal="stat:wis" style="--tint:#4b9be7">
-              <span class="tc-dot"></span>Wisdom
-            </button>
-          </span>
-        </div>
-      </div>
-
-      <div class="tc-calc-row">
-        <p id="itemOptimizeHint" class="note off"></p>
-        <button type="button" id="itemOptimizeRun" class="tc-run">
-          Optimize
-        </button>
-      </div>
-
-     </section>
+      <h2 id="itemOptimizeTitle"></h2>
+      <div id="itemOptimizeGoals" class="item-goals"></div>
+      <div id="itemOptimizeHint" class="optimize-said" role="status"></div>
+      <button type="button" id="itemOptimizeUndo" class="tc-undo" hidden></button>
+      <button type="button" id="itemOptimizeRun" class="tc-run"></button>
+    </section>
 
     <!-- ------------------------------------------------------------ -->
     <section class="column config" aria-label="Configuration">
@@ -576,32 +555,15 @@
       <section class="card step" data-step="1">
         <header><span class="step-badge">1</span><h2>The Item</h2></header>
 
-        <!-- Nothing chosen yet: one call to action, nothing else to look at. -->
-        <button id="itemEmpty" type="button" class="item-empty">
-          <span class="item-empty-icon">⌕</span>
-          <span><b>Choose your item</b><small id="itemEmptyCount">Search the catalogue — the slot, dust and base come with it</small></span>
-        </button>
-
         <input id="awakenedItem" type="hidden">
 
         <!-- Everything the item settles on its own, shown rather than asked. -->
         <div id="itemCard" class="item-card" hidden></div>
 
+        <!-- The rarity of the copy: four keys (app.js), over the field they fill in. -->
         <div id="raritySection" hidden>
-          <label class="field rarity-field" title="Rarity is rolled when the item drops, so it is the one thing the item's name cannot tell us.">
-            <span class="field-label">How many enchantment slots does <em>your copy</em> have?</span>
-            <span class="field-control tier">
-              <img id="rarityIcon" class="field-icon" alt="">
-              <select id="rarity">
-                <option value="">Choose a rarity…</option>
-                <option value="1">Uncommon — 1 slot</option>
-                <option value="2">Rare — 2 slots</option>
-                <option value="3">Legendary — 3 slots</option>
-                <option value="4">Divine — 4 slots</option>
-              </select>
-            </span>
-          </label>
-          <p class="note off">Rarity is rolled when the item drops, so it is the one thing the item's name cannot tell us.</p>
+          <select id="rarity" hidden><option value=""></option><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option></select>
+          <div id="rarityKeys" class="rarity-keys"></div>
         </div>
 
         <details id="manualOverride" class="manual">
@@ -639,7 +601,7 @@
           </div>
         </details>
 
-        <p id="awakenedStatus" class="note off">Name the item and its slot, its dust and its special base are filled in for you.</p>
+        <p id="awakenedStatus" class="note" hidden></p>
       </section>
 
       <section class="card step" data-step="2">
@@ -651,14 +613,6 @@
         <div id="slotList" class="slot-list"></div>
         <p id="slotHint" class="note" hidden></p>
         <p id="calculateHint" class="note" hidden></p>
-
-        <fieldset id="tiers" class="tiers" hidden disabled>
-          <legend>Accepted tiers of the target</legend>
-          <label><input type="checkbox" value="1" checked><span>I</span></label>
-          <label><input type="checkbox" value="2" checked><span>II</span></label>
-          <label><input type="checkbox" value="3" checked><span>III</span></label>
-          <label><input type="checkbox" value="4" checked><span>IV</span></label>
-        </fieldset>
       </section>
 
     </section>
@@ -714,9 +668,6 @@
   <header class="masthead">
     <button type="button" class="link-button back" data-go="home">← All tools</button>
     <h1>Characters</h1>
-    <div class="masthead-row">
-      <div class="status">One list every tool shares: open a character in a tool and it brings its own tab with it.</div>
-    </div>
   </header>
   <div id="charactersRoot" class="roster"></div>
 </div>
@@ -725,22 +676,19 @@
   <header class="masthead">
     <button type="button" class="link-button back" data-go="home">← All tools</button>
     <h1>Fame Sweep</h1>
-    <div class="masthead-row">
-      <label class="base-fame">Your base fame
-        <input id="fameBase" type="number" min="0" step="100" value="0" inputmode="numeric">
-      </label>
-      <div class="fame-avail" role="group" aria-label="Which dungeons to show">
-        <button type="button" class="filter-chip on" data-avail="standard">In the realm all year</button>
-        <button type="button" class="filter-chip" data-avail="seasonal">Seasonal</button>
-        <button type="button" class="filter-chip" data-avail="other">Event</button>
-      </div>
-      <button id="fameReset" type="button" class="act-button">Clear the ticks</button>
-    </div>
+    <!-- One tab per character: each keeps its own ticks and base fame. -->
+    <div id="fameTabs" class="tab-bar fame-tabs" role="tablist"></div>
   </header>
-
-  <!-- One tab per character: each keeps its own ticks and base fame. -->
-  <div id="fameTabs" class="tab-bar fame-tabs" role="tablist"></div>
   <p id="fameTabNote" class="tab-note fame-tab-note" role="status" hidden></p>
+
+  <!-- The sum the page is for, on one line that never leaves the screen. -->
+  <section class="fame-sum">
+    <label class="base-fame">Your base fame
+      <input id="fameBase" type="number" min="0" step="100" value="0" placeholder="0" inputmode="numeric">
+    </label>
+    <div id="fameTotals" class="fame-parts"></div>
+    <div id="fameNow" class="fame-now" role="status"></div>
+  </section>
 
   <main class="layout">
     <section class="column config" aria-label="What to go for">
@@ -751,13 +699,7 @@
 
       <section class="card step" id="fameNextCard" hidden>
         <header><span class="step-badge">2</span><h2>Do This Next</h2></header>
-        <p class="note">Two birds with one stone: the runs that tick the most boxes in what you picked.</p>
         <div id="fameNext" class="fame-next"></div>
-      </section>
-
-      <!-- The sum, where a sum belongs. -->
-      <section class="card fame-tally">
-        <table id="fameTotals"></table>
       </section>
     </section>
 
@@ -765,10 +707,17 @@
       <section class="card">
         <header>
           <h2>Dungeons</h2>
+          <span id="fameLegend" class="fame-legend"></span>
           <span class="header-aside" id="fameTickedCount"></span>
+          <button id="fameReset" type="button" class="act-button">Clear the ticks</button>
         </header>
         <div class="fame-controls">
           <input id="fameSearch" type="search" placeholder="Search a dungeon…" aria-label="Search a dungeon…" autocomplete="off">
+          <div class="fame-avail" role="group" aria-label="Which dungeons to show">
+            <button type="button" class="filter-chip on" data-avail="standard">In the realm all year</button>
+            <button type="button" class="filter-chip" data-avail="seasonal">Seasonal</button>
+            <button type="button" class="filter-chip" data-avail="other">Event</button>
+          </div>
           <select id="fameSort" class="fame-sort" aria-label="Order the dungeons">
             <option value="fame" selected>By fame</option>
             <option value="hard">By difficulty</option>
@@ -791,7 +740,6 @@
     <button type="button" class="link-button back" data-go="home">← All tools</button>
     <h1>Theory Crafting</h1>
     <div class="masthead-row">
-      <div class="status">What a build would do</div>
       <!-- The saved builds, in the header's own row rather than a row of their own. -->
       <div id="tcTabs" class="tab-bar tc-header-tabs" role="tablist" aria-label="Saved builds" hidden></div>
     </div>
@@ -837,6 +785,8 @@
       <section class="card step tc-target" data-step="2">
         <header><span class="step-badge">2</span><h2>The Target</h2>
           <span class="header-aside" id="tcBossSay"></span></header>
+        <!-- The one being fought: its face, its name, its life and its armour. -->
+        <div id="tcFoe" class="tc-foe"></div>
         <div id="tcBosses" class="tc-bosses"></div>
       </section>
 
@@ -845,12 +795,15 @@
       <section class="card step tc-gear-card" data-step="3">
         <header><span class="step-badge">3</span><h2>The Gear</h2>
           <span class="header-aside">
+            <button type="button" id="tcUndoGear" class="link-button" hidden>Put it back</button>
             <button type="button" id="tcShare" class="link-button"
               title="Put this build in the address, so it can be sent to somebody or opened in another tool">copy a link</button></span></header>
         <div id="tcGear" class="tc-gear"></div>
         <div class="tc-gear-foot">
           <!-- The other whole builds the last search found; drawn only when there are some. -->
           <div id="tcAlts" class="tc-alts" role="group" aria-label="Alternative builds" hidden></div>
+          <!-- The single items that would raise what was asked for most; filled from the build worn now. -->
+          <div id="tcNext" class="tc-next" hidden></div>
           <span id="tcTakeNote" class="tc-take-note"></span>
           <button type="button" id="tcTakeAll" class="tc-take"
             title="Open every item of this build, with its enchantments, in its own new Enchant Calculator tab">send build to enchant</button>
@@ -864,7 +817,11 @@
             <button type="button" id="tcAgain" class="link-button">again</button>
           </span></header>
         <canvas id="tcDuel" class="tc-duel"></canvas>
-        <div id="tcNumbers" class="tc-facts"></div>
+        <div class="tc-fight-read">
+          <div id="tcNumbers" class="tc-facts"></div>
+          <!-- The same damage against every armour, a line for each open build. -->
+          <figure id="tcGraph" class="tc-graph"></figure>
+        </div>
         <div id="tcStatus" class="tc-status"></div>
       </section>
 
@@ -960,7 +917,7 @@
       to begin with, so the list opens on everything the item can roll.
     -->
     <div id="pickerKinds" class="picker-kinds" role="group" aria-label="Show only certain enchantments">
-      <button type="button" class="filter-chip" data-kind="AWAKENED" aria-pressed="false">Awoken</button>
+      <button type="button" class="filter-chip" data-kind="AWAKENED" aria-pressed="false">Awakened</button>
       <button type="button" class="filter-chip" data-kind="UNIQUE" aria-pressed="false">Unique</button>
     </div>
     <div id="pickerList" class="picker-list"></div>
@@ -968,6 +925,15 @@
   </div>
 </div>
 
+<script data-first-frame>
+// A tool asked for by its address is what stands there while the scripts below arrive.
+(function (page) {
+  var tool = page !== 'home' && document.getElementById('page' + page[0].toUpperCase() + page.slice(1));
+  if (!tool) return;
+  document.getElementById('pageHome').hidden = true;
+  tool.hidden = false;
+})(document.body.dataset.page);
+</script>
 <script src="locales.js"></script>
 <script src="i18n.js"></script>
 <script src="outline.js"></script>
@@ -1000,6 +966,7 @@
 <script src="fiches-data.js"></script>
 <script src="fiches-c.js"></script>
 <script src="ui-style.js"></script>
+<script src="site-nav.js"></script>
 <script src="skin-viewer-data.js"></script>
 <script src="skin-viewer-animation.js"></script>
 <script type="module" src="skins/app.js"></script>

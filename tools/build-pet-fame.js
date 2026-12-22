@@ -6,7 +6,8 @@
  *
  * Writes
  *   web/assets/pets/pets.png    every pet skin's frames, 32 pixels to a cell
- *   web/assets/pets/foods.png   every pet food, 16 pixels to a cell
+ *   web/assets/pets/foods.png   every pet food, 16 pixels to a cell, then the eggs and what
+ *                               stands in the yard (tools/build-pet-yard.js, run at the end)
  *   web/pet-fame-data.js        where each one is, and what it is worth
  *
  * It reads data/Pets/pets.json (tools/extract-pets.js) for the skins and the
@@ -145,3 +146,4 @@ fs.writeFileSync(path.join(root, 'web', 'pet-fame-data.js'),
   '/* Written by tools/build-pet-fame.js. Do not edit by hand: run it again after a game update. */\n' +
   'var PetFameData = ' + JSON.stringify(out) + ';\n');
 console.log(petList.length + ' pets, ' + frames + ' frames, ' + foods.length + ' foods → web/pet-fame-data.js, web/assets/pets/');
+require('./build-pet-yard')();

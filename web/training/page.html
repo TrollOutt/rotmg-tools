@@ -6,18 +6,19 @@
   <title>Test of Patience — Training Ground · Realm Tools</title>
   <link rel="stylesheet" href="ui.css">
   <link rel="stylesheet" href="shell.css">
-  <link rel="stylesheet" href="ui-style.css" data-ui-style>
 </head>
 <body>
   <nav class="training-top" aria-label="Training Ground navigation">
-    <a class="corner-button" href="../#home">← All tools</a>
-    <span class="training-title"><a href="bosses/">Training Ground</a> <b>Test of Patience</b></span>
-    <button id="gameMenu" class="corner-button" type="button">Settings / pause</button>
+    <a class="pill" href="bosses/">← All bosses</a>
+    <a class="pill" href="../#home" data-site>All tools</a>
+    <b class="training-title">Test of Patience</b>
+    <button id="openKeys" class="pill" type="button" data-drawer="keys" aria-expanded="false">Controls <kbd aria-hidden="true">K</kbd></button>
+    <button id="gameMenu" class="pill" type="button" hidden>Pause</button>
   </nav>
   <p id="loadStatus" role="status">Loading training…</p>
   <!--TRAINING_UI-->
   <canvas id="gameBack" aria-hidden="true"></canvas>
-  <canvas id="c" class="dim" width="1288" height="1008" tabindex="0" aria-label="Test of Patience arena. Keyboard or touch arrows."></canvas>
+  <canvas id="c" class="dim" width="1288" height="1008" tabindex="-1" aria-label="Test of Patience arena. Keyboard or touch arrows."></canvas>
   <div id="touchPad" class="touch-pad" aria-hidden="true"><b data-dir="up"></b><b data-dir="left"></b><b data-dir="right"></b><b data-dir="down"></b></div>
   <script src="data.js"></script>
   <script src="engine.js"></script>
@@ -30,6 +31,5 @@
   <script src="ui_gear.js"></script>
   <script src="ui_bg.js"></script>
   <script src="loop.js"></script>
-  <script src="ui-style.js" data-base="../"></script>
 </body>
 </html>
