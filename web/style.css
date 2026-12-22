@@ -5394,6 +5394,7 @@ body[data-ring="list"] .ring-stage {
 /* Room under the last card for what stands along the foot of the window (the
    season's village, --village, measured by winter-scene.js): the card scrolls
    clear of it instead of ending underneath. */
+body[data-home="cards"] #pageHome,
 body[data-home="ring"][data-ring="list"] #pageHome { padding-bottom: calc(var(--village, 0px) + 18px); }
 body[data-home="ring"][data-ring="list"] #pageHome .training-entry { margin: 0 auto; }
 body[data-ring="list"] .ring-wheel,
