@@ -1,5 +1,5 @@
 import { Renderer } from './renderer.js';
-import { resolveExactTarget } from './contracts.mjs';
+import { resolveExactTarget,offeredSkins,familiesOf,inFamily,skinSearch,SET_FAMILY,SEASONAL_FAMILY,EVENT_FAMILY,OTHER_FAMILIES } from './contracts.mjs';
 
 export const FRAME_MS=300;
 export const ATTACK_PERIOD_MS=600;
@@ -38,7 +38,6 @@ export function filterDyes(dyes,target,query,category){query=String(query||'').t
  */
 export const FACE_AWAY=2,FACE_YOU=3,FACE_SIDE=0;
 export function directionFromPointer(px,py,x,y){const dx=px-x,dy=py-y;if(Math.abs(dx)>Math.abs(dy))return{raw:FACE_SIDE,left:dx<0};return{raw:dy<0?FACE_AWAY:FACE_YOU,left:false}}
-export function familyOrder(a,b){if(a==='Other')return 1;if(b==='Other')return-1;if(a==='Set skins')return 1;if(b==='Set skins')return-1;return a.localeCompare(b)}
 
 function storageGet(key){try{return localStorage.getItem(key)}catch{return null}}
 function storageSet(key,value){try{localStorage.setItem(key,value);return true}catch{return false}}
@@ -61,7 +60,7 @@ export function mount(container=document.getElementById('skinViewerRoot'),option
   const known=viewers.get(container);
   if(known){known.instance?.setActive(true);lastMount=known.promise;return known.promise}
   const entry={instance:null,promise:null};
-  entry.promise=createViewer(container,options).then(instance=>{entry.instance=instance;return instance}).catch(error=>{viewers.delete(container);if(lastMount===entry.promise)lastMount=null;throw error});
+  entry.promise=createViewer(container,options).then(instance=>{entry.instance=instance;return instance}).catch(error=>{viewers.delete(container);if(lastMount===entry.promise)lastMount=null;/* No empty frame of a viewer behind the word that it failed. */if(container.shadowRoot)container.shadowRoot.innerHTML='';throw error});
   viewers.set(container,entry);
   lastMount=entry.promise;
   return entry.promise;
@@ -136,7 +135,7 @@ const inked=(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh,art=1)=>window.RealmOutline?window.
 const indexBridge=viewerData.indexBridge(skins,dyes);
 const canvas=$('canvas'),worldBg=$('worldBg'),fxCanvas=$('fxCanvas'),renderer=new Renderer(canvas),bg=worldBg.getContext('2d'),fx=fxCanvas.getContext('2d'),CLASS_ORDER=['Wizard','Priest','Archer','Rogue','Warrior','Knight','Paladin','Assassin','Necromancer','Huntress','Mystic','Trickster','Sorcerer','Ninja','Samurai','Bard','Summoner','Kensei'];
 classes.sort((a,b)=>{const ai=CLASS_ORDER.indexOf(a.name),bi=CLASS_ORDER.indexOf(b.name);return(ai<0?999:ai)-(bi<0?999:bi)||a.name.localeCompare(b.name)});
-const S={skin:null,seq:null,index:0,left:false,dyes:{clothing:null,accessory:null},last:0,facingRaw:FACE_YOU,attackUntil:0,shooting:false,attackStart:0,attackSpeed:1,nextShotAt:0,projectiles:[],keys:new Set(),world:{x:canvas.width/2,y:canvas.height/2,scale:4},player:{x:0,y:0},spawn:{x:0,y:0},camera:{scale:realmAtlas.px*4},playArea:null,beachArea:null,studioArea:{x0:-20,y0:-13,x1:20,y1:13},beachBeacon:null,modeState:{beach:null,studio:{player:{x:0,y:0},spawn:{x:0,y:0},scale:realmAtlas.px*4}},mapDirty:true,lastMapDraw:0,pointer:{x:canvas.width/2,y:canvas.height/2},className:'',family:'',skinFilterMode:storageGet('skinViewerSkinFilterMode')==='family'?'family':'class',dyeTarget:'clothing',dyeCategory:'all',classOpen:true,familyOpen:true,dyeCategoryOpen:true};
+const S={skin:null,seq:null,index:0,left:false,dyes:{clothing:null,accessory:null},last:0,facingRaw:FACE_YOU,attackUntil:0,shooting:false,attackStart:0,attackSpeed:1,nextShotAt:0,projectiles:[],keys:new Set(),world:{x:canvas.width/2,y:canvas.height/2,scale:4},player:{x:0,y:0},spawn:{x:0,y:0},camera:{scale:realmAtlas.px*4},playArea:null,beachArea:null,studioArea:{x0:-20,y0:-13,x1:20,y1:13},beachBeacon:null,modeState:{beach:null,studio:{player:{x:0,y:0},spawn:{x:0,y:0},scale:realmAtlas.px*4}},mapDirty:true,lastMapDraw:0,pointer:{x:canvas.width/2,y:canvas.height/2},className:'',family:'',dyeTarget:'clothing',dyeCategory:'all'};
 S.attackSpeed=Math.max(.25,Math.min(4,Number(storageGet('skinViewerAttackSpeed'))||1));
 const playback=SkinViewerAnimation.createSequencePlayback({getAttackPeriod:()=>attackPeriod()});
 /* V312_COMBO_FAVORITES: exact local skin + dye combinations, user-named. */
@@ -216,129 +215,96 @@ function makeClassThumb(c,size=34){return makeThumb(c?.icon,size,'class-thumb',t
 /* V314_SELECTED_INDEX_START */
 let v314SelectedIndexQueued=false;
 
-function v314IndexHref(id){return '#index?open='+encodeURIComponent(String(id||''))}
-function v314RealmEyeHref(slug){return 'https://www.realmeye.com/wiki/'+encodeURIComponent(String(slug||''))}
-function v314BridgeEntry(kind,item){
-  if(!item||!indexBridge)return null;
-  return kind==='skin'?(indexBridge.skins?.[item.id]||null):(indexBridge.dyes?.[item.id]||null);
+/* One node: its tag, its class and its words. */
+function make(tag,className,text){
+  const node=document.createElement(tag);
+  if(tag==='button')node.type='button';
+  if(className)node.className=className;
+  if(text!==undefined)node.textContent=text;
+  return node;
 }
-function v314Text(value){return String(value==null?'':value).trim()}
-function v314Sprite(kind,item){
-  if(!item)return null;
-  if(kind==='skin')return makeSpriteThumb(item,44);
-  return makeDyeThumb(item,40);
+/* Pictures of the Index: every record's is a rectangle of its one sheet. */
+let indexSheet=null;
+function indexThumb(art,size=36){
+  const c=make('canvas','index-thumb');c.width=c.height=size;
+  if(!art)return c;
+  if(!indexSheet){indexSheet=new Image();indexSheet.src='assets/index/sheet.png'}
+  const [x,y,w,h]=art,draw=()=>fitDraw(c.getContext('2d'),indexSheet,{x,y,w,h},size,true);
+  if(!draw())indexSheet.addEventListener('load',draw,{once:true});
+  return c;
 }
-function v314AddOpen(into,id,label){
-  if(!id)return null;
-  const button=document.createElement('button');
-  button.type='button';button.className='chosen-open';button.dataset.indexId=id;button.textContent=label||'Open in Index';
+function openInIndex(button,id,name){
+  button.dataset.indexId=id;
+  button.title=`${name}: open in the Index`;
   button.onclick=()=>window.openIndexRecord?.(id);
-  into.append(button);return button;
+  return button;
 }
-function v314AddRelationRow(card,label,entries){
-  const clean=(entries||[]).filter(Boolean);
-  if(!clean.length)return;
-  const row=document.createElement('div');row.className='chosen-row';
-  const key=document.createElement('span');key.textContent=label;row.append(key);
-  const chips=document.createElement('div');chips.className='chosen-chips';row.append(chips);
-  const unique=new Map();
-  for(const raw of clean){
-    /* The bridge hands sets over as Index ids ("set:2-Bit Mystic Set"), not records. */
-    const entry=typeof raw==='string'?{id:raw,name:raw.replace(/^[a-z-]+:/,'')}:raw;
-    const name=v314Text(entry.name||entry.said||entry.pageTitle||entry.title||entry.id||entry.slug);
-    const id=v314Text(entry.id);const href=entry.href||'';
-    const token=(id?'id:'+id:(href?'href:'+href:'name:'+name));
-    if(name&&!unique.has(token))unique.set(token,{name,id,href});
-  }
-  const values=[...unique.values()];
-  for(const entry of values.slice(0,4)){
-    const chip=document.createElement(entry.id?'button':entry.href?'a':'span');chip.className='chosen-chip';chip.textContent=entry.name;
-    if(entry.id){chip.type='button';chip.onclick=()=>window.openIndexRecord?.(entry.id)}
-    else if(entry.href){chip.href=entry.href;chip.target='_blank';chip.rel='noopener noreferrer'}
-    chips.append(chip);
-  }
-  if(values.length>4){const more=document.createElement('span');more.className='chosen-chip';more.textContent='+'+(values.length-4);chips.append(more)}
-  card.append(row);
+/* How big a skin is drawn, by the frame it stands in: most are 8 by 8, and those that are not are worth saying. */
+function skinMeta(skin){
+  const frame=thumbFrame(skin);
+  return [skin.className,skin.family==='Other'?null:skin.family,
+    frame&&(frame.rect.w!==8||frame.rect.h!==8)?`${frame.rect.w}×${frame.rect.h}`:null,
+    skin.frames.some(f=>f.maskAvailable)?null:'takes no dye'].filter(Boolean).join(' · ');
 }
+/* "Black Clothing Dye" and "Small Bee Stripe Cloth", where the slot already says which it is. */
+function dyeName(dye){return dye.id.replace(/\s+(Clothing|Accessory) Dye$/i,'').replace(/^(Small|Large) (.+) Cloth$/i,'$2')}
+
+/* One of the three things worn: its picture, its name, the way to its record and the way to take it off. */
 function v314SelectedCard(kind,label,item){
-  const card=document.createElement('article');card.className='chosen-card';card.dataset.kind=kind;
-  const top=document.createElement('div');top.className='chosen-top';card.append(top);
-  const art=document.createElement('div');art.className='chosen-art';top.append(art);
-  const sprite=v314Sprite(kind,item);if(sprite)art.append(sprite);else{const none=document.createElement('span');none.className='chosen-empty-art';none.textContent='∅';art.append(none)}
-  const copy=document.createElement('div');top.append(copy);
-  const kindNode=document.createElement('div');kindNode.className='chosen-kind';kindNode.textContent=label;copy.append(kindNode);
-  const name=document.createElement('div');name.className='chosen-name';name.textContent=item?.id||(kind==='skin'?'No skin':'No dye selected');copy.append(name);
-  const sub=document.createElement('div');sub.className='chosen-sub';
-  sub.textContent=item?(kind==='skin'?[item.className,item.family].filter(Boolean).join(' · '):(kind==='clothing'?'Clothing dye':'Accessory dye')):'None';copy.append(sub);
-  const actions=document.createElement('div');actions.className='chosen-actions';card.append(actions);
-  if(!item){const empty=document.createElement('span');empty.className='chosen-missing';empty.textContent='Nothing selected';actions.append(empty);return card}
+  const card=make('article','chosen-card'+(item?'':' is-empty'));card.dataset.kind=kind;
+  const dye=kind==='clothing'||kind==='accessory';
+  /* A dye's slot picks what the dyes on the right are put on. */
+  const main=make(dye?'button':'div','chosen-main');
+  if(dye){
+    main.title=`Pick ${label.toLowerCase()} dyes`;
+    main.setAttribute('aria-pressed',String(S.dyeTarget===kind));
+    main.onclick=()=>setDyeTarget(kind);
+  }
+  const art=make('span','chosen-art');
+  if(item)art.append(dye?makeDyeThumb(item,40):makeDyedThumb(item,S.dyes,48));
+  const copy=make('span','chosen-copy');
+  if(dye)copy.append(make('small','chosen-kind',label),make('b','chosen-name',item?dyeName(item):'None'));
+  else copy.append(make('b','chosen-name',item?.id||'No skin'),make('small','chosen-sub',item?skinMeta(item):''));
+  if(item)copy.title=item.id;
+  main.append(art,copy);card.append(main);
+  if(!item)return card;
 
+  const actions=make('span','chosen-actions');
   /*
-   * Clothing and Accessory can be removed directly from the selected summary.
-   * This changes only the chosen dye state; the catalogue itself stays mounted.
+   * Clothing and Accessory can be taken off from here. This changes only the
+   * chosen dye; the catalogue itself stays mounted.
    */
-  if(kind==='clothing'||kind==='accessory'){
-    const remove=document.createElement('button');
-    remove.type='button';
-    remove.className='chosen-remove';
-    remove.textContent='Remove';
-    remove.title=`Remove ${kind} dye`;
-
-    remove.onclick=event=>{
-      event.stopPropagation();
-
-      S.dyes[kind]=null;
-
-      renderDyeSlots?.();
-
-      if(S.dyeTarget===kind){
-        syncDyeCatalogueSelection?.();
-        const clear=$('clearDye');
-        if(clear)clear.disabled=true;
-      }
-
-      renderComboShelf?.();
-      scheduleSelectedIndexPanel();
-    };
-
+  if(dye){
+    const remove=make('button','chosen-remove','×');
+    remove.title=`Remove ${item.id}`;
+    remove.setAttribute('aria-label',remove.title);
+    remove.onclick=()=>wearDye(kind,null);
     actions.append(remove);
   }
-
-  const info=v314BridgeEntry(kind,item);
-  if(info?.match){v314AddOpen(actions,info.match.id,'Open in Index')}
-  else if(kind==='skin'&&info?.targetKind==='set'&&info?.target){
-    const note=document.createElement('span');note.className='chosen-missing';note.textContent='Skin card not linked exactly yet.';actions.append(note);
-    v314AddOpen(actions,info.target.id,'Open set in Index');
-  }else{
-    const missing=document.createElement('span');missing.className='chosen-missing';
-    missing.textContent=info?.ambiguous?.length?'Ambiguous Index match — no automatic link':'No exact Index match';actions.append(missing);
+  if(item.indexId){
+    const open=openInIndex(make('button','chosen-open'),item.indexId,item.id);
+    open.setAttribute('aria-label',open.title);
+    actions.append(open);
   }
-  if(kind==='skin'&&info){
-    const sets=[...(info.sets||[])];
-    if(info.targetKind==='set'&&info.target&&!sets.some(one=>one?.id===info.target.id))sets.unshift(info.target);
-    v314AddRelationRow(card,'Set',sets);
-    v314AddRelationRow(card,'Source',info.drops||[]);
-    if(info.sourcePage?.slug)v314AddRelationRow(card,'Wiki',[{name:info.sourcePage.title||info.sourcePage.slug,href:v314RealmEyeHref(info.sourcePage.slug)}]);
-  }
+  card.append(actions);
   return card;
 }
 function renderSelectedIndexPanel(){
   const panel=$('selectedIndex');
   if(!panel)return;
-  panel.replaceChildren();
-  const head=document.createElement('div');head.className='chosen-head';head.textContent='Index · selected';panel.append(head);
-  const grid=document.createElement('div');grid.className='chosen-grid';panel.append(grid);
-  grid.append(v314SelectedCard('skin','Skin',S.skin));
-  grid.append(v314SelectedCard('clothing','Clothing',S.dyes.clothing));
-  grid.append(v314SelectedCard('accessory','Accessory',S.dyes.accessory));
+  /* Rebuilt whole: whoever was on one of its buttons by the keyboard stays there. */
+  const on=root.activeElement,at=panel.contains(on)?[on.closest('.chosen-card')?.dataset.kind,on.classList[0]]:null;
+  panel.replaceChildren(
+    v314SelectedCard('skin','Skin',S.skin),
+    v314SelectedCard('clothing','Clothing',S.dyes.clothing),
+    v314SelectedCard('accessory','Accessory',S.dyes.accessory)
+  );
+  if(at){const card=panel.querySelector(`[data-kind="${at[0]}"]`);(card?.querySelector('.'+at[1])||card?.querySelector('button'))?.focus()}
 }
 function scheduleSelectedIndexPanel(){
   if(v314SelectedIndexQueued)return;v314SelectedIndexQueued=true;
   queueMicrotask(()=>{v314SelectedIndexQueued=false;renderSelectedIndexPanel()});
 }
-root.addEventListener('click',scheduleSelectedIndexPanel);
-root.addEventListener('change',scheduleSelectedIndexPanel);
-setTimeout(scheduleSelectedIndexPanel,0);
 /* V314_SELECTED_INDEX_END */
 /* V315_SANDBOX_CONTROLS_FAVORITES_START */
 
@@ -446,36 +412,11 @@ function attackFrame(now){const next=playback.attackFrameIndex(S.seq,S.index,now
 function sequence(actionRaw=activityRaw(),directionRaw=S.facingRaw,set=S.seq?.set??0){return playback.sequence(S.skin?.sequences||[],actionRaw,directionRaw,set)}
 function useSequence(q,reset=true){if(!q)return;if(S.seq!==q){S.seq=q;if(reset){S.index=0;S.last=performance.now()}renderFrameState()}else if(reset){S.index=0;S.last=performance.now();renderFrameState()}}
 function syncActivity(now=performance.now(),reset=true){const q=sequence(activityRaw(now),S.facingRaw,S.seq?.set??0);useSequence(q,reset)}
-function select(s){if(!s)return;S.skin=s;const q=initialSequence(s.sequences);S.seq=q;S.facingRaw=q?.directionRaw??FACE_YOU;S.left=false;S.index=0;S.attackUntil=0;S.shooting=false;S.attackStart=0;S.nextShotAt=0;S.projectiles.length=0;syncRenderScale();syncActivity(performance.now(),true);renderFrameState();syncSkinCatalogueSelection();scheduleSelectedIndexPanel();try{renderAttackSpeed()}catch{}}
+function select(s){if(!s)return;S.skin=s;const q=initialSequence(s.sequences);S.seq=q;S.facingRaw=q?.directionRaw??FACE_YOU;S.left=false;S.index=0;S.attackUntil=0;S.shooting=false;S.attackStart=0;S.nextShotAt=0;S.projectiles.length=0;syncRenderScale();syncActivity(performance.now(),true);renderFrameState();syncSkinCatalogueSelection();lookChanged()}
 function current(){return playback.current(S.seq,S.index)}
 function visibleSkins(){
-  const q=$('search').value.toLowerCase();
-
-  return skins.filter(s=>{
-    if(q&&!s.id.toLowerCase().includes(q))return false;
-
-    /*
-     * Class and Family are alternate ways of browsing, never an accidental
-     * intersection of two remembered filters.
-     */
-    if(S.skinFilterMode==='class'){
-      return !S.className||s.className===S.className;
-    }
-
-    const family=s.family||'Other';
-
-    if(!S.family)return true;
-
-    if(S.family===SET_FAMILY){
-      return Array.isArray(s.sets)&&s.sets.length>0;
-    }
-
-    if(S.family===GLOBAL_OTHER_FAMILY){
-      return !GLOBAL_FAMILY_WHITELIST.has(family);
-    }
-
-    return family===S.family;
-  });
+  const asked=skinSearch($('search').value);
+  return offered.filter(s=>(!S.className||s.className===S.className)&&inFamily(s,S.family,families)&&asked(s));
 }
 function ensureVisibleSelection(){
   const list=visibleSkins();
@@ -560,7 +501,7 @@ function ensureStudioThemeControls(){
 function renderStudioTheme(){
   const box=ensureStudioThemeControls();if(!box)return;
   box.hidden=S.worldMode!=='studio';
-  box.querySelectorAll('[data-studio-theme]').forEach(b=>b.classList.toggle('selected',b.dataset.studioTheme===S.studioTheme));
+  box.querySelectorAll('[data-studio-theme]').forEach(b=>{const on=b.dataset.studioTheme===S.studioTheme;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on))});
 }
 function setStudioTheme(theme){
   S.studioTheme=theme==='light'?'light':'dark';
@@ -569,10 +510,10 @@ function setStudioTheme(theme){
   if(S.worldMode==='studio'){S.mapDirty=true;drawRealmWorld(performance.now(),true)}
 }
 
-function renderWorldMode(){root.querySelectorAll('[data-world-mode]').forEach(button=>button.classList.toggle('selected',button.dataset.worldMode===S.worldMode));const hint=$('worldModeHint');if(hint)hint.textContent=S.worldMode==='studio'?'Studio · inspection room':'Beach · real Atlas area';renderStudioTheme()}
+function renderWorldMode(){root.querySelectorAll('[data-world-mode]').forEach(button=>{const on=button.dataset.worldMode===S.worldMode;button.classList.toggle('selected',on);button.setAttribute('aria-pressed',String(on))});renderStudioTheme()}
 function rememberWorldMode(){const slot=S.modeState[S.worldMode]||{};slot.player={...S.player};slot.scale=S.camera.scale;if(!slot.spawn)slot.spawn={...S.player};S.modeState[S.worldMode]=slot}
-function setWorldMode(mode,initial=false){const next=mode==='studio'?'studio':'beach';if(!initial)rememberWorldMode();S.worldMode=next;storageSet('skinViewerWorldMode',S.worldMode);S.playArea=next==='studio'?S.studioArea:S.beachArea;const slot=S.modeState[next];if(slot?.player)S.player={...slot.player};else if(next==='studio')S.player={x:0,y:0};else if(S.beachArea)S.player={x:(S.beachArea.x0+S.beachArea.x1)/2,y:(S.beachArea.y0+S.beachArea.y1)/2};S.spawn={...(slot?.spawn||S.player)};S.camera.scale=Math.max(minRealmScale(),slot?.scale||defaultScale());S.projectiles.length=0;S.keys.clear();S.attackUntil=0;S.shooting=false;S.mapDirty=true;syncRenderScale();renderWorldMode();drawRealmWorld(performance.now(),true)}
-function resetWorldMode(){const slot=S.modeState[S.worldMode],spawn=slot?.spawn||{x:0,y:0};S.player={...spawn};S.camera.scale=defaultScale();S.projectiles.length=0;S.keys.clear();S.attackUntil=0;S.shooting=false;if(slot){slot.player={...S.player};slot.scale=S.camera.scale}S.mapDirty=true;syncRenderScale();drawRealmWorld(performance.now(),true)}
+function setWorldMode(mode,initial=false){const next=mode==='studio'?'studio':'beach';if(!initial)rememberWorldMode();S.worldMode=next;storageSet('skinViewerWorldMode',S.worldMode);S.playArea=next==='studio'?S.studioArea:S.beachArea;const slot=S.modeState[next];if(slot?.player)S.player={...slot.player};else if(next==='studio')S.player={x:0,y:0};else if(S.beachArea)S.player={x:(S.beachArea.x0+S.beachArea.x1)/2,y:(S.beachArea.y0+S.beachArea.y1)/2};S.spawn={...(slot?.spawn||S.player)};S.camera.scale=Math.max(minRealmScale(),(S.zoomed&&slot?.scale)||defaultScale());S.projectiles.length=0;S.keys.clear();S.attackUntil=0;S.shooting=false;S.mapDirty=true;syncRenderScale();renderWorldMode();drawRealmWorld(performance.now(),true)}
+function resetWorldMode(){const slot=S.modeState[S.worldMode],spawn=slot?.spawn||{x:0,y:0};S.player={...spawn};S.zoomed=false;S.camera.scale=defaultScale();S.projectiles.length=0;S.keys.clear();S.attackUntil=0;S.shooting=false;if(slot){slot.player={...S.player};slot.scale=S.camera.scale}S.mapDirty=true;syncRenderScale();drawRealmWorld(performance.now(),true)}
 function drawRealmWorld(now,force=false){if(S.worldMode==='studio'){if(!force&&!S.mapDirty)return;bg.clearRect(0,0,worldBg.width,worldBg.height);drawStudioBackground();S.mapDirty=false;S.lastMapDraw=now;return}const z=realmLevelFor();if(!force&&!S.mapDirty&&!(z===0&&now-S.lastMapDraw>=100))return;bg.clearRect(0,0,worldBg.width,worldBg.height);bg.fillStyle='#10151a';bg.fillRect(0,0,worldBg.width,worldBg.height);bg.save();clipBeachPocket();drawRealmLevel(z);if(z===0)drawRealmThings(now);bg.restore();S.mapDirty=false;S.lastMapDraw=now}
 function loadBeachArea(){const area=beachPocket();S.beachArea=area;S.playArea=area;S.beachBeacon=area.beacon;const cx=area.beacon?.x??(area.x0+area.x1)/2,cy=area.beacon?.y??(area.y0+area.y1)/2,pad=1.5;S.player.x=Math.max(area.x0+pad,Math.min(area.x1-pad,cx+2));S.player.y=Math.max(area.y0+pad,Math.min(area.y1-pad,cy+3));S.spawn={x:S.player.x,y:S.player.y};S.camera.scale=defaultScale();S.modeState.beach={player:{...S.player},spawn:{...S.spawn},scale:S.camera.scale};S.projectiles.length=0;S.mapDirty=true;syncRenderScale()}
 const projectileArt=v=>{const src=v?.sheet||(v?.file?`assets/atlas/combat/${v.file}`:null);if(!src)return null;let img=projectileImages.get(src);if(!img){img=new Image();img.decoding='async';img.src=src;projectileImages.set(src,img)}return img};
@@ -582,18 +523,6 @@ function behaveAt(b,p){const cos=Math.cos(p.angle),sin=Math.sin(p.angle);if(b.pa
 function updateProjectiles(dt,now){if(S.shooting&&now>=S.nextShotAt){spawnProjectile();S.nextShotAt=now+attackPeriod()}for(const p of S.projectiles){const b=p.definition?.behave;if(b&&(b.amp||b.wavy||b.param||b.boom||b.accel)){if(p.ox===undefined){p.ox=p.x;p.oy=p.y;p.angle=Math.atan2(p.vy,p.vx);p.v=Math.hypot(p.vx,p.vy);p.total=p.age+p.life;p.reach=p.v*p.total;p.dist=0;S.shotN=(S.shotN||0)+1;p.n=S.shotN;p.phase=p.n%2?Math.PI:0}p.age+=dt;p.life-=dt;if(b.accel&&p.age*1000>=b.accelDelay){p.v=Math.max(0,p.v+b.accel/10*dt);if(b.speedClamp)p.v=b.accel>0?Math.min(p.v,b.speedClamp/10):Math.max(p.v,b.speedClamp/10)}p.dist+=p.v*dt;const at=behaveAt(b,p),nx=p.ox+at.x,ny=p.oy+at.y;if(dt>0){p.vx=(nx-p.x)/dt;p.vy=(ny-p.y)/dt}p.x=nx;p.y=ny;continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.age+=dt;p.life-=dt}S.projectiles=S.projectiles.filter(p=>p.life>0&&insidePlayArea(p.x,p.y,.75))}
 function renderProjectiles(){fx.clearRect(0,0,fxCanvas.width,fxCanvas.height);fx.imageSmoothingEnabled=false;for(const p of S.projectiles){const at=realmToScreen(p.x,p.y);if(at.x<-30||at.y<-30||at.x>fxCanvas.width+30||at.y>fxCanvas.height+30)continue;const v=p.visual,img=projectileArt(v);if(v&&img?.complete&&img.naturalWidth){const frames=Math.max(1,v.frames||1),frame=Math.floor(p.age*(v.fps||8))%frames,sw=v.width||img.naturalWidth/frames,sh=v.height||img.naturalHeight,visualScale=((p.definition?.motion?.size)||100)/100,wide=Math.max(3,S.camera.scale*sw*visualScale/(v.cell||8)),tall=wide*sh/sw;fx.save();fx.translate(at.x,at.y);const spin=v.rotation?p.age*1000/v.rotation:0;fx.rotate(Math.atan2(p.vy,p.vx)+(v.angle||0)*Math.PI/4+spin);if(v.file&&carriesLine.has(v.file))fx.drawImage(img,(v.x||0)+frame*sw,v.y||0,sw,sh,-wide/2,-tall/2,wide,tall);else inked(fx,img,(v.x||0)+frame*sw,v.y||0,sw,sh,-wide/2,-tall/2,wide,tall);fx.restore()}else{const tail=realmToScreen(p.x-p.vx*.045,p.y-p.vy*.045);fx.strokeStyle='#ffe078';fx.lineWidth=Math.max(2,S.camera.scale/12);fx.beginPath();fx.moveTo(tail.x,tail.y);fx.lineTo(at.x,at.y);fx.stroke()}}}
 
-/*
- * The classes fold away once one has been picked.
- *
- * Nineteen buttons and a row of families take most of the panel, and past the
- * first choice nobody is reading them - they are reading the list of skins
- * underneath, which had a fifth of the height left for it. So the grid folds
- * to the choice itself, with a way to take it back, the way the index's rail
- * folds past its first category.
- *
- * Choosing "All" folds it too: it is a choice like any other, and the reader
- * who wants the whole catalogue wants the room for it most of all.
- */
 /*
  * Resizable Skin / Sandbox / Dye rails.
  *
@@ -852,247 +781,103 @@ requestAnimationFrame(()=>{
   }
 });
 
-function renderSkinFilterMode(){
-  const mode=S.skinFilterMode==='family'?'family':'class';
-  const classPanel=$('skinClassFilter'),familyPanel=$('skinFamilyFilter');
-  if(classPanel)classPanel.hidden=mode!=='class';
-  if(familyPanel)familyPanel.hidden=mode!=='family';
-  for(const button of root.querySelectorAll('[data-skin-filter-mode]')){
-    button.classList.toggle('selected',button.dataset.skinFilterMode===mode);
-  }
+/*
+ * Class and family narrow the same list: a Knight in Oryxmas is one of each.
+ * Choosing again what is chosen takes it off.
+ */
+const offered=offeredSkins(skins);
+const families=familiesOf(offered);
+function setSkinFilter(patch){
+  Object.assign(S,patch);
+  renderClassPicker();renderFamilies();ensureVisibleSelection();
 }
 
-function setSkinFilterMode(mode){
-  const next=mode==='family'?'family':'class';
-
-  S.skinFilterMode=next;
-  storageSet('skinViewerSkinFilterMode',next);
-
-  /*
-   * Class and Family remember their own last selection.
-   *
-   * Switching browsing mode changes which filter is active; it does not
-   * erase the selection belonging to the other mode.
-   */
-  if(next==='class'){
-    S.classOpen=true;
-  }else{
-    S.familyOpen=true;
-  }
-
-  renderSkinFilterMode();
-  renderClassPicker();
-  renderFamilies();
-  ensureVisibleSelection();
+/* One stop for Tab, and the arrows inside: a row of choices is one control. */
+function oneStop(box){
+  const all=[...box.querySelectorAll('button')],on=all.find(b=>b.getAttribute('aria-pressed')==='true')||all[0];
+  for(const b of all)b.tabIndex=b===on?0:-1;
 }
-for(const button of root.querySelectorAll('[data-skin-filter-mode]')){
-  button.addEventListener('click',()=>setSkinFilterMode(button.dataset.skinFilterMode));
+/* The button a key moves to from this one: the next, or the nearest on the line above or below. */
+function neighbour(all,from,key){
+  const at=all.indexOf(from);
+  if(key==='ArrowRight')return all[at+1];
+  if(key==='ArrowLeft')return all[at-1];
+  if(key==='Home')return all[0];
+  if(key==='End')return all[all.length-1];
+  if(key!=='ArrowUp'&&key!=='ArrowDown')return null;
+  const here=from.getBoundingClientRect(),middle=here.left+here.width/2,down=key==='ArrowDown';
+  let best=null,near=Infinity;
+  for(const one of all){
+    const r=one.getBoundingClientRect(),drop=down?r.top-here.top:here.top-r.top;
+    if(drop<4)continue;
+    const far=drop*1000+Math.abs(r.left+r.width/2-middle);
+    if(far<near){near=far;best=one}
+  }
+  return best;
 }
-
-function renderClassPicker(){
-  const box=$('classes');
-  box.classList.toggle('is-folded',!S.classOpen);
-  if(!S.classOpen){
-    const mine=classes.find(c=>c.name===S.className);
-    const b=document.createElement('button');
-    b.className='class-pick class-folded';
-    b.title='Choose a different class';
-    if(mine)b.append(makeClassThumb(mine));
-    else{const g=document.createElement('span');g.className='all-glyph';g.textContent='✦';b.append(g)}
-    const name=document.createElement('span');name.textContent=S.className||'All classes';
-    const back=document.createElement('em');back.textContent='change';
-    b.append(name,back);
-    b.onclick=()=>{
-      S.className='';
-      S.classOpen=true;
-      renderClassPicker();
-      ensureVisibleSelection();
-    };
-    box.replaceChildren(b);
-    return;
-  }
-  const frag=document.createDocumentFragment();
-  const pick=name=>{
-    S.className=name;
-    S.classOpen=false;
-    renderSandboxBar();renderClassPicker();renderFamilies();ensureVisibleSelection();
-  };
-  const all=document.createElement('button');
-  all.className='class-pick all-pick'+(!S.className?' chosen':'');
-  all.innerHTML='<span class="all-glyph">✦</span><span>All</span>';
-  all.onclick=()=>pick('');
-  frag.append(all);
-  for(const c of classes){
-    const b=document.createElement('button');
-    b.className='class-pick'+(S.className===c.name?' chosen':'');
-    b.title=c.name;
-    b.append(makeClassThumb(c));
-    const name=document.createElement('span');name.textContent=c.name;
-    b.append(name);
-    b.onclick=()=>pick(c.name);
-    frag.append(b);
-  }
-  box.replaceChildren(frag);
-}
-/* V310_GLOBAL_FAMILIES: family is a first-class filter even when Class = All. */
-/* V311B_GLOBAL_FAMILIES */
-const GLOBAL_FAMILY_ORDER=['2-Bit','Antinomy','Classic','Construction','Cozy','Exalted','Insight','Kogbold','Legion','Mystery','Oryxmas','Stone','Syndicate Henchman'];
-const GLOBAL_FAMILY_WHITELIST=new Set(GLOBAL_FAMILY_ORDER);
-const SET_FAMILY='__set__';
-const GLOBAL_OTHER_FAMILY='__other_families__';
-function globalFamilyRank(name){const i=GLOBAL_FAMILY_ORDER.indexOf(name);return i<0?9999:i}
-function familyRows(){
-  /*
-   * Family mode owns its own catalogue. A remembered Class selection must
-   * not silently change Family counts while Class mode is inactive.
-   */
-  const pool=skins;
-  const count=new Map();
-  let other=0;
-
-  for(const s of pool){
-    const name=s.family||'Other';
-
-    if(!GLOBAL_FAMILY_WHITELIST.has(name)){
-      other++;
-      continue;
-    }
-
-    count.set(name,(count.get(name)||0)+1);
-  }
-
-  const rows=[...count];
-
-  const setCount=pool.filter(s=>
-    Array.isArray(s.sets)&&s.sets.length
-  ).length;
-
-  if(setCount){
-    rows.unshift([SET_FAMILY,setCount]);
-  }
-
-  if(other){
-    rows.push([GLOBAL_OTHER_FAMILY,other]);
-  }
-
-  return rows.sort((a,b)=>{
-    if(a[0]===SET_FAMILY)return-1;
-    if(b[0]===SET_FAMILY)return 1;
-
-    if(a[0]===GLOBAL_OTHER_FAMILY)return 1;
-    if(b[0]===GLOBAL_OTHER_FAMILY)return-1;
-
-    const d=globalFamilyRank(a[0])-globalFamilyRank(b[0]);
-    if(d)return d;
-
-    return familyOrder(a[0],b[0]);
+function rove(box){
+  box.addEventListener('keydown',event=>{
+    const from=event.target.closest('button');
+    if(!from||!event.key.startsWith('Arrow')&&event.key!=='Home'&&event.key!=='End')return;
+    /* An arrow pressed here moves along the choices, not the character on the stage. */
+    event.preventDefault();event.stopPropagation();
+    const to=neighbour([...box.querySelectorAll('button')],from,event.key);
+    if(!to)return;
+    from.tabIndex=-1;to.tabIndex=0;to.focus();
   });
 }
-function familyAvailableInClass(name,className){
-  if(name===GLOBAL_OTHER_FAMILY)return false;
-  if(name===SET_FAMILY)return skins.some(s=>
-    (!className||s.className===className)
-    && Array.isArray(s.sets)
-    && s.sets.length
-  );
-  return skins.some(s=>(!className||s.className===className)&&(s.family||'Other')===name);
+/* Choices are drawn again when one is taken: the keyboard stays on the one it chose. */
+function redraw(box,nodes){
+  const kept=box.contains(root.activeElement)?root.activeElement.dataset.pick:null;
+  box.replaceChildren(...nodes);
+  oneStop(box);
+  if(kept!=null)[...box.querySelectorAll('button')].find(b=>b.dataset.pick===kept)?.focus();
+}
+function renderClassPicker(){
+  const box=$('classes'),pool=S.family?offered.filter(s=>inFamily(s,S.family,families)):null;
+  const tile=(name,art,label)=>{
+    const on=S.className===name,none=Boolean(name&&pool&&!pool.some(s=>s.className===name));
+    const b=make('button','class-pick'+(on?' chosen':'')+(none?' is-none':'')+(name?'':' all-pick'));
+    b.dataset.pick=name;b.title=label;b.setAttribute('aria-pressed',String(on));
+    b.append(art,make('span','class-name',label));
+    b.onclick=()=>setSkinFilter({className:on?'':name});
+    return b;
+  };
+  /* Every class: four of them on one tile. */
+  const every=make('span','all-glyph');
+  for(const c of classes.slice(0,4))every.append(makeClassThumb(c,20));
+  redraw(box,[tile('',every,'All'),...classes.map(c=>tile(c.name,makeClassThumb(c,28),c.name))]);
 }
 function familyDisplayName(name){
-  if(name===SET_FAMILY)return'SET';
-  if(name===GLOBAL_OTHER_FAMILY)return'Other families';
+  if(name===SET_FAMILY)return'Set';
+  if(name===SEASONAL_FAMILY)return'Seasonal';
+  if(name===EVENT_FAMILY)return'Event';
+  if(name===OTHER_FAMILIES)return'Other families';
   return name||'All families';
 }
-
-function renderFamilies(){
-  const box=$('families');
-  const rows=familyRows();
-
-  if(
-    S.family!==SET_FAMILY
-    && S.family!==GLOBAL_OTHER_FAMILY
-    && S.family
-    && !GLOBAL_FAMILY_WHITELIST.has(S.family)
-  ){
-    S.family='';
-  }
-
-  const total=skins.length;
-
-  if(!S.familyOpen){
-    const count=S.family
-      ? (rows.find(([name])=>name===S.family)?.[1]||0)
-      : total;
-
-    const chosen=document.createElement('button');
-    chosen.type='button';
-    chosen.className='filter-choice-folded chosen';
-
-    const copy=document.createElement('span');
-    copy.className='filter-choice-copy';
-
-    const name=document.createElement('strong');
-    name.textContent=familyDisplayName(S.family);
-
-    const amount=document.createElement('small');
-    amount.textContent=`${count} skin${count===1?'':'s'}`;
-
-    copy.append(name,amount);
-
-    const change=document.createElement('em');
-    change.textContent='change';
-
-    chosen.append(copy,change);
-
-    /*
-     * Opening the chooser does not change the active Family.
-     * The current value remains highlighted until another one is chosen.
-     */
-    chosen.onclick=()=>{
-      S.family='';
-      S.familyOpen=true;
-      renderFamilies();
-      ensureVisibleSelection();
-    };
-
-    box.classList.add('is-folded');
-    box.replaceChildren(chosen);
-    return;
-  }
-
-  box.classList.remove('is-folded');
-
-  const frag=document.createDocumentFragment();
-
-  const all=document.createElement('button');
-  all.type='button';
-  all.className='filter-chip'+(!S.family?' chosen':'');
-  all.textContent=`All ${total}`;
-  all.onclick=()=>{
-    S.family='';
-    S.familyOpen=false;
-    renderFamilies();
-    ensureVisibleSelection();
-  };
-  frag.append(all);
-
-  for(const [name,count] of rows){
-    const b=document.createElement('button');
-    b.type='button';
-    b.className='filter-chip'+(S.family===name?' chosen':'');
-    b.textContent=`${familyDisplayName(name)} ${count}`;
-
-    b.onclick=()=>{
-      S.family=name;
-      S.familyOpen=false;
-      renderFamilies();
-      ensureVisibleSelection();
-    };
-
-    frag.append(b);
-  }
-
-  box.replaceChildren(frag);
+/* The families of the class being looked at: what it has none of is not offered, unless it is the one chosen. */
+function familyRows(){
+  const pool=offered.filter(s=>!S.className||s.className===S.className);
+  return[SET_FAMILY,SEASONAL_FAMILY,EVENT_FAMILY,...families,OTHER_FAMILIES]
+    .map(name=>[name,pool.filter(s=>inFamily(s,name,families)).length])
+    .filter(([name,count])=>count||name===S.family);
 }
+function renderFamilies(){
+  const box=$('families'),top=box.scrollTop;
+  const chip=(name,count)=>{
+    const on=S.family===name,b=make('button','filter-chip'+(on?' chosen':''),name?familyDisplayName(name):'All');
+    b.dataset.pick=name;b.setAttribute('aria-pressed',String(on));
+    if(count!==1)b.append(make('small','',String(count)));
+    b.onclick=()=>setSkinFilter({family:on?'':name});
+    return b;
+  };
+  redraw(box,[
+    chip('',offered.filter(s=>!S.className||s.className===S.className).length),
+    ...familyRows().map(([name,count])=>chip(name,count))
+  ]);
+  box.scrollTop=top;
+}
+rove($('classes'));rove($('families'));rove($('dyeCategories'));
 
 function saveComboFavorites(){storageSet(COMBO_FAVORITES_KEY,JSON.stringify(comboFavorites))}
 function comboDyeRef(dye){return dye?{id:dye.id??null,type:dye.type??null}:null}
@@ -1123,7 +908,6 @@ function saveCurrentComboFavorite(name){
   saveComboFavorites();
   renderSandboxBar();
   renderComboShelf();
-  renderCatalogueUI();
 }
 function removeComboFavorite(id){
   comboFavorites=comboFavorites.filter(f=>f.id!==id);
@@ -1133,144 +917,267 @@ function removeComboFavorite(id){
 }
 function applyComboFavorite(fav){
   const skin=skins.find(s=>s.id===fav.skinId);if(!skin)return;
-  select(skin);
-  S.dyes.clothing=resolveComboDye(fav.clothing);
-  S.dyes.accessory=resolveComboDye(fav.accessory);
-  renderDyePanel();
-  renderFrameState();
-  renderComboShelf();
+  wearLook({skin,clothing:resolveComboDye(fav.clothing),accessory:resolveComboDye(fav.accessory)});
 }
-function makeFavoriteSkinThumb(s,size=44){
-  /* The same pose as the catalogue's picture - standing, facing you - not whichever frame happens to come first. */
-  const frame=(s&&thumbFrame(s))||s?.frames?.find(f=>f.spriteAvailable&&f.rect);
-  const c=document.createElement('canvas');c.width=c.height=size;c.className='favorite-skin-thumb';
+/*
+ * A skin wearing its dyes, standing and facing you. The dyes are laid on by
+ * the renderer the stage uses, off screen, and the picture copied from it; a
+ * skin with none is the plain picture the catalogue shows.
+ */
+let thumbRenderer=null;
+function makeDyedThumb(s,dyes,size=44){
+  const c=document.createElement('canvas');c.width=c.height=size;c.className='thumb favorite-skin-thumb';
+  const frame=s&&(thumbFrame(s)||s.frames?.find(f=>f.spriteAvailable&&f.rect));
   if(!frame)return c;
-  const img=atlas(frame.atlas);
-  const draw=()=>fitDraw(c.getContext('2d'),img,frame.rect,size,true);
-  if(img)queueAtlasDraw(img,draw);
+  if(!frame.maskAvailable||!(dyes?.clothing||dyes?.accessory)){
+    const img=atlas(frame.atlas),draw=()=>fitDraw(c.getContext('2d'),img,frame.rect,size,true);
+    if(!draw()&&img)queueAtlasDraw(img,draw);
+    return c;
+  }
+  if(!thumbRenderer)thumbRenderer=new Renderer(document.createElement('canvas'));
+  const worn={clothing:dyes.clothing||null,accessory:dyes.accessory||null},from=thumbRenderer.g.canvas,sheet=thumbRenderer.images[frame.atlas];
+  const draw=()=>{
+    const {w,h}=frame.rect,scale=Math.max(1,Math.floor(Math.min((size-4)/w,(size-4)/h)));
+    from.width=from.height=size;
+    /* Copied in the same breath: the drawing is not kept past it. */
+    if(thumbRenderer.draw(frame,worn,0,false,{x:size/2,y:Math.floor((size+h*scale)/2),scale}))c.getContext('2d').drawImage(from,0,0);
+  };
+  if(sheet.complete&&sheet.naturalWidth)draw();else sheet.addEventListener('load',draw,{once:true});
   return c;
-}
-function favoriteDyeSummary(dye,label){
-  const row=document.createElement('span');row.className='favorite-dye-summary';
-  if(dye){row.append(makeDyeThumb(dye,24));const text=document.createElement('span');text.textContent=dye.id||label;row.append(text)}
-  else row.textContent=`${label}: none`;
-  return row;
 }
 function renderComboShelf(){
   const shelf=$('comboShelf');
   if(!shelf)return;
 
-  const frag=document.createDocumentFragment();
+  /* Nothing saved, nothing shown: the room is the stage's. */
+  shelf.parentElement.hidden=!comboFavorites.length;
   const currentSignature=currentComboSignature();
 
-  if(!comboFavorites.length){
-    const empty=document.createElement('div');
-    empty.className='combo-shelf-empty';
-    empty.textContent='No saved combos';
-    frag.append(empty);
-    shelf.replaceChildren(frag);
-    return;
-  }
-
-  for(const fav of comboFavorites){
+  shelf.replaceChildren(...comboFavorites.map(fav=>{
     const skin=skins.find(s=>s.id===fav.skinId);
     const active=fav.signature===currentSignature;
 
-    /*
-     * One visual tile.
-     *
-     * The select button owns the complete visible card and its one border.
-     * Delete is only a quiet text control sitting in the reserved right
-     * gutter: no second box, no second background and no overlapping sprite.
-     */
-    const card=document.createElement('article');
+    /* One tile: the look as it was saved, and a quiet cross in its corner. */
+    const card=make('article','combo-saved-card'+(active?' current':''));
 
-    card.className=
-      'combo-saved-card combo-saved-skin-only'
-      +(active?' current':'');
+    const select=make('button','combo-saved-select');
+    select.setAttribute('aria-pressed',String(active));
+    select.setAttribute('aria-label',`Wear ${fav.name}`);
+    select.title=fav.name;
+    select.append(makeDyedThumb(skin,{clothing:resolveComboDye(fav.clothing),accessory:resolveComboDye(fav.accessory)},44));
+    select.onclick=()=>applyComboFavorite(fav);
 
-    const select=document.createElement('button');
-    select.type='button';
-    select.className='combo-saved-select';
-
-    select.setAttribute(
-      'aria-pressed',
-      String(active)
-    );
-
-    select.setAttribute(
-      'aria-label',
-      `${active?'Selected':'Select'} saved combo ${fav.name}`
-    );
-
-    select.title=
-      `${fav.name} · ${skin?.id||fav.skinId}`;
-
-    const preview=document.createElement('span');
-    preview.className='combo-saved-preview';
-
-    preview.append(
-      makeFavoriteSkinThumb(skin,64)
-    );
-
-    select.append(preview);
-
-    select.onclick=()=>{
-      applyComboFavorite(fav);
-    };
-
-    const remove=document.createElement('button');
-    remove.type='button';
-    remove.className='combo-delete combo-delete-compact';
-
-    remove.textContent='×';
-    remove.title='Delete saved combo';
-
-    remove.setAttribute(
-      'aria-label',
-      `Delete saved combo ${fav.name}`
-    );
-
-    remove.onclick=event=>{
-      event.stopPropagation();
-      removeComboFavorite(fav.id);
-    };
+    const remove=make('button','combo-delete','×');
+    remove.title=`Delete ${fav.name}`;
+    remove.setAttribute('aria-label',remove.title);
+    remove.onclick=()=>removeComboFavorite(fav.id);
 
     card.append(select,remove);
-    frag.append(card);
-  }
+    return card;
+  }));
+}
+/* ---------------- the look: kept, and in the address ---------------- */
 
-  shelf.replaceChildren(frag);
+/* Only the Skin Viewer's own page keeps its look; a stage borrowed by another page does not write over it. */
+const ownPage=!options.stageOnly;
+const LOOK_KEY='skinViewerLookV1';
+function dyeNamed(target,name){return name?dyes.find(d=>d.target===target&&d.id===name)||null:null}
+function activeCharacter(){try{return window.Roster?.store().active()||null}catch{return null}}
+/* Which character the kept look was made beside, and what it wore: another one, or a new skin on it, starts the page afresh. */
+function characterMark(){const one=activeCharacter();return one?[one.id,one.klass,one.skin].join('|'):''}
+let wornBeside='';
+function lookNamed(names){
+  const look={skin:skins.find(s=>s.id===names.skin)||null,clothing:dyeNamed('clothing',names.clothing),accessory:dyeNamed('accessory',names.accessory)};
+  return look.skin||look.clothing||look.accessory?look:null;
 }
-function renderFavoritesCatalogueUI(){
-  const query=$('search').value.trim().toLowerCase();
-  const list=comboFavorites.filter(f=>{
-    const clothing=resolveComboDye(f.clothing),accessory=resolveComboDye(f.accessory);
-    return !query||[f.name,f.skinId,clothing?.id,accessory?.id].filter(Boolean).some(x=>String(x).toLowerCase().includes(query));
+function lookFromAddress(){
+  const hash=location.hash.replace(/^#\/?/,''),at=hash.indexOf('?');
+  return ownPage&&at>0&&hash.slice(0,at)==='skins'?lookNamed(Object.fromEntries(new URLSearchParams(hash.slice(at+1)))):null;
+}
+function lookOfCharacter(){
+  const one=activeCharacter(),mine=one?.klass?offered.filter(s=>s.className===one.klass):[];
+  const skin=mine.find(s=>s.id===one.skin)||mine.find(s=>s.id===`Classic ${one.klass}`)||mine[0];
+  return skin?{skin,clothing:null,accessory:null}:null;
+}
+function startingLook(){
+  let kept=null;
+  if(ownPage)try{kept=JSON.parse(storageGet(LOOK_KEY)||'null')}catch{}
+  const look=kept&&typeof kept==='object'?lookNamed(kept):null;
+  const beside=look&&kept.who===characterMark()?look:null,asked=[lookFromAddress(),beside,ownPage&&lookOfCharacter(),look].filter(Boolean);
+  /* An address can name a dye alone, and a kept skin can be gone: somebody still has to wear it. */
+  const skin=asked.find(one=>one.skin)?.skin||offered.find(s=>s.id==='Classic Wizard')||offered[0];
+  return{clothing:null,accessory:null,...asked[0],skin};
+}
+function wearLook(look,show=true){
+  S.dyes.clothing=look.clothing;S.dyes.accessory=look.accessory;
+  select(look.skin||S.skin);
+  renderDyePanel();
+  if(show)showInList();
+}
+function isWorn(look){return(look.skin||S.skin)===S.skin&&look.clothing===S.dyes.clothing&&look.accessory===S.dyes.accessory}
+function remember(){
+  if(!ownPage||!S.skin)return;
+  const names=Object.entries({skin:S.skin.id,clothing:S.dyes.clothing?.id,accessory:S.dyes.accessory?.id}).filter(([,name])=>name);
+  wornBeside=characterMark();
+  storageSet(LOOK_KEY,JSON.stringify({...Object.fromEntries(names),who:wornBeside}));
+  const hash=`#skins?${new URLSearchParams(names)}`;
+  if(document.body.dataset.page==='skins'&&location.hash!==hash)history.replaceState(history.state,'',hash);
+}
+/* Everything that says what is worn, after any part of it changed. */
+function lookChanged(){
+  scheduleSelectedIndexPanel();
+  renderWays();
+  renderComboShelf();
+  /* The tick was for the look before this one. */
+  gaveTo='';renderCharacterButton();
+  remember();
+}
+
+/* Brings the chosen skin into view in the list, when the list holds it. */
+function showInList(){
+  const box=$('skins'),state=catalogueWindows.get(box),at=state?.items.indexOf(S.skin)??-1;
+  if(at<0||!state.ready)return;
+  const top=Math.floor(at/state.columns)*state.rowStep;
+  if(top<box.scrollTop||top+state.rowStep>box.scrollTop+state.viewportHeight)box.scrollTop=Math.max(0,top-state.rowStep);
+  state.at=at;
+  renderCatalogueWindowNow(box,state);
+}
+
+/* On a phone one of the two lists is on show at a time. */
+function showList(which){
+  viewerMain.dataset.list=which;
+  for(const b of root.querySelectorAll('[data-list-tab]')){
+    const on=b.dataset.listTab===which;
+    b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));
+  }
+}
+for(const b of root.querySelectorAll('[data-list-tab]'))b.onclick=()=>showList(b.dataset.listTab);
+showList('skins');
+
+/* ---------------- where the skin comes from ---------------- */
+/*
+ * Read once the page stands: the set whose four pieces dress you as the skin,
+ * the client's own line on it, and what RealmEye lists for the item that
+ * unlocks it (tools/generate-skins.js). Until it is here, or if it never
+ * comes, the row still leads to the unlock item and the set.
+ */
+let skinWays=null;
+if(ownPage)fetch('assets/skins/generated/ways.json').then(r=>r.ok?r.json():null).then(read=>{skinWays=read;if(read)renderWays()}).catch(()=>{});
+const recordName=id=>String(id).replace(/^[a-z-]+:/,'').replace(/#.*$/,'');
+function wayChip(said,art,id,name){
+  const chip=make(id?'button':'span','way');
+  if(art)chip.append(indexThumb(art));
+  chip.append(make('span','way-said',said));
+  if(id)openInIndex(chip,id,name||recordName(id));
+  /* Two lines hold about this much; the rest is read by pointing at it. */
+  if(said.length>60)chip.title=chip.title?`${said}\n${chip.title}`:said;
+  return chip;
+}
+function renderWays(){
+  const box=$('skinWays'),skin=S.skin;
+  if(!box||!skin||!ownPage)return;
+  const had=skinWays?.skins[skin.indexId],chips=[];
+  for(const id of skin.sets){
+    const set=make('span','way way-set'),pieces=skinWays?.sets[id]||[];
+    for(const [piece,art] of pieces.slice(0,4)){
+      const b=openInIndex(make('button','way-piece'),piece,recordName(piece));
+      b.setAttribute('aria-label',b.title);b.append(indexThumb(art));set.append(b);
+    }
+    const name=openInIndex(make('button','way-said'),id,recordName(id));
+    name.append(make('b','',recordName(id)),make('small','',pieces.length>4?`${pieces.length} pieces to wear it with`:pieces.length>1?'wear the full set':'worn by this piece'));
+    set.append(name);chips.push(set);
+  }
+  for(const at of had?.ways||[]){const [said,,id,art]=skinWays.ways[at];chips.push(wayChip(said,art,id))}
+  if(had?.trades)chips.push(make('span','way way-trades','Tradable'));
+  for(const id of skin.unlockers.slice(0,1)){
+    const chip=wayChip(chips.length?'Unlock item':recordName(id),null,id);
+    chip.prepend(makeSpriteThumb(skin,36));
+    if(!chips.length)chip.append(make('small','','unlock item'));
+    chips.push(chip);
+  }
+  if((had?.ways||[]).some(at=>!skinWays.ways[at][1])&&skin.className){
+    const from=make('a','way way-from',skinWays.community);
+    from.href=`https://www.realmeye.com/wiki/${skin.className.toLowerCase()}-skins`;from.target='_blank';from.rel='noopener noreferrer';
+    chips.push(from);
+  }
+  if(!chips.length)chips.push(make('span','way-none','No source known'));
+  box.replaceChildren(make('span','ways-head','From'),...chips);
+  box.scrollLeft=0;
+}
+
+/* A row longer than its place goes sideways under a plain wheel too. */
+for(const id of['skinWays','comboShelf'])$(id).addEventListener('wheel',event=>{
+  const box=event.currentTarget;
+  if(!event.deltaY||box.scrollWidth<=box.clientWidth)return;
+  event.preventDefault();box.scrollLeft+=event.deltaY;
+},{passive:false});
+
+/* ---------------- a character in this skin ---------------- */
+
+const characterButton=make('button','give-look');
+characterButton.setAttribute('aria-haspopup','menu');
+if(ownPage&&window.Roster){
+  root.querySelector('.look-actions').append(characterButton);
+  characterButton.onclick=()=>$('giveMenu')?closeGiveMenu():openGiveMenu();
+  window.Roster.store().subscribe(()=>renderCharacterButton());
+}
+let gaveTo='',gaveTimer=0;
+function renderCharacterButton(){
+  if(!ownPage||!window.Roster)return;
+  closeGiveMenu();
+  const wearers=S.skin?.className?window.Roster.store().list().filter(one=>one.klass===S.skin.className&&one.skin===S.skin.id):[];
+  characterButton.disabled=!S.skin?.className||Boolean(S.skin.hidden);
+  characterButton.title=characterButton.disabled?'No class wears this one':gaveTo&&`${gaveTo} wears it now`;
+  characterButton.classList.toggle('is-given',Boolean(gaveTo));
+  if(!gaveTo)characterButton.style.width='';
+  characterButton.replaceChildren(make('span','',gaveTo?`✓ ${gaveTo}`:'Give to a character'));
+  if(wearers.length&&!gaveTo)characterButton.append(make('small','',`worn by ${wearers.length}`));
+}
+function giveLook(act){
+  /* The tick and a name of any length take the room the button already has. */
+  const wide=characterButton.offsetWidth,one=act();
+  if(!one)return;
+  /* The Characters page draws the picture it goes by everywhere else. */
+  window.CharactersPage?.fillArt?.().catch(()=>{});
+  clearTimeout(gaveTimer);
+  gaveTo=one.name;gaveTimer=setTimeout(()=>{gaveTo='';renderCharacterButton()},2600);
+  renderCharacterButton();remember();
+  characterButton.style.width=`${wide}px`;
+  characterButton.focus();
+}
+function closeGiveMenu(){$('giveMenu')?.remove();characterButton.setAttribute('aria-expanded','false')}
+function openGiveMenu(){
+  clearTimeout(gaveTimer);gaveTo='';renderCharacterButton();
+  const store=window.Roster.store(),skin=S.skin,mine=store.list().filter(one=>one.klass===skin.className);
+  const menu=make('div','give-menu');menu.id='giveMenu';menu.setAttribute('role','menu');
+  const row=(art,name,said,act)=>{
+    const b=make('button','give-row');b.setAttribute('role','menuitem');
+    const copy=make('span','give-copy');copy.append(make('b','',name),make('small','',said));
+    b.append(art,copy);
+    if(act)b.onclick=()=>giveLook(act);else b.setAttribute('aria-disabled','true');
+    return b;
+  };
+  for(const one of mine){
+    const wears=one.skin===skin.id,look=skins.find(s=>s.id===one.skin&&s.className===one.klass);
+    const face=make('span','give-face');
+    face.append(look?makeSpriteThumb(look,36):makeClassThumb(classes.find(c=>c.name===one.klass),36));
+    menu.append(row(face,one.name,wears?'wears it':one.skin||'its class’s own look',wears?null:()=>store.update(one.id,{skin:skin.id,art:{hero:null,pet:one.art?.pet||null}})));
+  }
+  const face=make('span','give-face');face.append(makeSpriteThumb(skin,36));
+  menu.append(row(face,`New ${skin.className}`,'in this skin',()=>store.add({klass:skin.className,skin:skin.id})));
+  characterButton.after(menu);characterButton.setAttribute('aria-expanded','true');
+  menu.querySelector('.give-row').focus();
+  menu.addEventListener('keydown',event=>{
+    if(event.key==='Escape'||event.key==='Tab'){event.stopPropagation();closeGiveMenu();characterButton.focus();return}
+    if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
+    event.preventDefault();event.stopPropagation();
+    const all=[...menu.querySelectorAll('.give-row')],at=all.indexOf(root.activeElement);
+    all[(at+(event.key==='ArrowDown'?1:-1)+all.length)%all.length].focus();
   });
-  $('count').textContent=`${list.length} favorite${list.length===1?'':'s'}`;
-  const frag=document.createDocumentFragment();
-  if(!list.length){
-    const empty=document.createElement('div');empty.className='favorite-empty';
-    empty.textContent=comboFavorites.length?'No favorite matches this search.':'No favorite combos yet. Select a skin and dyes, then use “Save combo”.';
-    frag.append(empty);
-  }
-  for(const fav of list){
-    const skin=skins.find(s=>s.id===fav.skinId),clothing=resolveComboDye(fav.clothing),accessory=resolveComboDye(fav.accessory);
-    const card=document.createElement('div');card.className='favorite-card';
-    const main=document.createElement('button');main.type='button';main.className='favorite-main';main.onclick=()=>applyComboFavorite(fav);
-    main.append(makeFavoriteSkinThumb(skin));
-    const info=document.createElement('span');info.className='favorite-info';
-    const title=document.createElement('b');title.textContent=fav.name;
-    const sub=document.createElement('small');sub.textContent=skin?.id||fav.skinId;
-    const dyesBox=document.createElement('span');dyesBox.className='favorite-dyes';
-    dyesBox.append(favoriteDyeSummary(clothing,'Clothing'),favoriteDyeSummary(accessory,'Accessory'));
-    info.append(title,sub,dyesBox);main.append(info);
-    const remove=document.createElement('button');remove.type='button';remove.className='favorite-remove';remove.title='Remove favorite';remove.textContent='×';remove.onclick=e=>{e.stopPropagation();removeComboFavorite(fav.id)};
-    card.append(main,remove);frag.append(card);
-  }
-  $('skins').replaceChildren(frag);
 }
+/* Pressed anywhere else, the menu is done. */
+window.addEventListener('pointerdown',event=>{if($('giveMenu')&&!event.composedPath().some(one=>one===characterButton||one.id==='giveMenu'))closeGiveMenu()});
+
 /*
  * PERF_V4_WINDOWED_CATALOGUES
  *
@@ -1458,10 +1365,16 @@ function renderCatalogueWindowNow(box,state,force=false){
 
   if(before)frag.append(before);
 
+  /* One card is the list's Tab stop: the one the keyboard is on, or the first in view. */
+  const stop=state.at>=startIndex&&state.at<endIndex
+    ?state.at
+    :Math.min(endIndex-1,firstVisibleRow*state.columns);
+
   for(let i=startIndex;i<endIndex;i++){
-    frag.append(
-      state.makeCard(state.items[i],i)
-    );
+    const card=state.makeCard(state.items[i],i);
+    card.dataset.at=i;
+    card.tabIndex=i===stop?0:-1;
+    frag.append(card);
   }
 
   const after=catalogueWindowSpacer(
@@ -1592,13 +1505,33 @@ function catalogueWindowState(box){
     measureFrame:0,
 
     ready:false,
-    needsMeasure:false
+    needsMeasure:false,
+
+    at:-1
   };
 
   catalogueWindows.set(box,state);
   catalogueWindowBoxes.add(box);
 
   box.style.overflowAnchor='none';
+
+  box.addEventListener('focusin',event=>{
+    const card=event.target.closest('.card');
+    if(card)state.at=Number(card.dataset.at);
+  });
+  box.addEventListener('keydown',event=>{
+    const card=event.target.closest('.card');
+    if(!card)return;
+    const at=Number(card.dataset.at),page=Math.max(1,Math.floor(state.viewportHeight/state.rowStep))*state.columns;
+    const to={
+      ArrowLeft:at-1,ArrowRight:at+1,ArrowUp:at-state.columns,ArrowDown:at+state.columns,
+      PageUp:at-page,PageDown:at+page,Home:0,End:state.items.length-1
+    }[event.key];
+    if(to===undefined)return;
+    /* An arrow pressed here moves along the list, not the character on the stage. */
+    event.preventDefault();event.stopPropagation();
+    if(to>=0&&to<state.items.length||event.key.startsWith('Page'))focusCatalogueCard(box,state,to);
+  });
 
   box.addEventListener(
     'scroll',
@@ -1637,6 +1570,18 @@ function catalogueWindowState(box){
   return state;
 }
 
+/* Brings a card into view, mounted, and puts the keyboard on it. */
+function focusCatalogueCard(box,state,to){
+  state.at=Math.max(0,Math.min(state.items.length-1,to));
+  const top=Math.floor(state.at/state.columns)*state.rowStep,bottom=top+state.rowStep;
+  if(top<box.scrollTop)box.scrollTop=top;
+  else if(bottom>box.scrollTop+state.viewportHeight)box.scrollTop=bottom-state.viewportHeight;
+  renderCatalogueWindowNow(box,state);
+  for(const card of box.querySelectorAll('.card[tabindex="0"]'))card.tabIndex=-1;
+  const card=box.querySelector(`.card[data-at="${state.at}"]`);
+  if(card){card.tabIndex=0;card.focus({preventScroll:true})}
+}
+
 function refreshCatalogueWindows(){
   for(const box of catalogueWindowBoxes){
     const state=catalogueWindows.get(box);
@@ -1652,6 +1597,7 @@ function renderCatalogueWindow(box,items,makeCard){
 
   state.items=items;
   state.makeCard=makeCard;
+  state.at=-1;
 
   state.ready=false;
   state.startRow=-1;
@@ -1711,6 +1657,8 @@ function makeSkinCatalogueCard(s){
   b.type='button';
   b.className='skin card'+(s===S.skin?' chosen':'');
   b.dataset.skinId=s.id;
+  b.title=s.id;
+  b.setAttribute('aria-pressed',String(s===S.skin));
 
   b.append(makeSpriteThumb(s,52));
 
@@ -1721,7 +1669,7 @@ function makeSkinCatalogueCard(s){
   name.textContent=s.id;
 
   const meta=document.createElement('small');
-  meta.textContent=`${s.className||'Unassigned'} · ${s.family||'Other'}`;
+  meta.textContent=[s.className||'No class',s.family==='Other'?null:s.family].filter(Boolean).join(' · ');
 
   text.append(name,meta);
   b.append(text);
@@ -1735,50 +1683,77 @@ function syncSkinCatalogueSelection(){
   const selected=S.skin?.id||'';
 
   for(const card of root.querySelectorAll('#skins .skin.card')){
-    card.classList.toggle(
-      'chosen',
-      card.dataset.skinId===selected
-    );
+    const on=card.dataset.skinId===selected;
+    card.classList.toggle('chosen',on);
+    card.setAttribute('aria-pressed',String(on));
   }
+}
+
+/* A list with nothing in it says so, with the way back. */
+function emptyList(said,way,back){
+  const note=make('p','list-empty',said),button=make('button','',way);
+  button.onclick=back;
+  note.append(button);
+  return note;
 }
 
 function renderBrowseCatalogueUI(){
   const list=visibleSkins();
 
   $('count').textContent=
-    `${list.length} skin${list.length===1?'':'s'}`;
+    `${list.length} ${S.className?S.className+' ':''}skin${list.length===1?'':'s'}`;
 
   renderCatalogueWindow(
     $('skins'),
     list,
     makeSkinCatalogueCard
   );
+
+  /* What was typed may be under another class or family: that is one press away. */
+  const elsewhere=list.length?0:offered.filter(skinSearch($('search').value)).length;
+  if(!list.length)$('skins').append(emptyList(elsewhere?'Not in this class and family.':'No skin by that name.',elsewhere?`Show ${elsewhere} elsewhere`:'Show every skin',()=>{
+    if(!elsewhere)$('search').value='';
+    setSkinFilter({className:'',family:''});
+    $('search').focus();
+  }));
 }
 
 function renderCatalogueUI(){
   return renderBrowseCatalogueUI();
 }
 
+function setDyeTarget(target){
+  if(S.dyeTarget!==target){
+    S.dyeTarget=target;
+    S.dyeCategory='all';
+    renderDyePanel();
+    scheduleSelectedIndexPanel();
+  }
+  showList('dyes');
+}
 function selectedDyeSlot(target){
-  const d=S.dyes[target],b=document.createElement('button');
+  const d=S.dyes[target],on=S.dyeTarget===target,b=document.createElement('button');
   b.type='button';
-  b.className='dye-target-tab'+(S.dyeTarget===target?' active':'');
+  b.className='dye-target-tab'+(on?' active':'');
   b.dataset.target=target;
+  b.setAttribute('aria-pressed',String(on));
 
   const title=document.createElement('strong');
   title.textContent=target==='clothing'?'Clothing':'Accessory';
 
   const name=document.createElement('small');
-  name.textContent=d?.id||'None';
+  name.textContent=d?dyeName(d):'None';
 
   b.append(title,name);
-  b.onclick=()=>{
-    S.dyeTarget=target;
-    S.dyeCategory='all';
-    S.dyeCategoryOpen=true;
-    renderDyePanel();
-  };
+  b.onclick=()=>setDyeTarget(target);
   return b;
+}
+/* Puts a dye on, or takes one off: the one way the two slots change. */
+function wearDye(target,dye){
+  S.dyes[target]=dye;
+  renderDyeSlots();
+  if(S.dyeTarget===target)syncDyeCatalogueSelection(target);
+  lookChanged();
 }
 function categoryRows(){
   const target=S.dyeTarget;
@@ -1792,95 +1767,40 @@ function categoryRows(){
 }
 
 function renderDyeCategories(){
-  const cats=$('dyeCategories');
-  const rows=categoryRows();
-
-  if(!S.dyeCategoryOpen){
-    const selected=
-      rows.find(([key])=>key===S.dyeCategory)
-      ||rows[0];
-
-    const [,label,count]=selected;
-
-    const chosen=document.createElement('button');
-    chosen.type='button';
-    chosen.className='filter-choice-folded chosen';
-
-    const copy=document.createElement('span');
-    copy.className='filter-choice-copy';
-
-    const name=document.createElement('strong');
-    name.textContent=label;
-
-    const amount=document.createElement('small');
-    amount.textContent=`${count} dye${count===1?'':'s'}`;
-
-    copy.append(name,amount);
-
-    const change=document.createElement('em');
-    change.textContent='change';
-
-    chosen.append(copy,change);
-
-    /*
-     * Reopening never changes the current filter.
-     * It only reveals All / Colors / Textiles / Animated again.
-     */
-    chosen.onclick=()=>{
-      S.dyeCategory='all';
-      S.dyeCategoryOpen=true;
-      renderDyePanel();
-    };
-
-    cats.classList.add('is-folded');
-    cats.replaceChildren(chosen);
-    return;
-  }
-
-  cats.classList.remove('is-folded');
-
-  const frag=document.createDocumentFragment();
-
-  for(const [key,label,count] of rows){
-    const button=document.createElement('button');
-    button.type='button';
-    button.dataset.dyeCategory=key;
-
-    button.className=
-      'filter-chip'
-      +(S.dyeCategory===key?' chosen':'');
-
-    button.textContent=`${label} ${count}`;
-
+  redraw($('dyeCategories'),categoryRows().map(([key,label,count])=>{
+    const on=S.dyeCategory===key,button=make('button','filter-chip'+(on?' chosen':''),label);
+    button.dataset.pick=key;
+    button.setAttribute('aria-pressed',String(on));
+    button.append(make('small','',String(count)));
     button.onclick=()=>{
-      S.dyeCategory=key;
-      S.dyeCategoryOpen=false;
+      S.dyeCategory=on?'all':key;
       renderDyePanel();
     };
-
-    frag.append(button);
-  }
-
-  cats.replaceChildren(frag);
+    return button;
+  }));
 }
 function syncDyeCatalogueSelection(target=S.dyeTarget){
   const selected=S.dyes[target]?.id||'';
 
   for(const card of root.querySelectorAll('#dyeList .dye.card')){
-    card.classList.toggle(
-      'chosen',
-      card.dataset.dyeId===selected
-    );
+    const on=card.dataset.dyeId===selected;
+    card.classList.toggle('chosen',on);
+    card.setAttribute('aria-pressed',String(on));
   }
 }
 
 function renderDyeSlots(){
   const slots=$('dyeSlots');
 
+  const on=slots.contains(root.activeElement)?root.activeElement.dataset.target:null;
   slots.replaceChildren(
     selectedDyeSlot('clothing'),
     selectedDyeSlot('accessory')
   );
+  if(on)slots.querySelector(`[data-target="${on}"]`).focus();
+
+  /* There is something to clear whenever the slot these dyes go on holds one. */
+  $('clearDye').disabled=!S.dyes[S.dyeTarget];
 }
 
 function makeDyeCatalogueCard(d,target){
@@ -1891,6 +1811,8 @@ function makeDyeCatalogueCard(d,target){
     +(S.dyes[target]===d?' chosen':'');
 
   b.dataset.dyeId=d.id;
+  b.title=d.id;
+  b.setAttribute('aria-pressed',String(S.dyes[target]===d));
 
   b.append(makeDyeThumb(d,46));
 
@@ -1898,7 +1820,7 @@ function makeDyeCatalogueCard(d,target){
   text.className='card-copy';
 
   const name=document.createElement('b');
-  name.textContent=d.id;
+  name.textContent=dyeName(d);
 
   const meta=document.createElement('small');
   meta.textContent=d.animation
@@ -1922,8 +1844,7 @@ function makeDyeCatalogueCard(d,target){
      */
     renderDyeSlots();
     syncDyeCatalogueSelection(target);
-    scheduleSelectedIndexPanel();
-    renderComboShelf?.();
+    lookChanged();
   };
 
   return b;
@@ -1951,21 +1872,14 @@ function renderDyePanel(){
     dye=>makeDyeCatalogueCard(dye,target)
   );
 
-  $('clearDye').disabled=
-    !S.dyes[target];
+  if(!list.length)$('dyeList').append(emptyList('No dye by that name.','Show every dye',()=>{
+    $('dyeSearch').value='';
+    S.dyeCategory='all';
+    renderDyePanel();
+    $('dyeSearch').focus();
+  }));
 }
-/* V314_SELECTED_INDEX_SHORTCUTS: only the current skin + chosen dyes. */
-/*
- * What the index holds about the three things chosen right now.
- *
- * There were two of these, from two passes that each added the same answer:
- * one strip wedged under the stage by asking the canvas for the first
- * ancestor it recognised, and one grid placed by comparing every node's text
- * to the skin's name. They said the same thing about the same three objects.
- * The one that is left is the one that leads somewhere - each card opens its
- * record in the index - and it renders into a container view.html gives it.
- */
-function renderFrameState(){const f=current();$('missing').hidden=!!f?.spriteAvailable;$('name').textContent=S.skin?.id||'No skin';$('meta').textContent=S.skin&&f?`${S.skin.className||'Unassigned'} · ${S.skin.family||'Other'} · ${f.rect.w}×${f.rect.h}px${!f.maskAvailable?' · dye mask unavailable':''}`:'';scheduleSelectedIndexPanel();}
+function renderFrameState(){const f=current();$('missing').hidden=!!f?.spriteAvailable}
 function point(e){
   /*
    * Pointer events already give coordinates relative to the canvas target.
@@ -1991,19 +1905,24 @@ function point(e){
     y:e.offsetY*canvas.height/cssTall
   };
 }
+/* Whoever has walked or shot needs telling no longer. */
+function learnt(){root.querySelector('.sandbox-help').classList.add('is-learnt')}
 function rememberPointer(e){const p=point(e);S.pointer=p;return p}
 function movementDirection(){let x=0,y=0;if(S.keys.has('ArrowLeft')||S.keys.has('KeyA'))x--;if(S.keys.has('ArrowRight')||S.keys.has('KeyD'))x++;if(S.keys.has('ArrowUp')||S.keys.has('KeyW'))y--;if(S.keys.has('ArrowDown')||S.keys.has('KeyS'))y++;if(x)return{raw:FACE_SIDE,left:x<0};if(y)return{raw:y<0?FACE_AWAY:FACE_YOU,left:false};return null}
 function applyFacing(d){if(!d)return false;const left=d.raw===FACE_SIDE?!!d.left:false,changed=d.raw!==S.facingRaw||left!==S.left;S.facingRaw=d.raw;S.left=left;return changed}
 function applyMovementFacing(){return applyFacing(movementDirection())}
 function aimAttackPoint(p){S.pointer=p;const target=directionFromPointer(p.x,p.y,S.world.x,S.world.y),changed=applyFacing(target);if(!S.shooting||!changed)return;const q=sequence(2,S.facingRaw,S.seq?.set??0);if(q?.actionRaw===2&&q!==S.seq){const i=S.index;S.seq=q;S.index=i%Math.max(1,q.frames.length);renderFrameState()}}
-function attack(e){if(e.button!==undefined&&e.button!==0)return;const now=performance.now(),p=rememberPointer(e);applyFacing(directionFromPointer(p.x,p.y,S.world.x,S.world.y));const q=sequence(2,S.facingRaw,S.seq?.set??0);if(!q||q.actionRaw!==2)return;S.shooting=true;S.attackStart=now;S.attackUntil=Infinity;S.nextShotAt=now;S.facingRaw=q.directionRaw;S.left=q.directionRaw===FACE_SIDE?(p.x<S.world.x):false;S.seq=q;S.index=0;S.last=now;renderFrameState();if(e.pointerId!==undefined)canvas.setPointerCapture?.(e.pointerId)}
+function attack(e){if(e.button!==undefined&&e.button!==0)return;const now=performance.now(),p=rememberPointer(e);applyFacing(directionFromPointer(p.x,p.y,S.world.x,S.world.y));const q=sequence(2,S.facingRaw,S.seq?.set??0);if(!q||q.actionRaw!==2)return;learnt();S.shooting=true;S.attackStart=now;S.attackUntil=Infinity;S.nextShotAt=now;S.facingRaw=q.directionRaw;S.left=q.directionRaw===FACE_SIDE?(p.x<S.world.x):false;S.seq=q;S.index=0;S.last=now;renderFrameState();if(e.pointerId!==undefined)canvas.setPointerCapture?.(e.pointerId)}
 function releaseAttack(e){if(!S.shooting)return;const now=performance.now(),period=attackPeriod(S.seq),elapsed=Math.max(0,now-S.attackStart);S.shooting=false;S.attackUntil=S.attackStart+(Math.floor(elapsed/period)+1)*period;if(e?.pointerId!==undefined&&canvas.hasPointerCapture?.(e.pointerId))canvas.releasePointerCapture(e.pointerId)}
 function advance(){if(!S.seq?.frames.length)return;S.index=playback.nextIndex(S.seq,S.index)}
 function updateMovement(dt){let x=0,y=0;if(S.keys.has('ArrowLeft')||S.keys.has('KeyA'))x--;if(S.keys.has('ArrowRight')||S.keys.has('KeyD'))x++;if(S.keys.has('ArrowUp')||S.keys.has('KeyW'))y--;if(S.keys.has('ArrowDown')||S.keys.has('KeyS'))y++;if(!x&&!y)return;if(x&&y){x*=Math.SQRT1_2;y*=Math.SQRT1_2}const speed=6,a=S.playArea,b=realmAtlas.bounds||{},minX=(a?.x0??b.minX??-Infinity)+1,maxX=(a?.x1??b.maxX??Infinity)-1,minY=(a?.y0??b.minY??-Infinity)+1,maxY=(a?.y1??b.maxY??Infinity)-1;S.player.x=Math.max(minX,Math.min(maxX,S.player.x+x*speed*dt));S.player.y=Math.max(minY,Math.min(maxY,S.player.y+y*speed*dt));S.mapDirty=true;syncRenderScale()}
 /* A key typed into any field of the page - the Feedback box, a search - is that field's, not the viewer's: look at where the key was pressed, not only inside this shadow root. */
 function typingInto(e){const at=(e.composedPath&&e.composedPath()[0])||e.target;return Boolean(at&&(/^(INPUT|SELECT|TEXTAREA)$/.test(at.tagName||'')||at.isContentEditable))}
-function setKey(e,down){if(!active||host.closest('[hidden]'))return;/* A key let go inside a text field is still let go: without this the character walks on until the window loses focus. */if(!down&&typingInto(e)){if(S.keys.delete(e.code)&&!S.attackUntil){applyMovementFacing();syncActivity(performance.now(),true)}return}if(typingInto(e)||/^(INPUT|SELECT|TEXTAREA)$/.test(root.activeElement?.tagName||''))return;const moving=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD'];if(!moving.includes(e.code))return;if(down&&e.repeat){e.preventDefault();return}if(down)S.keys.add(e.code);else S.keys.delete(e.code);if(!S.attackUntil){applyMovementFacing();syncActivity(performance.now(),true)}e.preventDefault()}
-function zoomWheel(e){e.preventDefault();const factor=Math.exp(-e.deltaY*.0015);S.camera.scale=Math.max(minRealmScale(),Math.min(64,S.camera.scale*factor));syncRenderScale();S.mapDirty=true;renderZoom()}
+function setKey(e,down){if(!active||host.closest('[hidden]'))return;/* A key let go inside a text field is still let go: without this the character walks on until the window loses focus. */if(!down&&typingInto(e)){if(S.keys.delete(e.code)&&!S.attackUntil){applyMovementFacing();syncActivity(performance.now(),true)}return}if(typingInto(e)||/^(INPUT|SELECT|TEXTAREA)$/.test(root.activeElement?.tagName||''))return;const moving=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD'];if(!moving.includes(e.code))return;if(down&&e.repeat){e.preventDefault();return}if(down){S.keys.add(e.code);learnt()}else S.keys.delete(e.code);if(!S.attackUntil){applyMovementFacing();syncActivity(performance.now(),true)}e.preventDefault()}
+/* How near the camera may come: a tile as wide as twelve of the client's pixels each way. */
+const MAX_SCALE=realmAtlas.px*12;
+function zoomTo(scale){S.zoomed=true;S.camera.scale=Math.max(minRealmScale(),Math.min(MAX_SCALE,scale));syncRenderScale();S.mapDirty=true;renderZoom()}
+function zoomWheel(e){e.preventDefault();zoomTo(S.camera.scale*Math.exp(-e.deltaY*.0015))}
 
 /*
  * The stage is as big as the room it is given.
@@ -2018,14 +1937,17 @@ function zoomWheel(e){e.preventDefault();const factor=Math.exp(-e.deltaY*.0015);
  * set again here rather than once at the start.
  */
 /*
- * How close the camera sits by default: near enough that a character is worth
- * looking at. Written as a share of the stage rather than a number of pixels
- * per tile, so a big window shows the same amount of ground as a small one
- * and draws it larger - which is the point of giving it the room.
+ * How close the camera sits by default: near enough that the character is
+ * what the page is about. Written as a share of the stage rather than a
+ * number of pixels per tile, so a big window shows the same amount of ground
+ * as a small one and draws it larger; and never under six screen pixels to
+ * one of the client's, so a low stage still shows a face.
  */
-const STAGE_TILES=14;
+const STAGE_TILES=8;
 function defaultScale(){
-  return Math.max(minRealmScale(),Math.min(64,(worldBg.height||420)/STAGE_TILES));
+  /* In whole pixels of the client's art, so every one of them comes out the same size. */
+  const px=realmAtlas.px,near=Math.min(MAX_SCALE,Math.min(worldBg.height||420,(worldBg.width||640)*.9)/STAGE_TILES);
+  return Math.max(minRealmScale(),Math.max(6,Math.round(near/px))*px);
 }
 
 function fitStage(){
@@ -2040,8 +1962,9 @@ function fitStage(){
   const showing=worldBg.height&&S.camera.scale?worldBg.height/S.camera.scale:0;
   for(const one of [worldBg,canvas,fxCanvas]){one.width=wide;one.height=tall}
   bg.imageSmoothingEnabled=false;fx.imageSmoothingEnabled=false;
-  if(showing)S.camera.scale=tall/showing;
-  S.camera.scale=Math.max(minRealmScale(),Math.min(64,S.camera.scale));
+  if(!S.zoomed)S.camera.scale=defaultScale();
+  else if(showing)S.camera.scale=tall/showing;
+  S.camera.scale=Math.max(minRealmScale(),Math.min(MAX_SCALE,S.camera.scale));
   S.pointer.x=wide/2;S.pointer.y=tall/2;
   S.mapDirty=true;
   syncRenderScale();
@@ -2050,7 +1973,7 @@ function fitStage(){
 }
 function renderZoom(){
   const out=$('zoomValue');
-  if(out)out.textContent=`${RealmI18n.number(S.camera.scale/realmAtlas.px,{maximumFractionDigits:2})}×`;
+  if(out)out.textContent=`${RealmI18n.number(S.camera.scale/realmAtlas.px,{maximumFractionDigits:1})}×`;
 }
 let fitStageFrame=0;
 function scheduleFitStage(){
@@ -2094,7 +2017,24 @@ if(typeof ResizeObserver==='function'){
   });
 }
 
-renderSkinFilterMode();renderClassPicker();renderFamilies();loadBeachArea();select(skins.find(s=>s.frames.some(f=>f.spriteAvailable))||skins[0]);renderCatalogueUI();renderDyePanel();renderSandboxBar();renderComboShelf();root.querySelectorAll('[data-world-mode]').forEach(button=>button.onclick=()=>setWorldMode(button.dataset.worldMode));setWorldMode(S.worldMode,true);fitStage();
+/*
+ * The page fills what the site's menu and its heading leave of the window.
+ * Read off the page rather than counted: the menu has three shapes, and each
+ * theme its own heading.
+ */
+function seat(){
+  if(!host.offsetParent)return;
+  let top=0;
+  for(let at=host;at;at=at.offsetParent)top+=at.offsetTop;
+  host.style.setProperty('--viewer-top',`${top}px`);
+}
+if(ownPage){
+  seat();
+  if(typeof ResizeObserver==='function'&&host.previousElementSibling)new ResizeObserver(seat).observe(host.previousElementSibling);
+  window.addEventListener('resize',seat);
+}
+
+renderClassPicker();renderFamilies();loadBeachArea();wearLook(startingLook(),false);renderCatalogueUI();showInList();renderSandboxBar();root.querySelectorAll('[data-world-mode]').forEach(button=>button.onclick=()=>setWorldMode(button.dataset.worldMode));setWorldMode(S.worldMode,true);fitStage();
 const attackSpeed=$('attackSpeed'),attackSpeedValue=$('attackSpeedValue');function renderAttackSpeed(){
   if(
     attackSpeed
@@ -2110,14 +2050,10 @@ const attackSpeed=$('attackSpeed'),attackSpeedValue=$('attackSpeedValue');functi
       attackSpeedLabel();
   }
 }renderAttackSpeed();attackSpeed.oninput=()=>{S.attackSpeed=Math.max(.25,Math.min(4,Number(attackSpeed.value)||1));storageSet('skinViewerAttackSpeed',String(S.attackSpeed));const now=performance.now();if(S.shooting){S.attackStart=now;S.nextShotAt=now}renderAttackSpeed()};
-$('search').oninput=()=>{renderCatalogueUI()};$('dyeSearch').oninput=renderDyePanel;$('clearDye').onclick=()=>{
-  S.dyes[S.dyeTarget]=null;
-  renderDyeSlots();
-  syncDyeCatalogueSelection();
-  $('clearDye').disabled=true;
-  scheduleSelectedIndexPanel();
-  renderComboShelf?.();
-};$('resetWorld').onclick=()=>{resetWorldMode();renderZoom()};
+$('search').oninput=()=>{renderCatalogueUI()};$('dyeSearch').oninput=renderDyePanel;$('clearDye').onclick=()=>wearDye(S.dyeTarget,null);
+/* A press is one whole pixel of the client's art nearer or further. */
+for(const[id,by,said]of[['zoomOut',-1,'Zoom out'],['zoomIn',1,'Zoom in']]){const b=$(id);b.title=said;b.setAttribute('aria-label',said);b.onclick=()=>zoomTo((Math.round(S.camera.scale/realmAtlas.px)+by)*realmAtlas.px)}
+$('resetWorld').onclick=()=>{resetWorldMode();renderZoom()};
 canvas.addEventListener('pointermove',e=>{const p=point(e);if(S.shooting)aimAttackPoint(p);else S.pointer=p});canvas.addEventListener('pointerdown',e=>{canvas.focus();attack(e)});canvas.addEventListener('pointerup',releaseAttack);canvas.addEventListener('pointercancel',releaseAttack);canvas.addEventListener('wheel',zoomWheel,{passive:false});canvas.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('keydown',e=>setKey(e,true));window.addEventListener('keyup',e=>setKey(e,false));window.addEventListener('blur',()=>{S.keys.clear();S.shooting=false;S.attackUntil=0;applyMovementFacing();syncActivity(performance.now(),true)});
 function referenceBodyWidth(){const f=current();if(!f)return 8;const set=S.seq?.set??0,dir=S.seq?.directionRaw??S.facingRaw,pool=S.skin?.sequences||[];for(const actionRaw of[0,1]){const q=pool.find(q=>q.set===set&&q.actionRaw===actionRaw&&q.directionRaw===dir&&q.frames.some(f=>f.spriteAvailable));const widths=q?.frames.filter(f=>f.spriteAvailable&&f.rect?.w).map(f=>f.rect.w)||[];if(widths.length)return Math.min(...widths)}return Math.min(f.rect.w,f.rect.h)||f.rect.w||8}
@@ -2171,12 +2107,13 @@ function selectExactTarget(target){
   if(!resolved)return false;
   if(resolved.kind==='skin'){
     select(resolved.item);
+    showInList();
     return true;
   }
   if(resolved.kind==='dye'){
     S.dyeTarget=resolved.target;
     S.dyes[resolved.target]=resolved.item;
-    renderDyePanel();renderFrameState();scheduleSelectedIndexPanel();
+    renderDyePanel();lookChanged();
     return true;
   }
   return false;
@@ -2187,6 +2124,13 @@ const api={
   getState:snapshot,
   setActive(value){
     const next=Boolean(value);
+    if(next&&ownPage)seat();
+    /* Back on the page: the address says what is worn, or what is worn follows the address. */
+    if(next&&ownPage){
+      const asked=lookFromAddress()||(characterMark()!==wornBeside&&lookOfCharacter());
+      /* Worn already: the two lists stay where they were left. */
+      if(asked&&!isWorn(asked))wearLook(asked);else remember();
+    }
     if(next===active){
       if(active)startLoop();
       return active;

@@ -5992,7 +5992,9 @@ function loadLateScript(placeholder, onload, onerror) {
 const LATE_TOOLS = {
   index: { name: 'The Index', here: () => typeof RealmIndex !== 'undefined' && typeof RealmIndexBrowse !== 'undefined' },
   theory: { name: 'Theory Crafting', here: () => typeof TheoryCraft !== 'undefined' },
-  pets: { name: 'The Pet Fame Calculator', here: () => typeof PetFame !== 'undefined' }
+  pets: { name: 'The Pet Fame Calculator', here: () => typeof PetFame !== 'undefined' },
+  /* Its script can be here and its pictures not. A module that failed is asked for again only by a new page. */
+  skins: { name: 'The Skin Viewer', here: () => skinViewerUp, again: () => (window.SkinViewer ? routeFromHash() : location.reload()) }
 };
 function lateToolFailed(page) {
   return error => {
@@ -6016,7 +6018,7 @@ function lateToolFailed(page) {
     again.className = 'link-button';
     again.textContent = 'Try again';
     // showPage puts the note away and asks for the scripts again.
-    again.addEventListener('click', () => { if (document.body.dataset.page === page) routeFromHash(); });
+    again.addEventListener('click', () => { if (document.body.dataset.page === page) (tool.again || routeFromHash)(); });
     note.replaceChildren(tool.name + ' could not be loaded. Check your connection, then ', again, '.');
     return false;
   };
@@ -6285,15 +6287,17 @@ function ensureNewsPage() {
 }
 
 let skinPageLoading = null;
+let skinViewerUp = false;
 function ensureSkinPage() {
   const mount = () => {
-    if (!window.SkinViewer) return false;
+    if (!window.SkinViewer) throw new Error('Could not load the Skin Viewer.');
     if (document.body.dataset.page !== 'skins') return true;
 
     return window.SkinViewer.mount(
       $('skinViewerRoot'),
       { integrated: true }
     ).then(viewer => {
+      skinViewerUp = true;
       if (document.body.dataset.page === 'skins') viewer.setActive(true);
       return true;
     });
@@ -6307,19 +6311,12 @@ function ensureSkinPage() {
    * On a direct #skins cold start the parser has therefore not reached that
    * module yet. DOMContentLoaded waits for module scripts, after which mount()
    * either exists and exposes its whole createViewer promise, or the module
-   * genuinely failed and navigation is allowed to recover normally.
+   * genuinely failed and the page says so.
    */
-  if (document.readyState !== 'loading') return Promise.resolve(false);
-
-  skinPageLoading = new Promise((resolve, reject) => {
-    document.addEventListener('DOMContentLoaded', () => {
-      if (!window.SkinViewer) {
-        resolve(false);
-        return;
-      }
-      Promise.resolve(mount()).then(resolve, reject);
-    }, { once: true });
-  }).finally(() => {
+  const parsed = document.readyState !== 'loading' ? Promise.resolve() : new Promise(resolve => {
+    document.addEventListener('DOMContentLoaded', () => resolve(), { once: true });
+  });
+  skinPageLoading = parsed.then(mount).finally(() => {
     skinPageLoading = null;
   });
 
@@ -6403,10 +6400,7 @@ function showPage(name) {
     pageLoading = ensureIndexPage().catch(lateToolFailed('index'));
   }
   if (page === 'skins') {
-    pageLoading = ensureSkinPage().catch(error => {
-      console.error(error);
-      return false;
-    });
+    pageLoading = ensureSkinPage().catch(lateToolFailed('skins'));
   } else if (window.SkinViewer) {
     window.SkinViewer.unmount();
   }
@@ -6508,9 +6502,13 @@ window.openIndexRecord = async function (id) {
 };
 
 window.openSkinViewerTarget = async function (target) {
-  if (!target || typeof target !== 'object' || !window.SkinViewer) return false;
-  if (location.hash !== '#skins') location.hash = 'skins';
+  // The single-file copy has no Skin Viewer to go to.
+  if (!target || typeof target !== 'object' || !$(PAGES.skins)) return false;
+  // The address may already carry a look (#skins?skin=…): the viewer puts the new one in its place.
+  if (RealmRoutes.parse(location.hash).page !== 'skins') location.hash = 'skins';
   showPage('skins');
+  // Not here yet, or not coming: the page says which.
+  if (!window.SkinViewer) return false;
   const viewer = await window.SkinViewer.mount(
     $('skinViewerRoot'),
     { integrated: true }
