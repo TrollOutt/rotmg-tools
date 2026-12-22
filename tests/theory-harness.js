@@ -18,7 +18,7 @@ module.exports = function(sources, raw, withEngine = true, globals = {}) {
     recalled() { build = tabs[onTab]; return build; },
     setStatusInfo(value) { statusInfo = value; },
     limitedFrom, setLimited(value) { limitedNames = value; },
-    prepareAccessible, searchItems, setSlots, mended, shortEnch, doesEnch, goalMeasure, withoutPiece, handoverFor, buildHandover, gearSignature, alternativesOf, bareOf,
+    prepareAccessible, searchItems, setSlots, mended, shortEnch, doesEnch, goalMeasure, withoutPiece, wearing, gainOf, upgradesFrom, measuredLike, fightFigures, slotApart, lasting, movedBy, handoverFor, buildHandover, gearSignature, alternativesOf, bareOf,
     progression(catalogue, saved) { access = catalogue; profile = saved; beatenSearch.invalidate(); },
     configure(raw) {
       profile = { version: 1, mode: 'best', zones: [] };
