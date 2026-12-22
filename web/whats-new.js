@@ -678,9 +678,10 @@ var WhatsNew = (function () {
   function crucibleBlock(u) {
     if (!u.season) return '';
     const row = (cls, html) => html && '<div class="' + cls + '">' + html + '</div>';
-    return '<section class="cr-mode"><h3>Crucible</h3>' + row('cr-line', (u.stats || []).map(statChip).join(''))
+    const body = row('cr-line', (u.stats || []).map(statChip).join(''))
       + row('cr-line', (u.rules || []).map(r => '<span class="cr-rule' + toneOf(r) + '">' + rule(r) + '</span>').join(''))
-      + row('cr-line cr-figs', bonusHtml(u)) + '</section>';
+      + row('cr-line cr-figs', bonusHtml(u));
+    return body && '<section class="cr-mode"><h3>Crucible</h3>' + body + '</section>';
   }
   /* Every season's Crucible, one under the other: what a season only known by its Crucible has to be read against. */
   function cruciblesHtml() {
@@ -689,7 +690,7 @@ var WhatsNew = (function () {
     const rows = updates.map((u, i) => {
       const of = s => (u.stats || []).find(x => x.stat === s);
       return '<tr class="pl-row' + (i === uAt ? ' is-on' : '') + '" data-upd="' + i + '"><td class="l"><button type="button" data-upd="' + i + '"' + (i === uAt ? ' aria-current="true"' : '') + '>' + esc(label(u)) + '</button><small>' + esc(fmt(u.from, u.to)) + '</small></td>'
-        + cols.map(s => { const x = of(s); return x ? '<td data-say="' + s + '" class="is-stat' + (x.value < 0 ? ' is-less' : '') + '" style="--c:' + TINT[s] + '">' + signed(x.value) + (x.pct ? '%' : '') + '</td>' : none; }).join('')
+        + cols.map(s => { const x = of(s); return x ? '<td data-say="' + s + '" class="is-stat" style="--c:' + TINT[s] + '">' + signed(x.value) + (x.pct ? '%' : '') + '</td>' : none; }).join('')
         + pays.map(k => (u.bonuses || {})[k] === undefined ? none : '<td data-say="' + BONUS[k][0] + '">+' + u.bonuses[k] + '%</td>').join('')
         + '<td class="l cr-rules' + ((u.rules || []).length ? '' : ' pl-dim') + '">' + (u.rules || []).map(r => '<span class="' + toneOf(r).trim() + '">' + tint(r) + '</span>').join('') + '</td></tr>';
     }).join('');

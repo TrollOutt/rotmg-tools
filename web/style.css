@@ -2834,7 +2834,7 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .cr-table td button { padding: 0; border: 0; background: none; box-shadow: none; font: inherit; font-weight: 600; color: var(--text); cursor: pointer; white-space: nowrap; }
 .cr-table td small { display: block; font-size: .82em; color: var(--muted); white-space: nowrap; }
 .cr-table .pl-row { cursor: pointer; }
-.cr-table td.is-less { color: color-mix(in srgb, var(--c) 78%, transparent); }
+.cr-table td.is-stat { font-weight: 600; }
 .cr-table td.pl-dim { opacity: 1; color: rgb(var(--hi-rgb) / .28); }
 .cr-table .cr-rules { font-size: .86em; line-height: 1.45; min-width: 18em; }
 .cr-rules span { display: block; }
@@ -2984,7 +2984,7 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .pl-read .pts p { line-height: 1.65; }
 .pl-read .figs { min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; align-content: start; padding: 2px; }
 
-.pl-read .pj a { margin-left: .4em; color: var(--accent); white-space: nowrap; }
+.pl-read .pj a { color: var(--accent); white-space: nowrap; }
 .pl-next { display: none; }
 #newsApp :is(button, a, input, [tabindex="0"]):focus-visible { outline: 2px solid rgb(var(--s-hi)); outline-offset: 1px; }
 #newsApp .pl-row:focus-visible { outline-offset: -2px; }
@@ -3120,7 +3120,7 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
   .pl-table .pl-row td:is(.art + td, .pl-about) { flex: 1 0 100%; }
   .pl-table .pl-row td.pl-dim { display: none; }
   .pl-row td[data-say]:not(.is-stat, .pl-about)::before { content: attr(data-say) " "; font-size: .84em; opacity: .6; }
-  .pl-row td.is-stat::after { content: " " attr(data-say); font-size: .84em; }
+  .pl-row td.is-stat::after { content: " " attr(data-say); font-size: .84em; color: var(--c); }
   .pl-row:hover { background: rgb(var(--s-glow) / .09); }
   .pl-name { min-width: 0; }
   .pl-none td { display: block; }

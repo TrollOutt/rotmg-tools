@@ -106,7 +106,7 @@ for (const season of index.ritual.seasons) {
 {
   const source = read('web/whats-new.js').replace(/\r\n/g, '\n'), marker = '  return { init };';
   const exported = { exports: {} };
-  require('vm').runInNewContext(source.replace(marker, '  return { diff, indexLookups, wallPlan, toneOf, blurbOf, sourceOf, dated, setWakes(map) { wakes = map; } };'),
+  require('vm').runInNewContext(source.replace(marker, '  return { diff, indexLookups, wallPlan, toneOf, blurbOf, sourceOf, dated, crucibleBlock, setWakes(map) { wakes = map; } };'),
     { module: exported, window: { addEventListener() {} }, document: {}, console });
   const news = exported.exports;
   const diff = (moved, facts) => JSON.parse(JSON.stringify(news.diff({ id: 'Test', facts: facts || {}, moved })));
@@ -139,6 +139,7 @@ for (const season of index.ritual.seasons) {
   assert.strictEqual(news.toneOf('10% chance to get Berserk on hit for 3 seconds').trim(), 'is-gain');
   assert.strictEqual(news.toneOf('+20% Damage Taken').trim(), 'is-cost', 'more damage taken is no gain, for all its plus');
   assert.strictEqual(news.toneOf('Masked Party God can drop Beachzone (emote)').trim(), '');
+  assert.strictEqual(news.crucibleBlock({ season: 33, stats: [], rules: [], bonuses: {} }), '', 'a Crucible nothing is known of has no heading over nothing');
 
   const fix = { blurb: 'The fix release of 10 December (hub.realmofthemadgod.com/news0/updates0/decfix2), read against the client of 9 December (build 27b86e6e).' };
   assert.strictEqual(news.blurbOf(fix), 'The fix release of 10 December, read against the client of 9 December.');
