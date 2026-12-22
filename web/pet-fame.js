@@ -1025,7 +1025,7 @@ var PetFame = (function () {
       const what = '<i>' + n + ' </i>' + PE.RARITY[k] + '<i> ' + (k === at ? 'egg' : 'pet') + (n > 1 ? 's' : '') + '</i>';
       tree += '<button type="button" class="head' + off + (k === at ? ' on' : '') + '" data-e="' + k + '" aria-pressed="' + (k === at) + '" title="Start from ' + n + ' ' + PE.RARITY[k] + ' egg' + (n > 1 ? 's' : '') + ' (' + EGG_WHERE[k] + ')" style="grid-area:2/' + col + c + '">' + gem(k) + '<span>' + what + '</span></button>';
       tree += '<div class="nest n' + k + off + (k === at ? ' first' : '') + '" style="grid-area:3/' + col + c + ';--next:' + RCOL(Math.min(3, k + 1)) + '">' + ('<span class="slot"><canvas class="px" ' + (k <= at ? 'data-egg="' + k + '" width="8" height="8"' : 'data-pet="' + k + '" width="32" height="32"') + '></canvas></span>').repeat(n) + '</div>';
-      const lv = g && '<i>level </i>' + (g.to[0] > g.from[0] ? g.from[0] + ' → ' : '') + g.to[0];
+      const lv = g && (g.to[0] > g.from[0] ? '<i>level </i>' + g.from[0] + ' → ' + g.to[0] : 'level ' + g.to[0]);
       tree += '<div class="foot' + off + '" style="grid-area:4/' + col + '">' + (g ? '<span>' + lv + '</span>' + (g.feed ? '<span title="' + n + ' × ' + PE.fmt(g.items) + ' ' + S.food.name + '"><em>' + PE.short(g.feed) + '</em> <small>feeding</small></span>' : '') : '') + '</div>';
       if (k === 3) break;
       // The join: two pets into one, its price on each, and over it the yard that allows it.
