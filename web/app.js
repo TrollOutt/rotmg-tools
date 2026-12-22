@@ -2293,6 +2293,7 @@ function itemFilterHtml() {
     + '<span class="picker-kinds-gap" aria-hidden="true"></span>'
     + ITEM_DUSTS.map(dust => chip('dust', dust, `<img class="chip-pic" src="${asset('GUI Files', 'Dust Types', `${dust}-div2.png`)}" alt="">`, `${dust} dust`)).join('');
 }
+function clearItemFilters() { for (const group of Object.values(itemFilters)) group.clear(); }
 function toggleItemFilter(button) {
   const group = itemFilters[button.dataset.itemFilter], value = button.dataset.value;
   if (group.has(value)) group.delete(value); else group.add(value);
@@ -2317,6 +2318,8 @@ async function openItemPicker() {
   await ensureItemArt();
   rememberPickerOpener();
   state.picker = { kind: 'item' };
+  // Cleared on every open, as in the enchantment picker.
+  clearItemFilters();
   drawItemFilters();
   $('pickerTitle').textContent = 'Choose your item';
   $('pickerSub').textContent = '';
@@ -2400,7 +2403,7 @@ function drawItemWall(show) {
   } else if (returns) {
     // Another setup starts from the whole wall, not from the last search.
     $('wallSearch').value = '';
-    for (const group of Object.values(itemFilters)) group.clear();
+    clearItemFilters();
     renderWallList();
   }
   renderWallMine();
