@@ -48,7 +48,7 @@
     'Attack Mid': { fx: 'shoot', range: 6.75, group: 'Attack', stats: [['Damage', '', [5, 12, 25, 60, 121, 150], 1, 0], ['Every', 's', [5, 2, 1, .6, .4, .2], 1, 2], ['Range', 'tiles', [6.75, 6.75, 6.75, 6.75, 6.75, 6.75], 1, 2]], per: 'dmg' },
     'Attack Far': { fx: 'shoot', range: 9, group: 'Attack', stats: [['Damage', '', [3, 8, 19, 40, 76, 100], 1, 0], ['Every', 's', [5, 2, 1, .6, .4, .2], 1, 2], ['Range', 'tiles', [9, 9, 9, 9, 9, 9], 1, 0]], per: 'dmg' },
     'Electric': { fx: 'zap', group: 'Attack', stats: [['Damage', '', span(5, 300, 'exp_incr'), 1, 0], ['Zaps every', 's', span(1, .2, 'dim'), 0, 2], ['Paralyze', '%', span(0, 20, 'linear'), 0, 0], ['for', 's', [.4, 1, 1.5, 2, 3, 4], 1, 1], ['Reach', 'tiles', span(.35, 2, 'linear'), 0, 2]], per: 'dmg' },
-    'Decoy': { fx: 'decoy', group: 'Defence', stats: [['Lures for', 's', [3, 3.15, 3.75, 4.8, 6.7, 8], 1, 1], ['Radius', 'tiles', [3, 6, 9, 10, 11, 12], 1, 0], ['Cooldown', 's', [10.67, 5.6, 4.95, 4.3, 3.7, 3], 1, 1]], per: 's' },
+    'Decoy': { fx: 'decoy', group: 'Defence', stats: [['Lures for', 's', [3, 3.15, 3.75, 4.8, 6.7, 8], 1, 1], ['Radius', 'tiles', [3, 6, 9, 10, 11, 12], 1, 0], ['Cooldown', 's', [10, 5.6, 4.95, 4.3, 3.7, 3], 1, 1]], per: 's' },
     'Savage': { fx: 'savage', group: 'Movement', stats: [['Charges up to', 'tiles', span(2.5, 8, 'dim'), 0, 1], ['Every', 's', span(8, .8, 'exp_incr'), 0, 1]], per: 'tiles' },
     'Rising Fury': { fx: 'fury', group: 'Attack', stats: [['Blast up to', '', span(100, 1500, 'exp_incr'), 0, 0], ['Full charge in', 's', span(5, 2, 'linear'), 0, 1], ['Radius', 'tiles', span(3, 8, 'exp_incr'), 0, 1], ['Cooldown', 's', span(3.6, .2, 'exp_decr'), 0, 1]], per: 'dmg' }
   };
