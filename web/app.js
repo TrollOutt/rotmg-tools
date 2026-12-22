@@ -6389,7 +6389,7 @@ function showPage(name) {
     pageLoading = ensurePetsPage().catch(lateToolFailed('pets'));
   }
   // A tool's tabs and picker draw each character as it looks: a character made in a tool gets its picture here.
-  if ((page === 'theory' || page === 'enchant' || page === 'fame') && typeof CharactersPage !== 'undefined') {
+  if ((page === 'theory' || page === 'enchant' || page === 'fame' || page === 'pets') && typeof CharactersPage !== 'undefined') {
     CharactersPage.fillArt().catch(() => {});
   }
   // The shared list of characters (roster.js); it reads the pets' names off the Pet Fame data.
