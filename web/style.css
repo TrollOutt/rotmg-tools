@@ -2677,10 +2677,28 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .pm-right.is-full { justify-content: flex-start; }
 .pm-mosaic { flex: 1 1 auto; min-height: 0; position: relative; display: flex; flex-wrap: wrap; gap: 10px; align-content: center; justify-content: center; overflow: hidden; }
 .pm-mosaic [hidden] { display: none; }
-.pm-mosaic .pn-stage { background: rgb(var(--hi-rgb) / .045); padding: 5px; min-width: 0; min-height: 0; width: 66px; height: 66px; box-sizing: border-box; overflow: hidden; }
-.pm-mosaic [data-n], .pl-read .pn-tile { cursor: pointer; }
-.pm-mosaic [data-n]:hover { box-shadow: 0 0 0 1px rgb(var(--s-hi) / .9); }
-.pm-mosaic [data-n].is-on { box-shadow: 0 0 0 2px rgb(var(--s-hi)); background: rgb(var(--s-hi) / .16); }
+.pl-read .pn-tile { cursor: pointer; }
+/* The wall of what is new, kind by kind. */
+.pw-wall { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.pw-line { display: flex; flex: none; gap: 20px; }
+.pw-kind { min-width: 0; }
+.pw-head { display: flex; align-items: baseline; gap: 8px; height: 25px; padding: 0 2px; border: 0; background: none; box-shadow: none; cursor: pointer; font: inherit; color: inherit; white-space: nowrap; }
+.pw-head b { font-weight: 650; font-size: .95em; }
+.pw-head small { font-size: .82em; color: var(--muted); }
+.pw-head:hover b { color: var(--accent); }
+.pw-tiles { display: flex; flex-wrap: wrap; gap: 6px; }
+.pw-tile { display: grid; place-items: center; width: var(--side); height: var(--side); padding: 0; box-sizing: border-box; overflow: hidden; cursor: pointer; border: 1px solid transparent; border-radius: 10px; background: rgb(var(--hi-rgb) / .045); box-shadow: none; color: var(--muted); font: inherit; font-weight: 650; }
+.pw-tile.is-changed, .pw-key { border: 1px solid rgb(255 203 112 / .5); }
+.pw-tile:hover { border-color: rgb(var(--s-hi)); background: rgb(var(--s-glow) / .1); }
+.pw-tile.is-more:hover { color: var(--text); }
+.pw-key { display: inline-block; width: .7em; height: .7em; margin: 0 .45em 0 .3em; border-radius: 3px; background: rgb(255 203 112 / .1); }
+/* The stories it tells, beside the wall. */
+.pw-tales[hidden], .pw-tale[hidden] { display: none; }
+.pw-talegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.pw-tale { display: flex; align-items: center; gap: 10px; min-width: 0; height: 40px; padding: 0 12px 0 6px; text-align: left; cursor: pointer; border: 1px solid rgb(var(--s-lo) / .35); border-radius: 10px; background: rgb(var(--hi-rgb) / .03); box-shadow: none; color: var(--text); font: inherit; font-size: .87em; line-height: 1.2; }
+.pw-tale:hover { border-color: rgb(var(--s-hi) / .85); background: rgb(var(--s-glow) / .08); }
+.pw-tale .pic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; }
+.pw-tale.is-more { justify-content: center; padding: 0 12px; color: var(--muted); }
 /* The announcement's pictures, standing in until the game's own are read. */
 .wn-shot, .wn-thumb { display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: rgb(var(--hi-rgb) / .045); }
 .pm-mosaic.is-shots { align-content: flex-start; }
@@ -2775,7 +2793,7 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
  * What's New, read rather than scanned                                 *
  * ------------------------------------------------------------------ */
 /* The cover: a kicker, the title, the lede, then the season's two modes; the new things on the right. */
-.pm-over .text { gap: 16px; }
+.pm-over .text { gap: 16px; scrollbar-width: thin; scrollbar-color: rgb(var(--s-lo) / .7) transparent; }
 .pm-kick { margin: 0; font-family: var(--mono); font-size: .76em; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
 .pm-over .pm-title { margin: -4px 0 0; }
 .pm-over .pm-lede { font-size: 1.12em; line-height: 1.6; max-width: 34em; margin: 0; }
@@ -3044,8 +3062,17 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
   .pm-card { overflow: visible; }
   .pm-cover .text { overflow: visible; }
   .pm-right { height: auto; }
-  .pm-mosaic { flex: none; max-height: 260px; }
+  .pm-right > .pm-mosaic { flex: none; max-height: 260px; }
+  .pw-wall { flex: none; overflow: visible; }
   .pl-story > nav, .pl-text, .pl-read .figs, .pl-scroll { overflow: visible; }
+}
+/* A low window keeps the cover's words, and gives up the air around them. */
+@media (min-width: 1041px) and (max-height: 800px) {
+  .pm-cover { padding: 18px 30px; }
+  .pm-over .text { gap: 11px; }
+  .pm-title { font-size: clamp(1.8em, min(9cqw, 6.6vh), 4em); }
+  .pm-over .pm-lede { font-size: 1.04em; line-height: 1.5; }
+  .pm-over .cr-mode { gap: 7px; padding-top: 9px; }
 }
 @media (max-width: 1040px) {
   .news-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; align-items: center; }

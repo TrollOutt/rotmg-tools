@@ -515,11 +515,10 @@ html[data-ui-theme="slate"] .pl-story nav button { background: var(--b-raised); 
 html[data-ui-theme="slate"] .pl-story nav button:hover { background: var(--b-hover); border-color: var(--b-line-2); }
 html[data-ui-theme="slate"] .pl-story nav button.is-on { background: var(--b-lit); border-color: var(--b-ink); }
 html[data-ui-theme="slate"] .pl-story nav .sp .pn-stage { background: var(--b-panel); }
-html[data-ui-theme="slate"] .pm-mosaic .pn-stage { background: var(--b-raised); border-radius: 10px; }
+html[data-ui-theme="slate"] :is(.pw-tile, .pw-tale) { background: var(--b-raised); border-radius: 10px; }
 /* The one being looked at: a ring of ink all the way round (an outline, since nothing here casts a shadow). */
-html[data-ui-theme="slate"] .pm-mosaic [data-n]:hover,
+html[data-ui-theme="slate"] :is(.pw-tile, .pw-tale):hover,
 html[data-ui-theme="slate"] .pc-gearrow .pn-stage:hover { outline: 1px solid var(--b-line-2); background: var(--b-hover); }
-html[data-ui-theme="slate"] .pm-mosaic [data-n].is-on,
 html[data-ui-theme="slate"] .pc-gearrow .pn-stage.is-on { outline: 2px solid var(--b-ink); background: var(--b-lit); }
 html[data-ui-theme="slate"] .pl-read .pl-text::-webkit-scrollbar-thumb { background: var(--b-line-2); }
 

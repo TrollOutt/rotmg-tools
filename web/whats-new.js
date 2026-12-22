@@ -152,7 +152,7 @@ var WhatsNew = (function () {
 
   /* Nothing a player ever holds: the client keeps the shots of some weapons in items of their own. */
   const plumbing = t => (t.labels || []).includes('SUBATTACK_CONTAINER');
-  const STACK = /^(.*\S) (?:x(\d+)|\(x(\d+)\))$/;
+  const STACK = /^(.*\S) (?:x(\d+)|\((?:\w+ )?x(\d+)\))$/;
 
   function build() {
     const label = Object.fromEntries(GROUPS.map(g => [g[0], g[1]]));
@@ -882,22 +882,81 @@ var WhatsNew = (function () {
       return '<section class="card pm-card"><div class="cr-top"><div><p class="pm-kick">' + esc(fmt(u.from, u.to)) + '</p><h2 class="pm-title">' + esc(label(u)) + '</h2>'
         + '<p>' + (u.latest ? 'What this update brings has not been read from the game yet.' : 'Only its Crucible is known.') + '</p></div>' + modes + '</div>' + (updates.length > 1 ? cruciblesHtml() : '') + '</section>';
     }
-    // A taste of every kind in turn, things that move first, no picture twice.
-    const lists = groups.map(([g]) => inGroup(g).filter(i => i.why !== 'gone' && hasArt(i.t)).sort((x, y) => moves(y.t) - moves(x.t)));
-    const seen = new Set(), shown = [], pos = lists.map(() => 0);
-    for (let more = true; shown.length < 72 && more;) {
-      more = false;
-      lists.forEach((list, k) => {
-        while (pos[k] < list.length && seen.has(fileOf(list[pos[k]].t))) pos[k]++;
-        if (pos[k] < list.length && shown.length < 72) { const i = list[pos[k]++]; seen.add(fileOf(i.t)); shown.push(i); more = true; }
-      });
+    return '<section class="card pm-card"><div class="pm-cover pm-over"><div class="text"><p class="pm-kick">' + esc(notes.subtitle || '') + ' · ' + esc(dateSay(notes.date)) + '</p>'
+      + '<h2 class="pm-title">' + esc(notes.title) + '</h2><p class="pm-lede">' + tint(notes.lede || '') + '</p>' + modes + talesHtml() + '</div>'
+      + '<div class="pm-right"><p class="pm-count">' + countHtml(items.filter(i => i.g !== 'extra'), 'b') + '</p><div class="pw-wall">' + wallHtml(700, 560) + '</div></div></div></section>';
+  }
+  /* "8 new · 5 changed": the changed wear the border their pictures wear in the wall. */
+  function countHtml(list, tag) {
+    const by = why => list.filter(i => i.why === why).length;
+    return Object.keys(WHY).filter(by).map(why => (tag && why === 'changed' ? '<span class="pw-key" aria-hidden="true"></span>' : '') + (tag ? '<' + tag + '>' + by(why) + '</' + tag + '>' : by(why)) + ' ' + WHY[why]).join(' · ');
+  }
+
+  /*
+   * The wall: what is new, kind by kind, each under its name. The pictures are
+   * as large as lets every kind have a row; kinds of a few things share one, the
+   * height left goes to those with the most still to show, and a last tile says
+   * how many are behind it. No height (a page that scrolls) is two rows at most.
+   */
+  const WALL = { gap: 6, head: 25, line: 12, apart: 20 };
+  function wallKinds() {
+    const seen = new Set(), worn = i => { const file = fileOf(i.t), had = seen.has(file); seen.add(file); return had; };
+    return groups.map(([g, say]) => {
+      const all = inGroup(g).filter(i => i.why !== 'gone'), many = new Map();
+      for (const i of all) many.set(kindOf(i.t), (many.get(kindOf(i.t)) || 0) + 1);
+      const ranked = all.filter(i => hasArt(i.t)).sort((a, b) => (a.why === 'changed') - (b.why === 'changed') || moves(b.t) - moves(a.t)
+        // Twenty emotes do not hide the one artifact.
+        || (g === 'consumables' ? many.get(kindOf(a.t)) - many.get(kindOf(b.t)) : 0));
+      // A picture already on the wall comes last: the item that unlocks a skin wears that skin.
+      const twice = ranked.filter(worn), show = ranked.filter(i => !twice.includes(i)).concat(twice);
+      return { g, say, all, show, count: countHtml(all) };
+    }).filter(k => k.show.length);
+  }
+  function wallPlan(kinds, wide, high) {
+    let plan = null;
+    // Where the page scrolls, as many as a finger can tell apart, and the row filled.
+    const fill = Math.max(2, Math.floor((wide + WALL.gap) / (wide < 480 ? 50 : 60)));
+    for (const side of high ? [66, 58, 50, 44, 40] : [Math.floor((wide + WALL.gap) / fill) - WALL.gap]) {
+      const step = side + WALL.gap, per = Math.max(2, Math.floor((wide + WALL.gap) / step)), lines = [];
+      for (const k of kinds) {
+        const need = Math.max(Math.min(k.all.length, per) * step - WALL.gap, (k.say.length + k.count.length) * 7 + 10);
+        const line = k.all.length < per && lines.find(l => l.wide + WALL.apart + need <= wide);
+        if (line) { line.kinds.push(k); line.wide += WALL.apart + need; } else lines.push({ kinds: [k], wide: k.all.length > per ? wide : need, rows: 1 });
+      }
+      const tall = () => lines.reduce((sum, l) => sum + WALL.head + l.rows * step - WALL.gap + WALL.line, -WALL.line);
+      const left = l => l.kinds[0].all.length - l.rows * per;
+      for (;;) {
+        const next = lines.filter(l => left(l) > 0 && (high ? tall() + step <= high : l.rows < 2)).sort((a, b) => left(b) - left(a))[0];
+        if (!next) break;
+        next.rows++;
+      }
+      plan = { side, per, lines };
+      if (!high || tall() <= high) break;
     }
-    const by = w => items.filter(i => i.why === w && i.g !== 'extra').length;
-    const count = '<b>' + by('added') + '</b> new' + (by('changed') ? ' · <b>' + by('changed') + '</b> changed' : '') + (by('gone') ? ' · <b>' + by('gone') + '</b> gone' : '');
-    return '<section class="card pm-card"><div class="pm-cover pm-over"><div class="text pn-hide"><p class="pm-kick">' + esc(notes.subtitle || '') + ' · ' + esc(dateSay(notes.date)) + '</p>'
-      + '<h2 class="pm-title">' + esc(notes.title) + '</h2><p class="pm-lede">' + tint(notes.lede || '') + '</p>' + modes + '</div>'
-      + '<div class="pm-right"><p class="pm-count">' + count + '</p><div class="pm-mosaic">' + shown.map(i => '<span class="pn-stage" data-n="' + i.n + '">' + picture(i.t, 56) + '</span>').join('')
-      + '</div></div></div></section>';
+    return plan;
+  }
+  function wallHtml(wide, high) {
+    const { side, per, lines } = wallPlan(wallKinds(), wide, high);
+    return lines.map(l => '<div class="pw-line" style="--side:' + side + 'px">' + l.kinds.map(k => {
+      const room = l.rows * per, shown = k.show.slice(0, k.all.length > Math.min(room, k.show.length) ? Math.min(room - 1, k.show.length) : room), more = k.all.length - shown.length;
+      return '<section class="pw-kind"><button type="button" class="pw-head" data-page="' + k.g + '"><b>' + esc(k.say) + '</b> <small>' + k.count + '</small></button><div class="pw-tiles">'
+        // The heading leads the keyboard to the same things in a table; fifty stops on the way to it would only be in the way.
+        + shown.map(i => '<button type="button" tabindex="-1" class="pw-tile' + (i.why === 'changed' ? ' is-changed' : '') + '" data-n="' + i.n + '" aria-label="' + esc(nameOf(i.t)) + (i.why === 'changed' ? ', changed' : '') + '">' + picture(i.t, side - 8) + '</button>').join('')
+        + (more ? '<button type="button" tabindex="-1" class="pw-tile is-more" data-page="' + k.g + '" aria-label="' + more + ' more in ' + esc(k.say) + '">+' + more + '</button>' : '') + '</div></section>';
+    }).join('') + '</div>').join('');
+  }
+
+  /* The stories of the update that have a picture, each a way into the Summary where it is told. */
+  function talesHtml() {
+    const all = parts(), worn = new Set(), cells = [];
+    all.forEach((p, k) => {
+      const own = (p.shows || []).length ? storyThings(p) : partThings(p, 8), i = own.find(x => !worn.has(fileOf(x.t)));
+      if (!i) return;
+      worn.add(fileOf(i.t));
+      cells.push('<button type="button" class="pw-tale" data-tale="' + k + '"><span class="pic">' + picture(i.t, 32, 4) + '</span><span>' + esc(p.title) + '</span></button>');
+    });
+    return cells.length > 1 ? '<section class="cr-mode pw-tales" data-all="' + all.length + '"><h3>In this update</h3><div class="pw-talegrid">' + cells.join('')
+      + '<button type="button" class="pw-tale is-more" data-page="summary"></button></div></section>' : '';
   }
 
   function summaryHtml() {
@@ -971,14 +1030,42 @@ var WhatsNew = (function () {
       + '<button type="button" class="arrow" data-step="1" ' + (at === pages.length - 1 ? 'disabled' : '') + ' aria-label="Next">→</button></div>';
   }
 
-  /* Only whole rows of pictures: what does not fit is left out, rather than cut. */
-  function fitMosaic() {
-    const m = app && app.querySelector('.pm-mosaic');
-    if (!m) return;
-    const kids = [...m.children];
-    kids.forEach(k => { k.hidden = false; });
-    const h = m.clientHeight;
-    for (const k of kids) if (k.offsetTop + k.offsetHeight > h + 1) k.hidden = true;
+  /* Only what fits whole: rows of pictures on the wall, rows of stories beside it. */
+  let fitted = '';
+  function fit() {
+    const shots = app && app.querySelector('.pm-mosaic'), wall = app && app.querySelector('.pw-wall');
+    if (shots) {
+      const kids = [...shots.children];
+      kids.forEach(k => { k.hidden = false; });
+      const h = shots.clientHeight;
+      for (const k of kids) if (k.offsetTop + k.offsetHeight > h + 1) k.hidden = true;
+    }
+    if (!wall || !wall.clientWidth) return;
+    wall.style.flex = '';
+    const flows = getComputedStyle(wall).overflowY === 'visible', size = [wall.clientWidth, flows ? 0 : wall.clientHeight];
+    if (fitted !== size.join() || !wall.dataset.fit) {
+      fitted = size.join();
+      wall.dataset.fit = '1';
+      hideTip();
+      wall.innerHTML = wallHtml(size[0], size[1]);
+    }
+    // Measured at full height, then only as tall as its rows, so that its count stands right above it.
+    if (!flows) wall.style.flex = '0 0 auto';
+    fitTales(flows);
+  }
+  function fitTales(flows) {
+    const box = app.querySelector('.pw-tales'), text = box && box.parentNode;
+    if (!box) return;
+    const cells = [...box.querySelectorAll('[data-tale]')], more = box.querySelector('.is-more'), all = +box.dataset.all;
+    const cols = getComputedStyle(more.parentNode).gridTemplateColumns.split(' ').length;
+    for (let rows = flows ? (cols > 1 ? 4 : 5) : 6; ; rows--) {
+      const room = rows * cols, shown = cells.length < room || (cells.length === room && all === room) ? cells.length : room - 1;
+      cells.forEach((c, k) => { c.hidden = k >= shown; });
+      more.hidden = shown === all;
+      more.textContent = '+' + (all - shown) + ' more';
+      box.hidden = rows < 1 || shown < 1;
+      if (box.hidden || flows || text.scrollHeight <= text.clientHeight + 1) return;
+    }
   }
 
   function draw(keep) {
@@ -1004,7 +1091,7 @@ var WhatsNew = (function () {
     const nav2 = app.querySelector('.pl-story > nav');
     if (nav2 && navAt) nav2.scrollTop = navAt;
     if (field >= 0) { const f = $('newsFind'); if (f) { f.focus(); f.setSelectionRange(field, field); } }
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(fitMosaic);
+    fit();
   }
   const turn = k => { at = Math.max(0, Math.min(pages.length - 1, k)); why = 'all'; q = ''; sort = null; open = new Set(); pinned = null; fresh = true; draw(false); };
   const go = k => { turn(k); writeAddress(false); };
@@ -1197,7 +1284,7 @@ var WhatsNew = (function () {
   }
 
   /* ---------------- what the pointer and the keys do ---------------- */
-  const POINT = '.pm-mosaic [data-n], .pl-read [data-n]';
+  const POINT = '.pw-wall [data-n], .pl-read [data-n]';
   function onOver(e) { const el = e.target.closest(POINT); if (el && el !== tipOn && app.contains(el)) showTip(el); }
   function onOut(e) { const el = e.target.closest(POINT); if (el && !el.contains(e.relatedTarget)) hideTip(); }
   /* A picture or a row opens as a button does. */
@@ -1207,7 +1294,7 @@ var WhatsNew = (function () {
   }
   function onInput(e) { if (e.target.id === 'newsFind') { q = e.target.value; draw(true); } }
   function onClick(e) {
-    const el = e.target.closest('[data-skin-launch],[data-skin-pick],[data-menu],[data-upd],[data-card],[data-page],[data-at],[data-step],[data-story],[data-why],[data-sort],tr.pl-row,' + POINT);
+    const el = e.target.closest('[data-skin-launch],[data-skin-pick],[data-menu],[data-upd],[data-card],[data-page],[data-at],[data-step],[data-story],[data-tale],[data-why],[data-sort],tr.pl-row,' + POINT);
     // The page's own body carries a data-page: only what is inside the module, or its header (the update menu), counts.
     const top = $('newsTop');
     if (!el || !(app.contains(el) || (top && top.contains(el)))) return;
@@ -1226,6 +1313,7 @@ var WhatsNew = (function () {
     if (el.dataset.page) return go(pages.indexOf(el.dataset.page));
     if (el.dataset.step) return go(at + +el.dataset.step);
     if (el.dataset.story !== undefined) { story = +el.dataset.story; skinAt = 0; stageOn = false; pinned = null; draw(true); writeAddress(false); return; }
+    if (el.dataset.tale !== undefined) { story = +el.dataset.tale; return go(pages.indexOf('summary')); }
     if (el.dataset.why) { why = el.dataset.why; draw(false); return; }
     if (el.dataset.sort) {
       const k = el.dataset.sort;
@@ -1268,7 +1356,9 @@ var WhatsNew = (function () {
     const close = $('newsDClose'), back = $('newsDBack');
     if (close) close.addEventListener('click', shutCard);
     if (back) back.addEventListener('click', () => { trail.pop(); const id = trail.pop(); if (id) showCard(id); });
-    if (typeof ResizeObserver === 'function') new ResizeObserver(() => requestAnimationFrame(fitMosaic)).observe(app);
+    // The title's own type can come after the first drawing, and be taller than what stood in for it.
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const wall = app.querySelector('.pw-wall'); if (wall) { delete wall.dataset.fit; fit(); } });
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => requestAnimationFrame(fit)).observe(app);
   }
 
   const onScreen = () => { const p = $('pageNews'); return !!p && !p.hidden; };
