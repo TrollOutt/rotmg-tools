@@ -15,14 +15,14 @@ function refreshWho(){
    +'<span class="who-words"><b>'+escapeText(it.name)+'</b><small>'+sub(it)+'</small></span></button>').join('')
   +'<button type="button" class="who-tile is-any" role="radio" aria-checked="'+!one+'" data-who=""><span class="who-art"><span class="who-glyph">?</span></span>'
   +'<span class="who-words"><b>Any class</b><small>numbers set here</small></span></button>'
-  +'<a class="who-tile is-new" href="../#characters"><span class="who-art"><span class="who-glyph">+</span></span><span class="who-words"><b>New character</b><small>made in Characters</small></span></a>';
+  +'<a class="who-tile is-new" href="../#characters" data-site><span class="who-art"><span class="who-glyph">+</span></span><span class="who-words"><b>New character</b><small>made in Characters</small></span></a>';
  const box=$('#whoCard');box.hidden=!one;
  if(one){const s=one.stats,same=s&&['hp','def','spd'].every(k=>SETTINGS[k]===s[k]);
   box.innerHTML='<span class="who-stage">'+Roster.lookHtml(one,52,'../')+'</span><div class="who-about"><b>'+escapeText(one.name)+'</b><small>'+sub(one)
    +(one.pet?' · '+escapeText(one.pet.look||one.pet.rarity+' pet'):'')+'</small><p>'
    +(s?(same?'Its build from Theory Crafting: ':'Changed from its build: ')+statWord('hp','HP')+' '+s.hp+' · '+statWord('def','DEF')+' '+s.def+' · '+statWord('spd','SPD')+' '+s.spd+'.'
      :'No build yet: make it in Theory Crafting and its life, defence and speed come here.')
-   +'</p><a href="../#characters">Change it in Characters</a></div>';
+   +'</p><a href="../#characters" data-site>Change it in Characters</a></div>';
   $('#buildStats').hidden=!s||same;$('#totalsFrom').textContent=same?'from its build':'gear included';
  }else{$('#buildStats').hidden=true;$('#totalsFrom').textContent='gear included'}
  const fixed=!!(one&&one.klass);$('#classField').hidden=fixed;$('#classDefaults').hidden=fixed;$('#classInfo').hidden=fixed;

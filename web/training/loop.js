@@ -1,7 +1,15 @@
 'use strict';
+// Shown in a layer over the site (web/app.js, openTrainingOverlay), a link back to the site ([data-site]) must turn
+// the page behind and put the layer away: followed here, it would load the whole site inside the layer.
+const OVER_SITE=window.parent!==window;
+const closeLayer=()=>window.parent.postMessage({type:'realm-tools/training-close'},location.origin);
+if(OVER_SITE)document.addEventListener('click',e=>{const link=e.target instanceof Element&&e.target.closest('a[data-site]');
+ if(!link||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ e.preventDefault();if(link.hash!=='#home')window.parent.location.hash=link.hash;closeLayer()});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();
  if(k==='f11'){e.preventDefault();if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();return}
- if(scene==='menu'){if(k==='enter'&&!(e.target&&/^(INPUT|SELECT|BUTTON|SUMMARY)$/.test(e.target.tagName))){e.preventDefault();startGame()}return}
+ if(scene==='menu'){if(k==='escape'&&OVER_SITE){closeLayer();return}
+  if(k==='enter'&&!(e.target&&/^(INPUT|SELECT|BUTTON|SUMMARY)$/.test(e.target.tagName))){e.preventDefault();startGame()}return}
  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
  if(e.repeat)return;
  if(g.ended){if(runShown&&(k==='r'||k==='enter'))startGame();else if(k==='escape')overlayAction('menu');return}

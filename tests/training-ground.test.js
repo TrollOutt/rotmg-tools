@@ -55,6 +55,27 @@ assert(!context.better({ win: true, lost: 101 }, { win: true, lost: 100 }));
 storage.set(key, 'broken JSON');
 assert.equal(context.loadBest(plain), null, 'corrupt best result does not block launch');
 
+// Over the site (a layer of web/app.js) a link back to it turns the page behind and closes the layer; alone, it is a plain link.
+class FakeLink { constructor(hash) { this.hash = hash; } closest(sel) { return sel === 'a[data-site]' && this.hash ? this : null; } }
+function followed(over, hash) {
+  const posted = [], parent = { location: { hash: '#news' }, postMessage: (data, origin) => posted.push([data.type, origin]) };
+  let click = null, stopped = false;
+  const self = { parent: over ? parent : null, Element: FakeLink, location: { origin: 'https://site' },
+    document: { addEventListener: (type, run) => { if (type === 'click') click = run; } } };
+  self.window = self; if (!over) self.parent = self;
+  const loop = read('web/training/loop.js');
+  vm.runInContext(loop.slice(0, loop.indexOf("addEventListener('keydown'")), vm.createContext(self));
+  if (click) click({ target: new FakeLink(hash), button: 0, preventDefault: () => { stopped = true; } });
+  return { stopped, behind: parent.location.hash, posted };
+}
+const close = [['realm-tools/training-close', 'https://site']];
+assert.deepEqual(followed(true, '#characters'), { stopped: true, behind: '#characters', posted: close });
+assert.deepEqual(followed(true, '#home'), { stopped: true, behind: '#news', posted: close }, 'All tools: back to the page it was opened over');
+assert.deepEqual(followed(true, ''), { stopped: false, behind: '#news', posted: [] }, 'any other link is left alone');
+assert.deepEqual(followed(false, '#characters'), { stopped: false, behind: '#news', posted: [] }, 'on its own page the link is a link');
+const siteLinks = ['page.html', 'ui.html', 'ui_gear.js', 'ui_code.js'].map(file => read('web/training/' + file)).join('\n').match(/<a[^>]*href="\.\.\/#[^>]*>/g);
+assert(siteLinks.length >= 2 && siteLinks.every(link => /\sdata-site[\s>]/.test(link)), 'every link to the site is one of those');
+
 // Build the independent page without docs/ or game-client dependencies.
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'rotmg-training-test-'));
 try {
