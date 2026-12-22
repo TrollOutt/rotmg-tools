@@ -2217,8 +2217,8 @@ html:is([data-ui-nav="side"], [data-ui-nav="menu"]) .fame-sum { top: 58px; }
   position: absolute; top: calc(var(--tile, 104px) * .52 - 11px); right: 5px; font-size: 12px; line-height: 1.2; font-weight: 700;
   color: var(--good, #6ee7a8); font-variant-numeric: tabular-nums; text-shadow: 0 0 3px #000, 0 1px 0 #000, 0 -1px 0 #000;
 }
-/* A tile reached with the keyboard stops under the sum, not behind it. */
-.fame-tile, .fame-coll, .fame-next-pick, .fame-next-skip { scroll-margin-top: 116px; }
+/* What is reached with the keyboard stops under the sum, not behind it. */
+html:has(body[data-page="fame"]) { scroll-padding-top: 116px; }
 /* The way back down: there when the pointer or the finger is on the tile. */
 .fame-cell { position: relative; display: grid; min-width: 0; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .fame-less {
