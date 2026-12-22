@@ -2870,9 +2870,10 @@
       const { from, full, sum } = setSteps(r), costs = full && Object.values(sum).every(v => v <= 0);
       const figs = [full ? statFigure(costs ? (WORN[full] || full) + ' worn cost' : full < pieces.length ? 'Any ' + full + ' add' : 'Full set adds', sum) : '',
         figure('Pieces', String(pieces.length), !full ? '' : full < pieces.length ? 'any ' + full + ' of them give it all' : costs ? '' : 'bonuses from ' + from + ' worn')];
+      if (!pieces.length) figs.pop();                    // nobody says which pieces: no box saying nought
       if (f.total_xp_bonus) figs.push(figure('XP bonus', esc(f.total_xp_bonus), 'with every piece worn'));
       const parts = [];
-      parts.push(sec('Its pieces', '<div class="pd-tiles">' + pieces.map(it => itemTile(it, 48)).join('') + '</div>'));
+      if (pieces.length) parts.push(sec('Its pieces', '<div class="pd-tiles">' + pieces.map(it => itemTile(it, 48)).join('') + '</div>'));
       const bonus = blocks.get('Set bonus'); if (bonus) parts.push(bonus);
       const skin = blocks.get('Full set skin'), stage = skin && skin.querySelector('.fc2-bigart');
       if (skin && !stage) parts.push(skin);
