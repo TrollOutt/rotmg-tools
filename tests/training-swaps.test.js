@@ -128,7 +128,7 @@ assert.equal(migrated.node('startWords').textContent, 'Enter the fight');
 assert(['ability', 'armor', 'ring'].every(hand => !migrated.slot(hand).hidden));
 const shown = html => html.replace(/<[^>]*>/g, ' ').replace(/&lt;/g, '<').replace(/\s+/g, ' ');
 assert.match(shown(migrated.list('ability')), /Nothing .*Seal of Blasphemous Prayer Space 120 MP 2\.2 s invulnerable 5 s cooldown/);
-assert.match(shown(migrated.list('armor')), /Heavy Protective Matrix 50\+ hit < 50% HP 1\.4 s invulnerable 3 min cooldown/);
+assert.match(shown(migrated.list('armor')), /Heavy Protective Matrix < 50% HP 1\.4 s invulnerable 3 min cooldown/);
 assert.match(shown(migrated.list('boost')), /Minor Teal Nildrop \+66 HP 5 min lasts/);
 assert.match(migrated.list('ability'), /index-icon/);
 assert.match(migrated.node('[data-drawer="armor"]').innerHTML, /Heavy Protective Matrix/, 'the belt names what is worn');

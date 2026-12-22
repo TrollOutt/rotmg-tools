@@ -44,10 +44,10 @@ const slotItems=slot=>slot==='boost'?TRAINING_CATALOG.consumables:availableGear(
 const slotItem=slot=>slotItems(slot).find(it=>it.id===(slot==='boost'?SETTINGS.consumableId:SETTINGS.swaps[slot]))||null;
 function wearItem(slot,id){selectionMessage='';if(slot==='boost')SETTINGS.consumableId=id;else if(id)SETTINGS.swaps[slot]=id;else delete SETTINGS.swaps[slot];refreshMenu()}
 const lasting=s=>s>=60&&s%60===0?s/60+' min':s+' s';
-// What an item does here, figure then word: what sets it off (a hit that heavy, under that much HP), how long it protects, how long until it can again.
+// What an item does here, figure then word: when it goes off, how long it protects, how long until it can again.
 function itemFigures(it){
  if(it.bonus)return[['+'+it.bonus,'HP'],[lasting(it.duration),'lasts']];
- return[...it.simulation==='manual'?[[it.cost,'MP']]:[[it.damageThreshold+'+','hit'],['&lt; '+it.below*100+'%','HP']],[lasting(it.duration),'invulnerable'],[lasting(it.cooldown),'cooldown']]}
+ return[it.simulation==='manual'?[it.cost,'MP']:['&lt; '+it.below*100+'%','HP'],[lasting(it.duration),'invulnerable'],[lasting(it.cooldown),'cooldown']]}
 function iconHtml(it,scale=4){if(!it.icon)return '';const [x,y,w,h]=it.icon;
  return '<span class="index-icon" aria-hidden="true" style="width:'+w*scale+'px;height:'+h*scale+'px;background-size:'+128*scale+'px auto;background-position:-'+x*scale+'px -'+y*scale+'px"></span>'}
 function optionsHtml(slot){const worn=slotItem(slot);
