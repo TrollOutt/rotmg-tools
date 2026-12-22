@@ -7558,6 +7558,7 @@ body.ring-away .home-corner { opacity: 0; pointer-events: none; }
 /* In the column it stands in line with the cards: beside the corner's buttons while there is room, under them on a phone. */
 @media (max-width: 900px) {
   .home-corner { position: relative; top: auto; left: auto; width: fit-content; max-width: calc(100vw - var(--corner-w, 172px) - 4vw - 26px); margin: 12px max(14px, 4vw) 0; }
+  .home-plate-title { white-space: normal; line-height: 1.2; }
   body[data-home="ring"][data-ring="list"] #pageHome .home-head { padding-top: 22px; }
 }
 @media (max-width: 760px) {
