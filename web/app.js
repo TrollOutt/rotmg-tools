@@ -6290,7 +6290,7 @@ let skinPageLoading = null;
 let skinViewerUp = false;
 function ensureSkinPage() {
   const mount = () => {
-    if (!window.SkinViewer) throw new Error('Could not load skins/app.js.');
+    if (!window.SkinViewer) throw new Error('Could not load the Skin Viewer.');
     if (document.body.dataset.page !== 'skins') return true;
 
     return window.SkinViewer.mount(
@@ -6502,7 +6502,8 @@ window.openIndexRecord = async function (id) {
 };
 
 window.openSkinViewerTarget = async function (target) {
-  if (!target || typeof target !== 'object') return false;
+  // The single-file copy has no Skin Viewer to go to.
+  if (!target || typeof target !== 'object' || !$(PAGES.skins)) return false;
   // The address may already carry a look (#skins?skin=…): the viewer puts the new one in its place.
   if (RealmRoutes.parse(location.hash).page !== 'skins') location.hash = 'skins';
   showPage('skins');

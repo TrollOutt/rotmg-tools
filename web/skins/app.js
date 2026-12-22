@@ -60,7 +60,7 @@ export function mount(container=document.getElementById('skinViewerRoot'),option
   const known=viewers.get(container);
   if(known){known.instance?.setActive(true);lastMount=known.promise;return known.promise}
   const entry={instance:null,promise:null};
-  entry.promise=createViewer(container,options).then(instance=>{entry.instance=instance;return instance}).catch(error=>{viewers.delete(container);if(lastMount===entry.promise)lastMount=null;/* No empty frame of a viewer behind the word that it failed. */container.shadowRoot?.replaceChildren();throw error});
+  entry.promise=createViewer(container,options).then(instance=>{entry.instance=instance;return instance}).catch(error=>{viewers.delete(container);if(lastMount===entry.promise)lastMount=null;/* No empty frame of a viewer behind the word that it failed. */if(container.shadowRoot)container.shadowRoot.innerHTML='';throw error});
   viewers.set(container,entry);
   lastMount=entry.promise;
   return entry.promise;

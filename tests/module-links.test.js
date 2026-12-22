@@ -491,7 +491,7 @@ async function run() {
     {
       let reloads = 0;
       const t = build('skins', { window: {}, location: { reload: () => { reloads++; } } });
-      vm.runInContext("lateToolFailed('skins')", t.context)(new Error('Could not load skins/app.js.'));
+      vm.runInContext("lateToolFailed('skins')", t.context)(new Error('Could not load the Skin Viewer.'));
       t.host.querySelector('.late-failed').children.find(child => child.tag === 'button').listeners.click();
       assert.deepEqual([reloads, t.routed()], [1, 0], 'without its module, Try again asks for the whole page');
     }
@@ -505,7 +505,7 @@ async function run() {
       vm.createContext(context);
       vm.runInContext(source, context);
       const ask = () => vm.runInContext('ensureSkinPage()', context);
-      await assert.rejects(ask(), /skins\/app\.js/, 'a module that never came is a failure');
+      await assert.rejects(ask(), /Skin Viewer/, 'a module that never came is a failure');
       context.window.SkinViewer = { mount: () => answers.shift()() };
       await assert.rejects(ask(), /data/, 'and so is a viewer without its data');
       assert.equal(vm.runInContext('skinViewerUp', context), false);
