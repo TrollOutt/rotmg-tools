@@ -133,7 +133,7 @@ for (const version of [served, offline]) {
     assert(!version.html.includes('<script data-lazy-src="index-grouping.js">'));
     assert(filterAt >= 0 && filterAt < version.html.indexOf('const filterModel = IndexFilter.createFilter('));
     assert(!version.html.includes('<script data-lazy-src="index-filter.js">'));
-    const browseAt = version.html.indexOf('IX.search = IndexSearch.createSearch(');
+    const browseAt = version.html.indexOf('const searcher = IndexSearch.createSearch(');
     assert(searchAt >= 0 && browseAt > searchAt,
       'Index search must be inlined before the browse interface in both HTML copies');
     assert(!version.html.includes('<script data-lazy-src="index-search.js">'),
@@ -162,7 +162,7 @@ for (const version of [served, offline]) {
     assert.equal(version, require('crypto').createHash('sha256').update(beside, 'utf8').digest('hex').slice(0, 10), name + ': version matches its content');
     new vm.Script(beside);
   }
-  for (const marker of ['var TheoryEngine =', 'var TheoryCraft =', 'var IndexSearch =', 'var IndexFilter =', 'var IndexGrouping =', 'var IndexFamilies =', 'IX.search = IndexSearch.createSearch(']) {
+  for (const marker of ['var TheoryEngine =', 'var TheoryCraft =', 'var IndexSearch =', 'var IndexFilter =', 'var IndexGrouping =', 'var IndexFamilies =', 'const searcher = IndexSearch.createSearch(']) {
     assert(!served.html.includes(marker), 'served startup must not inline ' + marker);
   }
 }
