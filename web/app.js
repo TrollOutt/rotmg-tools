@@ -5774,6 +5774,14 @@ function leaveLayer(layer) {
   try { history.replaceState(null, '', location.pathname + location.search + (page === 'home' ? '' : '#' + page)); }
   catch (error) { /* a file:// copy, which may refuse */ }
 }
+/* Behind the ring the map is scenery, and the world in the middle is its button: neither its box nor its frame takes the keyboard until it is opened out. */
+function reachGlobe() {
+  const shut = document.body.dataset.home === 'ring' && !globeWide();
+  for (const id of ['globeBox', 'realmFrame']) {
+    const one = document.getElementById(id);
+    if (one) one.tabIndex = shut ? -1 : 0;
+  }
+}
 function closeGlobe() {
   setGlobe(false);
   leaveLayer('realm');
@@ -5807,6 +5815,7 @@ function setGlobe(open) {
   if (typeof Ring !== 'undefined' && Ring.is()) {
     document.body.classList.toggle('globe-wide', open);
     if (back) back.hidden = true;
+    reachGlobe();
     Ring.aside(open);
     paceAtlas();
     tellAtlas({ rotmg: 'settle', frames: GLOBE_FRAMES });
@@ -5834,6 +5843,7 @@ function setGlobe(open) {
 
   document.body.classList.toggle('globe-wide', open);
   if (back) back.hidden = !open;
+  reachGlobe();
   /*
    * Shutting the map is not a move through the router - the cross and the
    * margin round it both say so directly - so the arrangement that stood
@@ -8031,6 +8041,7 @@ function set(want, remember) {
   stood = false;
   document.body.dataset.home = on ? 'ring' : 'cards';
   document.body.dataset.ring = on ? (narrow() ? 'list' : 'wheel') : '';
+  reachGlobe();
   const stageBox = document.getElementById('ringStage');
   if (stageBox) stageBox.hidden = !on;
   const knob = document.getElementById('ringWay');
