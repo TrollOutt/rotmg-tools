@@ -4694,6 +4694,9 @@ function pointAtAtlas() {
         if (typeof Ring !== 'undefined' && document.body.dataset.page === 'home') { Ring.wanted(); Ring.aside(globeWide()); }
       }
       frame.addEventListener('load', () => {
+        /* It said hello while it was being read, and has been the reader's since: `load` waits for
+           the last tile of ground, and telling it again would close what they have opened by then. */
+        if (atlasHeard) return;
         atlasPace = '';                  // a fresh document knows nothing yet
         paceAtlas();
         tellAtlas({ rotmg: 'settle', frames: 12 });

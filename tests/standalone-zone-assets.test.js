@@ -42,13 +42,13 @@ async function main() {
   /* `answers` is one reply for every request, or one for each in turn; a reply that is an error is a request lost. */
   async function probe(bundle, answers, wide = false) {
     const buttons = [];
-    const frame = { src: '', hidden: false, addEventListener() {} }, calls = [], ring = [];
+    const frame = { src: '', hidden: false, addEventListener(kind, run) { if (kind === 'load') frame.loaded = run; } }, calls = [], ring = [], told = [];
     const missing = { hidden: true, querySelector: () => buttons[0] || null, append: one => buttons.push(one) };
     const ctx = { BUNDLE: bundle, window: {}, globeWide: () => wide, setTimeout: run => { run(); return 0; },
       document: { getElementById: id => id === 'realmFrame' ? frame : missing, body: { dataset: { page: 'home' } },
         createElement: () => ({ addEventListener(kind, run) { this.press = () => run({ stopPropagation() {} }); } }) },
       Ring: { set: (...args) => ring.push(args), wanted: () => ring.push('wanted'), aside: on => ring.push(['aside', on]) },
-      location: { protocol: 'file:' },
+      location: { protocol: 'file:' }, atlasPace: '', atlasHeard: false, paceAtlas() {}, tellAtlas: what => told.push(what.rotmg), dressAtlas: () => told.push('bare'),
       fetch: async (...args) => {
         const answer = Array.isArray(answers) ? answers[Math.min(calls.length, answers.length - 1)] : answers;
         calls.push(args);
@@ -58,7 +58,7 @@ async function main() {
     vm.runInNewContext(atlas + '\npointAtAtlas(); pointAtAtlas();', ctx);
     const settle = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); };
     await settle();
-    return { frame, missing, calls, ring, buttons, settle };
+    return { frame, missing, calls, ring, buttons, settle, ctx, told };
   }
   const offline = await probe({ cardImages: {} }, false);
   assert.equal(offline.calls.length, 0, 'The kept HTML never probes the omitted Atlas');
@@ -74,6 +74,15 @@ async function main() {
   const served = await probe({ sources: {} }, true);
   assert.equal(served.frame.src, 'assets/atlas/index.html', 'Served Atlas still loads normally');
   assert.equal(served.frame.hidden, false);
+
+  // The frame's load waits for the last tile of ground: once the Atlas has said hello it is not told how to stand again,
+  // which would close the place somebody has opened by then.
+  served.ctx.atlasHeard = true;
+  served.frame.loaded();
+  assert.deepEqual(served.told, []);
+  served.ctx.atlasHeard = false;
+  served.frame.loaded();
+  assert(served.told.includes('settle') && served.told.includes('bare'), 'one that was never heard from is still told');
 
   // One request lost, or a server that tripped, does not take the world off the page.
   const lost = await probe({ sources: {} }, [new Error('lost'), 503, true]);
