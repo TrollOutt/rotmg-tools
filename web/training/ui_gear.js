@@ -29,7 +29,6 @@ function refreshWho(){
 function chosenClass(){return TRAINING_CATALOG.classes.find(c=>c.id===SETTINGS.classId)||null}
 function availableGear(hand){const c=chosenClass();return c?TRAINING_CATALOG.equipment.filter(it=>EQUIPMENT_HANDS.includes(it.hand)&&c.slots[EQUIPMENT_HANDS.indexOf(it.hand)+1]===it.slot&&(!hand||it.hand===hand)):[]}
 function selectionOptions(){return{classId:SETTINGS.classId,swaps:{...SETTINGS.swaps},consumableId:SETTINGS.consumableId,seedKey:String(SETTINGS.seed??'').trim(),rules:'index-v3-swaps-postHit',catalogBuild:TRAINING_CATALOG.from.build}}
-function selectionSummary(){return EQUIPMENT_HANDS.map(h=>SETTINGS.swaps[h]).filter(Boolean).map(id=>TRAINING_CATALOG.equipment.find(it=>it.id===id)?.name).filter(Boolean).concat(SETTINGS.consumableId?[TRAINING_CATALOG.consumables.find(it=>it.id===SETTINGS.consumableId)?.name]:[])}
 function validateSelections(){
  const removed=[];
  if(!chosenClass()&&SETTINGS.classId){removed.push('unavailable class');SETTINGS.classId=''}
