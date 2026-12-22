@@ -25,6 +25,22 @@
  * @property {(record: R) => boolean} isTechnical Live picture classification.
  * @property {(record: R) => string} kindSay Live role classification.
  * @property {(record: R) => boolean} isGear Live equipment classification.
+ * @property {() => ReadonlyMap<string, IndexSearchNarrow<R>>} [getNarrows] Words that name a property (a tier, a slot, a class) rather than a thing; read by ask() alone.
+ * @property {(a: R, b: R) => number} [compare] The order of what those words alone bring.
+ */
+/**
+ * @template {IndexSearchRecord} R
+ * @typedef {Object} IndexSearchNarrow
+ * @property {string} say The property in words, as the page shows it back.
+ * @property {'tier' | 'hand' | 'slot' | 'class'} sort Two of one sort widen, two sorts narrow.
+ * @property {(record: R) => boolean} test
+ */
+/**
+ * @template {IndexSearchRecord} R
+ * @typedef {Object} IndexSearchAnswer
+ * @property {R[]} hits
+ * @property {IndexSearchNarrow<R>[]} narrows The words of the term read as properties.
+ * @property {R[]} near The nearest names, when nothing answers.
  */
 var IndexSearch = (function () {
   'use strict';
@@ -37,6 +53,9 @@ var IndexSearch = (function () {
     nest: 'The Nest', tomb: 'Tomb of the Ancients', abby: 'Abyss of Demons', dwd: 'Deadwater Docks', lod: 'Lair of Draconis',
     pcave: 'Pirate Cave', wc: 'Wine Cellar', mbc: 'Marble Colossus'
   };
+  /* And for words of a name: read as well as what was typed, never instead of it. */
+  /** @type {Record<string, string>} */
+  const WORD = { hp: 'health', mp: 'magic', spd: 'speed', dbow: 'doom bow', cbow: 'coral bow' };
   /**
    * Create once per browse interface. Callbacks are read on each search; cached
    * normalized names retain the original per-record WeakMap lifetime.
@@ -96,10 +115,12 @@ var IndexSearch = (function () {
     }
     // One typed word against one word of a name: the start of it, its singular, or nearly it.
     /** @param {string} w @param {string} nw */
+    function wordBegins(w, nw) {
+      return nw.startsWith(w) || (w.length > 3 && w.endsWith('s') && nw.startsWith(w.slice(0, -1)));
+    }
+    /** @param {string} w @param {string} nw */
     function wordFits(w, nw) {
-      if (nw.startsWith(w)) return true;
-      const one = w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : '';
-      if (one && nw.startsWith(one)) return true;
+      if (wordBegins(w, nw)) return true;
       if (w.length < 4) return false;
       const most = w.length >= 7 ? 2 : 1;
       return near(w, nw, most) || (nw.length > w.length && near(w, nw.slice(0, w.length), most));
@@ -149,7 +170,108 @@ var IndexSearch = (function () {
     function search(term, limit = 60) {
       return rank(term).slice(0, limit).map(h => h[2]);
     }
-    return { search, rank };
+
+    /** @param {R} r */
+    const nameOf = r => String(r.said || r.name);
+    /** @param {R} r */
+    const offered = r => !r.hidden && !(r.communityOnly && r.kind !== 'place') && !r.dev;
+    /*
+     * What the page answers with: the matching above, read the way a player
+     * means it.
+     *   - What is worn comes before what lies in a bag: a dye or a blueprint
+     *     that only starts with the word is no better than any name holding it.
+     *   - Three letters or fewer are the start of a word, not any three inside
+     *     one ("ut" is not Brute), unless nothing starts with them.
+     *   - A letter off is for a word nobody has: "crown" is not Brown.
+     *   - "ut ring", "t14 sword", "st wizard": the words that name a tier, a
+     *     kind of gear or a class narrow, the others are matched by name. A
+     *     class alone is a name (the Wizard, his skins); beside a tier or a
+     *     kind of gear it means what that class can hold.
+     */
+    /** @param {string} term @param {number} [limit] @returns {IndexSearchAnswer<R>} */
+    function ask(term, limit = 60) {
+      const typed = plain(term).replace(/\btier (?=\d)/g, 't').split(' ').filter(Boolean);
+      if (!typed.length) return { hits: rank(term).slice(0, limit).map(h => h[2]), narrows: [], near: [] };
+      /** @type {Map<R, IndexSearchHit<R>>} */
+      const best = new Map();
+      /** @param {string} t */
+      const take = t => {
+        for (const [score, length, r] of rank(t)) {
+          const at = score >= 10 && score < 20 && r.kind === 'item' && weight(r) === 3 ? score + 10 : score;
+          const was = best.get(r);
+          if (!was || at < was[0]) best.set(r, [at, length, r]);
+        }
+      };
+      take(term);
+      /** @param {string} w */
+      const longer = w => Object.prototype.hasOwnProperty.call(WORD, w) ? WORD[w] : w;
+      if (typed.some(w => longer(w) !== w)) take(typed.map(longer).join(' '));
+      let named = [...best.values()].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const short = typed.filter(w => w.length <= 3 && !STOP.has(w));
+      if (short.length) {
+        /** @param {R} r */
+        const begins = r => { const ws = plain(nameOf(r)).split(' '); return short.every(w => ws.some(x => x.startsWith(w))); };
+        const begun = named.filter(h => h[0] < 30 || begins(h[2]));
+        if (begun.length) named = begun;
+      }
+      const loose = typed.filter(w => !STOP.has(w));
+      if (named.some(h => h[0] < 30)) named = named.filter(h => h[0] < 40 || loose.every(w => plainWords(h[2]).some(nw => wordBegins(w, nw))));
+      const words = deps.getNarrows ? deps.getNarrows() : new Map();
+      let narrows = /** @type {IndexSearchNarrow<R>[]} */ (typed.map(w => words.get(w) || words.get(w.replace(/s$/, ''))).filter(Boolean));
+      if (!narrows.some(n => n.sort !== 'class')) narrows = [];
+      if (narrows.length) {
+        const rest = typed.filter(w => !words.has(w) && !words.has(w.replace(/s$/, '')) && !STOP.has(w));
+        const sorts = [...new Set(narrows.map(n => n.sort))];
+        const held = deps.getRecords().filter(r => offered(r)
+          && sorts.every(sort => narrows.some(n => n.sort === sort && n.test(r)))
+          && rest.every(w => plainWords(r).some(nw => wordFits(w, nw))));
+        if (deps.compare) held.sort(deps.compare);
+        // A tier is a name only where the name holds that very word (St. Abraham's Wand), not wherever "st" begins one.
+        const ranks = typed.filter(w => (words.get(w) || {}).sort === 'tier');
+        const exact = named.filter(h => h[0] < 30 && ranks.every(w => plain(nameOf(h[2])).split(' ').includes(w))).map(h => h[2]);
+        if (held.length || exact.length) return { hits: [...new Set([...exact, ...held])].slice(0, limit), narrows: held.length ? [...new Set(narrows)] : [], near: [] };
+      }
+      const hits = named.slice(0, limit).map(h => h[2]);
+      return { hits, narrows: [], near: hits.length ? [] : nearest(typed) };
+    }
+    /*
+     * The nearest names to a term nothing answers: each typed word against the
+     * closest word of the name, by how much of it would have to change. A name
+     * that shares nothing with it is not near.
+     */
+    /** @param {string[]} typed @returns {R[]} */
+    function nearest(typed) {
+      const asked = typed.filter(w => !STOP.has(w) && w.length > 2 && w.length < 24);
+      if (!asked.length) return [];
+      // The same words come back in thousands of names: each is measured once.
+      /** @type {Map<string, number>[]} */
+      const known = asked.map(() => new Map());
+      /** @param {string} w @param {string} nw */
+      const gap = (w, nw) => {
+        const reach = Math.max(1, Math.floor(w.length * .5)), start = nw.slice(0, w.length);
+        for (let most = 0; most <= reach; most++) if (near(w, nw, most) || near(w, start, most)) return most / w.length;
+        return 1;
+      };
+      /** @type {IndexSearchHit<R>[]} */
+      const out = [];
+      for (const r of deps.getRecords()) {
+        if (!offered(r) || deps.isTechnical(r)) continue;
+        let far = 0;
+        asked.forEach((w, i) => {
+          let low = 1;
+          for (const nw of plainWords(r)) {
+            let one = known[i].get(nw);
+            if (one === undefined) known[i].set(nw, one = gap(w, nw));
+            if (one < low) low = one;
+          }
+          far += low;
+        });
+        far /= asked.length;
+        if (far <= .55) out.push([far * 100 + weight(r), nameOf(r).length, r]);
+      }
+      return out.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 12).map(h => h[2]);
+    }
+    return { search, rank, ask };
   }
   return { createSearch };
 })();
