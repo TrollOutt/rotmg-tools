@@ -3256,7 +3256,7 @@ function bind() {
   }
   watchGlobe();
   const globeBack = document.getElementById('globeBack');
-  if (globeBack) globeBack.addEventListener('click', () => setGlobe(false));
+  if (globeBack) globeBack.addEventListener('click', closeGlobe);
   const globeSky = document.getElementById('globeSky');
   if (globeSky) {
     globeSky.addEventListener('click', event => {
@@ -3266,10 +3266,10 @@ function bind() {
   }
   const globeShut = document.getElementById('globeShut');
   if (globeShut) {
-    globeShut.addEventListener('click', event => { event.stopPropagation(); shutAtlasIndex(); setGlobe(false); });
+    globeShut.addEventListener('click', event => { event.stopPropagation(); shutAtlasIndex(); closeGlobe(); });
   }
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && globeWide()) setGlobe(false);
+    if (event.key === 'Escape' && globeWide()) closeGlobe();
   });
   $('summary').addEventListener('click', event => { if (event.target.id === 'showAudit') toggleAudit(); });
   $('auditClose').addEventListener('click', hideAudit);
@@ -4941,7 +4941,7 @@ window.addEventListener('message', event => {
   }
 
   if (said.rotmg !== 'sky') return;
-  if (globeWide()) setGlobe(false);
+  if (globeWide()) closeGlobe();
 });
 
 /*
@@ -5745,6 +5745,35 @@ function watchGlobe() {
 }
 document.addEventListener('visibilitychange', paceAtlas);
 
+/*
+ * Two things lie over a page instead of being one: the map opened out and the
+ * Training Ground. Each has an address of its own, so the browser's Back
+ * closes it and a reload keeps the Training Ground up. Closed by its own
+ * button, it gives the address back: a step back when opening it was a step
+ * forward (the entry says so), or the address of the page it lay on.
+ */
+const layerOf = hash => (/^#(realm|training)(?![\w-])/.exec(hash) || [])[1] || '';
+function pushLayer(hash) {
+  try { history.pushState({ layer: true }, '', hash); return true; }
+  catch (error) { return false; /* a file:// copy, which may refuse */ }
+}
+function leaveLayer(layer) {
+  if (layerOf(location.hash) !== layer) return;
+  if (history.state && history.state.layer) {
+    // The page's own step back: a fight played inside the Training Ground's frame left steps of its own in history.back().
+    if (window.navigation && navigation.canGoBack) navigation.back().finished.catch(() => {});
+    else history.back();
+    return;
+  }
+  const page = document.body.dataset.page;
+  try { history.replaceState(null, '', location.pathname + location.search + (page === 'home' ? '' : '#' + page)); }
+  catch (error) { /* a file:// copy, which may refuse */ }
+}
+function closeGlobe() {
+  setGlobe(false);
+  leaveLayer('realm');
+}
+
 let globeSettling = 0;
 function setGlobe(open) {
   const box = document.getElementById('globeBox');
@@ -6114,8 +6143,13 @@ function showTrainingEntry() {
  * a fight chosen in it is played in the layer too. A click with a modifier
  * still opens the page itself.
  */
-function openTrainingOverlay(href) {
+function openTrainingOverlay(href, arrived) {
   if (document.querySelector('.training-overlay')) return;
+  if (!arrived) {
+    const asked = new URL(href, location.href);
+    pushLayer('#training' + asked.search + asked.hash);
+  }
+  const from = document.activeElement;
   const layer = document.createElement('div');
   layer.className = 'training-overlay';
   layer.setAttribute('role', 'dialog');
@@ -6138,8 +6172,10 @@ function openTrainingOverlay(href) {
     document.removeEventListener('keydown', onKey);
     clearTimeout(fallback);
     layer.remove();
+    leaveLayer('training');
     const entry = document.querySelector('a.training-entry');
-    if (entry) entry.focus({ preventScroll: true });
+    const back = from && from !== document.body && from.isConnected && from.getClientRects().length ? from : entry;
+    if (back) back.focus({ preventScroll: true });
   };
   // The hall sinks its windows first, then says close; the veil lifts while they sink.
   const leaving = () => {
@@ -6155,12 +6191,13 @@ function openTrainingOverlay(href) {
     else if (type === 'realm-tools/training-leaving') leaving();
     else if (type === 'realm-tools/training-close') { leaving(); setTimeout(remove, 200); }
   };
-  // Escape while the home has the keys: ask the hall to leave; a page that does not answer (a fight) is closed here.
-  const onKey = event => {
-    if (event.key !== 'Escape') return;
+  // Escape while the page has the keys, or the browser's Back: ask the hall to leave; a page that does not answer (a fight) is closed here.
+  const ask = () => {
     if (frame.contentWindow) frame.contentWindow.postMessage({ type: 'realm-tools/training-leave' }, location.origin);
     setTimeout(() => { if (!closing) { leaving(); setTimeout(remove, 420); } }, 160);
   };
+  const onKey = event => { if (event.key === 'Escape') ask(); };
+  layer.addEventListener('rotmg-leave', ask);
   window.addEventListener('message', onMessage);
   document.addEventListener('keydown', onKey);
   frame.addEventListener('load', () => frame.focus(), { once: true });
@@ -6526,10 +6563,28 @@ document.addEventListener('click', event => {
   if (!go) return;
   event.preventDefault();
   const to = go.dataset.go;
-  location.hash = to === 'home' ? '' : to;
+  if (to !== 'realm' || !pushLayer('#realm')) location.hash = to === 'home' ? '' : to;
   routeFromHash();
 });
-window.addEventListener('hashchange', routeFromHash);
+/* The Training Ground, asked for by the address: over the page that is there. */
+function trainingFromHash() {
+  // Not in the single-file download, which has no Training Ground (and no Training button).
+  if (BUNDLE && !document.querySelector('a.training-entry')) return false;
+  let asked = location.hash.slice('#training'.length);
+  try { asked = decodeURIComponent(asked); } catch (error) { asked = ''; }
+  openTrainingOverlay(trainingPage() + 'bosses/' + (/^[?#]/.test(asked) ? asked : ''), true);
+  return true;
+}
+window.addEventListener('hashchange', event => {
+  if (layerOf(location.hash) === 'training' && trainingFromHash()) return;
+  const training = document.querySelector('.training-overlay');
+  if (training) training.dispatchEvent(new Event('rotmg-leave'));
+  // Off a layer and back on the page under it, which stands as it was left: not opened a second time, nor taken to its top.
+  const page = RealmRoutes.parse(location.hash).page;
+  const stands = page === 'realm' ? globeWide() : page === document.body.dataset.page && !globeWide();
+  if (stands && layerOf(new URL(event.oldURL || location.href).hash)) return;
+  routeFromHash();
+});
 
 /*
  * The pictures on the way-in cards, resolved the same way as every other
@@ -7876,7 +7931,7 @@ function blanket(go, done) { veil(go, 0, 1, done); }
    thrown any number of times and the browser only drops a duplicate listener
    if it is the same function - which a fresh arrow written at the point of
    attachment never is. */
-function wide() { location.hash = 'realm'; routeFromHash(); }
+function wide() { if (!pushLayer('#realm')) location.hash = 'realm'; routeFromHash(); }
 
 /*
  * Standing down while the atlas has the window, without taking the
@@ -8111,13 +8166,9 @@ document.addEventListener('click', event => {
  * for (training/bosses ?character=… #fight), and the home puts it up again in
  * its layer.
  */
-if (location.hash.startsWith('#training')) {
-  const asked = decodeURIComponent(location.hash.slice('#training'.length));
-  try { history.replaceState(null, '', location.pathname + location.search); }
-  catch (error) { /* a file:// copy, which may refuse */ }
+if (layerOf(location.hash) === 'training') {
   showPage('home');
-  // Not in the single-file download, which has no Training Ground (and no Training button).
-  if (!BUNDLE || document.querySelector('a.training-entry')) openTrainingOverlay(trainingPage() + 'bosses/' + (/^[?#]/.test(asked) ? asked : ''));
+  if (!trainingFromHash()) leaveLayer('training');
 } else if (RealmRoutes.parse(location.hash).page === 'realm') {
   try { history.replaceState(null, '', location.pathname + location.search); }
   catch (error) { /* a file:// copy, which may refuse - the route below still holds */ }
