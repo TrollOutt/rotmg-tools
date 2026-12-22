@@ -3989,7 +3989,7 @@ function persistTabs() {
 }
 
 function loadTabs() {
-  let stored = null, raw = null; // still null when storage itself is refused: nothing was read, so nothing was rejected
+  let stored = null, raw;                // left undefined when the storage could not be read: nothing may then be written over it
   rejectedTabs = null;
   try { raw = localStorage.getItem(TABS_KEY); stored = JSON.parse(raw || 'null'); } catch (error) { stored = null; }
   if (stored && Array.isArray(stored.tabs) && stored.tabs.length) {
@@ -4068,7 +4068,8 @@ function renderTabs() {
 function drawTabs() {
   const bar = $('tabBar');
   let notice = $('tabRecovery');
-  if (rejectedTabs === null) {
+  // Only what was read and refused can be backed up: a browser that keeps nothing has lost no tab.
+  if (typeof rejectedTabs !== 'string') {
     if (notice) notice.remove();
   } else if (!notice) {
     notice = document.createElement('p');
@@ -5712,7 +5713,7 @@ function warmAtlasIndex() {
   atlasIndexWarm = true;
   const send = () => {
     sharedIndexText().catch(() => {});
-    fetch('assets/index/realmeye-enrichment.json').then(reply => reply.blob()).catch(() => {});
+    fetch('assets/index/realmeye-enrichment.json').then(reply => reply.ok ? reply.blob() : Promise.reject(new Error('HTTP ' + reply.status))).catch(() => {});
   };
   if (window.requestIdleCallback) requestIdleCallback(send, { timeout: 2000 }); else setTimeout(send, 600);
 }
