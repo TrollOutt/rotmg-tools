@@ -74,7 +74,8 @@ var CharactersPage = (function () {
   }
 
   /* What each tool keeps, as { ref, label } - read from its own save. */
-  /** @param {string} module @returns {{ ref: string, label: string, base?: number }[]} */
+  /** @typedef {{ ref: string, label: string, klass?: string, gear?: Record<string, string>, base?: number }} Kept */
+  /** @param {string} module @returns {Kept[]} */
   function recordsOf(module) {
     const kept = readSave(SAVES[/** @type {'enchant' | 'theory' | 'fame'} */ (module)]);
     if (module === 'enchant') {
@@ -83,7 +84,10 @@ var CharactersPage = (function () {
     }
     if (module === 'theory') {
       return (kept && Array.isArray(kept.tabs) ? kept.tabs : [])
-        .filter((/** @type {any} */ build) => build && build.id).map((/** @type {any} */ build) => ({ ref: build.id, label: build.name || 'Build' }));
+        .filter((/** @type {any} */ build) => build && build.id).map((/** @type {any} */ build) => ({
+          ref: build.id, label: build.name || 'Build', klass: build.klass,
+          gear: Object.fromEntries(Object.entries(build.gear || {}).map(([hand, worn]) => [hand, worn && /** @type {any} */ (worn).name]))
+        }));
     }
     return (kept && Array.isArray(kept.characters) ? kept.characters : [])
       .filter((/** @type {any} */ one) => one && one.id).map((/** @type {any} */ one) => ({ ref: one.id, label: one.name || 'Character', base: one.base }));
@@ -588,7 +592,7 @@ var CharactersPage = (function () {
     else if (field === 'klass') {
       // A new class starts in its own look; the skin is a choice made after.
       skinSearch = '';
-      roster.update(id, { klass: value, skin: one.klass === value ? one.skin : '' });
+      roster.setClass(id, value);
     }
     else if (field === 'skin') roster.update(id, { skin: value });
     else if (field === 'fame') roster.update(id, { fame: value });
@@ -612,7 +616,7 @@ var CharactersPage = (function () {
     }
     else if (field.startsWith('link:')) {
       const module = field.slice(5);
-      if (value) roster.link(id, module, value);
+      if (value) roster.link(id, module, value, recordsOf(module).find(record => record.ref === value));
       else if (one.links[module]) roster.unlink(module, one.links[module]);
     }
   }

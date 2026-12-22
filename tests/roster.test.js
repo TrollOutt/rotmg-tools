@@ -110,6 +110,37 @@ function memory(initial) {
 }
 
 {
+  // A new class leaves the build of the old one: kept joined, it put the old class back or left its gear behind.
+  const store = Roster.create(memory());
+  const stats = { hp: 780, mp: 330, att: 80, def: 30, spd: 60, dex: 55, vit: 45, wis: 55 };
+  const gear = { weapon: 'Shortbow', ability: 'Magic Quiver', armor: 'Wolfskin Armor' };
+  const bob = store.add({ name: 'Bob', klass: 'Archer', skin: 'Archer - Cyber Cop' });
+  store.link(bob.id, 'theory', 'build-1');
+  store.link(bob.id, 'fame', 'sweep-1');
+  // Theory Crafting listens, and writes the build on show to whoever wears it at every change.
+  store.subscribe(() => { store.noteStats('theory', 'build-1', stats, 'Bow', { klass: 'Archer', gear }); });
+  store.update(bob.id, { fame: 10 });
+  assert.equal(store.get(bob.id).gear.weapon, 'Shortbow');
+  store.setClass(bob.id, 'Archer');
+  assert.equal(store.get(bob.id).skin, 'Archer - Cyber Cop', 'the same class changes nothing');
+  store.setClass(bob.id, 'Wizard');
+  const now = store.get(bob.id);
+  assert.equal(now.klass, 'Wizard', 'the class chosen stays');
+  assert.deepEqual([now.skin, now.stats, now.gear, now.links.theory], ['', null, {}, null], 'and nothing of the Archer is left');
+  assert.equal(now.links.fame, 'sweep-1', 'the other tools keep theirs');
+
+  // A build joined by hand brings its class and gear; its totals wait for Theory Crafting. Let go, it takes them back.
+  const other = store.add({ name: 'Ann', klass: 'Knight' });
+  store.link(other.id, 'theory', 'build-2', { klass: 'Priest', gear: { weapon: 'Fire Wand', ring: null } });
+  assert.deepEqual([store.get(other.id).klass, store.get(other.id).gear, store.get(other.id).stats], ['Priest', { weapon: 'Fire Wand' }, null]);
+  store.noteStats('theory', 'build-2', stats, 'Wand', { klass: 'Priest', gear: { weapon: 'Fire Wand' } });
+  store.unlink('theory', null);
+  assert.equal(store.get(other.id).stats.hp, 780, 'letting nothing go takes nothing');
+  store.unlink('theory', 'build-2');
+  assert.deepEqual([store.get(other.id).stats, store.get(other.id).gear, store.get(other.id).klass], [null, {}, 'Priest']);
+}
+
+{
   // A class's frame is 16 wide with its body in the first 8: only the body is kept, in an old save too.
   const saved = { s: 'theory', v: '1', wide: 1024, tall: 860, f: [[304, 797, 16, 8], [320, 797, 16, 8]] };
   assert.deepEqual(Roster.character({ art: { hero: saved } }).art.hero.f, [[304, 797, 8, 8], [320, 797, 8, 8]]);

@@ -206,6 +206,12 @@
     }
     /** @param {unknown} id @returns {Character | null} */
     const find = id => data.characters.find(one => one.id === id) || null;
+    /* A record leaves a character; a build takes the totals and the gear it gave with it. */
+    /** @param {Character} one @param {string} module */
+    function letGo(one, module) {
+      one.links[module] = null;
+      if (module === 'theory') { one.stats = null; one.statsFrom = ''; one.gear = {}; }
+    }
 
     const api = {
       list: () => data.characters.slice(),
@@ -249,22 +255,47 @@
         if (!removed || !removed.character || find(removed.character.id)) return null;
         const one = character(removed.character);
         for (const module of TOOLS) {
-          if (one.links[module] && api.linkedTo(module, one.links[module])) one.links[module] = null;
+          if (one.links[module] && api.linkedTo(module, one.links[module])) letGo(one, module);
         }
         data.characters.splice(Math.min(removed.index, data.characters.length), 0, one);
         save();
         return one;
       },
-      /* Joins a tool's record to a character; the record leaves whoever had it. */
-      /** @param {string} id @param {string} module @param {unknown} record */
-      link(id, module, record) {
+      /*
+       * A new class starts in its own look and without a build: the build was
+       * the other class's (Theory Crafting keeps it), and while it stayed
+       * joined it either put the old class back or left its gear behind.
+       */
+      /** @param {string} id @param {unknown} klass */
+      setClass(id, klass) {
+        const one = find(id), next = text(klass, 40);
+        if (!one || !next || next === one.klass) return one;
+        letGo(one, 'theory');
+        one.klass = next;
+        one.skin = '';
+        save();
+        return one;
+      },
+      /*
+       * Joins a tool's record to a character; the record leaves whoever had it.
+       * A build can bring the class and the gear it is known by (`also`), until
+       * Theory Crafting opens it and writes its totals.
+       */
+      /** @param {string} id @param {string} module @param {unknown} record @param {{ klass?: string, gear?: any }} [also] */
+      link(id, module, record, also) {
         if (!TOOLS.includes(module)) return false;
         const one = find(id);
         const at = ref(record);
         for (const other of data.characters) {
-          if (other.links[module] === at && other !== one) other.links[module] = null;
+          if (at && other.links[module] === at && other !== one) letGo(other, module);
         }
-        if (one) one.links[module] = at;
+        if (one && one.links[module] !== at) {
+          letGo(one, module);
+          one.links[module] = at;
+          const klass = text(also && also.klass, 40);
+          if (at && klass && klass !== one.klass) { one.klass = klass; one.skin = ''; }
+          if (at && also) one.gear = gearOf(also.gear);
+        }
         save();
         return Boolean(one);
       },
@@ -273,7 +304,7 @@
       unlink(module, record) {
         let changed = false;
         for (const one of data.characters) {
-          if (one.links[module] === record) { one.links[module] = null; changed = true; }
+          if (record && one.links[module] === record) { letGo(one, module); changed = true; }
         }
         if (changed) save();
         return changed;
