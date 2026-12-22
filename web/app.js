@@ -245,6 +245,15 @@ const appData = AppData.createItemResolver({
 });
 function resolveItem(name) { return appData.resolveItem(name); }
 function knownItemNames() { return appData.knownItemNames(); }
+/*
+ * The special base an item has by the client's own word: Alien, Neo Alien or
+ * Summon-powered. It decides what the item can roll, so an item that arrives
+ * from another page, or from a tab saved without it, gets it back.
+ */
+function baseOf(item) {
+  const resolved = item ? resolveItem(item) : null;
+  return resolved && resolved.special ? [resolved.special] : [];
+}
 
 /* ------------------------------------------------------------------ *
  * Configuration read from the editor                                  *
@@ -3562,8 +3571,10 @@ function applySetup(saved) {
   $('dustType').value = saved.dust || '';
   $('awakenedItem').value = saved.item || '';
   renderSubtypes();
-  const subtypes = saved.subtypes || [];
-  for (const box of document.querySelectorAll('#subtypePanel input')) box.checked = typeof subtypes.includes === 'function' && subtypes.includes(box.value);
+  const subtypes = saved.subtypes || [], base = baseOf(saved.item);
+  for (const box of document.querySelectorAll('#subtypePanel input')) {
+    box.checked = base.includes(box.value) || (typeof subtypes.includes === 'function' && subtypes.includes(box.value));
+  }
   // One list of tiers used to stand for every slot (saved.tiers); a slot that
   // says nothing of its own still follows it.
   const everySlot = cleanTiers(saved.tiers);
@@ -4097,7 +4108,6 @@ function onFieldChange(element) {
       $('itemType').value = resolved.type || '';
       $('dustType').value = resolved.dust || '';
       for (const box of $('subtypePanel').querySelectorAll('input')) {
-        if (box.value === 'SUMMONPOWERED') continue;
         box.checked = resolved.special === box.value;
       }
     } else if (!element.value) {

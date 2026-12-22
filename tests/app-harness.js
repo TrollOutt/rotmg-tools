@@ -31,6 +31,7 @@ module.exports.storage = function (initial = {}, options = {}) {
   const context = { state, module: { exports: {} },
     // applySetup reads a saved choice of several back through the engine.
     EnchantEngine: require('../web/engine.js'),
+    baseOf: item => (item === 'Alien item' ? ['ALIEN'] : []),
     SAVE_KEY: 'rotmg-enchant-calculator/v1', TABS_KEY: 'rotmg-enchant-calculator/tabs/v1',
     FILTER_KEY: 'rotmg-enchant-calculator/filters/2',
     MISSING_KEY: 'rotmg-enchant-calculator/missing-artifacts/1',

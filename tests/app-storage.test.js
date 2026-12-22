@@ -53,6 +53,14 @@ for (const text of [source, source.replace(/\n/g, '\r\n')]) {
     assert.deepEqual(plain(again.state.slots[0].tiers), kept, 'the tiers of a slot survive a reload');
   }
 
+  // An item keeps the base the client gives it, even when what was saved or
+  // sent did not say it (a build from Theory Crafting never does).
+  for (const said of [undefined, [], ['NEO_ALIEN']]) {
+    const s = make({ [T]: JSON.stringify({ tabs: [{ id: 'a', setup: { ...setup, item: 'Alien item', subtypes: said } }], active: 'a' }) });
+    s.restore();
+    assert.deepEqual(s.subtypes.filter(box => box.checked).map(box => box.value), ['ALIEN', ...(said || [])], 'the item brings its base');
+  }
+
   // The artifacts you do not have are one list for every tab: the first load
   // gathers what each tab used to say, and from then on the one list is read.
   {
