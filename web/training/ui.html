@@ -1,91 +1,91 @@
 <div id="menu">
  <canvas class="bgart" id="bgart"></canvas><div class="vignette"></div>
- <div class="wrap">
-  <header><p class="training-kicker">The Shatters · Local prototype</p><h1>Test of Patience</h1><p class="training-sub">Practise the Forgotten King’s survival phase.<br>Keyboard, or touch with four arrows: choose in Launch.</p><canvas id="titleCanvas" width="1100" height="80"></canvas></header>
-  <nav class="steps" id="steps">
-   <button data-step="1" class="on"><b>1</b><span>Who trains</span></button>
-   <button data-step="2"><b>2</b><span>Equipment</span></button>
-   <button data-step="3"><b>3</b><span>Mode</span></button>
-   <button data-step="4"><b>4</b><span>Handicap</span><em>optional</em></button>
-   <button data-step="5"><b>5</b><span>Launch</span></button>
-  </nav>
-  <div class="panes">
-   <div class="pane on" data-pane="1"><div class="one"><section class="card">
-    <h2>Who trains <small>one of your characters, or any class</small></h2>
-    <div class="who-list" id="whoList" role="radiogroup" aria-label="Who trains"></div>
-    <div class="cols">
-    <div class="col">
-    <div class="who-card" id="whoCard" hidden></div>
-    <label class="index-field" for="trainingClass" id="classField">ROTMG class<select id="trainingClass"></select></label>
-    <p class="training-help" id="classInfo"></p><button type="button" class="chip" id="classDefaults">Apply Index stat caps</button>
-    <p id="selectionNotice" role="status" class="training-help"></p>
+ <main class="stage" id="stage">
+  <section class="side you" aria-labelledby="whoName">
+   <span class="kick">You</span>
+   <div class="champion"><span class="pedestal"></span><span class="champion-art" id="whoArt"></span></div>
+   <div class="plate"><h2 id="whoName"></h2><span class="side-line" id="whoLine"></span></div>
+   <div class="cards" id="whoList" role="radiogroup" aria-label="Your characters"></div>
+   <div class="classes" id="classList" role="radiogroup" aria-label="Class"></div>
+   <a class="side-link" id="whoLink" href="../#characters" data-site></a>
+   <div class="sheet">
+    <div class="sheet-head"><h3>Stats</h3><span class="chips" id="statChips"></span></div>
+    <div class="stat" data-key="spd"><label style="color:#58da6e">SPD</label><div class="num"><button type="button" data-d="-1">−</button><input inputmode="numeric"><button type="button" data-d="1">+</button></div><input type="range"><span class="gives"></span></div>
+    <div class="stat" data-key="hp"><label style="color:#58cfda">HP</label><div class="num"><button type="button" data-d="-1">−</button><input inputmode="numeric"><button type="button" data-d="1">+</button></div><input type="range"><span class="gives"></span></div>
+    <div class="stat" data-key="def"><label style="color:#8b9cb3">DEF</label><div class="num"><button type="button" data-d="-1">−</button><input inputmode="numeric"><button type="button" data-d="1">+</button></div><input type="range"><span class="gives"></span></div>
+    <p id="selectionNotice" role="status"></p>
+   </div>
+  </section>
+
+  <section class="route" aria-labelledby="fightName">
+   <div class="route-head"><h2 id="fightName">The fight</h2><b id="fightTime"></b></div>
+   <div class="row"><span>Party</span><div class="seg" data-set="mode" aria-label="Party"><button type="button" data-v="0">Solo</button><button type="button" data-v="1">Group</button><button type="button" data-v="2">Rails</button></div></div>
+   <div class="row"><span>Difficulty</span><div class="seg hard" data-set="hard" aria-label="Difficulty"><button type="button" data-v="0">Normal</button><button type="button" data-v="1">Hard</button></div></div>
+   <div class="row"><span>Chases</span><div class="seg" data-set="chases" aria-label="Chases"><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button><button type="button" data-v="6">6</button></div></div>
+   <div class="hits" id="hits" aria-label="HP lost to each shot"></div>
+   <div class="go">
+    <button id="start" type="button"><span id="startWords"></span><kbd aria-hidden="true">Enter</kbd></button>
+    <div class="run-options">
+     <label class="tick"><input type="checkbox" id="ghost">Show the best run</label>
+     <label class="seed">Seed<input id="seed" type="number" min="0" max="4294967295" step="1" placeholder="Random" aria-label="Seed (blank = random)" title="The same seed, stats and moves replay the same run"></label>
     </div>
-    <div class="col">
-    <h3>Totals <small id="totalsFrom">gear included</small> <span class="presets"><button class="chip" id="buildStats" hidden>its build</button><button class="chip" data-preset="game">game defaults</button><button class="chip" data-preset="mine">my defaults</button></span></h3>
-    <div class="stat" data-key="spd"><label style="color:#58da6e">SPD</label><div class="num"><button data-d="-1">−</button><input inputmode="numeric"><button data-d="1">+</button></div><input type="range"></div>
-    <div class="stat" data-key="hp"><label style="color:#58cfda">Max HP</label><div class="num"><button data-d="-1">−</button><input inputmode="numeric"><button data-d="1">+</button></div><input type="range"></div>
-    <div class="stat" data-key="def"><label style="color:#8b9cb3">DEF</label><div class="num"><button data-d="-1">−</button><input inputmode="numeric"><button data-d="1">+</button></div><input type="range"></div>
-    </div>
-    </div>
-   </section></div></div>
-   <div class="pane" data-pane="2"><div class="one"><section class="card">
-    <h2>Equipment <small>Index</small></h2>
-    <div class="cols eq">
-    <div class="col">
-    <h3>Invulnerability swaps <small>optional</small></h3>
-    <p class="training-help opt">Choose up to one item per slot, or None. Swaps are prepared before combat; their triggers activate invulnerability. Item stats and secondary effects are excluded.</p>
-    <div id="gearGrid" class="index-gear"></div>
-    <p id="gearEmpty" class="training-help">No compatible simulatable equipment. You can train without equipment.</p>
-    <p id="thresholdNote" class="index-warning">Hit effects use the historical simulator convention: HP thresholds are evaluated AFTER damage, on a surviving hit. The Index does not establish this ordering in the live game.</p>
-    <p id="equipmentNotice" role="status" class="training-help"></p>
-    </div>
-    <div class="col">
-    <h3>Temporary max HP consumable <small>optional</small></h3>
-    <label class="index-field" for="trainingConsumable">One consumable, before combat<select id="trainingConsumable"></select></label>
-    <div id="consumableInfo" class="training-help"></div>
-    <details class="training-help"><summary>Simulation scope &amp; resources</summary><p id="resourceInfo"></p><p>Only invulnerability is modelled, including for the seal: no Healing, stat bonuses or other secondary effects. Invulnerable blocks attacks during its window; Bleeding still deals damage.</p></details>
-    </div>
-    </div>
-   </section></div></div>
-   <div class="pane" data-pane="3"><div class="one"><section class="card">
-     <h2>Mode</h2>
-     <div class="row"><span>Party</span><div class="seg" data-set="mode"><button data-v="0">solo</button><button data-v="1">group</button><button data-v="2">rails</button></div></div>
-     <div class="row"><span>Difficulty</span><div class="seg hard" data-set="hard"><button data-v="0">normal</button><button data-v="1">hard</button></div></div>
-     <div class="row"><span>Chases</span><div class="seg" data-set="chases"><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button></div></div>
-     <div class="row"><span>Rotation</span><div class="seg" data-set="rspeed"><button data-v="0">slow</button><button data-v="1">normal</button><button data-v="2">fast</button></div></div>
-     <div class="row"><span>Best-run ghost</span><div class="seg" data-set="ghost"><button data-v="1">shown</button><button data-v="0">hidden</button></div></div>
-    </section></div></div>
-   <div class="pane" data-pane="4"><div class="one"><section class="card" id="handicaps">
-    <h2>Handicap <small>optional</small></h2>
-    <div class="hc" data-on="hLose" data-key="loseAt"><div class="hc-head"><button class="switch"></button><span class="t">HP threshold</span><span class="v"></span></div><div class="sum"></div><input type="range"></div>
-    <div class="hc" data-on="hDmg" data-key="dmgMult"><div class="hc-head"><button class="switch"></button><span class="t">Damage taken</span><span class="v"></span></div><div class="sum"></div><input type="range"></div>
-    <div class="hc" data-on="hHits" data-key="maxHits"><div class="hc-head"><button class="switch"></button><span class="t">Hit limit</span><span class="v"></span></div><div class="sum"></div><input type="range"></div>
-   </section></div></div>
-   <div class="pane" data-pane="5"><div class="two">
-    <section class="card"><h2>Your run</h2><div id="recap"></div><details class="training-help"><summary>Legacy records (preserved)</summary><div id="legacyRecords"></div></details><div class="facts" id="facts"></div></section>
-    <section class="card">
-     <h2>Controls</h2>
-     <div class="row"><span>Play with</span><div class="seg" data-set="controls"><button data-v="keyboard">keyboard</button><button data-v="touch">touch</button></div></div>
-     <p class="training-help touch-only">Four arrows appear under the arena; slide between two of them for a diagonal. Pause with the button at the top.</p>
-     <div class="seg kbd-only" data-set="layout"><button data-v="azerty">AZERTY</button><button data-v="qwerty">QWERTY</button></div>
-     <label class="training-seed">Seed (blank = random)<input id="seed" type="number" min="0" max="4294967295" step="1" placeholder="Random"></label><p class="training-help">A fixed seed repeats the same run with the same settings and inputs. R restarts with that seed.</p>
-     <div class="kbd-layout kbd-only">
-      <div class="cluster" id="cluster"></div>
-      <div class="binds" id="binds"></div>
-     </div>
-    </section>
-   </div></div>
+   </div>
+  </section>
+
+  <section class="side foe" aria-labelledby="fightTitle">
+   <span class="kick">The Shatters</span>
+   <span class="shrine" aria-hidden="true"><span class="shrine-light"></span><span class="king"></span></span>
+   <div class="plate"><h1 id="fightTitle">Test of Patience</h1><span class="side-line" id="bestNone"></span></div>
+   <div class="scores" id="scores"></div>
+   <button type="button" class="side-link" id="legacyOpen" hidden></button>
+  </section>
+ </main>
+
+ <footer class="belt" id="belt">
+  <div class="belt-name"><small>Equipment</small><b>Invulnerability swaps</b></div>
+  <div class="slot" data-slot="ability"><button type="button" data-drawer="ability" aria-expanded="false"></button><div class="pop" data-pop="ability" role="radiogroup" aria-label="Ability" hidden></div></div>
+  <div class="slot" data-slot="armor"><button type="button" data-drawer="armor" aria-expanded="false"></button><div class="pop" data-pop="armor" role="radiogroup" aria-label="Armor" hidden></div></div>
+  <div class="slot" data-slot="ring"><button type="button" data-drawer="ring" aria-expanded="false"></button><div class="pop" data-pop="ring" role="radiogroup" aria-label="Ring" hidden></div></div>
+  <div class="slot" data-slot="boost"><button type="button" data-drawer="boost" aria-expanded="false"></button><div class="pop" data-pop="boost" role="radiogroup" aria-label="Max HP boost" hidden></div></div>
+  <div class="slot is-handicap"><button type="button" data-drawer="handicap" aria-expanded="false" id="handicapSlot"></button>
+   <div class="pop" data-pop="handicap" role="group" aria-label="Handicap" id="handicaps" hidden>
+    <div class="hc" data-on="hLose" data-key="loseAt"><button type="button" class="hc-head" role="switch"><span class="switch"></span><span class="t">Lose under</span><span class="v"></span></button><input type="range" aria-label="Lose under, % of HP"><p class="sum"></p></div>
+    <div class="hc" data-on="hDmg" data-key="dmgMult"><button type="button" class="hc-head" role="switch"><span class="switch"></span><span class="t">Damage taken</span><span class="v"></span></button><input type="range" aria-label="Damage taken, times"><p class="sum"></p></div>
+    <div class="hc" data-on="hHits" data-key="maxHits"><button type="button" class="hc-head" role="switch"><span class="switch"></span><span class="t">Hits allowed</span><span class="v"></span></button><input type="range" aria-label="Hits allowed"><p class="sum"></p></div>
+   </div>
   </div>
-  <div class="navbar">
-   <button id="navBack" class="ghost" hidden>← Back</button>
-   <span class="navmid"><span id="recInfo"></span> <button class="chip" id="recClear" hidden>clear</button><span class="last" id="last"></span></span>
-   <button id="navNext" class="next">Next →</button>
-   <p id="launchNotice" role="status" class="training-help"></p>
-   <button id="start" aria-describedby="launchNotice"><span class="big">START</span><span class="small">Enter</span></button>
-  </div>
-  <footer><span>Based on <a href="https://github.com/Mxple/TPGsim" target="_blank" rel="noopener">TPGsim</a> by Mxple · sprites and data © DECA, Realm of the Mad God · Inter and Press Start 2P fonts (SIL OFL) · <a href="fonts/Inter-OFL.txt">Inter licence</a> · <a href="fonts/PressStart2P-OFL.txt">Press Start 2P licence</a> · <a href="PROVENANCE.md">Credits &amp; provenance</a></span><span>Esc: pause · F11: fullscreen</span></footer>
+ </footer>
+ <p class="credit">Based on <a href="https://github.com/Mxple/TPGsim" target="_blank" rel="noopener">TPGsim</a> by Mxple · sprites and data © DECA, Realm of the Mad God · <button type="button" id="aboutOpen">What is simulated</button></p>
+
+ <div class="pop keys-pop" data-pop="keys" role="group" aria-label="Controls" hidden>
+  <div class="row"><span>Play with</span><div class="seg" data-set="controls" aria-label="Play with"><button type="button" data-v="keyboard">Keyboard</button><button type="button" data-v="touch">Touch</button></div></div>
+  <div class="row kbd-only"><span>Keys</span><div class="seg" data-set="layout" aria-label="Keys"><button type="button" data-v="qwerty">QWERTY</button><button type="button" data-v="azerty">AZERTY</button></div></div>
+  <div class="row kbd-only"><span>Turning</span><div class="seg" data-set="rspeed" aria-label="Camera turning speed"><button type="button" data-v="0">Slow</button><button type="button" data-v="1">Normal</button><button type="button" data-v="2">Fast</button></div></div>
+  <div class="binds kbd-only" id="binds"></div>
+  <p class="touch-only fine">Four arrows at the foot of the arena; between two of them is a diagonal. Tap the arena for the prepared ability.</p>
  </div>
 </div>
+
+<dialog id="about" aria-labelledby="aboutTitle">
+ <header><h2 id="aboutTitle">What is simulated</h2><button type="button" data-close aria-label="Close">✕</button></header>
+ <ul>
+  <li>Of an item, its invulnerability only. No stats, no healing, nothing else it does.</li>
+  <li>SPD, HP and DEF are your totals, gear included. Items chosen here add nothing to them.</li>
+  <li>HP limits are checked after the hit, as TPGsim does. The order in the live game is not known.</li>
+  <li>One hit can set off the armor, then the ring. Their protections overlap, they never add up.</li>
+  <li>Invulnerable stops hits. Bleeding still hurts.</li>
+  <li id="mpNote"></li>
+  <li>The max HP boost is taken once, before the fight. Its time stops during a pause; when it ends, HP above the maximum is lost.</li>
+  <li>Left out: shooting, party effects, and boosts given by an aura.</li>
+ </ul>
+ <p class="fine"><a href="PROVENANCE.md">Credits and sources</a> · Fonts under the SIL OFL: <a href="fonts/Inter-OFL.txt">Inter</a>, <a href="fonts/GrenzeGotisch-OFL.txt">Grenze Gotisch</a></p>
+</dialog>
+<dialog id="legacy" aria-labelledby="legacyTitle">
+ <header><h2 id="legacyTitle">Older records</h2><button type="button" data-close aria-label="Close">✕</button></header>
+ <p class="fine">Kept from earlier versions of the simulator, whose rules were different.</p>
+ <div id="legacyRecords"></div>
+</dialog>
+
 <div id="overlay" class="ov" hidden>
  <div class="ov-card">
   <div class="ov-kicker" id="ovKicker"></div>
