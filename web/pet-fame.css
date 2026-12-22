@@ -52,7 +52,7 @@ html[data-ui-nav="menu"] #pagePets:not([hidden]) { padding-top: 60px; }
 #pagePets .gembtn .gem { height: calc(var(--u) * 1.5); }
 #pagePets .gembtn.skinbtn { margin-left: 8px; padding: 4px 12px; position: relative; }
 #pagePets .gembtn.skinbtn::before { content: ''; position: absolute; left: -7px; top: 15%; bottom: 15%; border-left: 1px solid var(--line); }
-#pagePets .fam { cursor: pointer; user-select: none; position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; padding: 3px 6px; font-size: var(--sm); letter-spacing: .4px; text-transform: uppercase; color: var(--accent); background: rgb(var(--bg-2-rgb) / .96); border-bottom: 1px solid var(--line-soft); }
+#pagePets .fam { width: 100%; box-sizing: border-box; font: inherit; text-align: left; border: 0; cursor: pointer; user-select: none; position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; padding: 3px 6px; font-size: var(--sm); letter-spacing: .4px; text-transform: uppercase; color: var(--accent); background: rgb(var(--bg-2-rgb) / .96); border-bottom: 1px solid var(--line-soft); }
 #pagePets .fam b { color: var(--dim); }
 #pagePets .fam:hover { color: var(--text); }
 #pagePets .fam .tw { display: inline-block; width: 1em; transition: transform .12s; }

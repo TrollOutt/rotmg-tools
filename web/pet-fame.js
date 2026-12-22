@@ -199,13 +199,15 @@ var PetFame = (function () {
     for (const tile of $('pfPetList').querySelectorAll('.pf-tile')) {
       const p = tile.__pet, locked = S.locked && p === S.pet;
       tile.classList.toggle('is-on', locked);
+      tile.setAttribute('aria-pressed', String(locked)); tile.setAttribute('aria-label', p.n);
       tile.title = p.n + ' — ' + (p.f || '?') + ', ' + p.r + ' look' + (p.h ? '' : ', a skin only') + (locked ? ' · picked, click to let the road choose the look' : '');
     }
     for (const head of $('pfPetList').querySelectorAll('.fam')) head.classList.toggle('cur', head.dataset.family === S.fam);
   }
   function renderPets() {
     const q = $('pfQ').value.trim().toLowerCase(), fam = $('pfFam').value, list = $('pfPetList');
-    const keep = list.scrollTop;               // a rebuilt list must stay where the reader had it
+    const at = list.scrollTop;                 // a rebuilt list must stay where the reader had it, and so must the keyboard
+    const held = list.contains(document.activeElement) ? document.activeElement.dataset.family : null;
     list.innerHTML = '';
     const matches = A.pets.filter(p => (!fam || (p.f || '?') === fam) && (!q || p.n.toLowerCase().includes(q)) && wanted(p));
     let n = 0;
@@ -218,9 +220,11 @@ var PetFame = (function () {
       // otherwise a family shows its pets only once unfolded.
       const narrowed = Boolean(q || S.rar.size || S.skinOnly);
       const open = narrowed ? !S.folded.has(f) : S.open.has(f);
-      const head = document.createElement('div');
+      const head = document.createElement('button');
+      head.type = 'button';
       head.className = 'fam' + (open ? ' open' : '') + (f === S.fam ? ' cur' : '');
       head.dataset.family = f;
+      head.setAttribute('aria-expanded', String(open));
       head.innerHTML = '<span><span class="tw">▸</span>' + f + '</span><b>' + pets.length + '</b>';
       head.onclick = () => { const set = narrowed ? S.folded : S.open, wasOpen = narrowed ? !S.folded.has(f) : S.open.has(f); wasOpen === narrowed ? set.add(f) : set.delete(f); renderPets(); };
       list.appendChild(head);
@@ -250,7 +254,9 @@ var PetFame = (function () {
       list.appendChild(grid);
     });
     markPets();
-    list.scrollTop = keep;
+    const again = held && [...list.querySelectorAll('.fam')].find(b => b.dataset.family === held);
+    if (again) again.focus({ preventScroll: true });
+    list.scrollTop = at;
     $('pfPetCount').textContent = n + ' / ' + A.pets.length;
   }
   ['pfQ', 'pfFam'].forEach(id => $(id).addEventListener('input', () => { S.folded.clear(); renderPets(); }));
@@ -404,6 +410,8 @@ var PetFame = (function () {
     h.exact.forEach((l, n) => { if (l) s += '<circle cx="' + hx + '" cy="' + y(l) + '" r="5" fill="' + PE.SLOT_COLOR[n] + '" stroke="#111" stroke-width="2"/>'; });
     s += '<rect x="' + (hx - 7) + '" y="' + (H - B - 2) + '" width="14" height="10" rx="3" fill="#fff"/>';
     svg.lastChild.innerHTML = s;
+    svg.setAttribute('aria-valuenow', String(total ? Math.round(100 * S.fp / total) : 100));
+    svg.setAttribute('aria-valuetext', PE.RARITY[h.k] + ', ' + S.abil.filter((a, n) => h.lv[n]).map((a, n) => a + ' ' + h.lv[n]).join(', '));
   }
   function chartCurves(h, W, H, T, B, cw, y) {
     const col = k => getComputedStyle(document.documentElement).getPropertyValue('--' + PE.RARITY[k].toLowerCase()).trim() || '#ccc';
@@ -434,6 +442,24 @@ var PetFame = (function () {
   $('pfChart').addEventListener('pointermove', e => { if (e.buttons) drag(e); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => $('pfChart').addEventListener(n, () => dragging(false)));
   $('pfChart').addEventListener('selectstart', e => e.preventDefault());
+  // The white line from the keyboard: a fortieth of the stage at a time, a whole stage with Page Up and Down.
+  $('pfChart').setAttribute('tabindex', '0');
+  $('pfChart').setAttribute('role', 'slider');
+  $('pfChart').setAttribute('aria-label', 'Where the pet is on the road');
+  $('pfChart').setAttribute('aria-valuemin', '0');
+  $('pfChart').setAttribute('aria-valuemax', '100');
+  $('pfChart').addEventListener('keydown', e => {
+    const h = at(S.fp), way = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (way) S.fp += way * Math.max(1, segs[h.k].fp / 40);
+    else if (e.key === 'PageUp') S.fp = h.k < 4 ? stageStart(h.k + 1) : total;
+    else if (e.key === 'PageDown') S.fp = stageStart(h.fpIn > 1 ? h.k : Math.max(0, h.k - 1));
+    else if (e.key === 'Home') S.fp = 0;
+    else if (e.key === 'End') S.fp = total;
+    else return;
+    e.preventDefault();
+    S.fp = Math.max(0, Math.min(total, S.fp));
+    schedule();
+  });
 
   function renderReadout() {
     const h = at(S.fp), spent = bill({ k: 0, fp: 0 }, { k: h.k, fp: h.fpIn }), whole = bill({ k: 0, fp: 0 }, roadEnd()), left = {};
@@ -482,16 +508,22 @@ var PetFame = (function () {
     const by = { value: (a, b) => (b.v || 0) - (a.v || 0), fp: (a, b) => b.f.fp - a.f.fp };
     const sortKey = S.foodSort;
     const list = F.items.map(f => ({ f, v: worth(f) })).sort((a, b) => by[sortKey](a, b) || b.f.fp - a.f.fp);
-    const el = $('pfFoods'); el.innerHTML = '';
+    const el = $('pfFoods'), held = el.contains(document.activeElement);
+    el.innerHTML = '';
     list.forEach((x, i) => {
-      const d = document.createElement('div');
+      const d = document.createElement('button');
+      d.type = 'button';
       d.className = 'it' + (x.f === S.food ? ' on' : '') + (x.v ? '' : ' no');
+      d.setAttribute('aria-pressed', String(x.f === S.food));
+      d.setAttribute('aria-label', x.f.name + ', ' + PE.fmt(x.f.fp) + ' FP' + (x.v ? ', ' + fmtWorth(x.v) + ' per ' + cur() : ', not sold for gold'));
+      if (!x.v) d.setAttribute('aria-disabled', 'true');
       d.appendChild(iconOf[x.f.name] || (iconOf[x.f.name] = foodIcon(x.f, 32)));   // drawn once, moved after
       if (x.v && i < 3) d.insertAdjacentHTML('beforeend', '<span class="rk">' + (i + 1) + '</span>');
       // The small number is what the filter asks for: FP per fame or per gold, or the FP given.
       d.insertAdjacentHTML('beforeend', '<span class="fp">' + (S.foodSort === 'fp' ? PE.short(x.f.fp) : x.v ? fmtWorth(x.v) : '—') + '</span>');
       d.onmouseenter = d.onmousemove = e => tip(e, x);
-      d.onmouseleave = () => { $('pfTip').hidden = true; };
+      d.onmouseleave = d.onblur = () => { $('pfTip').hidden = true; };
+      d.onfocus = () => { if (d.matches(':focus-visible')) { const r = d.getBoundingClientRect(); tip({ clientX: r.right - 14, clientY: r.bottom - 10 }, x); } };
       d.onclick = () => { if (x.v) { S.food = x.f; render(); } };
       if (x.f === S.food) d.insertAdjacentHTML('beforeend', '<span class="ck">✓</span>');
       el.appendChild(d);
