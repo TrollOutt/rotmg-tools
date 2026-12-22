@@ -45,6 +45,43 @@ var PetFame = (function () {
     food: F.items.find(f => f.name === 'Cloak of the Planewalker') || F.items.find(f => f.fp === 750) || F.items[0]
   };
 
+  /* ---------- kept between visits ---------- */
+  const KEPT = 'rotmg-tools/pets/v1';
+  let keeping = 0, keptNow = null;
+  function keepNow() {
+    clearTimeout(keeping); keeping = 0;
+    const text = JSON.stringify({ pet: { n: S.pet.n, f: S.pet.f, r: S.pet.r }, fam: S.fam, locked: S.locked, abil: S.abil, fp: Math.round(S.fp * 100) / 100,
+      upTo: S.upTo, all: S.all, pay: S.pay, yard: S.yard, food: S.food.name, foodSort: S.foodSort, mode: S.mode, tab: S.tab });
+    if (text === keptNow) return;
+    keptNow = text;
+    try { localStorage.setItem(KEPT, text); } catch (_) { /* kept for this visit only */ }
+  }
+  // A drag redraws sixty times a second: it is written once, when the hand rests.
+  const keep = () => { if (!keeping) keeping = setTimeout(keepNow, 200); };
+  /* Whatever was saved, only what still exists is put back: a pet, a food or an ability the client has dropped keeps the default. */
+  function recall() {
+    let k = null;
+    try { k = JSON.parse(localStorage.getItem(KEPT) || 'null'); } catch (_) { k = null; }
+    if (!k || typeof k !== 'object') return false;
+    const among = (list, v, or) => (list.includes(v) ? v : or);
+    const named = k.pet ? A.pets.filter(p => p.n === k.pet.n) : [];
+    S.pet = named.find(p => p.f === k.pet.f && p.r === k.pet.r) || named[0] || S.pet;
+    S.fam = A.pets.some(p => (p.f || '?') === k.fam) ? k.fam : S.pet.f || '?';
+    S.locked = Boolean(k.locked && named.length);
+    if (Array.isArray(k.abil) && k.abil.length === 3 && new Set(k.abil).size === 3 && k.abil.every(a => PE.ABILITIES.includes(a))) S.abil = k.abil.slice();
+    S.upTo = among([1, 2, 3], k.upTo, S.upTo);
+    S.all = k.all !== false;
+    S.pay = among(['fame', 'gold'], k.pay, S.pay);
+    S.yard = among([0, 1, 2, 3, 4], k.yard, S.yard);
+    S.food = F.items.find(f => f.name === k.food) || S.food;
+    if (S.pay === 'gold' && !S.food.gold) S.food = nearestSold(S.food.fp);
+    S.foodSort = among(['value', 'fp'], k.foodSort, S.foodSort);
+    S.mode = among(['action', 'walk', 'attack'], k.mode, S.mode);
+    S.tab = among(['calc', 'cheap'], k.tab, S.tab);
+    S.fp = Number.isFinite(k.fp) && k.fp >= 0 ? k.fp : S.fp;
+    return Number.isFinite(k.fp);
+  }
+
   /* ---------- the timeline ---------- */
   let segs = [], total = 0;
   function build() {
@@ -512,7 +549,8 @@ var PetFame = (function () {
     if (!Y.pet.x) { Y.pet.x = s.x - TILE; Y.pet.y = s.y + TILE * .3; }
     Y.trail = [];
   }
-  $('pfModes').onclick = e => { const m = e.target.dataset.m; if (!m) return; S.mode = m; [...$('pfModes').children].forEach(b => b.classList.toggle('on', b === e.target)); };
+  const markMode = () => [...$('pfModes').children].forEach(b => { const on = b.dataset.m === S.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  $('pfModes').onclick = e => { const m = e.target.dataset.m; if (!m) return; S.mode = m; markMode(); keep(); };
 
   const stat = (a, l, label) => PE.effect(a, Math.max(1, l)).find(x => x.label === label).value;
   // How each ability's clock runs, in the client's own terms.
@@ -745,14 +783,16 @@ var PetFame = (function () {
   }
   $('pfCheapYard').onchange = e => { S.yard = +e.target.value; render(); };
   $('pfRoutes').onclick = e => { const r = e.target.closest('tr[data-e]'); if (!r) return; C.pick = +r.dataset.e; renderCheap(); };
-  $('pfTabs').onclick = e => {
-    const b = e.target.closest('button'); if (!b) return;
-    S.tab = b.dataset.t;
-    [...$('pfTabs').children].forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
+  function showTab() {
+    [...$('pfTabs').children].forEach(x => { const on = x.dataset.t === S.tab; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
     document.querySelector('#pagePets .pf-main').hidden = S.tab !== 'calc';
     $('pagePets').classList.toggle('cheap-on', S.tab === 'cheap');
     $('pfCheap').hidden = S.tab !== 'cheap';
-    render();
+  }
+  $('pfTabs').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    S.tab = b.dataset.t;
+    showTab(); render();
     if (S.tab === 'calc') fit();
   };
 
@@ -776,6 +816,7 @@ var PetFame = (function () {
     if (+ys.value !== shown) ys.value = shown;
     [...ys.options].forEach((o, i) => { o.disabled = !cheap && i < h.k; });
     if (cheap) renderCheap();
+    keep();
   }
   // Changing the goal changes the road: keep the 1st ability where it was.
   $('pfUpTo').onclick = e => { if (!e.target.dataset.v) return; const l1 = at(S.fp).lv[0]; S.upTo = +e.target.dataset.v; build(); S.fp = fpForLevel(0, l1); render(); };
@@ -808,13 +849,18 @@ var PetFame = (function () {
       const kept = typeof BUNDLE !== 'undefined' && BUNDLE && BUNDLE.petImages;
       petSheet.src = kept ? BUNDLE.petImages.pets : 'assets/pets/pets.png';
       foodSheet.src = kept ? BUNDLE.petImages.foods : 'assets/pets/foods.png';
+      const back = recall();
       build();
-      S.fp = fpForLevel(0, 42);          // open on an uncommon pet at 42, mid-road
+      if (!back) S.fp = fpForLevel(0, 42);          // the first time, on an uncommon pet at 42, mid-road
+      addEventListener('pagehide', () => { if (keeping) keepNow(); });
+      if (S.locked) S.open.add(S.fam);              // the pet picked last time is there to be seen
+      showTab(); markMode();
       buildRarityFilter(); renderPets(); buildAbilities(); fit(); render();
       started = ready.then(() => {
         render(); renderPets();
-        const on = $('pfPetList').querySelector('.pf-tile.is-on, .fam.cur');
-        if (on) on.scrollIntoView({ block: 'start' });
+        // The list moves, and only the list: on a phone the page would have jumped past its own header.
+        const list = $('pfPetList'), on = list.querySelector('.pf-tile.is-on') || list.querySelector('.fam.cur');
+        if (on && on.offsetTop - list.offsetTop + on.offsetHeight > list.clientHeight) list.scrollTop = on.offsetTop - list.offsetTop - 60;
         return true;
       });
     }
