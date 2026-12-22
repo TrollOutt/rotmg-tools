@@ -14,6 +14,8 @@
  * @property {string} home
  * @property {string} dcls
  * @property {string} dh
+ * @property {string} [hold] The class whose gear is wanted.
+ * @property {string} [sort] The figure gear is ranked by: a piece without it has no place in the ranking.
  * @property {ReadonlySet<string>} tags
  */
 /**
@@ -39,6 +41,8 @@
  * @property {(record: R) => R | null | undefined} placeOf
  * @property {(place: R) => number} rankOfPlace
  * @property {(record: R, cls: string, hand: string) => readonly unknown[]} gaveTo
+ * @property {(record: R, cls: string) => boolean} [holds] Can that class hold it; read only when a class is asked for.
+ * @property {(record: R, key: string) => number} [figureOf] The figure a ranking reads, 0 when the piece has none.
  */
 var IndexFilter = (function () {
   'use strict';
@@ -62,8 +66,11 @@ var IndexFilter = (function () {
       let ids = g ? g.ids : d.ids;
       // The other portals belong to no section: they are offered on the whole family only.
       if (S.tech && !g && d.id === 'dungeons') ids = ids.concat(deps.getSidePortals());
-      let rows = ids.map(id => deps.getRecord(id));
-      const all = rows;
+      const all = ids.map(id => deps.getRecord(id));
+      return { all, rows: narrow(d, all, S) };
+    }
+    /** @param {IndexFilterDomain} d @param {R[]} rows @param {IndexFilterState} S */
+    function narrow(d, rows, S) {
       if (S.tier) rows = rows.filter(r => deps.tierOf(r) === S.tier);
       if (S.inf) rows = rows.filter(r => deps.statusesOf(r, ['inflicts', 'inflicts on players']).includes(S.inf));
       if (S.gra) rows = rows.filter(r => deps.statusesOf(r, ['grants']).includes(S.gra));
@@ -71,12 +78,43 @@ var IndexFilter = (function () {
       if (S.scl) rows = rows.filter(r => deps.scalesOf(r).includes(S.scl));
       if (S.home) rows = rows.filter(r => { const p = deps.placeOf(r); return p && p.id === S.home; });
       if (d.id === 'dungeons' && (S.dcls || S.dh)) rows = rows.filter(r => deps.gaveTo(r, S.dcls, S.dh).length);
+      const { holds, figureOf } = deps, { hold, sort } = S;
+      if (hold && holds && d.id === 'gear') rows = rows.filter(r => holds(r, hold));
+      if (sort && figureOf && d.id === 'gear') rows = rows.filter(r => figureOf(r, sort));
       for (const t of S.tags) {
         const tags = deps.getTags();
         const tag = Object.prototype.hasOwnProperty.call(tags, t) && tags[t];
         if (tag) rows = rows.filter(tag.test);
       }
-      return { all, rows };
+      return rows;
+    }
+    /*
+     * What each menu would leave, given the others: the options above say what
+     * a family holds, these how many of them the filters already set would let
+     * through. A menu's own choice is not counted against it, so changing one's
+     * mind is one click; nothing offered leads to an empty page.
+     */
+    /** @param {IndexFilterDomain} d @param {R[]} all */
+    function left(d, all) {
+      const S = deps.getState();
+      /** @param {Partial<IndexFilterState>} without */
+      const rows = without => narrow(d, all, { ...S, ...without });
+      /** @param {string} tag */
+      const other = tag => new Set([...S.tags].filter(t => t !== tag));
+      const { holds } = deps, anyone = d.id === 'gear' && holds ? rows({ hold: '' }) : [];
+      return {
+        tier: count(rows({ tier: '' }).map(r => deps.tierOf(r)).filter(Boolean)),
+        inf: count(rows({ inf: '' }).flatMap(r => [...new Set(deps.statusesOf(r, ['inflicts', 'inflicts on players']))])),
+        gra: count(rows({ gra: '' }).flatMap(r => [...new Set(deps.statusesOf(r, ['grants']))])),
+        cls: d.id === 'sets' ? count(rows({ cls: '' }).map(r => deps.setClass(r)).filter(Boolean)) : count([]),
+        scl: d.id === 'gear' ? count(rows({ scl: '' }).flatMap(r => deps.scalesOf(r))) : count([]),
+        home: d.id === 'enemies' ? count(rows({ home: '' }).map(r => deps.placeOf(r)).filter(Boolean).map(p => /** @type {R} */ (p).id)) : count([]),
+        hold: new Map(d.id === 'gear' && holds ? deps.getClasses().map(/** @returns {[string, number]} */ c => [c.id, anyone.filter(r => holds(r, c.id)).length]) : []),
+        // What the filters leave before a ranking puts out the pieces it has no figure for.
+        unranked: rows({ sort: '' }),
+        tags: new Map(Object.entries(deps.getTags()).filter(([, t]) => t.fams.includes(d.id))
+          .map(/** @returns {[string, number]} */ ([k, t]) => [k, rows({ tags: other(k) }).filter(t.test).length]))
+      };
     }
     /**
      * Prepare options from the unfiltered family/section selection, not rows.
@@ -107,7 +145,7 @@ var IndexFilter = (function () {
       }
       return { inflicted, granted, tiers, classes, scaled, homes, homesOrdered, tags, dungeonClasses, handsLeft };
     }
-    return { select, options };
+    return { select, options, left };
   }
   return { createFilter };
 })();

@@ -26,7 +26,7 @@ html[data-ui-theme="old-school"], [data-ui-theme="old-school"]#skinViewerRoot {
   --line-soft: #474747;
   --text: #f4f4f4;
   --muted: #bdbdbd;
-  --dim: #8c8c8c;
+  --dim: #b4b4b4;
   --accent: #ffd24a;
   --accent-deep: #c79a1e;
   --title: #ffffff;
@@ -180,6 +180,8 @@ html[data-ui-theme="old-school"] #pagePets :is(.pf-tile, .it, .eff > div, .reado
   border: 1px solid #111;
   box-shadow: inset 1px 1px 0 rgb(255 255 255 / .14), inset -1px -1px 0 rgb(0 0 0 / .4);
 }
+/* The class figures wear the stats' own colours, which this grey drowns: a darker cell under each. */
+html[data-ui-theme="old-school"] .ixb-cstat { border-radius: 0; background: rgb(0 0 0 / .38); }
 html[data-ui-theme="old-school"] :is(.fame-tile, .tc-dungeon-card, .tc-biome-rank, .tc-boss, .ixb-tile, .ixb-famcard, .pn-tile,
   .picker-row, .item-empty):hover,
 html[data-ui-theme="old-school"] #pagePets :is(.pf-tile, .it, .lc-best > button, .lc-tree .gate):hover {

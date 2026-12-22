@@ -448,6 +448,7 @@ html[data-ui-theme="slate"] .pc-slot { border: 1px dashed var(--b-line-2); backg
 html[data-ui-theme="slate"] .pg-shot { border-color: var(--b-line-2); }
 html[data-ui-theme="slate"] .ixb-head h2 { font-family: var(--b-display) !important; font-weight: 600; letter-spacing: -.02em !important; }
 html[data-ui-theme="slate"] .ixb-t b { font-weight: 600; }
+html[data-ui-theme="slate"] .ixb-hub .ixb-t b { font-size: 17px; }
 html[data-ui-theme="slate"] .ixb-fam { border-radius: 10px; }
 html[data-ui-theme="slate"] .ixb-glyph { background: var(--b-lit); }
 html[data-ui-theme="slate"] .ixb-famcard .ixb-t { border-bottom-color: var(--b-line); }
