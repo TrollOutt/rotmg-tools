@@ -6396,15 +6396,16 @@ const LOADS = {
 const LOAD_AFTER = 250;                  // ms a tool may take before there is anything to show
 const loadingPicture = (() => {
   const got = new Map();                 // bytes in, by file
-  let box = null, timer = 0, files = [];
+  let box = null, timer = 0, files = [], dark = false;
   /*
-   * The character played here if its picture has already come down for the
-   * front page, never one to be fetched ahead of the tool's own files; else
-   * one of the dozen that walk past the Skin Viewer's module.
+   * The character played here, without its pet, if its picture has already
+   * come down for the front page, never one to be fetched ahead of the tool's
+   * own files; else one of the dozen that walk past the Skin Viewer's module.
    */
   function walker() {
     const roster = typeof Roster !== 'undefined' ? Roster.store() : null;
-    const look = roster ? Roster.lookHtml(roster.active() || roster.list()[0], 96) : '';
+    const one = roster && (roster.active() || roster.list()[0]);
+    const look = one && one.art ? Roster.lookHtml({ art: { hero: one.art.hero } }, 64) : '';
     const sheets = [...look.matchAll(/url\('([^']+)'\)/g)].map(match => new URL(match[1], document.baseURI).href);
     return sheets.length && sheets.every(url => performance.getEntriesByName(url).length) ? look
       : '<i class="load-hero" style="--who:' + Math.floor(Math.random() * 12) + '"></i>';
@@ -6437,14 +6438,19 @@ const loadingPicture = (() => {
       box.className = 'load-picture';
       box.setAttribute('role', 'status');
       box.setAttribute('aria-label', 'Loading ' + LATE_TOOLS[page].name);
-      box.innerHTML = '<div class="load-who" aria-hidden="true">' + walker() + '</div><div class="load-bar"></div><p></p>';
+      box.innerHTML = '<div class="load-who" aria-hidden="true">' + walker() + '</div><div class="load-bar"></div><p aria-hidden="true"></p>';
       document.body.append(box);
       say();
     }, LOAD_AFTER);
-    // Behind the dark there may be pictures still to come: it takes this away itself when it opens (Ring).
-    Promise.resolve(until).finally(() => { if (timer === mine && !document.querySelector('.ring-sheet')) hide(); });
+    // Behind the dark there may be pictures still to come: it stays until the dark opens (behind).
+    Promise.resolve(until).finally(() => { if (timer === mine && !dark) hide(); });
   }
-  return { show, hide, count(file, bytes) { got.set(file, bytes); say(); } };
+  /* Said by whoever shuts the dark on a tool (Ring.chose), and again as it opens. */
+  function behind(yes) {
+    dark = yes;
+    if (!yes) hide();
+  }
+  return { show, hide, behind, count(file, bytes) { got.set(file, bytes); say(); } };
 })();
 /* A file as text, counted while it comes in. */
 async function readCounted(url, options) {
@@ -6477,6 +6483,7 @@ const LATE_TOOLS = {
   /* Its script can be here and its pictures not. A module that failed is asked for again only by a new page. */
   skins: { name: 'The Skin Viewer', here: () => skinViewerUp, again: () => (window.SkinViewer ? routeFromHash() : location.reload()) }
 };
+let askedAgain = '';
 function lateToolFailed(page) {
   return error => {
     console.error(error);
@@ -6499,11 +6506,14 @@ function lateToolFailed(page) {
     again.className = 'link-button';
     again.textContent = 'Try again';
     // showPage puts the note away and asks for the scripts again.
-    again.addEventListener('click', () => { if (document.body.dataset.page === page) (tool.again || routeFromHash)(); });
+    again.addEventListener('click', () => { if (document.body.dataset.page === page) { askedAgain = page; (tool.again || routeFromHash)(); } });
     const still = document.createElement('i');
     still.className = 'late-failed-hero';
     still.setAttribute('aria-hidden', 'true');
     note.replaceChildren(still, tool.name + ' could not be loaded. Check your connection, then ', again, '.');
+    // Asked by keyboard and refused again: the button under the finger is the new one.
+    if (askedAgain === page && document.activeElement === document.body) again.focus();
+    askedAgain = '';
     return false;
   };
 }
@@ -8372,12 +8382,13 @@ function chose(go) {
        cover stays down until that page is actually there - however long that
        takes - before opening again out of the module it grew from. */
     location.hash = go;
+    loadingPicture.behind(true);
     const ready = routeFromHash();
     // Keep the cover fully shut while a lazy page script itself is arriving.
     // Once it has run, settled() takes over and waits for the fetches/images
     // that page started before the cover opens again.
     Promise.resolve(ready).finally(() => {
-      settled(() => { loadingPicture.hide(); veil(go, 1, 0, shed); });
+      settled(() => { loadingPicture.behind(false); veil(go, 1, 0, shed); });
     });
   });
 }

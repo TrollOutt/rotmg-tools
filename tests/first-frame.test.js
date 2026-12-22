@@ -66,6 +66,9 @@ for (const [page, id] of Object.entries(pages)) {
     assert.equal(got.shown.pageHome.hidden, true, hash + ': not the front page');
   }
 }
+// The tools that take a while have their empty frames from the first frame, and no other page says it is loading.
+const waits = Object.keys(vm.runInNewContext(sourceSlice(app, 'const LOADS = ', '};') + ' LOADS'));
+for (const page of Object.keys(pages)) assert.equal(firstFrame({ hash: '#' + page }).loading, waits.includes(page) ? page : undefined, page + ': its empty frames');
 for (const hash of ['', '#home', '#realm', '#nowhere']) assert.equal(firstFrame({ hash }).page, 'home', hash);
 
 // The reader's own look, by the names ui-style.js gives them.

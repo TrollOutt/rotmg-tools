@@ -38,7 +38,10 @@
   try { look = JSON.parse(localStorage.getItem('rotmg-ui-style-v2')) || {}; } catch (e) { /* the site's own */ }
   if (/^(old-school|slate)$/.test(look.theme)) root.dataset.uiTheme = look.theme;
   root.dataset.uiNav = /^(side|menu)$/.test(look.nav) ? look.nav : 'bar';
-  if (asked) return;
+  if (asked) {
+    if (asked[1] === 'theory' || asked[1] === 'index') body.dataset.loading = asked[1];   // its empty frames (app.js, LOADS)
+    return;
+  }
   var edge = Math.max(20, Math.min(48, Math.round(W * .02))), half = W / 2 - edge;
   var across = half / (1.09 + 310 / 164);
   if (across < 164 * .85) across = (half - 310 * .85) / 1.09;
