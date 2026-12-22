@@ -292,6 +292,15 @@ async function addresses() {
     assert.strictEqual(p.location.hash, '#news', 'and the address stays where the page is');
   }, async () => ({ ok: false }));
 
+  let down = true;
+  await opened('#news?u=' + old.date + '&p=weapons', async p => {
+    assert(p.els.newsHead.innerHTML.includes('did not load'), 'a link whose update does not come says so');
+    down = false;
+    await p.press({ upd: String(index.crucible.findIndex(c => c.from === old.date)) });
+    assert(isOn(p.page(), 'weapons') && p.title() === old.title, 'tried again, it opens at the page the link asked for');
+    assert.strictEqual(p.location.hash, '#news?u=' + old.date + '&p=weapons');
+    assert.deepStrictEqual(p.steps, [], 'and that is no new step for Back');
+  }, async file => down ? { ok: false } : { ok: true, json: async () => JSON.parse(read('web/' + file)) });
 }
 
 const latest = index.crucible[0];

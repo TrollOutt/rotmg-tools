@@ -1338,7 +1338,8 @@ var WhatsNew = (function () {
     if (el.dataset.skinLaunch !== undefined) { stageOn = true; const v = $('newsStoryViewer'); if (v) v.innerHTML = '<p class="pm-wait">Loading the stage</p>'; stageSkin(); return; }
     if (el.dataset.skinPick !== undefined) { pickSkin(+el.dataset.skinPick); return; }
     if (el.dataset.menu !== undefined) return setMenu(!menuOpen, true);
-    if (el.dataset.upd !== undefined) return pick(+el.dataset.upd);
+    // The one that did not load, tried again, opens where the address still asks for it.
+    if (el.dataset.upd !== undefined) return +el.dataset.upd === lost && readAddress().u === updates[lost].from ? follow() : pick(+el.dataset.upd);
     if (el.dataset.card !== undefined) { const i = byN.get(+el.dataset.card); if (i && i.t.__id) { trail = []; showCard(i.t.__id); } return; }
     // A thing in the update opens its own Index card: the page itself has nothing more to say about it.
     if (el.matches(POINT) || el.matches('tr.pl-row')) {
