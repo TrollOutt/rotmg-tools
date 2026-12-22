@@ -289,15 +289,12 @@ var FamePage = (function () {
       ? chosen
       : view.collections.filter(entry => !entry.done && reachable(entry));
 
-    // What finishing them costs and pays: the collections themselves, plus
-    // the first completion of every dungeon they still want.
+    // What finishing them costs and pays: every dungeon they still want, and
+    // whatever else those same runs finish on the way.
     const wanted = new Set(aiming.flatMap(entry => entry.missing));
-    let goal = 0;
-    for (const entry of aiming) if (!entry.done) goal += entry.value;
-    for (const name of wanted) {
-      const dungeon = state.data.byName.get(name);
-      if (dungeon) goal += EnchantFame.firstCompletion(dungeon);
-    }
+    const gain = EnchantFame.gainFrom(state.data, state.done, state.base, wanted);
+    const goal = gain.fame;
+    const extra = gain.finishes.filter(entry => !aiming.some(one => one.id === entry.id)).length;
 
     const label = chosen.length === 1 ? chosen[0].name
       : chosen.length ? `the ${chosen.length} you picked`
@@ -314,7 +311,7 @@ var FamePage = (function () {
         `${count(view.earnedFlat)} flat${view.earnedPercent ? ` + ${view.earnedPercent}%` : ''}`)
       + row('Fame now', count(view.total), '', 'is-sum')
       + row(`Finishing ${label}`, count(goal),
-        wanted.size ? `${wanted.size} dungeons to go`
+        wanted.size ? `${wanted.size} dungeons to go${extra ? `, finishes ${extra} more` : ''}`
         : aiming.length ? 'nothing left to do'
         : 'none is in reach of what is showing', 'is-gap')
       + row('You would have', count(view.total + goal), '', 'is-total'),
