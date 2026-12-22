@@ -450,7 +450,8 @@ var CharactersPage = (function () {
         ? `<button type="button" class="sheet-item" data-index-open="item:${html(name)}" title="${html(name)} in the Index">${inside}</button>`
         : `<span class="sheet-item is-empty">${inside}</span>`) + '</li>';
     }).join('');
-    return '<section class="sheet-block"><div class="sheet-block-head"><h3>Build' + (record ? ` <small>${html(record.label)}</small>` : '') + '</h3>'
+    return '<section class="sheet-block"><div class="sheet-block-head"><h3>Build' + (record ? ` <small>${html(record.label)}</small>`
+      : !bare && one.statsFrom ? ` <small>${html(one.statsFrom)} (closed)</small>` : '') + '</h3>'
       + `<button type="button" class="act-button${record ? '' : ' roster-go'}" data-open="theory">${toolArt('theory')}${record ? 'Theory Crafting' : 'Make its build'}</button></div>`
       + `<ul class="sheet-gear${bare ? ' is-bare' : ''}" role="list">${slots}</ul></section>`;
   }
