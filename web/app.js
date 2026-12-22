@@ -4527,9 +4527,8 @@ function wireSaying() {
       : 'What would you like it to do?';
   };
 
-  open.addEventListener('click', event => { event.stopPropagation(); show(menu.hidden); });
+  open.addEventListener('click', () => show(menu.hidden));
   menu.addEventListener('click', event => {
-    event.stopPropagation();
     // Its own name for it: the calculator has chips of its own called kinds.
     const pick = event.target.closest('[data-say-kind]');
     if (!pick) return;
@@ -4543,7 +4542,7 @@ function wireSaying() {
     if (!menu.hidden && !box.contains(event.target)) show(false);
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !menu.hidden) show(false);
+    if (event.key === 'Escape' && !menu.hidden) { show(false); open.focus(); }
   });
   askFor();
 
