@@ -664,6 +664,16 @@ async function run() {
     vm.runInContext("lateToolFailed('index')", loaded.context)(new Error('render failed'));
     assert.equal(loaded.host.querySelector('.late-failed'), null, 'an error after loading is not a load failure');
     assert.equal(loaded.errors.length, 1);
+    // The scripts are here and the data they cannot open without is not: the same note, and it can be asked again.
+    for (const [page, here] of [['index', { RealmIndex: {}, RealmIndexBrowse: {} }], ['theory', { TheoryCraft: {} }]]) {
+      const bare = build(page, here);
+      vm.runInContext(`lateToolFailed('${page}')`, bare.context)(Object.assign(new Error('HTTP 503'), { missingData: true }));
+      const note = bare.host.querySelector('.late-failed');
+      assert(note && note.children.some(child => child.textContent === 'Try again'), page + ': missing data is said on the page');
+    }
+    const theorySource = fs.readFileSync(path.join(root, 'web', 'theorycraft.js'), 'utf8');
+    assert(/error\.missingData = true/.test(theorySource) && (theorySource.match(/throw missing\(/g) || []).length === 2, 'Theory says which failures are missing data');
+    assert(!/innerHTML = [^\n]*node tools\//.test(theorySource), 'a player is never told to run a command');
     const left = build('index');
     left.context.document.body.dataset.page = 'home';
     vm.runInContext("lateToolFailed('index')", left.context)(new Error('Could not load index-page.js.'));

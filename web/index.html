@@ -17,6 +17,41 @@
   <link rel="stylesheet" href="./theme-ui-test.css"> -->
 </head>
 <body>
+<script data-first-frame>
+/*
+ * What the first frame shows, said before anything is drawn.
+ *
+ * The page is one long document, and app.js, which decides what stands on it,
+ * is at its end: until it had all arrived a visitor was shown the cards the
+ * front page keeps for a copy with no atlas beside it, and then everything
+ * jumped. So the few answers the stylesheet waits for are given here: which
+ * page was asked for, the reader's own look, and - on the front page - whether
+ * this window has the ring or the column, and how much room the world takes.
+ * app.js says all of it again, and tests/first-frame.test.js holds the two to
+ * the same arithmetic. With no scripts at all, the cards stand as they did.
+ */
+(function () {
+  var body = document.body, root = document.documentElement, W = innerWidth, H = innerHeight;
+  var asked = /^#\/?(enchant|theory|fame|index|skins|news|pets|characters)(\?|$)/.exec(location.hash);
+  body.dataset.page = asked ? asked[1] : 'home';
+  var look = {};
+  try { look = JSON.parse(localStorage.getItem('rotmg-ui-style-v2')) || {}; } catch (e) { /* the site's own */ }
+  if (/^(old-school|slate)$/.test(look.theme)) root.dataset.uiTheme = look.theme;
+  root.dataset.uiNav = /^(side|menu)$/.test(look.nav) ? look.nav : 'bar';
+  if (asked) return;
+  var edge = Math.max(20, Math.min(48, Math.round(W * .02))), half = W / 2 - edge;
+  var across = half / (1.09 + 310 / 164);
+  if (across < 164 * .85) across = (half - 310 * .85) / 1.09;
+  else if (across > 164 * 1.7) across = (half - 310 * 1.7) / 1.09;
+  var world = Math.min(.225 * H, 280, (H - 2 * edge) / 3.3 * 164 / 94, across);
+  var wheel = world >= 140 && !(window.matchMedia && matchMedia('(hover: none)').matches);
+  body.dataset.home = 'ring';
+  body.dataset.ring = wheel ? 'wheel' : 'list';
+  if (!wheel) { body.dataset.first = 'list'; return; }
+  body.style.setProperty('--core', Math.round(world * 2) + 'px');
+  body.style.setProperty('--core-room', Math.round(world * 2.32) + 'px');
+})();
+</script>
 <!-- A quiet field of stars, shared by every tool page so each one reads as
      the same sky the atlas floats in. The way in keeps its own realm and its
      own planet; this only shows once you have left it. Pure CSS: nothing
@@ -149,7 +184,7 @@
          hand, carried as a picture because no font here can say it. The words
          stay as the picture's alt, which is what a reader hears and what
          shows if the file is ever missing. -->
-    <h1 class="home-mark"><img class="ring-drift" data-art="assets/ring/realm-tools.png" alt="Realm Tools" width="900" height="262"></h1>
+    <h1 class="home-mark"><img class="ring-drift" src="assets/ring/realm-tools.png" data-art="assets/ring/realm-tools.png" alt="Realm Tools" width="900" height="262"></h1>
     <p id="seen" class="seen" hidden>
       <span><b id="seenAll">&ndash;</b> visitors total</span>
       <span><b id="seenToday">&ndash;</b> today</span>
@@ -887,6 +922,15 @@
   </div>
 </div>
 
+<script data-first-frame>
+// A tool asked for by its address is what stands there while the scripts below arrive.
+(function (page) {
+  var tool = page !== 'home' && document.getElementById('page' + page[0].toUpperCase() + page.slice(1));
+  if (!tool) return;
+  document.getElementById('pageHome').hidden = true;
+  tool.hidden = false;
+})(document.body.dataset.page);
+</script>
 <script src="locales.js"></script>
 <script src="i18n.js"></script>
 <script src="outline.js"></script>
