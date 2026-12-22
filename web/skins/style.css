@@ -475,10 +475,11 @@ a.way-from:hover { border-color: transparent; text-decoration: underline; }
 .give-look.is-given { border-color: var(--good, #6fce7a); color: var(--good, #6fce7a); }
 
 @container stage (max-width: 545px) {
-  .chosen-main { gap: 6px; }
+  .selected-index-top { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .chosen-main { gap: 5px; }
   .chosen-card:not([data-kind="skin"]) .chosen-main { padding-left: 1px; }
-  .chosen-card:not([data-kind="skin"]) .chosen-art { width: 42px; }
-  .chosen-card:not([data-kind="skin"]) .chosen-name { font-size: 11.5px; }
+  .chosen-card:not([data-kind="skin"]) .chosen-art { width: 40px; }
+  .chosen-card:not([data-kind="skin"]) :is(.chosen-kind, .chosen-name) { font-size: 11px; }
   .sandbox-bar { gap: 6px 8px; }
   .sandbox-speed { gap: 6px; }
   .sandbox-speed input { width: 60px; }
@@ -486,6 +487,8 @@ a.way-from:hover { border-color: transparent; text-decoration: underline; }
   .look-actions { gap: 5px; }
   .look-actions > button { padding: 4px 8px; }
 }
+
+@container stage (max-width: 470px) { .chosen-card[data-kind="skin"] .chosen-name { font-size: 13px; } }
 
 /* The characters of the skin's class, as they look now. */
 .give-menu {

@@ -1078,7 +1078,7 @@ function renderWays(){
       b.setAttribute('aria-label',b.title);b.append(indexThumb(art));set.append(b);
     }
     const name=openInIndex(make('button','way-said'),id,recordName(id));
-    name.append(make('b','',recordName(id)),make('small','',pieces.length>4?`wear 4 of ${pieces.length} pieces`:pieces.length>1?'wear the full set':'worn by this piece'));
+    name.append(make('b','',recordName(id)),make('small','',pieces.length>4?`${pieces.length} pieces to wear it with`:pieces.length>1?'wear the full set':'worn by this piece'));
     set.append(name);chips.push(set);
   }
   for(const at of had?.ways||[]){const [said,,id,art]=skinWays.ways[at];chips.push(wayChip(said,art,id))}
@@ -1129,8 +1129,8 @@ function renderCharacterButton(){
 function giveLook(act){
   const one=act();
   if(!one)return;
-  /* A new one has no picture yet: the Characters page draws it. */
-  window.CharactersPage?.fillArt?.();
+  /* The Characters page draws the picture it goes by everywhere else. */
+  window.CharactersPage?.fillArt?.().catch(()=>{});
   clearTimeout(gaveTimer);
   gaveTo=one.name;gaveTimer=setTimeout(()=>{gaveTo='';renderCharacterButton()},2600);
   renderCharacterButton();remember();
@@ -1151,7 +1151,7 @@ function openGiveMenu(){
     const wears=one.skin===skin.id,look=skins.find(s=>s.id===one.skin&&s.className===one.klass);
     const face=make('span','give-face');
     face.append(look?makeSpriteThumb(look,36):makeClassThumb(classes.find(c=>c.name===one.klass),36));
-    menu.append(row(face,one.name,wears?'wears it':one.skin||'its class’s own look',wears?null:()=>store.update(one.id,{skin:skin.id})));
+    menu.append(row(face,one.name,wears?'wears it':one.skin||'its class’s own look',wears?null:()=>store.update(one.id,{skin:skin.id,art:{hero:null,pet:one.art?.pet||null}})));
   }
   const face=make('span','give-face');face.append(makeSpriteThumb(skin,36));
   menu.append(row(face,`New ${skin.className}`,'in this skin',()=>store.add({klass:skin.className,skin:skin.id})));
@@ -1911,8 +1911,8 @@ function typingInto(e){const at=(e.composedPath&&e.composedPath()[0])||e.target;
 function setKey(e,down){if(!active||host.closest('[hidden]'))return;/* A key let go inside a text field is still let go: without this the character walks on until the window loses focus. */if(!down&&typingInto(e)){if(S.keys.delete(e.code)&&!S.attackUntil){applyMovementFacing();syncActivity(performance.now(),true)}return}if(typingInto(e)||/^(INPUT|SELECT|TEXTAREA)$/.test(root.activeElement?.tagName||''))return;const moving=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD'];if(!moving.includes(e.code))return;if(down&&e.repeat){e.preventDefault();return}if(down){S.keys.add(e.code);learnt()}else S.keys.delete(e.code);if(!S.attackUntil){applyMovementFacing();syncActivity(performance.now(),true)}e.preventDefault()}
 /* How near the camera may come: a tile as wide as twelve of the client's pixels each way. */
 const MAX_SCALE=realmAtlas.px*12;
-function zoomBy(factor){S.zoomed=true;S.camera.scale=Math.max(minRealmScale(),Math.min(MAX_SCALE,S.camera.scale*factor));syncRenderScale();S.mapDirty=true;renderZoom()}
-function zoomWheel(e){e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0015))}
+function zoomTo(scale){S.zoomed=true;S.camera.scale=Math.max(minRealmScale(),Math.min(MAX_SCALE,scale));syncRenderScale();S.mapDirty=true;renderZoom()}
+function zoomWheel(e){e.preventDefault();zoomTo(S.camera.scale*Math.exp(-e.deltaY*.0015))}
 
 /*
  * The stage is as big as the room it is given.
@@ -2041,7 +2041,8 @@ const attackSpeed=$('attackSpeed'),attackSpeedValue=$('attackSpeedValue');functi
   }
 }renderAttackSpeed();attackSpeed.oninput=()=>{S.attackSpeed=Math.max(.25,Math.min(4,Number(attackSpeed.value)||1));storageSet('skinViewerAttackSpeed',String(S.attackSpeed));const now=performance.now();if(S.shooting){S.attackStart=now;S.nextShotAt=now}renderAttackSpeed()};
 $('search').oninput=()=>{renderCatalogueUI()};$('dyeSearch').oninput=renderDyePanel;$('clearDye').onclick=()=>wearDye(S.dyeTarget,null);
-for(const[id,factor,said]of[['zoomOut',1/1.25,'Zoom out'],['zoomIn',1.25,'Zoom in']]){const b=$(id);b.title=said;b.setAttribute('aria-label',said);b.onclick=()=>zoomBy(factor)}
+/* A press is one whole pixel of the client's art nearer or further. */
+for(const[id,by,said]of[['zoomOut',-1,'Zoom out'],['zoomIn',1,'Zoom in']]){const b=$(id);b.title=said;b.setAttribute('aria-label',said);b.onclick=()=>zoomTo((Math.round(S.camera.scale/realmAtlas.px)+by)*realmAtlas.px)}
 $('resetWorld').onclick=()=>{resetWorldMode();renderZoom()};
 canvas.addEventListener('pointermove',e=>{const p=point(e);if(S.shooting)aimAttackPoint(p);else S.pointer=p});canvas.addEventListener('pointerdown',e=>{canvas.focus();attack(e)});canvas.addEventListener('pointerup',releaseAttack);canvas.addEventListener('pointercancel',releaseAttack);canvas.addEventListener('wheel',zoomWheel,{passive:false});canvas.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('keydown',e=>setKey(e,true));window.addEventListener('keyup',e=>setKey(e,false));window.addEventListener('blur',()=>{S.keys.clear();S.shooting=false;S.attackUntil=0;applyMovementFacing();syncActivity(performance.now(),true)});
