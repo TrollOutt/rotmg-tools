@@ -745,22 +745,44 @@ var FamePage = (function () {
     if (state.renaming === gone.id) state.renaming = null;
     save();
     render();
-    offerBack(gone, index);
+    offerUndo(`Closed ${gone.name}.`, () => {
+      state.characters.splice(Math.min(index, state.characters.length), 0, gone);
+      wear(gone);
+    });
   }
 
-  function offerBack(gone, index) {
+  // Clearing loses as much as closing does, so it is offered back the same
+  // way - to the character it was taken from, whoever is on screen by then.
+  function clearTicks() {
+    const cleared = state.done.size;
+    if (!cleared && !state.skipped.size) return;
+    save();
+    const one = activeCharacter();
+    const before = { done: one.done, skipped: one.skipped };
+    state.done = new Set();
+    // The dungeons set aside go too. Leaving them would be state the page
+    // no longer shows anywhere, quietly shortening the suggestions.
+    state.skipped = new Set();
+    save();
+    render();
+    offerUndo(`Cleared ${cleared} dungeon${cleared === 1 ? '' : 's'}.`, () => {
+      Object.assign(one, before);
+      if (one.id === state.active) wear(one);
+    });
+  }
+
+  function offerUndo(said, undo) {
     const note = $('fameTabNote');
     if (!note) return;
     clearTimeout(undoTimer);
-    note.innerHTML = `Closed ${html(gone.name)}. `
-      + '<button type="button" class="link-button fame-undo" data-undo>Undo</button>';
+    note.innerHTML = html(said)
+      + ' <button type="button" class="link-button fame-undo" data-undo>Undo</button>';
     note.hidden = false;
     note.onclick = event => {
       if (!event.target.closest('[data-undo]')) return;
       hideNote();
       save();
-      state.characters.splice(Math.min(index, state.characters.length), 0, gone);
-      wear(gone);
+      undo();
       save();
       render();
     };
@@ -909,14 +931,7 @@ var FamePage = (function () {
       resizeWait = requestAnimationFrame(fitGrid);
     });
 
-    $('fameReset').addEventListener('click', () => {
-      state.done = new Set();
-      // The dungeons set aside go too. Leaving them would be state the page
-      // no longer shows anywhere, quietly shortening the suggestions.
-      state.skipped = new Set();
-      save();
-      render();
-    });
+    $('fameReset').addEventListener('click', clearTicks);
     render();
   }
 
