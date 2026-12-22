@@ -116,6 +116,8 @@
       .slice(0, 12).map((/** @type {number[]} */ one) => one.map(Math.round));
     const wide = Math.round(Number(raw.wide)), tall = Math.round(Number(raw.tall));
     if (!f.length || !(wide > 0) || !(tall > 0)) return null;
+    // A class's own frame may be 16 wide with the body in its first 8 (theorycraft.js, facePortrait): the rest is empty.
+    if (raw.s === 'theory') for (const one of f) one[2] = Math.min(one[2], one[3]);
     return { s: raw.s, v: text(raw.v), wide, tall, f };
   }
   /** @param {any} raw @returns {Art} */
@@ -403,12 +405,12 @@
     return pic ? sprite({ url: sheetUrl(pic, base), wide: pic.wide, tall: pic.tall }, pic.f, side) : '';
   }
 
-  /* A character as it stands: its skin or its class's own look, its pet beside it. */
+  /* A character as it stands: its skin or its class's own look, its pet beside it at half its size. */
   /** @param {any} one @param {number} [side] @param {string} [base] */
   function lookHtml(one, side = 40, base = '') {
     if (!one || !one.art) return '';
     const hero = picture(one.art.hero, side, base);
-    const pet = picture(one.art.pet, Math.round(side * .6), base);
+    const pet = picture(one.art.pet, Math.round(side * .5), base);
     return '<span class="roster-look">' + (hero || '<span class="roster-look-empty" aria-hidden="true"></span>') + pet + '</span>';
   }
 

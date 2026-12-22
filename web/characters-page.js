@@ -180,8 +180,9 @@ var CharactersPage = (function () {
     if (!pic) return null;
     const poses = pic.poses || {};
     const order = still ? [0] : poses['0/1'] || poses['0/0'] || [0];
+    // Most classes' frames are 16 wide with the body in the first 8: only the body is drawn.
     return { s: 'theory', v: sheet.mark || '', wide: sheet.wide, tall: sheet.tall,
-      f: order.map((/** @type {number} */ i) => [pic.x + i * pic.w, pic.y, pic.w, pic.h]) };
+      f: order.map((/** @type {number} */ i) => [pic.x + i * pic.w, pic.y, Math.min(pic.w, pic.h), pic.h]) };
   }
 
   /* A skin, off the Skin Viewer's sheet. */

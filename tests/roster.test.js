@@ -109,4 +109,12 @@ function memory(initial) {
   assert.ok(one.id);
 }
 
+{
+  // A class's frame is 16 wide with its body in the first 8: only the body is kept, in an old save too.
+  const saved = { s: 'theory', v: '1', wide: 1024, tall: 860, f: [[304, 797, 16, 8], [320, 797, 16, 8]] };
+  assert.deepEqual(Roster.character({ art: { hero: saved } }).art.hero.f, [[304, 797, 8, 8], [320, 797, 8, 8]]);
+  const skin = { ...saved, s: 'skins' };
+  assert.deepEqual(Roster.character({ art: { hero: skin } }).art.hero.f, skin.f, 'a skin keeps its own frame');
+}
+
 console.log('roster: ok');
