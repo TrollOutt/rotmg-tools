@@ -16,6 +16,8 @@ const SAVE_KEY = 'rotmg-enchant-calculator/v1';
 // Bumped when the defaults change, so a returning player sees the new ones
 // rather than a stored copy of the old.
 const FILTER_KEY = 'rotmg-enchant-calculator/filters/2';
+// The artifacts the reader said they do not have: theirs too, not the item's.
+const MISSING_KEY = 'rotmg-enchant-calculator/missing-artifacts/1';
 const TABS_KEY = 'rotmg-enchant-calculator/tabs/v1';
 
 /*
@@ -2403,10 +2405,13 @@ const TABLE_ROWS = 10;
 
 function isAllowedRow(row) {
   const kind = artifactKind(row.artifact);
-  return kind === 'none' || state.filters[kind];
+  return kind === 'none' || (state.filters[kind] && !blacklistedArtifacts().has(row.artifact.name));
 }
 
-function tableRows(all) {
+function tableRows(every) {
+  // An artifact marked unavailable is not a row to compare with: it is listed
+  // beside the filters, where it can be taken back.
+  const all = every.filter(row => !blacklistedArtifacts().has(row.artifact.name));
   const allowed = all.filter(isAllowedRow);
   const keep = new Set(allowed.slice(0, TABLE_ROWS));
 
@@ -2472,6 +2477,12 @@ function blacklistedArtifacts() {
   return state.artifactBlacklist;
 }
 
+function markArtifact(name, missing) {
+  if (missing) blacklistedArtifacts().add(name); else blacklistedArtifacts().delete(name);
+  saveMissingArtifacts();
+  applyFilterChange();
+}
+
 function allowedArtifacts() {
   const blocked = blacklistedArtifacts();
   return state.data.artifacts.filter(artifact => {
@@ -2496,10 +2507,10 @@ function artifactFilterHtml() {
       <button type="button" class="filter-chip${state.filters[kind] ? ' on' : ''}" data-kind="${kind}"
         aria-pressed="${state.filters[kind]}">${KIND_LABEL[kind]} <b>${counts[kind]}</b></button>`).join('')}
     ${blocked.length ? `
-      <span class="filter-caption">Unavailable</span>
+      <span class="filter-caption">You don't have</span>
       ${blocked.map(name => `
-        <button type="button" class="filter-chip" data-artifact-restore="${html(name)}"
-          title="Make this artifact available again">↺ ${html(name)}</button>`).join('')}
+        <button type="button" class="filter-chip artifact-missing" data-artifact-restore="${html(name)}"
+          title="${html(`I have ${name}: use it again`)}">${artifactIconHtml(name, 'chip-art')}${html(name)}</button>`).join('')}
     ` : ''}
   </div>`;
 }
@@ -2509,6 +2520,7 @@ function renderResults(allRows, config) {
   if (!allRows.length) { body.innerHTML = '<tr><td colspan="6" class="empty">No artifact can roll this target.</td></tr>'; return; }
 
   const { rows, off, cheapest, cheapestMine } = tableRows(allRows);
+  if (!rows.length) { body.innerHTML = '<tr><td colspan="6" class="empty">Every artifact that can roll this is marked unavailable.</td></tr>'; return; }
 
   body.replaceChildren(...rows.map(row => {
     const kind = artifactKind(row.artifact);
@@ -2523,10 +2535,12 @@ function renderResults(allRows, config) {
     const approx = row.exact === false ? '≈ ' : '';
     const badge = row === cheapest ? '<em class="tag">cheapest</em>'
       : row === cheapestMine ? '<em class="tag">cheapest of yours</em>' : '';
-    const groupTag = isOff ? `<em class="tag locked-group">+ ${html(KIND_LABEL[kind])}</em>` : '';
+    const groupTag = isOff ? `<button type="button" class="tag locked-group">+ ${html(KIND_LABEL[kind])}</button>` : '';
+    const lack = kind === 'none' || isOff ? ''
+      : `<button type="button" class="plan-dismiss" data-blacklist-artifact="${html(row.artifact.name)}">I don't have this</button>`;
 
     tr.innerHTML = `
-      <td class="artifact-cell">${artifactIconHtml(row.artifact.name, 'artifact-icon')}<span>${html(row.artifact.name)}</span>${badge}${groupTag}</td>
+      <td class="artifact-cell">${artifactIconHtml(row.artifact.name, 'artifact-icon')}<span>${html(row.artifact.name)}</span>${badge}${groupTag}${lack}</td>
       <td class="num" title="${row.exact === false ? `Sampled estimate over ${count(row.samples)} runs — the exact tree exceeded its budget.` : 'Exact weighted-tree calculation.'}">${approx}${percent(row.odds)}</td>
       <td class="num">${row.odds ? count(row.rerolls) : '∞'}</td>
       <td class="num strong">${row.odds ? `${dustIcon(config.dust)}${count(row.dust)}` : '∞'}</td>
@@ -2583,8 +2597,11 @@ function renderSummary(rows, config) {
       figure(`×${Math.pow(2, config.locks.length)}`, 'dust per reroll', 'Doubles with every lock')
     ].join('');
   } else {
-    const bestOdds = viable.reduce((best, row) => row.odds > best.odds ? row : best);
-    const bestDust = viable.reduce((best, row) => row.dust < best.dust ? row : best);
+    // Named from the artifacts that may be used: the others are not an answer.
+    const usable = viable.filter(isAllowedRow);
+    const from = usable.length ? usable : viable;
+    const bestOdds = from.reduce((best, row) => row.odds > best.odds ? row : best);
+    const bestDust = from.reduce((best, row) => row.dust < best.dust ? row : best);
     const pool = EnchantEngine.weightedPool(state.data, config, bestDust.artifact);
     const perSlot = pool.total ? goalWeightIn(pool, config.desired) / pool.total * 100 : 0;
     figures = [
@@ -3387,27 +3404,19 @@ function bind() {
   $('auditClose').addEventListener('click', hideAudit);
   // A greyed row is an invitation: clicking it adds its group to the selection.
   $('results').addEventListener('click', event => {
+    const lack = event.target.closest('[data-blacklist-artifact]');
+    if (lack) { markArtifact(lack.dataset.blacklistArtifact, true); return; }
     const row = event.target.closest('tr.off-group');
     if (row) enableKind(row.dataset.kind);
   });
   $('buildPlan').addEventListener('click', event => {
     const button = event.target.closest('[data-blacklist-artifact]');
-    if (!button) return;
-
-    const name = button.dataset.blacklistArtifact;
-    if (!name) return;
-
-    blacklistedArtifacts().add(name);
-    refresh();
+    if (button) markArtifact(button.dataset.blacklistArtifact, true);
   });
 
   $('summary').addEventListener('click', event => {
     const restore = event.target.closest('[data-artifact-restore]');
-    if (restore) {
-      blacklistedArtifacts().delete(restore.dataset.artifactRestore);
-      refresh();
-      return;
-    }
+    if (restore) { markArtifact(restore.dataset.artifactRestore, false); return; }
 
     const chip = event.target.closest('[data-kind]');
     if (!chip) return;
@@ -3526,7 +3535,6 @@ function captureSetup() {
     dust: $('dustType').value,
     item: $('awakenedItem').value,
     subtypes: [...document.querySelectorAll('#subtypePanel input:checked')].map(box => box.value),
-    artifactBlacklist: [...blacklistedArtifacts()],
     optimizeGoal: state.itemOptimizeGoal,
     slots: state.slots.map(slot => (slot.tiers
       ? { name: slot.name, locked: slot.locked, tiers: slot.tiers } : { name: slot.name, locked: slot.locked }))
@@ -3556,7 +3564,6 @@ function applySetup(saved) {
   renderSubtypes();
   const subtypes = saved.subtypes || [];
   for (const box of document.querySelectorAll('#subtypePanel input')) box.checked = typeof subtypes.includes === 'function' && subtypes.includes(box.value);
-  state.artifactBlacklist = new Set(Array.isArray(saved.artifactBlacklist) ? saved.artifactBlacklist : []);
   // One list of tiers used to stand for every slot (saved.tiers); a slot that
   // says nothing of its own still follows it.
   const everySlot = cleanTiers(saved.tiers);
@@ -3641,6 +3648,25 @@ function loadFilters() {
   for (const kind of Object.keys(state.filters)) {
     if (typeof saved[kind] === 'boolean') state.filters[kind] = saved[kind];
   }
+}
+
+/*
+ * The artifacts you do not have are a fact about you, not about one item: one
+ * list for every tab. Each tab used to hold its own (setup.artifactBlacklist);
+ * the first load gathers those.
+ */
+function loadMissingArtifacts() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(MISSING_KEY) || 'null'); } catch (error) { saved = null; }
+  if (Array.isArray(saved)) { state.artifactBlacklist = new Set(saved.filter(name => typeof name === 'string')); return; }
+  state.artifactBlacklist = new Set(state.tabs.flatMap(tab => {
+    const old = tab.setup && tab.setup.artifactBlacklist;
+    return Array.isArray(old) ? old.filter(name => typeof name === 'string') : [];
+  }));
+  if (state.artifactBlacklist.size) saveMissingArtifacts();
+}
+function saveMissingArtifacts() {
+  try { localStorage.setItem(MISSING_KEY, JSON.stringify([...state.artifactBlacklist])); } catch (error) { /* private mode */ }
 }
 
 function resumeTabSaving() {
@@ -4729,6 +4755,7 @@ async function load() {
     renderClientNews(parseChanges(await readChanges()));
     loadFilters();
     loadTabs();
+    loadMissingArtifacts();
     renderTabs();
     state.loadingTab = true;
     applySetup((state.tabs.find(tab => tab.id === state.activeTab) || {}).setup);

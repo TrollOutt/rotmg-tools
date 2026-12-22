@@ -53,6 +53,24 @@ for (const text of [source, source.replace(/\n/g, '\r\n')]) {
     assert.deepEqual(plain(again.state.slots[0].tiers), kept, 'the tiers of a slot survive a reload');
   }
 
+  // The artifacts you do not have are one list for every tab: the first load
+  // gathers what each tab used to say, and from then on the one list is read.
+  {
+    const M = 'rotmg-enchant-calculator/missing-artifacts/1';
+    const tabs = JSON.stringify({ tabs: [{ id: 'a', setup }, { id: 'b', setup: { ...setup, artifactBlacklist: ['Artifact', 'Other', 7] } },
+      { id: 'c', setup: {} }], active: 'c' });
+    const s = make({ [T]: tabs }); s.restore(); s.loadMissingArtifacts();
+    assert.deepEqual([...s.state.artifactBlacklist], ['Artifact', 'Other'], 'the lists of every tab are gathered');
+    assert.deepEqual(JSON.parse(s.values.get(M)), ['Artifact', 'Other']);
+    s.state.artifactBlacklist.delete('Other'); s.saveMissingArtifacts();
+    s.switchTab('a'); while (s.timers.length) s.timers.shift().callback();
+    assert.deepEqual([...s.state.artifactBlacklist], ['Artifact'], 'changing tab does not change what you own');
+    const again = make(Object.fromEntries(s.values)); again.restore(); again.loadMissingArtifacts();
+    assert.deepEqual([...again.state.artifactBlacklist], ['Artifact'], 'an artifact taken back stays back after a reload');
+    const none = make({ [T]: good, [M]: '[]' }); none.restore(); none.loadMissingArtifacts();
+    assert.equal(none.state.artifactBlacklist.size, 0, 'an emptied list is not filled again from old tabs');
+  }
+
   for (const subtypes of [3, {}, true, 'ALIEN', null, false, 0, ['ALIEN']]) {
     const value = JSON.stringify({ tabs: [{ id: 'a', setup: { ...setup, subtypes } }], active: 'a' });
     const s = make({ [T]: value }); s.restore();

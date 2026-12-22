@@ -33,6 +33,7 @@ module.exports.storage = function (initial = {}, options = {}) {
     EnchantEngine: require('../web/engine.js'),
     SAVE_KEY: 'rotmg-enchant-calculator/v1', TABS_KEY: 'rotmg-enchant-calculator/tabs/v1',
     FILTER_KEY: 'rotmg-enchant-calculator/filters/2',
+    MISSING_KEY: 'rotmg-enchant-calculator/missing-artifacts/1',
     ITEM_OPTIMIZER_GOALS: [{ id: 'dps' }, { id: 'stat:hp' }],
     Date: { now: () => 123456 }, Math: Object.assign(Object.create(Math), { random: () => .5 }),
     $: id => fields[id] || null,
@@ -43,7 +44,6 @@ module.exports.storage = function (initial = {}, options = {}) {
       }
     },
     renderSubtypes() {}, renderTabs() {}, clearResults() {},
-    blacklistedArtifacts: () => state.artifactBlacklist || new Set(),
     setTimeout: (callback, delay) => { timers.push({ callback, delay }); return timers.length; },
     clearTimeout() {},
     localStorage: {
@@ -67,7 +67,7 @@ module.exports.storage = function (initial = {}, options = {}) {
     + slice('function captureSetup()', 'function renderTabs()')
     + slice('const TAB_SWAP_MS = 190;', 'function addTab()')
     + slice('function resetSetup()', 'function onFieldChange(element)')
-    + '\nmodule.exports = { loadTabs, loadFilters, applySetup, captureSetup, saveSetup, persistTabs, resumeTabSaving, resetSetup, switchTab, newTab };', context);
+    + '\nmodule.exports = { loadTabs, loadFilters, loadMissingArtifacts, saveMissingArtifacts, applySetup, captureSetup, saveSetup, persistTabs, resumeTabSaving, resetSetup, switchTab, newTab };', context);
   return { ...context.module.exports, state, values, calls, fields, subtypes, timers,
     refresh: context.refresh,
     restore() {

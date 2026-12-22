@@ -1045,6 +1045,10 @@ tr.off-group td { color: var(--dim); background: rgb(var(--hi-rgb) / .015); curs
 tr.off-group:hover td { background: rgba(121, 197, 232, .07); color: var(--muted); }
 tr.off-group .artifact-icon { filter: grayscale(1); opacity: .65; }
 tr.off-group:hover .artifact-icon { filter: none; opacity: 1; }
+button.tag { font-family: inherit; font-weight: inherit; border: 0; cursor: pointer; }
+.artifact-cell .plan-dismiss { margin-left: 8px; opacity: 0; }
+#results tr:is(:hover, :focus-within) .plan-dismiss { opacity: 1; }
+@media (hover: none) { .artifact-cell .plan-dismiss { opacity: 1; } }
 .tag.locked-group {
   background: rgba(121, 197, 232, .14); color: var(--accent);
   text-transform: none; letter-spacing: .2px; font-size: 9.5px;
@@ -1478,6 +1482,8 @@ table.mini td { padding: 3px 8px; border: 0; }
  * visible before you click.
  */
 .filter-chips { display: flex; gap: 6px; margin-left: 12px; }
+.artifact-missing .chip-art { width: 16px; height: 16px; object-fit: contain; margin-right: 5px; vertical-align: -3px; filter: grayscale(1); opacity: .7; }
+.artifact-missing:hover .chip-art { filter: none; opacity: 1; }
 .filter-chip {
   font: inherit; font-size: 11px; letter-spacing: .3px;
   padding: 3px 9px; border-radius: 999px; cursor: pointer;
