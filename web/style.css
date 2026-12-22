@@ -1718,7 +1718,7 @@ table.mini td { padding: 3px 8px; border: 0; }
   background: transparent; border: 1px solid var(--line-soft); color: var(--dim);
   transition: color .12s, border-color .12s, background .12s;
 }
-.filter-chip b { font-weight: 700; opacity: .6; margin-left: 3px; }
+.filter-chip b { font-weight: 700; opacity: .78; margin-left: 3px; }
 .filter-chip:hover { color: var(--text); border-color: var(--line); }
 .filter-chip.on {
   color: var(--accent); border-color: rgba(121, 197, 232, .45);
