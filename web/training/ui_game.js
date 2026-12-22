@@ -40,7 +40,7 @@ function showOverlay(kind){
   kicker='Patience completed';title='Victory';sub=mode+' · '+hpLeft+' / '+g.maxHp+' HP remaining · '+g.hits+' hit'+(g.hits===1?'':'s');
   actions='<button data-a="retry" class="pri">Retry <kbd>R</kbd></button><button data-a="menu">Menu <kbd>Esc</kbd></button>'}
  else{
-  kicker=g.lost==='hp'?'Under '+Math.round(o.loseAt*100)+' % HP':g.lost==='hits'?'Out of hits':'You died';
+  kicker=g.lost==='hp'?'Under '+Math.round(o.loseAt*100)+'% HP':g.lost==='hits'?'Out of hits':'You died';
   title='Defeat';sub=mode+' · survived '+fmtS(frames)+' out of '+fmtS(goal)+' · '+g.hits+' hit'+(g.hits===1?'':'s');
   actions='<button data-a="retry" class="pri">Retry <kbd>R</kbd></button><button data-a="menu">Menu <kbd>Esc</kbd></button>'}
  const pct=Math.round(frames/goal*100);
@@ -48,7 +48,7 @@ function showOverlay(kind){
  document.getElementById('ovTitle').textContent=title;
  document.getElementById('ovSub').innerHTML=tint(sub);
  document.getElementById('ovBar').style.width=pct+'%';
- document.getElementById('ovPct').textContent=pct+' %';
+ document.getElementById('ovPct').textContent=pct+'%';
  document.getElementById('ovBadge').hidden=!(kind!=='pause'&&newRecord);
  document.getElementById('ovStats').innerHTML=(kind==='pause'?'':'<div class="dr total"><span>'+tint('HP lost')+'</span><b>'+lost+'</b></div>'+dmgRows())+evHtml();
  document.getElementById('ovBest').innerHTML=tint(bestLine(kind==='pause'?bestRun:loadBest(o)));

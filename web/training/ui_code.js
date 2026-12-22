@@ -47,7 +47,7 @@ cv.addEventListener('mousedown',()=>{cv.focus()});
 // ------------------------------------------------------------------ the lobby: you, the fight, the King, all on one screen
 const menuEl=document.getElementById('menu');
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const fmt={loseAt:v=>v+' %',dmgMult:v=>'×'+v,maxHits:v=>v};
+const fmt={loseAt:v=>v+'%',dmgMult:v=>'×'+v,maxHits:v=>v};
 function setRange(r,key){const [a,b,s]=LIM[key];r.min=a;r.max=b;r.step=s;r.value=SETTINGS[key];r.style.setProperty('--p',((SETTINGS[key]-a)/(b-a)*100)+'%')}
 function cap(t){return '<kbd>'+(t.length===1?t.toUpperCase():t)+'</kbd>'}
 // Writes a box only when what it says has changed, and keeps the keyboard on the choice it was on.
@@ -89,7 +89,7 @@ function refreshMenu(){
  const says={loseAt:'Out at '+out+' HP',dmgMult:'Blue spike '+Math.round(hurt.blueSpike)+' · red spike '+Math.round(hurt.redSpike),maxHits:'Out at the '+nth(SETTINGS.maxHits)+' hit'};
  for(const el of $$('.hc')){const on=!!SETTINGS[el.dataset.on],k=el.dataset.key,r=$('input[type=range]',el);
   el.classList.toggle('off',!on);$('.hc-head',el).setAttribute('aria-checked',on);$('.v',el).textContent=on?fmt[k](SETTINGS[k]):'Off';setRange(r,k);r.disabled=!on;put($('.sum',el),on?tint(says[k]):'')}
- const held=[SETTINGS.hLose?'Under '+SETTINGS.loseAt+' %':'',SETTINGS.hDmg?'×'+SETTINGS.dmgMult:'',SETTINGS.hHits?SETTINGS.maxHits+' hit'+(SETTINGS.maxHits>1?'s':''):''].filter(Boolean);
+ const held=[SETTINGS.hLose?'Under '+SETTINGS.loseAt+'%':'',SETTINGS.hDmg?'×'+SETTINGS.dmgMult:'',SETTINGS.hHits?SETTINGS.maxHits+' hit'+(SETTINGS.maxHits>1?'s':''):''].filter(Boolean);
  put($('#handicapSlot'),'<span class="slot-art"><img src="'+ASSETS.s_spike_red+'" alt=""'+(held.length?'':' class="none"')+'></span><span class="slot-words"><small>Handicap</small><b>'+(held.join(' · ')||'None')+'</b></span>');
  // controls
  menuEl.classList.toggle('touch',SETTINGS.controls==='touch');

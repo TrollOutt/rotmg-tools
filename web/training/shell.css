@@ -144,7 +144,7 @@ input[type=checkbox]{accent-color:var(--accent)}
 .credit button{padding:0;border:0;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
 .credit a:hover,.credit button:hover,.fine a:hover{color:var(--text)}
 
-.pop{position:absolute;left:0;bottom:calc(100% + 10px);z-index:20;display:grid;gap:4px;width:max(100%,376px);max-height:min(60vh,460px);padding:8px;overflow:auto;border:1px solid var(--line-strong);border-radius:12px;background:rgb(var(--deep));box-shadow:0 -12px 40px rgb(0 0 0 / .6);text-align:left;animation:unfold .16s ease}
+.pop{position:absolute;left:0;bottom:calc(100% + 10px);z-index:20;display:grid;gap:4px;width:max(100%,430px);max-height:min(60vh,460px);padding:8px;overflow:auto;border:1px solid var(--line-strong);border-radius:12px;background:rgb(var(--deep));box-shadow:0 -12px 40px rgb(0 0 0 / .6);text-align:left;animation:unfold .16s ease}
 @keyframes unfold{from{opacity:0;translate:0 5px}}
 .slot.is-handicap .pop,.slot[data-slot=boost] .pop{left:auto;right:0}
 .pop [role=radio][data-id]{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:0 10px;padding:6px 10px 6px 6px;border:1px solid transparent;border-radius:9px;background:none;text-align:left}
@@ -153,7 +153,7 @@ input[type=checkbox]{accent-color:var(--accent)}
 .pop .slot-art{grid-row:span 2;width:40px;height:36px}
 .pop .none{grid-template-columns:minmax(0,1fr)}.pop .none .slot-art{display:none}
 .pop .none b{padding:4px 6px;color:var(--muted)}
-.figures{display:flex;gap:12px;font-size:13px}
+.figures{display:flex;flex-wrap:wrap;gap:0 12px;font-size:13px}
 .figures span{white-space:nowrap}
 .figures b{margin-right:3px;color:var(--name)}
 .figures small{font-size:12px;color:var(--muted)}
