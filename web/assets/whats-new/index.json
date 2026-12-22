@@ -310,7 +310,7 @@
      "The Shinies of Seasons 5 to 18 now drop for non-seasonal players too, at a lower rate.",
      "The client adds a Gold copy of these four; the notes say nothing of Golds."
     ],
-    "blurb": "Six Shiny weapons, and Gold copies of four items.",
+    "blurb": "Six Shinies, and Gold copies of four items.",
     "shows": [
      {
       "kind": "things",
@@ -3921,7 +3921,7 @@
      "moved": [
       {
        "fact": "rate of fire",
-       "was": 1,
+       "was": 0.4,
        "now": 0.65
       },
       {
@@ -4005,7 +4005,7 @@
      "moved": [
       {
        "fact": "rate of fire",
-       "was": 1,
+       "was": 1.3,
        "now": 2
       },
       {
@@ -4073,7 +4073,7 @@
       "feed power": 800,
       "bag": 6,
       "XP bonus": 6,
-      "rate of fire": 1,
+      "rate of fire": 2,
       "shots": 2,
       "arc gap": 0,
       "soulbound": true,
@@ -4083,6 +4083,11 @@
       "on equip WIS": 6
      },
      "moved": [
+      {
+       "fact": "rate of fire",
+       "was": 1.1,
+       "now": 2
+      },
       {
        "fact": "shots",
        "was": 5,
