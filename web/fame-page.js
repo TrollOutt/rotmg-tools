@@ -9,6 +9,9 @@
  * is worth the whole collection. Wine Cellar on its own is 100 fame; as the
  * twelfth of Tunnel Rat it is nearly four thousand.
  *
+ * And a dungeon pays again at 10, 20, 40 and 100 runs, so each portal carries
+ * its ladder: a click climbs a rung, a right click or a long press steps back.
+ *
  * The calculation lives in fame.js; this file is only what you see.
  */
 var FamePage = (function () {
@@ -55,15 +58,16 @@ var FamePage = (function () {
    *
    * Everything about a tile comes off --tile, so this only has to find the
    * largest value that fits and set it. Binary search over eight steps: each
-   * one costs a layout, which is why it runs when the grid is rebuilt and on
-   * a resize, not on every tick. If even the smallest will not fit — a short
-   * window with every dungeon showing — the grid scrolls as it used to, which
-   * is better than tiles too small to read.
+   * one costs a layout, which is why layGrid() asks for it when the grid or
+   * its room has changed, not on every tick. If even the smallest will not fit — a short
+   * window with every dungeon showing — the page scrolls, which is better
+   * than tiles too small to read.
    */
   // The size these were drawn to be looked at. Filling every last pixel of a
   // tall window is not worth a grid of tiles larger than that.
   const TILE_MAX = 104;
-  const TILE_MIN = 54;
+  // And the narrowest that still holds "Hunting Grounds" on one line of its name.
+  const TILE_MIN = 84;
   function fitGrid() {
     const grid = $('fameGrid');
     // Hidden (another tool is open), the box has no height but its cap still
@@ -98,6 +102,32 @@ var FamePage = (function () {
   }
 
   /*
+   * The room the grid has to fit in: what is left of the window under it.
+   * Beside the collections only. In a single column the stylesheet sizes the
+   * tiles and the page scrolls through them, never a box inside the page.
+   */
+  const FOOT = 29;              // the card's own foot and the page's under it
+  let laid = '';                // the room and the grid as the last fit left them
+  function layGrid() {
+    const grid = $('fameGrid');
+    if (!grid.firstElementChild || grid.offsetParent === null) return;
+    if (!window.matchMedia('(min-width: 1041px)').matches) { laid = ''; grid.style.removeProperty('--tile'); return; }
+    // Where the grid stands in the page, not where it is drawn: it is nine
+    // pixels low while it rises into place, and would be fitted twice.
+    let top = 0;
+    for (let node = grid; node; node = node.offsetParent) top += node.offsetTop + (node === grid ? 0 : node.clientTop);
+    const room = window.innerHeight - top - FOOT;
+    // Every click ends here and hardly any moves a tile, so the search, and
+    // the nine layouts it costs, is kept for when something did.
+    const stands = () => [room, grid.clientWidth, grid.scrollHeight, grid.childElementCount].join('/');
+    if (laid === stands()) return;
+    grid.style.maxHeight = Math.max(room, 1) + 'px';
+    fitGrid();
+    grid.style.maxHeight = '';
+    laid = stands();
+  }
+
+  /*
    * Whether a collection is worth showing at all.
    *
    * It is if you could finish it with the dungeons currently in view. One
@@ -115,6 +145,9 @@ var FamePage = (function () {
   const SKIP_KEY = 'rotmg-enchant-calculator/fame/skipped';
   const CHARACTERS_KEY = 'rotmg-enchant-calculator/fame/characters';
 
+  const SORTS = ['fame', 'next', 'hard', 'name'];
+  const KINDS = ['standard', 'seasonal', 'other'];
+
   // Where the portal pictures live. Three of the seventy-six are not drawn on
   // the page they come from, and those tiles carry the name alone.
   const SPRITES = 'GUI Files/Dungeon Icons';
@@ -123,6 +156,7 @@ var FamePage = (function () {
   const state = {
     data: null,
     done: new Set(),
+    runs: new Map(),      // how many of each, where it is more than one
     base: 0,
     search: '',
     sort: 'fame',
@@ -140,7 +174,7 @@ var FamePage = (function () {
     /*
      * Every character being swept, one tab each. Fame is earned per
      * character, so each keeps its own ticks, base fame and dungeons set
-     * aside; done, base and skipped above are the one on screen. The search,
+     * aside; done, runs, base and skipped above are the one on screen. The search,
      * the order and the availability chips are the page's, not a character's.
      */
     characters: [],
@@ -174,16 +208,21 @@ var FamePage = (function () {
    * The characters                                                    *
    * ---------------------------------------------------------------- */
   const NAME_MAX = 24;
+  const names = list => Array.isArray(list) ? list.filter(one => typeof one === 'string') : [];
   const character = (name, from = {}) => ({
     id: typeof from.id === 'string' && from.id ? from.id
       : 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     name: String(from.name || name || '').trim().slice(0, NAME_MAX) || 'Character',
-    done: Array.isArray(from.done) ? from.done.filter(one => typeof one === 'string') : [],
+    done: names(from.done),
+    // Kept beside the ticks rather than in them: a sweep saved before runs
+    // were counted reads as one run each, which is what a tick meant.
+    runs: Object.fromEntries(Object.entries(from.runs && typeof from.runs === 'object' ? from.runs : {})
+      .filter(([, n]) => Number.isInteger(n) && n > 1)),
     base: Number(from.base) || 0,
-    skipped: Array.isArray(from.skipped) ? from.skipped.filter(one => typeof one === 'string') : [],
-    // The collections being gone for. Kept while the page is open, as they
-    // always were, but per character: two characters rarely chase the same.
-    focus: []
+    skipped: names(from.skipped),
+    // The collections being gone for, per character: two characters rarely
+    // chase the same.
+    focus: names(from.focus)
   });
 
   // "Character 3", the lowest number nobody is using.
@@ -207,6 +246,7 @@ var FamePage = (function () {
     const here = activeCharacter();
     state.active = here.id;
     here.done = [...state.done];
+    here.runs = Object.fromEntries([...state.runs].filter(([name]) => state.done.has(name)));
     here.base = state.base;
     here.skipped = [...state.skipped];
     here.focus = [...state.focus];
@@ -216,6 +256,7 @@ var FamePage = (function () {
   function wear(one) {
     state.active = one.id;
     state.done = new Set(one.done);
+    state.runs = new Map(Object.entries(one.runs));
     state.base = Number(one.base) || 0;
     state.skipped = new Set(one.skipped);
     state.focus = new Set(one.focus);
@@ -229,8 +270,10 @@ var FamePage = (function () {
       localStorage.setItem(CHARACTERS_KEY, JSON.stringify({
         active: state.active,
         characters: state.characters.map(one => ({
-          id: one.id, name: one.name, done: one.done, base: one.base, skipped: one.skipped
-        }))
+          id: one.id, name: one.name, done: one.done, runs: one.runs, base: one.base, skipped: one.skipped, focus: one.focus
+        })),
+        // The page's own choices, whoever is on it.
+        view: { sort: state.sort, hideDone: state.hideDone, avail: [...state.avail] }
       }));
     } catch (error) { /* private mode; the page works, it just forgets */ }
     // The fame a character holds is the base fame of its sweep (roster.js).
@@ -265,68 +308,117 @@ var FamePage = (function () {
     if (!list.length) list.push(legacy());
     state.characters = list;
     wear(list.find(one => one.id === (kept && kept.active)) || list[0]);
+    const view = kept && kept.view || {};
+    if (SORTS.includes(view.sort)) state.sort = view.sort;
+    state.hideDone = view.hideDone === true;
+    const avail = names(view.avail).filter(kind => KINDS.includes(kind));
+    if (avail.length) state.avail = new Set(avail);
   }
+
+  // The controls, put where the kept choices say.
+  function showChoices() {
+    $('fameSort').value = state.sort;
+    $('fameHideDone').classList.toggle('on', state.hideDone);
+    $('fameHideDone').setAttribute('aria-pressed', String(state.hideDone));
+    for (const button of document.querySelectorAll('#pageFame [data-avail]')) {
+      button.classList.toggle('on', state.avail.has(button.dataset.avail));
+      button.setAttribute('aria-pressed', String(state.avail.has(button.dataset.avail)));
+    }
+  }
+
+  // How many runs of a dungeon, and all of them the way the engine counts.
+  const runsOf = name => state.done.has(name) ? state.runs.get(name) || 1 : 0;
+  const tally = () => new Map([...state.done].map(name => [name, runsOf(name)]));
 
   /* ---------------------------------------------------------------- *
    * The running total, along the top                                  *
    * ---------------------------------------------------------------- */
   /*
-   * The sum, read down the way a sum is read.
+   * One line, read the way a sum is read, that stays on screen while the page
+   * scrolls: every click on this page is asking what it did to this number.
    *
-   * The last line is what the collections you picked would bring, not what
-   * sweeping all seventy-six would: nobody plans to do everything, and a
-   * total that assumes it is a number you cannot act on. With nothing
-   * picked it falls back to every collection you can currently see.
+   * It ends on what the collections you picked would bring, not on what
+   * sweeping all seventy-seven would: nobody plans to do everything, and a
+   * total that assumes it is a number you cannot act on. With nothing picked
+   * it falls back to every collection you can currently see.
    */
+  // The sum last shown, to tell what a click added to it.
+  let shownSum = null;
   function renderTotals(view) {
-    let index = 0;
-    const row = (label, value, note, className) =>
-      `<tr class="${className || ''}" style="--i:${index++}"><th>${html(label)}</th>`
-      + `<td class="fame-num">${value}</td><td class="fame-note">${note || ''}</td></tr>`;
-
-    const chosen = view.collections.filter(entry => state.focus.has(entry.id));
+    const chosen = view.collections.filter(entry => state.focus.has(entry.id) && !entry.done);
     const aiming = chosen.length
       ? chosen
       : view.collections.filter(entry => !entry.done && reachable(entry));
 
-    // What finishing them costs and pays: the collections themselves, plus
-    // the first completion of every dungeon they still want.
+    // What finishing them costs and pays: every dungeon they still want, and
+    // whatever else those same runs finish on the way.
     const wanted = new Set(aiming.flatMap(entry => entry.missing));
-    let goal = 0;
-    for (const entry of aiming) if (!entry.done) goal += entry.value;
-    for (const name of wanted) {
-      const dungeon = state.data.byName.get(name);
-      if (dungeon) goal += EnchantFame.firstCompletion(dungeon);
-    }
+    const gain = EnchantFame.gainFrom(state.data, tally(), state.base, wanted);
+    const extra = gain.finishes.filter(entry => !aiming.some(one => one.id === entry.id));
 
-    const label = chosen.length === 1 ? chosen[0].name
-      : chosen.length ? `the ${chosen.length} you picked`
-      : aiming.length ? 'every collection left'
-      : 'a collection';
+    // Only a click on a dungeon is news. Another character, or another base
+    // fame typed, moves every figure and says nothing about a run.
+    const key = state.active + '/' + view.base;
+    const by = shownSum && shownSum.key === key ? view.total - shownSum.total : 0;
+    shownSum = { key, total: view.total };
+    const moved = by
+      ? `<em class="fame-moved${by < 0 ? ' is-less' : ''}">${by > 0 ? '+' : '−'}${count(Math.abs(by))}</em>` : '';
 
-    // The sum runs again whenever a figure in it moves, which is the one
-    // thing a running total is for.
+    const part = (label, value, detail) =>
+      `<span class="fame-part"><small>${label}</small><b>${value}</b>${detail ? `<i>${detail}</i>` : ''}</span>`;
+    const sign = mark => `<span class="fame-sign" aria-hidden="true">${mark}</span>`;
+
     paint('fameTotals',
-      row('Base fame', view.base ? count(view.base) : '—', 'what your experience earned')
-      + row('Maxed 8/8', count(view.maxedFame),
-        `${count(view.maxed.flat)} flat + ${view.maxed.percent}%`)
-      + row('Earned from dungeons', count(view.earnedFame),
-        `${count(view.earnedFlat)} flat${view.earnedPercent ? ` + ${view.earnedPercent}%` : ''}`)
-      + row('Fame now', count(view.total), '', 'is-sum')
-      + row(`Finishing ${label}`, count(goal),
-        wanted.size ? `${wanted.size} dungeons to go`
-        : aiming.length ? 'nothing left to do'
-        : 'none is in reach of what is showing', 'is-gap')
-      + row('You would have', count(view.total + goal), '', 'is-total'),
-      [view.base, view.earnedFame, view.total, label, goal, wanted.size].join('|'));
+      sign('+') + part('Maxed 8/8', count(view.maxedFame), `${count(view.maxed.flat)} + ${view.maxed.percent}%`)
+      + sign('+') + part('Dungeons', count(view.earnedFame),
+        view.earnedPercent ? `${count(view.earnedFlat)} + ${view.earnedPercent}%` : ''), '');
+
+    const label = chosen.length === 1 ? html(chosen[0].name)
+      : chosen.length ? `The ${chosen.length} you picked`
+      : 'Every collection left';
+    paint('fameNow',
+      sign('=') + `<span class="fame-part is-now"><small>Fame now${moved}</small><b>${count(view.total)}</b></span>`
+      + (wanted.size
+        ? `<span class="fame-sign is-arrow" aria-hidden="true">→</span>`
+          + `<span class="fame-part is-goal"><small>${label}</small><b>${count(view.total + gain.fame)}</b></span>`
+          + `<span class="fame-way"><b>${wanted.size} dungeon${wanted.size === 1 ? '' : 's'} to go</b>${
+            extra.length ? `<span title="${html(extra.map(entry => entry.name).join(', '))}">finishes ${extra.length} more</span>` : ''}</span>`
+        : `<span class="fame-way"><b>${view.collections.some(entry => entry.done)
+          ? 'Every collection in reach is finished' : 'No collection in reach'}</b></span>`), '');
   }
 
   /* ---------------------------------------------------------------- *
    * The collections, one of which you can be going for                *
    * ---------------------------------------------------------------- */
-  // One wording for a row's tooltip, whether the row is drawn or updated in place.
-  const collectionTitle = entry => `${entry.name} — ${entry.have} of ${entry.wanted.length} done, worth ${
-    count(entry.absolute)} plus ${entry.relative}% of your base fame`;
+  const collectionTitle = entry => `${entry.name}: ${entry.have} of ${entry.wanted.length} done, worth ${
+    count(entry.absolute)} plus ${entry.relative}% of your base fame${
+    entry.done ? '' : '\nMissing: ' + entry.missing.map(shown).join(', ')}`;
+
+  /*
+   * What a row says besides its name, written on the row that is there: how
+   * far along it is, the portals still missing, cheapest first, and what each
+   * of those runs is worth - the whole gain of finishing it, the other
+   * collections it finishes on the way included, over the runs it takes.
+   */
+  const stripShown = new WeakMap();
+  function dressCollection(row, entry) {
+    const on = state.focus.has(entry.id);
+    row.classList.toggle('is-done', entry.done);
+    row.classList.toggle('is-focus', on);
+    row.setAttribute('aria-pressed', String(on));
+    row.style.setProperty('--fill', Math.round(entry.have / entry.wanted.length * 100) + '%');
+    row.title = collectionTitle(entry);
+    row.querySelector('.fame-coll-left').textContent = entry.done ? '✓' : entry.missing.length;
+    const each = entry.done ? 0
+      : EnchantFame.gainFrom(state.data, tally(), state.base, entry.missing).fame / entry.missing.length;
+    row.querySelector('.fame-coll-each').textContent = entry.done ? `${count(entry.value)} earned` : `${count(each)} a run`;
+    const strip = row.querySelector('.fame-coll-strip');
+    const key = entry.missing.join('|');
+    if (stripShown.get(strip) === key) return;
+    stripShown.set(strip, key);
+    const price = name => EnchantFame.firstCompletion(state.data.byName.get(name));
+    strip.innerHTML = [...entry.missing].sort((a, b) => price(a) - price(b)).map(name => tile(name, 'fame-coll-art')).join('');
+  }
 
   function renderCollections(view) {
     const rows = view.collections.filter(reachable);
@@ -351,13 +443,7 @@ var FamePage = (function () {
       const byId = new Map(rows.map(entry => [entry.id, entry]));
       for (const row of list.children) {
         const entry = byId.get(row.dataset.collection);
-        if (!entry) continue;
-        row.classList.toggle('is-done', entry.done);
-        row.classList.toggle('is-focus', state.focus.has(entry.id));
-        row.setAttribute('aria-pressed', String(state.focus.has(entry.id)));
-        row.style.setProperty('--fill', Math.round(entry.have / entry.wanted.length * 100) + '%');
-        row.title = collectionTitle(entry);
-        row.lastElementChild.textContent = entry.done ? '✓' : entry.missing.length;
+        if (entry) dressCollection(row, entry);
       }
       return;
     }
@@ -378,21 +464,17 @@ var FamePage = (function () {
       return a.missing.length - b.missing.length || b.value - a.value;
     });
 
-    // One line each. The progress is the row itself, filled from the left,
-    // so thirteen collections fit in the space four used to take.
-    paint('fameCollections', rows.map((entry, index) => {
-      const pct = Math.round(entry.have / entry.wanted.length * 100);
-      return `
-      <button type="button" class="fame-coll${entry.done ? ' is-done' : ''}${
-        state.focus.has(entry.id) ? ' is-focus' : ''}" data-collection="${html(entry.id)}"
-        aria-pressed="${state.focus.has(entry.id)}"
-        style="--fill:${pct}%; --i:${index}"
-        title="${html(collectionTitle(entry))}">
+    // The progress is the row itself, filled from the left, so thirteen
+    // collections fit in the space four used to take.
+    paint('fameCollections', rows.map((entry, index) => `
+      <button type="button" class="fame-coll" data-collection="${html(entry.id)}" style="--i:${index}">
         <span class="fame-coll-name">${html(entry.name)}</span>
+        <span class="fame-coll-strip" aria-hidden="true"></span>
         <span class="fame-coll-worth">${count(entry.absolute)}<small>+${entry.relative}%</small></span>
-        <span class="fame-coll-left">${entry.done ? '✓' : entry.missing.length}</span>
-      </button>`;
-    }).join(''), signature);
+        <span class="fame-coll-each"></span>
+        <span class="fame-coll-left"></span>
+      </button>`).join(''), signature);
+    [...list.children].forEach((row, index) => dressCollection(row, rows[index]));
   }
 
   function renderNext(view) {
@@ -405,7 +487,7 @@ var FamePage = (function () {
      * goal the player has not set.
      */
     const card = $('fameNextCard');
-    const best = EnchantFame.nextBest(state.data, state.done, state.base, 4,
+    const best = EnchantFame.nextBest(state.data, tally(), state.base, 4,
       state.avail, state.skipped, state.focus);
     card.hidden = !state.focus.size;
     if (card.hidden) return;
@@ -433,26 +515,30 @@ var FamePage = (function () {
      * its place in this list is said in words underneath instead, because it
      * is a claim on collections not finished yet rather than fame in hand.
      */
-    const names = list => list.slice(0, 2).map(entry => html(entry.name)).join(' and ')
-      + (list.length > 2 ? ` +${list.length - 2} more` : '');
+    // The first of them and how many more; the hover names them all.
+    const said = list => html(list[0].name) + (list.length > 1 ? ` +${list.length - 1} more` : '');
+    const all = list => html(list.map(entry => entry.name).join(', '));
 
     // Advice that has changed is worth a second look, so this one plays
     // whenever the four names are not the four that were there before.
     // A row is two controls, not one: the dungeon itself, and the small refusal
     // beside it. Nested buttons are not allowed, hence the wrapper.
-    paint('fameNext', best.map((entry, index) => `
+    paint('fameNext', best.map((entry, index) => {
+      const last = entry.unlocks.length > 0;
+      const why = last ? `finishes ${said(entry.unlocks)}` : said(entry.towards);
+      const full = last ? `finishes ${all(entry.unlocks)}` : `counts for ${all(entry.towards)}`;
+      return `
       <div class="fame-next-row" style="--i:${index}">
-        <button type="button" class="fame-next-pick" data-tick="${html(entry.name)}">
+        <button type="button" class="fame-next-pick" data-tick="${html(entry.name)}" title="${html(shown(entry.name))}: ${full}">
           ${tile(entry.name, 'fame-next-icon')}
-          <span class="fame-next-name">${html(shown(entry.name))}</span>
+          <span class="fame-next-said"><span class="fame-next-name">${html(shown(entry.name))}</span>
+          <span class="fame-next-why${last ? ' is-last' : ''}">${why}</span></span>
           <span class="fame-next-gain">${count(entry.first)}<small>fame</small></span>
-          <small class="fame-next-why">${entry.unlocks.length
-            ? `finishes ${names(entry.unlocks)}`
-            : `ticks ${entry.ticks === 1 ? 'a box in' : `${entry.ticks} boxes:`} ${names(entry.towards)}`}</small>
         </button>
         <button type="button" class="fame-next-skip" data-skip="${html(entry.name)}"
           title="Not this one — take it off the list" aria-label="Take ${html(shown(entry.name))} off the list">✕</button>
-      </div>`).join('') + aside,
+      </div>`;
+    }).join('') + aside,
       // Sorted, not in the order shown: ticking a dungeon somewhere else in
       // the realm shuffles what these four are worth relative to each other,
       // and the same four in a different order is not new advice. The list
@@ -475,11 +561,40 @@ var FamePage = (function () {
       + ` onerror="this.classList.add('no-art');this.src='${BLANK}'">`;
   }
 
+  /*
+   * The order of the tiles, decided when it is asked for and then held: by
+   * next reward a click changes the very figure it is ordered by, and the
+   * tile just clicked should not leave from under the cursor. Asking for the
+   * order again, or going to another character, sorts afresh.
+   */
+  let held = { key: '', order: new Map() };
+  function gridOrder() {
+    const key = state.sort + '/' + state.active;
+    if (held.key === key) return held.order;
+    const first = EnchantFame.firstCompletion;
+    const next = dungeon => EnchantFame.nextRung(dungeon, runsOf(dungeon.name)) || { at: 0, fame: 0 };
+    const by = {
+      name: () => 0,
+      // RealmEye's 1-to-10 rating. Easiest first, because that is the order
+      // you would actually do them in.
+      hard: (a, b) => (difficultyOf(a.name) || 99) - (difficultyOf(b.name) || 99),
+      // The best rung in reach, and of two that pay the same the fewer runs.
+      next: (a, b) => next(b).fame - next(a).fame
+        || (next(a).at - runsOf(a.name)) - (next(b).at - runsOf(b.name)),
+      // The game's own ranking of how hard a dungeon is, near enough.
+      fame: (a, b) => first(b) - first(a)
+    }[state.sort];
+    held = { key, order: new Map([...state.data.dungeons]
+      .sort((a, b) => by(a, b) || a.name.localeCompare(b.name)).map((dungeon, index) => [dungeon.name, index])) };
+    return held.order;
+  }
+
   function renderGrid(view) {
     const term = state.search.trim().toLowerCase();
     // Several collections can be the goal at once; the grid lights up
-    // everything any of them still wants.
-    const chosen = view.collections.filter(entry => state.focus.has(entry.id));
+    // everything any of them still wants. One already finished wants nothing,
+    // and lights nothing: the page would go dark at the moment it succeeds.
+    const chosen = view.collections.filter(entry => state.focus.has(entry.id) && !entry.done);
     const wanted = chosen.length ? new Set(chosen.flatMap(entry => entry.missing)) : null;
 
     const rows = state.data.dungeons
@@ -487,17 +602,8 @@ var FamePage = (function () {
       .filter(dungeon => !term || dungeon.name.toLowerCase().includes(term)
         || shown(dungeon.name).toLowerCase().includes(term))
       .filter(dungeon => !state.hideDone || !state.done.has(dungeon.name));
-    if (state.sort === 'name') rows.sort((a, b) => a.name.localeCompare(b.name));
-    else if (state.sort === 'hard') {
-      // RealmEye's 1-to-10 rating. Easiest first, because that is the order
-      // you would actually do them in.
-      rows.sort((a, b) => (difficultyOf(a.name) || 99) - (difficultyOf(b.name) || 99)
-        || a.name.localeCompare(b.name));
-    } else {
-      // By fame: the game's own ranking of how hard a dungeon is, near enough.
-      rows.sort((a, b) => EnchantFame.firstCompletion(b) - EnchantFame.firstCompletion(a)
-        || a.name.localeCompare(b.name));
-    }
+    const order = gridOrder();
+    rows.sort((a, b) => order.get(a.name) - order.get(b.name));
 
     $('fameTickedCount').textContent = chosen.length
       ? `${wanted.size} to go for ${chosen.length === 1 ? chosen[0].name : chosen.length + ' collections'}`
@@ -515,37 +621,53 @@ var FamePage = (function () {
      */
     const signature = rows.map(dungeon => dungeon.name).join('|');
     const grid = $('fameGrid');
-    if (rows.length && alreadyShowing('fameGrid', signature)) {
-      for (const tile of grid.children) {
-        const name = tile.dataset.dungeon;
-        if (!name) continue;
-        const on = state.done.has(name);
-        const needed = wanted ? wanted.has(name) : false;
-        tile.classList.toggle('is-done', on);
-        tile.classList.toggle('is-wanted', needed);
-        tile.classList.toggle('is-dim', Boolean(wanted) && !needed && !on);
-        tile.setAttribute('aria-pressed', String(on));
-      }
-      fitGrid();
-      return;
+    if (!rows.length || !alreadyShowing('fameGrid', signature)) {
+      paint('fameGrid', rows.length ? rows.map((dungeon, index) => `
+        <div class="fame-cell" style="--i:${index}">
+          <button type="button" class="fame-tile" data-dungeon="${html(dungeon.name)}">
+            <span class="fame-ladder">${dungeon.ladder.map(() => '<i></i>').join('')}</span>
+            ${tile(dungeon.name, 'fame-tile-art')}
+            <span class="fame-tile-name${shown(dungeon.name).length > 26 ? ' is-tight' : ''}">${html(shown(dungeon.name))}</span>
+            <span class="fame-tile-worth"></span>
+            <span class="fame-tile-check"></span>
+          </button>
+          <button type="button" class="fame-less" data-less="${html(dungeon.name)}" tabindex="-1" title="One rung back"
+            aria-label="${html(shown(dungeon.name))}: one rung back">−</button>
+        </div>`).join('') : '<p class="note">No dungeon matches that.</p>', signature);
     }
+    if (rows.length) [...grid.children].forEach((cell, index) => dressTile(cell.firstElementChild, rows[index], wanted));
+  }
 
-    paint('fameGrid', rows.length ? rows.map((dungeon, index) => {
-      const on = state.done.has(dungeon.name);
-      const needed = wanted ? wanted.has(dungeon.name) : false;
-      const dimmed = wanted && !needed && !on;
-      return `
-        <button type="button" class="fame-tile${on ? ' is-done' : ''}${needed ? ' is-wanted' : ''}${
-          dimmed ? ' is-dim' : ''}" data-dungeon="${html(dungeon.name)}" style="--i:${index}"
-          aria-pressed="${on}" title="${html(shown(dungeon.name))} — ${
-            count(EnchantFame.firstCompletion(dungeon))} fame the first time${difficultyOf(dungeon.name)
-            ? `, rated ${difficultyOf(dungeon.name)} out of 10` : ''}">
-          ${tile(dungeon.name, 'fame-tile-art')}
-          <span class="fame-tile-name">${html(shown(dungeon.name))}</span>
-          <span class="fame-tile-check">✓</span>
-        </button>`;
-    }).join('') : '<p class="note">No dungeon matches that.</p>', signature);
-    fitGrid();
+  /*
+   * What a tile says besides its portal and its name: the rungs climbed, the
+   * runs behind them, and the figure the grid is ordered by - what the next
+   * rung pays, or how hard the dungeon is out of ten.
+   */
+  function dressTile(cell, dungeon, wanted) {
+    const runs = runsOf(dungeon.name);
+    const needed = wanted ? wanted.has(dungeon.name) : false;
+    const hard = difficultyOf(dungeon.name);
+    const next = EnchantFame.nextRung(dungeon, runs);
+    const name = shown(dungeon.name);
+    cell.classList.toggle('is-done', runs > 0);
+    cell.classList.toggle('is-wanted', needed);
+    cell.classList.toggle('is-dim', Boolean(wanted) && !needed && !runs);
+    cell.setAttribute('aria-label', `${name}, ${runs} run${runs === 1 ? '' : 's'}${
+      next ? `, ${count(next.fame)} fame at ${next.at}` : ''}`);
+    // The last rung is paid again every hundred runs: how many times, said on its line.
+    const top = dungeon.ladder[dungeon.ladder.length - 1].at;
+    const paid = EnchantFame.rungs(dungeon).filter(at => at >= top && at <= runs).length;
+    cell.title = `${name}${hard ? `, difficulty ${hard} of 10` : ''}\n${dungeon.ladder.map(step =>
+      `${runs >= step.at ? '✓' : '–'} ${step.at} run${step.at === 1 ? '' : 's'}: ${count(step.fame)} fame${step.at === top && paid > 1 ? ' ×' + paid : ''}`).join('\n')}`;
+    [...cell.querySelector('.fame-ladder').children].forEach((pip, index) => {
+      pip.className = runs >= dungeon.ladder[index].at ? 'is-on'
+        : next && next.at === dungeon.ladder[index].at && runs ? 'is-next' : '';
+    });
+    cell.querySelector('.fame-tile-check').textContent = runs > 1 ? '✓' + runs : runs ? '✓' : '';
+    const worth = cell.querySelector('.fame-tile-worth');
+    worth.classList.toggle('is-hard', state.sort === 'hard');
+    worth.innerHTML = state.sort === 'hard' ? hard ? `${hard}<small>/10</small>` : '?'
+      : !next ? 'max' : runs ? `<small>${next.at}×</small> +${count(next.fame)}` : count(next.fame);
   }
 
   /* ---------------------------------------------------------------- *
@@ -747,22 +869,53 @@ var FamePage = (function () {
     if (state.renaming === gone.id) state.renaming = null;
     save();
     render();
-    offerBack(gone, index);
+    offerUndo(`Closed ${gone.name}.`, () => {
+      state.characters.splice(Math.min(index, state.characters.length), 0, gone);
+      wear(gone);
+    });
   }
 
-  function offerBack(gone, index) {
+  // Clearing loses as much as closing does, so it is offered back the same
+  // way - to the character it was taken from, whoever is on screen by then.
+  function clearTicks() {
+    const cleared = state.done.size;
+    if (!cleared && !state.skipped.size) return;
+    save();
+    const one = activeCharacter();
+    const before = { done: one.done, runs: one.runs, skipped: one.skipped };
+    state.done = new Set();
+    state.runs = new Map();
+    // The dungeons set aside go too. Leaving them would be state the page
+    // no longer shows anywhere, quietly shortening the suggestions.
+    state.skipped = new Set();
+    held.key = '';
+    save();
+    render();
+    const many = cleared || before.skipped.length;
+    offerUndo(`${cleared ? 'Cleared' : 'Put back'} ${many} dungeon${many === 1 ? '' : 's'}.`, () => {
+      // Beside what has been run since, which taking a clear back must not lose.
+      Object.assign(one, {
+        done: [...new Set([...before.done, ...one.done])],
+        runs: { ...one.runs, ...before.runs },
+        skipped: [...new Set([...before.skipped, ...one.skipped])]
+      });
+      if (one.id === state.active) wear(one);
+      held.key = '';
+    });
+  }
+
+  function offerUndo(said, undo) {
     const note = $('fameTabNote');
     if (!note) return;
     clearTimeout(undoTimer);
-    note.innerHTML = `Closed ${html(gone.name)}. `
-      + '<button type="button" class="link-button fame-undo" data-undo>Undo</button>';
+    note.innerHTML = html(said)
+      + ' <button type="button" class="link-button fame-undo" data-undo>Undo</button>';
     note.hidden = false;
     note.onclick = event => {
       if (!event.target.closest('[data-undo]')) return;
       hideNote();
       save();
-      state.characters.splice(Math.min(index, state.characters.length), 0, gone);
-      wear(gone);
+      undo();
       save();
       render();
     };
@@ -781,17 +934,65 @@ var FamePage = (function () {
   function render() {
     if (!state.data) return;
     renderTabs();
-    const view = EnchantFame.summarise(state.data, state.done, state.base);
+    const view = EnchantFame.summarise(state.data, tally(), state.base);
+    // A collection you could no longer finish should not still be a goal.
+    const open = new Set(view.collections.filter(reachable).map(entry => entry.id));
+    for (const id of state.focus) if (!open.has(id)) state.focus.delete(id);
     renderTotals(view);
     renderCollections(view);
     renderNext(view);
     renderGrid(view);
+    layGrid();
   }
 
-  function toggle(name) {
-    if (state.done.has(name)) state.done.delete(name); else state.done.add(name);
+  // One rung up the ladder of a dungeon, or one back down it.
+  function climb(name, up) {
+    const dungeon = state.data.byName.get(name);
+    if (!dungeon) return;
+    const runs = runsOf(name);
+    const next = EnchantFame.nextRung(dungeon, runs);
+    const to = up ? next ? next.at : runs : EnchantFame.rungBelow(dungeon, runs);
+    if (to) state.done.add(name); else state.done.delete(name);
+    if (to > 1) state.runs.set(name, to); else state.runs.delete(name);
     save();
     render();
+  }
+
+  /*
+   * Taking a rung back, however the hand asks for it: the − on the tile, a
+   * right click, a finger held down, or Backspace. A held finger also sends
+   * a menu or a click of its own on the way up, which is swallowed.
+   */
+  function watchGrid(grid) {
+    let press = 0, spent = false;
+    const back = name => { spent = true; climb(name, false); };
+    grid.addEventListener('pointerdown', event => {
+      spent = false;
+      clearTimeout(press);
+      const cell = event.target.closest('.fame-tile');
+      if (cell && event.pointerType !== 'mouse') press = setTimeout(() => back(cell.dataset.dungeon), 450);
+    });
+    for (const over of ['pointerup', 'pointercancel', 'pointerleave']) grid.addEventListener(over, () => clearTimeout(press));
+    grid.addEventListener('contextmenu', event => {
+      const cell = event.target.closest('.fame-cell');
+      if (!cell) return;
+      event.preventDefault();
+      clearTimeout(press);
+      if (!spent) back(cell.firstElementChild.dataset.dungeon);
+    });
+    grid.addEventListener('click', event => {
+      const less = event.target.closest('[data-less]');
+      const cell = event.target.closest('[data-dungeon]');
+      if (less) climb(less.dataset.less, false);
+      else if (cell && !(spent && event.detail)) climb(cell.dataset.dungeon, true);
+      spent = false;
+    });
+    grid.addEventListener('keydown', event => {
+      const cell = event.target.closest('[data-dungeon]');
+      if (!cell || !['Backspace', 'Delete', '-'].includes(event.key)) return;
+      event.preventDefault();
+      climb(cell.dataset.dungeon, false);
+    });
   }
 
   function init(text, assets, dungeonInfo, overrides) {
@@ -807,6 +1008,16 @@ var FamePage = (function () {
     }
     load();
     $('fameBase').value = state.base || '';
+    const next = document.createElement('option');
+    next.value = 'next';
+    next.textContent = 'By next reward';
+    $('fameSort').options[0].after(next);
+    $('fameLegend').innerHTML = '<span class="fame-ladder">'
+      + state.data.dungeons[0].ladder.map(step => `<i class="is-on"></i>${step.at}`).join(' ') + '</span> runs, each rung adds up';
+    $('fameLegend').title = 'The game lists every rung as a bonus of its own, so ten runs pay the first rung and the second.'
+      + '\nThe last one pays again every 100 runs, 20 times at most.'
+      + '\nClick a portal to climb, right-click or hold to step back.';
+    showChoices();
 
     const bar = $('fameTabs');
     bar.setAttribute('aria-label', 'Characters');
@@ -849,10 +1060,7 @@ var FamePage = (function () {
       state.search = event.target.value;
       render();
     });
-    $('fameGrid').addEventListener('click', event => {
-      const tile = event.target.closest('[data-dungeon]');
-      if (tile) toggle(tile.dataset.dungeon);
-    });
+    watchGrid($('fameGrid'));
     $('fameNext').addEventListener('click', event => {
       if (event.target.closest('[data-restore]')) {
         state.skipped.clear();
@@ -868,7 +1076,7 @@ var FamePage = (function () {
         return;
       }
       const row = event.target.closest('[data-tick]');
-      if (row) toggle(row.dataset.tick);
+      if (row) climb(row.dataset.tick, true);
     });
     $('fameCollections').addEventListener('click', event => {
       const row = event.target.closest('[data-collection]');
@@ -876,16 +1084,19 @@ var FamePage = (function () {
       // Clicking one you are already going for drops it.
       const id = row.dataset.collection;
       if (state.focus.has(id)) state.focus.delete(id); else state.focus.add(id);
+      save();
       render();
     });
     $('fameSort').addEventListener('change', event => {
       state.sort = event.target.value;
+      held.key = '';
+      save();
       render();
     });
     $('fameHideDone').addEventListener('click', event => {
       state.hideDone = !state.hideDone;
-      event.currentTarget.classList.toggle('on', state.hideDone);
-      event.currentTarget.setAttribute('aria-pressed', String(state.hideDone));
+      showChoices();
+      save();
       render();
     });
     document.querySelector('#pageFame .fame-avail').addEventListener('click', event => {
@@ -895,30 +1106,21 @@ var FamePage = (function () {
       // Never all off: an empty grid is a broken page, not a filter.
       if (state.avail.has(kind) && state.avail.size > 1) state.avail.delete(kind);
       else state.avail.add(kind);
-      button.classList.toggle('on', state.avail.has(kind));
-      // A collection you could no longer finish should not still be a goal.
-      if (state.focus.size) {
-        for (const entry of EnchantFame.summarise(state.data, state.done, state.base).collections) {
-          if (!reachable(entry)) state.focus.delete(entry.id);
-        }
-      }
-      render();
-    });
-    // The box changes size with the window, so the fit has to be found again.
-    let resizeWait = 0;
-    window.addEventListener('resize', () => {
-      cancelAnimationFrame(resizeWait);
-      resizeWait = requestAnimationFrame(fitGrid);
-    });
-
-    $('fameReset').addEventListener('click', () => {
-      state.done = new Set();
-      // The dungeons set aside go too. Leaving them would be state the page
-      // no longer shows anywhere, quietly shortening the suggestions.
-      state.skipped = new Set();
+      showChoices();
       save();
       render();
     });
+    // The box changes size with the window, and with the theme and the shape of
+    // the menu, so the fit has to be found again.
+    let resizeWait = 0;
+    const refit = () => {
+      cancelAnimationFrame(resizeWait);
+      resizeWait = requestAnimationFrame(layGrid);
+    };
+    window.addEventListener('resize', refit);
+    new MutationObserver(refit).observe(document.documentElement, { attributeFilter: ['data-ui-theme', 'data-ui-nav'] });
+
+    $('fameReset').addEventListener('click', clearTicks);
     render();
   }
 

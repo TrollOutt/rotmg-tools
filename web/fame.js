@@ -77,7 +77,8 @@
  * @property {FameCollectionSummary[]} towards
  * @property {number} ticks
  * @property {string} availability
- * @typedef {Set<string> | string[] | null | undefined} FameSelection
+ * The dungeons a character has completed: their names, or how many runs of each.
+ * @typedef {Map<string, number> | Set<string> | string[] | null | undefined} FameSelection
  */
 var EnchantFame = (function () {
   'use strict';
@@ -231,8 +232,64 @@ var EnchantFame = (function () {
   }
 
   /*
+   * The ladder, climbed.
+   *
+   * The client writes every rung as a bonus of its own, with its own fame and
+   * its own condition on the same count, and nothing that takes a lower one
+   * away: ten runs of a dungeon meet both the first rung and the second, and
+   * are paid both. The last one is marked repeatable and is earned again at
+   * every multiple of its count, up to its MaxRepeatCount - twenty on all of
+   * them in the client's own list.
+   */
+  const REPEATS = 20;
+
+  /** @param {Pick<FameDungeon, 'ladder'>} dungeon @returns {number[]} The runs at which it pays, lowest first. */
+  function rungs(dungeon) {
+    const steps = dungeon.ladder.map(entry => entry.at);
+    const top = steps[steps.length - 1];
+    for (let n = 2; top && n <= REPEATS; n++) steps.push(top * n);
+    return steps;
+  }
+
+  /** @param {Pick<FameDungeon, 'ladder'>} dungeon @param {number} at @returns {number} */
+  function rungFame(dungeon, at) {
+    const step = dungeon.ladder.find(entry => entry.at === at) || dungeon.ladder[dungeon.ladder.length - 1];
+    return step ? step.fame : 0;
+  }
+
+  /**
+   * What so many runs of a dungeon have paid, every rung reached added up.
+   * @param {Pick<FameDungeon, 'ladder'>} dungeon
+   * @param {number} runs
+   * @returns {number}
+   */
+  function ladderFame(dungeon, runs) {
+    return rungs(dungeon).filter(at => at <= runs).reduce((sum, at) => sum + rungFame(dungeon, at), 0);
+  }
+
+  /**
+   * The next rung up from so many runs, or null at the top of the ladder.
+   * @param {Pick<FameDungeon, 'ladder'>} dungeon
+   * @param {number} runs
+   * @returns {{at: number, fame: number} | null}
+   */
+  function nextRung(dungeon, runs) {
+    const at = rungs(dungeon).find(step => step > runs);
+    return at === undefined ? null : { at, fame: rungFame(dungeon, at) };
+  }
+
+  /** The rung below the one so many runs stand on, 0 off the ladder. @param {Pick<FameDungeon, 'ladder'>} dungeon @param {number} runs @returns {number} */
+  function rungBelow(dungeon, runs) {
+    const reached = rungs(dungeon).filter(at => at <= runs);
+    return reached.length > 1 ? reached[reached.length - 2] : 0;
+  }
+
+  /** @param {FameSelection} done @returns {Map<string, number> | Set<string>} */
+  const completed = done => done instanceof Map || done instanceof Set ? done : new Set(done || []);
+
+  /*
    * Where a player stands, given the dungeons they have completed at least once
-   * and the base fame of the character.
+   * and the base fame of the character. A plain list of names is one run each.
    *
    * "Earned" counts what those completions are already worth; "remaining" is
    * what finishing every collection would add. The percentages are turned into
@@ -245,11 +302,15 @@ var EnchantFame = (function () {
    * @returns {FameSummary}
    */
   function summarise(data, done, baseFame) {
-    const ticked = done instanceof Set ? done : new Set(done || []);
+    const ticked = completed(done);
     const base = Number(baseFame) || 0;
 
     let earnedFlat = 0;
-    for (const dungeon of data.dungeons) if (ticked.has(dungeon.name)) earnedFlat += firstCompletion(dungeon);
+    for (const dungeon of data.dungeons) {
+      if (!ticked.has(dungeon.name)) continue;
+      earnedFlat += ticked instanceof Map
+        ? ladderFame(dungeon, ticked.get(dungeon.name) || 0) : firstCompletion(dungeon);
+    }
 
     const collections = data.collections.map(collection => {
       const wanted = collection.needs.map(need => need.what);
@@ -314,6 +375,32 @@ var EnchantFame = (function () {
   }
 
   /*
+   * What running these dungeons once each would really add.
+   *
+   * Asked of the whole sum rather than added up from the collections one is
+   * going for: the forty-nine runs of Hero of the Nexus finish eight smaller
+   * collections on the way, and their fame arrives with it.
+   */
+  /**
+   * @param {FameDataset} data
+   * @param {FameSelection} done
+   * @param {number | string | null} baseFame
+   * @param {Iterable<string>} names
+   * @returns {{fame: number, finishes: FameCollectionSummary[]}}
+   */
+  function gainFrom(data, done, baseFame, names) {
+    const now = completed(done);
+    const then = new Map([...data.dungeons].filter(dungeon => now.has(dungeon.name))
+      .map(dungeon => [dungeon.name, now instanceof Map ? now.get(dungeon.name) || 0 : 1]));
+    for (const name of names) if (!then.has(name)) then.set(name, 1);
+    const before = summarise(data, now, baseFame), after = summarise(data, then, baseFame);
+    return {
+      fame: after.total - before.total,
+      finishes: after.collections.filter((entry, index) => entry.done && !before.collections[index].done)
+    };
+  }
+
+  /*
    * The dungeons to do next, for the collections you picked.
    *
    * This answers one question and not another. Not "what is the best use of
@@ -346,14 +433,14 @@ var EnchantFame = (function () {
    * @param {number | null} [limit]
    * @param {Set<string> | null} [allow]
    * @param {Set<string> | null} [skip]
-   * @param {FameSelection} [focus]
+   * @param {Set<string> | string[] | null} [focus] the collections gone for, by id
    * @returns {FameRecommendation[]}
    */
   function nextBest(data, done, baseFame, limit, allow, skip, focus) {
     const picked = focus instanceof Set ? focus : new Set(focus || []);
     if (!picked.size) return [];
 
-    const ticked = done instanceof Set ? done : new Set(done || []);
+    const ticked = completed(done);
     const state = summarise(data, ticked, baseFame);
     const byId = new Map(state.collections
       .filter(entry => picked.has(entry.id) && !entry.done)
@@ -391,7 +478,7 @@ var EnchantFame = (function () {
       .slice(0, limit || 5);
   }
 
-  return { parse, summarise, nextBest, firstCompletion };
+  return { parse, summarise, gainFrom, nextBest, firstCompletion, rungs, ladderFame, nextRung, rungBelow };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = EnchantFame;
