@@ -2802,10 +2802,23 @@
     const text = ((root.dataset.said || '') || (r.about || '').replace(/\r?\n/g, ' ')).trim();
     return '<header class="pg-hero"><div class="pg-stage">' + (r.kind === 'enemy' ? alive(r, 96) : art(r, 96)) + '</div>'
       + '<div class="pg-id"><p class="pg-eyebrow">' + eyebrow.map((e, i) => '<span' + (i ? ' class="pg-tier is-' + (tone || 't') + '"' : '') + '>' + e + '</span>').join('') + '</p>'
-      + '<h2 class="pg-name' + (tone ? ' is-' + tone : '') + '">' + esc(r.said || r.name) + '</h2>'
+      + '<h2 class="pg-name' + (tone ? ' is-' + tone : '') + '"' + twinSay(r) + '>' + esc(r.said || r.name) + '</h2>'
       + (chips ? '<div class="pg-who">' + chips + '</div>' : '')
       + (text ? '<p class="pg-desc">' + esc(text) + '</p>' : '') + '</div></header>';
   }
+
+  /* The steps of a set, added up: from how many worn, up to how many, and what they come to together. */
+  const WORN = { 2: 'Two', 3: 'Three', 4: 'Four' };
+  function setSteps(r) {
+    const steps = Object.entries(r.steps || {}).sort((a, b) => a[0] - b[0]), sum = {};
+    for (const [, adds] of steps) for (const [k, v] of Object.entries(adds)) sum[k] = (sum[k] || 0) + v;
+    return { from: steps.length ? +steps[0][0] : 0, full: steps.length ? +steps[steps.length - 1][0] : 0, sum };
+  }
+  // Everybody an event brings out: those it calls at a mark of the realm's score, and those of its waves.
+  const crowdOf = e => new Set([...e.spawns.map(s => s.id || s.name), ...(e.waves || []).flatMap(w => w.enemies.map(x => x.id))].filter(Boolean));
+
+  // The lists of the Index rank and describe gear by the card's own sums (web/index-browse.js).
+  Object.assign(window.RealmCardExtras, { dps: dpsOf, shots: shotsOf, set: setSteps, crowd: crowdOf });
 
   /* -- each kind: its eyebrow, its chips, its figures, its parts -- */
   const KINDS = {
@@ -2848,19 +2861,6 @@
       if (deals && rowsOf(deals).some(row => !/immune/i.test(row.label))) parts.push(deals);
       return { eyebrow: ['Enemy'].concat(role ? [role] : []), chips, figs, parts, keep: [/^Links|^Tags|^Drops|^Where to find it|^Combat|^Status effects/] };
     },
-  /* The steps of a set, added up: from how many worn, up to how many, and what they come to together. */
-  const WORN = { 2: 'Two', 3: 'Three', 4: 'Four' };
-  function setSteps(r) {
-    const steps = Object.entries(r.steps || {}).sort((a, b) => a[0] - b[0]), sum = {};
-    for (const [, adds] of steps) for (const [k, v] of Object.entries(adds)) sum[k] = (sum[k] || 0) + v;
-    return { from: steps.length ? +steps[0][0] : 0, full: steps.length ? +steps[steps.length - 1][0] : 0, sum };
-  }
-  // Everybody an event brings out: those it calls at a mark of the realm's score, and those of its waves.
-  const crowdOf = e => new Set([...e.spawns.map(s => s.id || s.name), ...(e.waves || []).flatMap(w => w.enemies.map(x => x.id))].filter(Boolean));
-
-  // The lists of the Index rank and describe gear by the card's own sums (web/index-browse.js).
-  Object.assign(window.RealmCardExtras, { dps: dpsOf, shots: shotsOf, set: setSteps, crowd: crowdOf });
-
     set(r, root, blocks) {
       const f = facts(r), pieces = (r.pieces || []).map(p => rec('item:' + p)).filter(Boolean);
       const cls = linkIds(blocks, /^Class/i).filter(x => x.kind === 'class');
@@ -2874,7 +2874,7 @@
       const bonus = blocks.get('Set bonus'); if (bonus) parts.push(bonus);
       const skin = blocks.get('Full set skin'), stage = skin && skin.querySelector('.fc2-bigart');
       if (skin && !stage) parts.push(skin);
-      const src = gearSource(r); if (src) parts.push(node(src).firstElementChild);
+      const src = gearSource(r, pieces); if (src) parts.push(node(src).firstElementChild);
       const note = blocks.get('Notes'); if (note) parts.push(note);
       return { eyebrow: ['Set'].concat(f.set_generation ? [esc(f.set_generation)] : []), chips: cls.map(c => chipOf(c, 24)).join('') + (f.soulbound ? '<span class="pg-chip">Soulbound</span>' : ''), figs, parts, stage, keep: [/^Links|^Other data|^Tags|^Where to get it|^Pieces|^Full set skin/] };
     },
@@ -2905,7 +2905,7 @@
       const t = tierOf(r);
       const parts = [];
       const special = gearSpecial(r, root, blocks); if (special) parts.push(node(special).firstElementChild);
-      const src = gearSource(r, pieces); if (src) parts.push(node(src).firstElementChild);
+      const src = gearSource(r); if (src) parts.push(node(src).firstElementChild);
       const craft = gearCraft(r, root, null);
       if (craft && /pc-recipe|pc-slot/.test(craft)) { const el = node(craft).firstElementChild; const figs = el.querySelector('.pc-figs'); if (figs) figs.remove(); parts.push(el); }
       for (const b of blocks.values()) if (/^Facts/.test(titleOf(b))) parts.push(b);
@@ -2937,7 +2937,7 @@
         const said = x.textContent.replace(it.name, '').trim();
         return itemTile(it, 40, esc(said));
       }).join('') + '</div>';
-      const figs = [figure('It is', bad ? 'Harmful' : 'Helpful', bad ? 'to whoever carries it' : 'to whoever carries it', null, bad ? '#ff6b6b' : '#6ee07a'),
+      const figs = [figure('It is', bad ? 'Harmful' : 'Helpful', 'to whoever carries it', null, bad ? '#ff6b6b' : '#6ee07a'),
         figure('Gear', String(count(hurt) + count(help)), 'that inflicts or grants it'),
         figure('Creatures', String(count(beasts)), 'that inflict it')];
       const parts = [];
@@ -2945,7 +2945,7 @@
       if (hurt) parts.push(sec('Gear that inflicts it <small>' + count(hurt) + '</small>', gearTiles(hurt)));
       if (help) parts.push(sec('Gear that grants it <small>' + count(help) + '</small>', gearTiles(help)));
       if (beasts) { const list = [...beasts.querySelectorAll('[data-open]')].map(x => rec(x.dataset.open)).filter(Boolean); parts.push(sec('Creatures that inflict it <small>' + count(beasts) + '</small>', faceRow(list, 32, 40))); }
-      return { eyebrow: ['Status effect'], chips: '', figs, parts, keep: [/^Links|^Tags|^Gear that|^Creatures that/], art: statusArt(r.name, 72) };
+      return { eyebrow: ['Status effect'], chips: '', figs, parts, quiet: true, keep: [/^Links|^Tags|^Gear that|^Creatures that/], art: statusArt(r.name, 72) };
     },
     event(r, root, blocks) {
       const e = r.event, face = r.artOf && rec(r.artOf);
@@ -2954,7 +2954,7 @@
       const first = e.begins !== undefined ? e.begins : marks[0];
       const figs = [
         figure('First mark', first !== undefined ? first + '%' : 'not known', e.begins !== undefined ? 'of the realm’s score, where it begins' : 'of the realm’s score'),
-        figure('Creatures', String(e.spawns.length), 'it brings out'),
+        figure('Creatures', String(crowdOf(e).size), 'it brings out'),
         e.waves ? figure('Waves', String(e.waves.length), 'declared by the client, Adept then Veteran')
           : figure('Marks', String(marks.length), marks.length ? marks.slice(0, 6).join('%, ') + '%' + (marks.length > 6 ? '…' : '') : 'none given')
       ];
@@ -2979,11 +2979,10 @@
       const skins = (r.inLinks || []).filter(l => l[0] === 'worn by').map(l => rec(l[1])).filter(Boolean);
       const figs = ['<div class="pg-fig pg-stats pk-wide"><span class="pg-fig-l">At its best (8/8)</span><div>' + statChips(top, false) + '</div></div>'];
       const parts = [];
-      const stats = [...blocks.values()].find(b => /^Stats/.test(titleOf(b))); if (stats) parts.push(stats);
       if (kit.length) parts.push(sec('Starts with', '<div class="pd-tiles">' + kit.map(it => itemTile(it, 44)).join('') + '</div>'));
       const vs = [...blocks.values()].find(b => /^Against all/.test(titleOf(b))); if (vs) parts.push(vs);
       if (skins.length) parts.push(sec('Its skins <small>' + skins.length + '</small>', faceRow(skins, 32, 30)));
-      return { eyebrow: ['Class'], chips: '', figs, parts, keep: [/^Links|^Other data|^Tags/] };
+      return { eyebrow: ['Class'], chips: '', figs, parts, keep: [/^Links|^Other data|^Tags|^Stats/] };
     }
   };
 
