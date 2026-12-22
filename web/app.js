@@ -4003,6 +4003,31 @@ function dressNewsBell(index) {
   const text = bell.querySelector('.news-bell-text'), kick = bell.querySelector('.news-bell-kick');
   if (text && notes.title) text.textContent = notes.title;
   if (kick && notes.subtitle) kick.textContent = notes.subtitle.split(' — ')[0];
+  const art = bell.querySelector('.news-bell-art');
+  if (art) art.replaceChildren(...newsFaces(index).map(one => {
+    const pic = document.createElement('span'), zoom = 24 / Math.max(one.tile, one.height);
+    const url = (BUNDLE && BUNDLE.whatsNew && BUNDLE.whatsNew.art && BUNDLE.whatsNew.art[one.file]) || 'assets/whats-new/' + one.file;
+    pic.style.cssText = 'width:' + one.tile * zoom + 'px;height:' + one.height * zoom + 'px;background-size:' + one.tile * one.frames * zoom + 'px 100%';
+    pic.style.backgroundImage = 'url("' + url + '")';
+    return pic;
+  }));
+}
+
+/* Three pictures of what the update brought: a piece of gear of each kind first, then whatever else it has. No picture twice. */
+function newsFaces(index) {
+  const drawers = (index && index.drawers) || {}, found = [], seen = new Set();
+  const kinds = ['weapons', 'abilities', 'armour', 'rings', 'skins', 'equipment', 'places'];
+  const lists = kinds.map(kind => ((drawers[kind] && drawers[kind].added) || [])
+    .map(one => one && one.sprite && one.sprite.clips && one.sprite.clips.stand)
+    .filter(clip => clip && clip.file && clip.tile > 0 && clip.height > 0 && clip.frames > 0));
+  for (let turn = 0; found.length < 3 && lists.some(list => list.length > turn); turn++) {
+    for (const list of lists) {
+      const clip = list[turn];
+      if (!clip || seen.has(clip.file) || found.length === 3) continue;
+      seen.add(clip.file); found.push(clip);
+    }
+  }
+  return found;
 }
 
 /*

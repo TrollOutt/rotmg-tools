@@ -2465,6 +2465,10 @@ body.globe-wide .home-card-film { background-position-x: 45%; }
 .news-bell:hover { background: rgba(255,203,112,.13); border-color: rgba(255,203,112,.5); transform: translateY(-1px); }
 .news-bell:focus-visible { outline: 2px solid #ffcb70; outline-offset: 3px; }
 .news-bell-glyph { font-size: 1rem; line-height: 1; animation: news-ring 6s ease-in-out infinite; transform-origin: 50% 15%; }
+/* Three things the update brought, in the game's own pixels (app.js, dressNewsBell). */
+.news-bell-art { display: flex; align-items: center; gap: 7px; }
+.news-bell-art:empty { display: none; }
+.news-bell-art span { flex: none; background-repeat: no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 3px rgb(0 0 0 / .8)); }
 .news-bell-words { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; line-height: 1.15; }
 .news-bell-kick { font-family: var(--mono); font-size: .6rem; letter-spacing: .16em; text-transform: uppercase; color: #ffcb70; }
 .news-bell-text { font-size: 1rem; font-weight: 600; color: var(--title); }
