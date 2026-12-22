@@ -2785,7 +2785,7 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .pl-read h2 { font-size: 1.9em; }
 .pl-read .pj { font-size: 1.02em; margin: 4px 0 18px; }
 .pl-read .pts { gap: 10px; max-width: 46em; }
-.pl-read .pts p { padding: 10px 16px; line-height: 1.6; background: rgb(var(--hi-rgb) / .035); border-left: 2px solid rgb(var(--s-hi) / .55); border-radius: 0 10px 10px 0; }
+.pl-read .pts p { padding: 10px 16px; line-height: 1.6; background: rgb(var(--hi-rgb) / .035); border: 1px solid rgb(var(--s-lo) / .4); border-radius: 10px; }
 .pl-row.has-card { cursor: pointer; }
 .pl-row.has-card:hover { background: rgb(var(--s-glow) / .07); }
 
