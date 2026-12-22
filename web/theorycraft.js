@@ -220,8 +220,12 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     return out;
   }
 
+  /* No question answered: the whole catalogue, and the questions still to be asked if Personalized is wanted. */
+  const everyItem = () => ({ version: 3, mode: 'best', selection: 'manual', difficulty: null,
+    zones: [], biomeRanks: ['Rookie'] });
+
   function editProfile() {
-    profileDraft = profile ? JSON.parse(JSON.stringify(profile))
+    profileDraft = profile && (profile.zones.length || profile.selection !== 'manual') ? JSON.parse(JSON.stringify(profile))
       : { version: 3, mode: 'personal', selection: 'difficulty', difficulty: 1,
         zones: BuildProgression.forDifficulty(access, 1), biomeRanks: ['Rookie'], excluded: [] };
     drawWelcome();
@@ -453,7 +457,8 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
       + '</div><p class="tc-zone-empty" id="tcZoneEmpty-dungeon"' + (dungeons.length ? ' hidden' : '')
       + '>No selected dungeons match this search.</p></section>'
       + '<div class="tc-welcome-footer"><span id="tcProfilePreview"></span><div>'
-      + (profile ? '<button type="button" id="tcProfileCancel" class="tc-undo">Cancel</button>' : '')
+      + (profile ? '<button type="button" id="tcProfileCancel" class="tc-undo">Cancel</button>'
+        : '<button type="button" id="tcProfileAll" class="tc-undo" title="Best possible: the whole catalogue, wherever it drops. Personalized can be set up later.">Use every item</button>')
       + '<button type="button" id="tcProfileSave" class="tc-run">' + (profile ? 'Save progression' : 'Start crafting') + '</button></div></div>';
     updateProfilePreview();
     startFilms(el('tcWelcome'));
@@ -531,6 +536,8 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     el('tcWelcome').addEventListener('cancel', event => {
       event.preventDefault();
       if (profile) { profileDraft = null; drawProgress(); el('tcEditProfile').focus(); }
+      // Left without an answer: every item for this visit, and asked again on the next.
+      else { profile = everyItem(); profileDraft = null; paint(); }
     });
     el('tcWelcome').addEventListener('close', () => {
       // Native dialogs may still close on Escape in some embedded browsers.
@@ -572,6 +579,9 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
         const valid = BuildProgression.normalize(profileDraft, access);
         if (!valid || (valid.mode === 'personal' && !access)) return;
         saveProfile(valid); profileDraft = null; paint(); el('tcEditProfile').focus();
+      } else if (target.id === 'tcProfileAll') {
+        saveProfile(everyItem()); profileDraft = null; paint();
+        el('tcProgress').querySelector('[data-access-mode="best"]').focus();
       } else if (target.id === 'tcProfileCancel') {
         profileDraft = null; drawProgress(); el('tcEditProfile').focus();
       } else if (target.id === 'tcRetryAccess') {
@@ -4051,9 +4061,15 @@ const TINT = {
    * A build is a thing you want to show somebody, or take to the other tool,
    * and neither is possible while it lives only in this browser's storage. So
    * it goes in the address: the four items, what is on them, the class, what
-   * is being fought, and nothing else - no damage figure, no cost, nothing
-   * calculated. Whoever opens the link works it out again from the same
-   * declarations, which is the only way two tools can agree.
+   * is being fought - no damage figure, no cost, nothing calculated. Whoever
+   * opens the link works it out again from the same declarations, which is the
+   * only way two tools can agree.
+   *
+   * And whatever else the figures were read with, when it is not what a new
+   * build has: the name (n), what the damage counts (d), the party's effects
+   * (a), the goals with their shares and which are held (o), the slots of each
+   * item (s). Without them the sender read 21,401 and the reader 12,527. A
+   * link with none of them, as every one was before, reads as it always did.
    *
    * Plain JSON in base64url. Not a secret, not signed, and never executed:
    * every name in it is looked up in the catalogue and dropped if it is not
@@ -4078,6 +4094,7 @@ const TINT = {
   };
   const renamedEnch = said => RENAMED_ENCH[said] || said;
 
+  const defaultName = klass => klass + ' build';
   function packBuild(state) {
     const gear = HANDS.map(([hand]) => {
       const worn = state.gear[hand] || {};
@@ -4092,6 +4109,18 @@ const TINT = {
       r: distanceOf(state),
       m: state.maxed ? 1 : 0, e: state.exalt ? 1 : 0
     };
+    const name = String(state.name || '').trim();
+    if (name && name !== defaultName(state.klass)) say.n = name;
+    if (state.damage && state.damage !== 'weapon') say.d = state.damage;
+    const up = Object.keys(state.assume || {}).filter(one => state.assume[one]);
+    if (up.length) say.a = up;
+    const goals = sharesOf(state);
+    if (goals.length > 1 || goals[0].goal.id !== 'dps') {
+      say.o = goals.map(one => [one.goal.id, Math.round(one.part * 100)]
+        .concat(heldShare(state, one.goal.id) ? 1 : []));
+    }
+    const slots = HANDS.map(([hand]) => (state.gear[hand] || {}).slots ?? 4);
+    if (slots.some(n => n !== 4)) say.s = slots;
     const raw = JSON.stringify(say);
     // Base64url: an address can carry it, and nothing in it needs escaping.
     return btoa(unescape(encodeURIComponent(raw)))
@@ -4111,14 +4140,28 @@ const TINT = {
     start.maxed = said.m !== 0;
     start.exalt = said.e !== 0;
     if (known(data.byBoss, said.t)) start.boss = said.t;
+    if (DAMAGES.some(([id]) => id === said.d)) start.damage = said.d;
+    for (const one of Array.isArray(said.a) ? said.a : []) if (DPS_EFFECTS.includes(one)) start.assume[one] = true;
+    const goals = (Array.isArray(said.o) ? said.o : [])
+      .filter((one, i, all) => Array.isArray(one) && GOALS.some(goal => goal.id === one[0])
+        && all.findIndex(other => Array.isArray(other) && other[0] === one[0]) === i);
+    if (goals.length) {
+      start.goals = goals.map(one => one[0]);
+      for (const [id, share, held] of goals) {
+        if (goals.length > 1 && share >= 1 && share <= 100) start.share[id] = Math.round(share);
+        if (held) start.pinned[id] = true;
+      }
+    }
     const gear = Array.isArray(said.g) ? said.g : [];
     HANDS.forEach(([hand], i) => {
       const one = gear[i];
+      const slots = Array.isArray(said.s) && Number.isInteger(said.s[i]) && said.s[i] >= 0 && said.s[i] <= 4 ? said.s[i] : 4;
       if (!Array.isArray(one) || !known(data.byItem, one[0]) || data.byItem[one[0]].hand !== hand) return;
       start.gear[hand] = {
         name: one[0],
-        slots: 4,
+        slots,
         ench: [0, 1, 2, 3].map(at => {
+          if (at >= slots) return null;
           const name = renamedEnch((Array.isArray(one[1]) ? one[1] : [])[at]);
           if (typeof name !== 'string' || !data.enchants.some(e => e.name === name)) return null;
           if (!canEnchant(one[0])) return null;
@@ -4128,7 +4171,7 @@ const TINT = {
         })
       };
     });
-    start.name = data.byClass[said.k].name + ' build';
+    start.name = (typeof said.n === 'string' && said.n.trim().slice(0, 40)) || defaultName(data.byClass[said.k].name);
     return start;
   }
 
@@ -4138,6 +4181,40 @@ const TINT = {
     if (at < 0) return null;
     const token = String(location.hash).slice(at + 6).split('&')[0];
     return token ? unpackBuild(token) : null;
+  }
+
+  /* The address without its build. Replaced in place, so nothing else on the site takes it for a move. */
+  let inAddress = '';
+  function writeAddress(token) {
+    inAddress = token || '';
+    try { history.replaceState(history.state, '', '#theory' + (token ? '?build=' + token : '')); }
+    catch (e) { /* a page opened from a file may not be allowed to */ }
+  }
+
+  /*
+   * A build carried in by the address, on every arrival and not only the
+   * first: the page may have been open for an hour when the link is followed.
+   *
+   * It wins over what was left here last time - somebody following a link came
+   * to see that build - and arrives as a tab of its own, so it cannot take
+   * anybody's work away from them. The address is then put back to the page's
+   * own: read again on a reload, it brought the build back as it was sent, on
+   * top of whatever had been changed since.
+   */
+  function takeAddress(alone) {
+    let shared = null;
+    try { shared = buildFromAddress(); } catch (e) { shared = null; }
+    if (!shared) return false;
+    const token = packBuild(shared);
+    const had = tabs.findIndex(one => { try { return packBuild(one) === token; } catch (e) { return false; } });
+    if (alone) { tabs = [shared]; onTab = 0; }
+    else if (had >= 0) onTab = had;
+    else { tabs.push(shared); onTab = tabs.length - 1; }
+    build = tabs[onTab];
+    before = null;
+    writeAddress('');
+    keep();
+    return true;
   }
 
   /* ---------------- tabs, kept the way the enchanter keeps them ---------------- */
@@ -4153,6 +4230,8 @@ const TINT = {
       ids.add(one.id);
     }
     noteBuildStats();
+    // A link left in the address for want of a clipboard is of the build as it was: gone once that changes.
+    if (inAddress && packBuild(build) !== inAddress) writeAddress('');
     try {
       localStorage.setItem(STORE, JSON.stringify({ tabs, onTab }));
     } catch (e) { /* a private window, or storage turned off */ }
@@ -4884,14 +4963,11 @@ const TINT = {
         const at = location.href.split('#')[0] + '#theory?build=' + token;
         const said = word => { link.textContent = word;
           setTimeout(() => { link.textContent = 'copy a link'; }, 2200); };
-        /*
-         * Written into the address whether or not the clipboard co-operates,
-         * so the link is always there to be copied by hand.
-         */
-        location.hash = 'theory?build=' + token;
+        // In the address bar only where the clipboard will not take it, to be copied by hand.
+        const byHand = () => { writeAddress(token); said('in the address bar'); };
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(at).then(() => said('copied'), () => said('in the address bar'));
-        } else said('in the address bar');
+          navigator.clipboard.writeText(at).then(() => said('copied'), byHand);
+        } else byHand();
       });
     }
 
@@ -5262,7 +5338,8 @@ const TINT = {
         + sheetStyleUrl((bundle && bundle.indexSheet) || 'assets/index/sheet.png') + ')');
     }
     fillPickers();
-    if (!recall()) tabs = [fresh('Wizard')];
+    const nothingKept = !recall();
+    if (nothingKept) tabs = [fresh('Wizard')];
     /*
      * A build kept from an older visit may name a class, an item, an
      * enchantment or an enemy the game has since renamed or taken away, on any
@@ -5285,27 +5362,8 @@ const TINT = {
     }
     wire();
     wireProgress();
-    /*
-     * And a build carried in by the address wins over what was left here
-     * last time - somebody following a link came to see that build, not the
-     * one they were working on. It arrives as a new tab so it cannot take
-     * anybody's work away from them.
-     */
-    let shared = null;
-    try { shared = buildFromAddress(); } catch (e) { shared = null; }
-    if (shared) {
-      /*
-       * Reloading the page reads the same address again. The build it carries
-       * is already here from the first time unless the reader changed it, so
-       * that tab is shown rather than a second copy added on every reload.
-       */
-      const token = packBuild(shared);
-      const had = tabs.findIndex(one => { try { return packBuild(one) === token; } catch (e) { return false; } });
-      if (had >= 0) onTab = had;
-      else { tabs.push(shared); onTab = tabs.length - 1; }
-      build = tabs[onTab];
-      keep();
-    }
+    /* Somebody sent a build to a first visitor sees it, whole catalogue and all, before being asked anything. */
+    if (takeAddress(nothingKept) && !profile) profile = everyItem();
     paint();
     if (!profile) editProfile();
     keepPainting();
@@ -5324,6 +5382,10 @@ const TINT = {
   function start() {
     if (started) {
       resumeMotion();
+      if (takeAddress(false)) {
+        if (!profile) { profile = everyItem(); profileDraft = null; }
+        paint();
+      }
       openWantedBuild();
       return Promise.resolve(true);
     }

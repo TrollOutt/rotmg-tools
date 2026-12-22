@@ -72,4 +72,58 @@ module.exports = function buildCases() {
     assert.equal(t.bareOf(dressed).gear.weapon.slots, 0);
     assert.equal(t.optimise(t.bareOf(dressed), dps).state.gear.weapon.ench.filter(Boolean).length, 0);
   }
+
+  /* A link reads as its sender read it, and a link from before reads as it always did. */
+  {
+    const base64 = { btoa: value => Buffer.from(value, 'binary').toString('base64'),
+      atob: value => Buffer.from(value, 'base64').toString('binary') };
+    const said = token => JSON.parse(base64.atob(token.replace(/-/g, '+').replace(/_/g, '/')));
+    const kept = new Map(), location = { hash: '#theory' };
+    const history = { state: null, replaceState(_, __, to) { location.hash = to; } };
+    const t = page({ ...base64, location, history,
+      localStorage: { getItem: key => kept.get(key) || null, setItem: (key, value) => kept.set(key, value) } });
+    const state = t.fresh('Wizard');
+    assert.deepEqual(Object.keys(said(t.packBuild(state))).sort(), ['e', 'g', 'k', 'm', 'r', 't', 'v'],
+      'a build with nothing special about it makes the link it always made');
+    state.name = 'My DPS wizard'; state.damage = 'all'; state.boss = 'Marble Colossus';
+    state.assume = { Berserk: true, Damaging: true, Curse: false };
+    state.goals = ['dps', 'stat:hp']; state.share = { dps: 70, 'stat:hp': 30 }; state.pinned = { 'stat:hp': true };
+    const staff = t.enchantsFor('Staff of Iceblast', [], 0).find(one => one.mul);
+    state.gear.weapon = { name: 'Staff of Iceblast', slots: 2, ench: [null, staff.id, null, null] };
+    const back = t.unpackBuild(t.packBuild(state));
+    for (const key of ['name', 'damage', 'goals', 'share', 'pinned', 'boss', 'gear', 'maxed', 'exalt'])
+      assert.deepEqual(plain(back[key]), plain(state[key]), key);
+    assert.deepEqual(plain(back.assume), { Berserk: true, Damaging: true });
+    const read = one => t.numbersFor(one, 50).chosen;
+    assert.equal(read(back), read(state), 'the reader sees the number the sender saw');
+    // Nothing in a link is taken on trust.
+    const odd = t.unpackBuild(base64.btoa(JSON.stringify({ v: 1, k: 'Wizard', g: [], n: 7, d: 'constructor',
+      a: ['Berserk', 'Nonsense', 4], o: [['nope', 50], 'x', ['dps', 900], ['dps', 5]], s: [9, -1, 'a'] })));
+    assert.equal(odd.name, 'Wizard build'); assert.equal(odd.damage, undefined);
+    assert.deepEqual(plain(odd.assume), { Berserk: true });
+    assert.deepEqual([plain(odd.goals), plain(odd.share)], [['dps'], {}]);
+    assert.ok(Object.values(odd.gear).every(worn => worn.slots === 4));
+
+    // Followed with the page already open: a tab of its own, shown, and read once.
+    const mine = t.fresh('Knight');
+    kept.set('rotmg.theorycraft.v1', JSON.stringify({ tabs: [mine], onTab: 0 }));
+    t.recall(); t.recalled();
+    location.hash = '#theory?build=' + t.packBuild(state);
+    assert.equal(t.takeAddress(false), true);
+    let now = t.tabsNow();
+    assert.deepEqual([now.tabs.length, now.onTab, now.build.klass, now.build.name], [2, 1, 'Wizard', 'My DPS wizard']);
+    assert.equal(location.hash, '#theory', 'a reload must not bring the sent build back over what was changed');
+    now.build.gear.weapon.ench[1] = null; t.keep();
+    assert.equal(t.takeAddress(false), false);
+    assert.equal(t.tabsNow().tabs.length, 2);
+    // The same link again, while its tab is as it was sent, shows that tab.
+    now.build.gear.weapon.ench[1] = staff.id; t.keep();
+    location.hash = '#theory?build=' + t.packBuild(state);
+    t.takeAddress(false);
+    assert.equal(t.tabsNow().tabs.length, 2);
+    // A first visitor has the build that was sent, and no empty one beside it.
+    location.hash = '#theory?build=' + t.packBuild(state);
+    t.takeAddress(true);
+    assert.deepEqual([t.tabsNow().tabs.length, t.tabsNow().build.klass], [1, 'Wizard']);
+  }
 };
