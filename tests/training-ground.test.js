@@ -57,7 +57,7 @@ assert.equal(context.loadBest(plain), null, 'corrupt best result does not block 
 for (const broken of ['{}', '5', '[]', '{"win":true,"frames":1,"goal":1}', '{"win":true,"frames":1,"goal":1,"lost":"<img src=x>","hp":1,"max":1}']) {
   storage.set(key, broken); assert.equal(context.loadBest(plain), null, 'only a record whose figures are figures is shown: ' + broken);
 }
-storage.set(key, '{"win":false,"frames":600,"goal":2400}'); assert.equal(context.loadBest(plain).frames, 600);
+storage.set(key, '{"win":false,"frames":600}'); assert.equal(context.bestLine(context.loadBest(plain)), 'Best: 10.0 s survived out of ' + (plain.chases || (plain.hard ? 4 : 3)) * 10 + '.0 s');
 
 // Over the site (a layer of web/app.js) a link back to it turns the page behind and closes the layer; alone, it is a plain link.
 class FakeLink { constructor(hash) { this.hash = hash; } closest(sel) { return sel === 'a[data-site]' && this.hash ? this : null; } }
