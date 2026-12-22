@@ -565,8 +565,6 @@ body.corner-wrapped .masthead { padding-right: 0; padding-top: var(--corner-h, 0
 .field-control:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(121, 197, 232, .14); }
 .field-icon { width: 26px; height: 26px; object-fit: contain; flex: none; }
 
-/* The chosen rarity tints its own field with that tier's frame colour, the
-   same way the game colours an item's border. */
 select, input[type="search"], input[list] {
   flex: 1; min-width: 0; background: transparent; border: 0; color: var(--text);
   font: inherit; padding: 8px 0; outline: none;
@@ -1316,7 +1314,6 @@ table.mini td { padding: 3px 8px; border: 0; }
   display: inline-flex; align-items: center; gap: 3px;
   color: var(--muted); font-weight: 650; font-variant-numeric: tabular-nums;
 }
-.plan-side { display: inline-flex; align-items: center; gap: 3px; opacity: .85; }
 
 .plan-then { margin: 6px 0 0 29px; font-size: 12px; line-height: 1.45; color: var(--muted); }
 .plan-then b { color: var(--text); }

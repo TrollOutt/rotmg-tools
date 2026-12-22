@@ -224,9 +224,6 @@ function itemArt(name, awokenKey, side, className) {
   return src ? `<img class="${className}" src="${src}" alt="" loading="lazy" onerror="this.classList.add('missing')">` : '';
 }
 
-const hasItemArt = (name, awokenKey) =>
-  !!(itemArtRect(name, awokenKey) || itemSpriteName(awokenKey || name));
-
 /* ------------------------------------------------------------------ *
  * What the item itself tells us                                       *
  * ------------------------------------------------------------------ */

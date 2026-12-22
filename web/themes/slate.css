@@ -151,12 +151,11 @@ html[data-ui-theme="slate"] :is(h2, h3, h4) { font-weight: 600; }
 html[data-ui-theme="slate"] body :is(b, strong, th, summary) { font-weight: 600; }
 /* A few small labels were written in lower case and put in capitals by the
    stylesheet; said plainly they still start with a capital. */
-html[data-ui-theme="slate"] :is(.tc-take, .tc-index-open, .tc-hold, .pn-why, .slot-state, .or-lead)::first-letter,
+html[data-ui-theme="slate"] :is(.tc-take, .tc-index-open, .tc-hold, .pn-why, .or-lead)::first-letter,
 html[data-ui-theme="slate"] #pagePets .node .tagx::first-letter { text-transform: uppercase; }
 html[data-ui-theme="slate"] .card > header h2 { font-weight: 600; color: var(--title); }
-html[data-ui-theme="slate"] :is(.field-label, .slot-state, .or-lead, .filter-caption, .ui-style-label),
-html[data-ui-theme="slate"] thead th,
-html[data-ui-theme="slate"] .tiers legend {
+html[data-ui-theme="slate"] :is(.field-label, .or-lead, .filter-caption, .ui-style-label),
+html[data-ui-theme="slate"] thead th {
   font-weight: 600; color: var(--muted);
 }
 
