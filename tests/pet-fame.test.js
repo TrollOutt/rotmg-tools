@@ -60,6 +60,11 @@ road.forEach((seg, k) => {
   assert(seg.fp > 0, 'the road has something to feed at ' + E.RARITY[k]);
 });
 assert.deepEqual([0, 1, 2, 3, 4].map(k => E.unlocked(k)), [1, 2, 2, 3, 3]);
+// Each stage ends on its cap exactly, so the next one never charges a level twice: Divine for all
+// three is the third ability's 90-100, RealmEye's 911,147, and not one level more.
+road.forEach((seg, k) => assert.deepEqual(seg.end, [0, 1, 2].map(n => (n < seg.open ? E.CAP[k] : 0)), 'levels at the end of ' + E.RARITY[k]));
+near(road[4].fp, t.ability3['90-100'], 'the Divine stage');
+assert.deepEqual(E.cheapest(0, 'max', 3, 0, 'fame', { fp: 750, gold: 0 }).levels, [90, 90, 90], 'a maxed Legendary is 90 in all three');
 // Aiming only at the first ability asks for no more than aiming at all three.
 const first = E.road(0, [1, 1, 1], 1).reduce((s, g) => s + g.fp, 0), all = road.reduce((s, g) => s + g.fp, 0);
 assert(first < all, 'maxing only the first ability costs less than maxing all three');

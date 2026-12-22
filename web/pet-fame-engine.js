@@ -87,10 +87,13 @@
     return segs;
   }
   function fpTo(n, from, to) { let s = 0; for (let l = from; l < to; l++) s += step(n, l); return s; }
+  // Subtracting a hundred steps from their own sum leaves a hair less than the last one takes: without
+  // the margin a pet fed to 90 stopped at 89.999… and the next stage charged the whole level again.
+  const HAIR = 1e-6;
   function levelAfter(n, from, fp, cap) {
     let l = from;
-    while (l < cap && fp >= step(n, l)) { fp -= step(n, l); l++; }
-    return l + (l < cap ? fp / step(n, l) : 0);           // fractional, for drawing
+    while (l < cap && fp >= step(n, l) - HAIR) { fp -= step(n, l); l++; }
+    return l + (l < cap ? Math.max(0, fp) / step(n, l) : 0);           // fractional, for drawing
   }
 
   /* ---------------- the cheapest Legendary ---------------- */
