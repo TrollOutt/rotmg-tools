@@ -1874,10 +1874,9 @@ const RealmIndex = (function () {
       + (one.hidden
         ? '<p class="ix-warn"><b>' + esc(t('index.hidden.toolsWarning')) + '</b> — ' + esc(one.hidden.join('; ')) + '.</p>'
         : '')
-      + (one.benchWhy ? '<p class="ix-warn"><b>' + esc(t('index.bench.unavailable')) + '</b> — ' + esc(one.benchWhy) + '.</p>' : '')
-      + (one.twin
-        ? '<p class="ix-warn">' + esc(t('index.duplicate.warning')) + '</p>'
-        : '')
+      // Said of gear alone: nobody looks for a key or a dye in Theory Crafting.
+      + (one.benchWhy && one.hand && !one.use && (!one.family || one.family === 'other')
+        ? '<p class="ix-warn"><b>Not in Theory Crafting</b>: ' + esc(one.benchWhy.replace('a name offered on the bench', 'a name already there')) + '.</p>' : '')
       + drawTools(one)
       + drawRecordDescription(one)
       + drawDoes(one)

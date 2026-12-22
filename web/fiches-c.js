@@ -2350,12 +2350,15 @@
     // Said already: not drawn twice, but the piece it was found for is noted.
     const again = (key, piece) => { const c = seen.get(key); if (c && piece && !c.of.includes(piece)) c.of.push(piece); return Boolean(c); };
     const places = new Map();
+    // "Shop, bought with Realm Gold" says what a second card, "Realm Gold gives it", would.
+    const shop = rel.some(x => x.toRealmEye && /^shop$/i.test(pretty(x.toRealmEye)));
     for (const x of rel) {
       const blueprint = x.type.startsWith('blueprint_');
       const kind = x.type.replace(/^blueprint_/, '');
       if (kind !== 'dropped_by' && kind !== 'obtained_through') continue;
       const into = blueprint ? blue : cards;
       const o = x.to && rec(x.to);
+      if (o && (own.has(o.id) || (shop && o.name === 'Realm Gold'))) continue;
       if (o) {
         const key = String(o.name).replace(/^Heroic /, '') + blueprint;
         if (again(key, x.piece)) continue;
@@ -2386,15 +2389,14 @@
       }
     }
     for (const { home, into, who, of } of places.values()) {
-    // "Shop, bought with Realm Gold" says what a second card, "Realm Gold gives it", would.
-    const shop = rel.some(x => x.toRealmEye && /^shop$/i.test(pretty(x.toRealmEye)));
       const names = who.map(e => e.name);
       const sub = '<span class="pg-src-who">' + who.filter(hasFace).slice(0, 4).map(e => alive(e, 20)).join('') + '</span>' + esc(names.slice(0, 2).join(', ') + (names.length > 2 ? ' +' + (names.length - 2) : ''));
       const one = home ? card(into, art(home, 40), esc(home.said || home.name), sub, home.id) : card(into, alive(who[0], 40), esc(who[0].name), 'drops it', who[0].id);
       one.of = of;
     }
+    // A set is farmed where most of its pieces are.
+    if (pieces.length) cards.sort((a, b) => b.of.length - a.of.length);
     // Places first, the creatures with no known home after, chests last.
-      if (o && (own.has(o.id) || (shop && o.name === 'Realm Gold'))) continue;
     if (!cards.length) return '';
     const MAX = 8, more = cards.length - MAX;
     const bagName = cx.bag === undefined ? '' : BAG_SAY[cx.bag] === 'Egg' ? 'an egg basket' : ('a' + (/^[AEIOU]/.test(BAG_SAY[cx.bag]) ? 'n ' : ' ') + BAG_SAY[cx.bag].toLowerCase() + ' bag');
@@ -2432,8 +2434,6 @@
     const recipes = [];
     if (cost) {
       const bp = [...cost.querySelectorAll('.ix-jump[data-open]')].map(b => thing(b.dataset.open)).join('');
-    // A set is farmed where most of its pieces are.
-    if (pieces.length) cards.sort((a, b) => b.of.length - a.of.length);
       recipes.push('<div class="pc-recipe"><span class="pc-recipe-say">Forged from</span><div class="pc-recipe-line">' + mats(cost) + (bp ? '<span class="pc-keep">' + plus + bp + '</span>' : '') + '<span class="pc-keep">' + gives + thing(r.id, 40) + '</span></div></div>');
     }
     if (fam) {
@@ -2441,7 +2441,8 @@
       const kin = [...fam.querySelectorAll('.ix-jump[data-open]')].filter(b => b.dataset.open !== r.id).map(b => thing(b.dataset.open, 32)).join('');
       recipes.push('<div class="pc-recipe"><span class="pc-recipe-say">or by sacrificing ' + many + ' of its family</span><div class="pc-recipe-line is-kin">' + kin + '</div></div>');
     }
-    if (dis) recipes.push('<div class="pc-recipe"><span class="pc-recipe-say">Dismantled</span><div class="pc-recipe-line">' + '<span class="pc-keep">' + thing(r.id, 40) + gives + '</span>' + mats(dis) + '</div></div>');
+    // What the site says comes back when it is dismantled; nothing, for some, and then there is no recipe to draw.
+    if (dis && mats(dis)) recipes.push('<div class="pc-recipe"><span class="pc-recipe-say">Dismantled</span><div class="pc-recipe-line">' + '<span class="pc-keep">' + thing(r.id, 40) + gives + '</span>' + mats(dis) + '</div></div>');
     if (recipes.length) parts.push('<div class="pc-forge"><h4 class="pc-h">At the forge</h4>' + recipes.join('') + '</div>');
     // The enchanting, read from the site's block: a slot drawn for each, with what it costs.
     if (ench) {
@@ -2459,6 +2460,8 @@
     }
     return '<section class="pg-sec pc-craft">' + parts.join('') + '</section>';
   }
+  // Said on the name itself, for who wonders at the words in brackets.
+  const twinSay = r => r.twin && /\)$/.test(r.said || r.name) && window.RealmI18n ? ' title="' + esc(RealmI18n.t('index.duplicate.warning')) + '"' : '';
   /* ---------------- the three gear cards ---------------- */
   function gearHero(r, root, compact) {
     const t = tierOf(r), f = facts(r);
@@ -2468,8 +2471,8 @@
     const shot = shotArt(r, compact ? 32 : 40);
     return '<header class="pg-hero' + (compact ? ' is-compact' : '') + '">'
       + '<div class="pg-stage">' + art(r, compact ? 64 : 96) + (shot ? '<span class="pg-shot" title="Its shot">' + shot + '</span>' : '') + '</div>'
-      + '<div class="pg-id"><p class="pg-eyebrow"><span>' + esc(slotSay(r)) + '</span>' + (t.say ? '<span class="pg-tier is-' + t.cls + '">' + esc(f.tier || t.say) + '</span>' : '') + '</p>'
-      + '<h2 class="pg-name is-' + t.cls + '">' + esc(r.said || r.name) + '</h2>'
+      + '<div class="pg-id"><p class="pg-eyebrow"><span>' + esc(slotSay(r)) + '</span>' + (t.say ? '<span class="pg-tier is-' + t.cls + '">' + esc(f.tier && !/^\d+$/.test(f.tier) ? f.tier : t.say) + '</span>' : '') + '</p>'
+      + '<h2 class="pg-name is-' + t.cls + '"' + twinSay(r) + '>' + esc(r.said || r.name) + '</h2>'
       + '<div class="pg-who">' + classes.map(c => open(c, art(c, 24), 'pg-class')).join('')
       + (set ? open(set, art(set, 20) + '<span>' + esc(set.name) + '</span>', 'pg-set') : '') + '</div>'
       + (prose && !compact ? '<p class="pg-desc">' + esc(prose.textContent) + '</p>' : '') + '</div></header>';
