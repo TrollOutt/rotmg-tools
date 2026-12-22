@@ -4471,9 +4471,15 @@ function keepCornerRoom() {
     // One row is however tall the tallest button standing is; more is a wrap.
     let one = 0;
     for (const button of corner.children) one = Math.max(one, button.getBoundingClientRect().height);
-    document.body.classList.toggle('corner-wrapped', one > 0 && box.height > one + 2);
+    // At the foot of the side menu the buttons stand one under the other: no second row to keep clear of.
+    const stacked = getComputedStyle(corner).flexDirection === 'column';
+    document.body.classList.toggle('corner-wrapped', !stacked && one > 0 && box.height > one + 2);
   };
   measure();
+  // The page has gone under the row: the strip it stands on is drawn (style.css).
+  const over = () => corner.classList.toggle('is-over', window.scrollY > 4);
+  window.addEventListener('scroll', over, { passive: true });
+  over();
   if (window.ResizeObserver) new ResizeObserver(measure).observe(corner);
   else window.addEventListener('resize', measure);
   // Web fonts land after the first paint and change every label's width.

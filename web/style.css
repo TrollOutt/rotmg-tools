@@ -503,6 +503,34 @@ body.globe-wide .corner { display: none; }
  */
 body.corner-wrapped .masthead { padding-right: 0; padding-top: var(--corner-h, 0px); }
 
+/*
+ * On a tool page the row belongs to the menu, wherever that is drawn
+ * (site-nav.css), so that it never lies over what the page scrolls under it.
+ * Along the top it stands in the bar. Down the side it is the foot of the
+ * strip, its panels opening beside it.
+ */
+@media (min-width: 761px) {
+  html[data-ui-nav="side"] body:not([data-page="home"]) .corner {
+    inset: auto auto 8px 0; z-index: 43; width: 58px; max-width: none;
+    flex-flow: column nowrap; align-items: center; justify-content: flex-end; gap: 4px;
+  }
+  html[data-ui-nav="side"] body:not([data-page="home"]) .corner-button {
+    width: 42px; height: 38px; padding: 0; justify-content: center; border-radius: 9px; box-shadow: none;
+  }
+  html[data-ui-nav="side"] body:not([data-page="home"]) .corner-button :is(.corner-text, kbd) { display: none; }
+  html[data-ui-nav="side"] body:not([data-page="home"]) .site-nav { padding-bottom: calc(var(--corner-h, 122px) + 14px); }
+  html[data-ui-nav="side"] body:not([data-page="home"]) .masthead { padding-right: 0; }
+  html[data-ui-nav="side"] body:not([data-page="home"]) :is(.ui-style-menu, .say-menu, .say-done) { inset: auto auto 0 calc(100% + 14px); }
+}
+/* Opened by the page's title, the menu and the row stand on a strip of their own once the page goes under them. */
+@media (min-width: 761px) {
+  html[data-ui-nav="menu"] body:not([data-page="home"]) .corner.is-over::before {
+    content: ''; position: fixed; inset: 0 0 auto 0; z-index: -1; height: 62px;
+    background: var(--bg); border-bottom: 1px solid rgb(var(--s-lo) / .5);
+    box-shadow: 0 6px 18px rgb(var(--shade) / .35);
+  }
+}
+
 /* ---------------- layout ---------------- */
 
 .layout { display: grid; grid-template-columns: minmax(360px, 460px) minmax(0, 1fr); gap: 18px; align-items: start; }
