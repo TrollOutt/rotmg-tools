@@ -5757,6 +5757,16 @@ body[data-ring="list"] .ring-copy .d { margin-top: 6px; }
 /* The saved builds sit in the header row, as tabs that do not need a line. */
 .tc-header-tabs { margin: 0; align-items: center; gap: 4px; }
 .tc-header-tabs .tab { padding: 4px 10px; border-bottom-color: var(--line); border-radius: var(--radius-sm); }
+/* A build's tab, with what can be done to it standing on its right end: buttons of their own, for the keyboard too. */
+.tc-tab { position: relative; display: inline-flex; min-width: 0; }
+.tc-tab .tab:not(:last-child) { padding-right: 27px; }
+.tc-tab-x {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 19px; height: 19px; padding: 0;
+  display: grid; place-items: center; font: inherit; font-size: 14px; line-height: 1; cursor: pointer;
+  color: var(--dim); background: none; border: 1px solid transparent; border-radius: 4px;
+}
+.tc-tab-x:hover { color: var(--bad); background: rgba(255, 69, 66, .14); }
+.tc-tab-x:focus-visible { outline: none; border-color: var(--accent); color: var(--text); }
 
 /* --- the character, as a band ---
    Two short lines: who (picture, class, name, level, how far along), then the

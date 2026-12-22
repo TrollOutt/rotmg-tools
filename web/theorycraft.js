@@ -2825,14 +2825,33 @@ const TINT = {
         ? many + (many === 1 ? ' thing kept' : ' things kept')
         : '';
     }
-    const undo = el('tcUndo');
-    if (undo) undo.hidden = !before;
+    for (const id of ['tcUndo', 'tcUndoGear']) if (el(id)) el(id).hidden = !before;
+    // What the last search reported is about the build it found: gone once that is not the build on screen.
+    if (el('tcSaid') && saidFor !== readAs(build)) el('tcSaid').textContent = '';
+  }
+
+  /* How long, as anybody says it: 9.9s, 34m 18s, 2h 05m. */
+  function lasting(seconds) {
+    if (!Number.isFinite(seconds)) return '\u2014';
+    if (seconds < 120) return round(seconds) + 's';
+    const whole = Math.round(seconds), two = n => String(n).padStart(2, '0');
+    return whole < 3600 ? Math.floor(whole / 60) + 'm ' + two(whole % 60) + 's'
+      : Math.floor(whole / 3600) + 'h ' + two(Math.floor(whole / 60) % 60) + 'm';
+  }
+
+  /* How far something moved: per cent, or how many times over once a per cent says nothing. */
+  function movedBy(was, now) {
+    if (!Number.isFinite(was) || !Number.isFinite(now) || !was) return '';
+    const times = was < 0 && now < 0 ? was / now : now / was;
+    if (times >= 10) return '×' + RealmI18n.number(Math.round(times));
+    const moved = Math.round((now - was) / Math.abs(was) * 100);
+    return moved ? (moved > 0 ? '+' : '') + moved + '%' : '';
   }
 
   /* A score in the words of the thing it measures. */
   function sayGoal(goal, value) {
     if (!Number.isFinite(value)) return '\u2014';
-    if (goal.id === 'kill') return round(-value) + 's';
+    if (goal.id === 'kill') return lasting(-value);
     if (goal.id && goal.id.indexOf('regen:') === 0) return RealmI18n.number(value, { maximumFractionDigits: 2 }) + ' ' + goal.id.slice(6).toUpperCase() + '/s';
     if (goal.id && goal.id.indexOf('stat:') === 0) return round(value);
     return commas(value);
@@ -2841,6 +2860,13 @@ const TINT = {
   /* The build on screen before the last thing that replaced or emptied part of it: what "Put it back" puts back. */
   let before = null;
   const noteUndo = () => { before = JSON.parse(JSON.stringify(build)); };
+  // What the next search should hand back instead of what it finds on the page.
+  let undoKept = null;
+  // The build the search's report is about, with everything its figures were read with; its name is not one of them.
+  let saidFor = '';
+  const readAs = state => packBuild({ ...state, name: '' });
+  // The last tab shut, and where it stood, until another is or it is put back.
+  let shutTab = null;
 
   /*
    * What the bench is not showing you.
@@ -2942,7 +2968,7 @@ const TINT = {
         + ', then ' + round(hand.burst.wait) + 's']);
     }
     if (kill !== null) {
-      rows.push([esc(boss.name) + ' dies in', round(kill) + 's', true]);
+      rows.push([esc(boss.name) + ' dies in', lasting(kill), true]);
     }
     // What the build gets back, in combat and out of it (Vital Combat halves what VIT and WIS bring).
     if (numbers.regen) {
@@ -4447,10 +4473,13 @@ const TINT = {
     const box = el('tcTabs');
     if (!box) return;
     box.innerHTML = tabs.map((one, i) =>
-      '<button type="button" role="tab" class="tab' + (i === onTab ? ' is-active' : '')
-      + '" data-tab="' + i + '">' + rosterTabLook('theory', one.id) + esc(one.name)
-      + (tabs.length > 1 ? '<u data-shut="' + i + '">×</u>' : '')
-      + '</button>').join('')
+      '<span class="tc-tab" role="presentation"><button type="button" role="tab" class="tab' + (i === onTab ? ' is-active' : '')
+      + '" data-tab="' + i + '" aria-selected="' + (i === onTab) + '">' + rosterTabLook('theory', one.id) + esc(one.name) + '</button>'
+      + (tabs.length > 1 ? '<button type="button" class="tc-tab-x" data-shut="' + i + '" title="Close" aria-label="Close '
+        + esc(one.name) + '">×</button>' : '')
+      + '</span>').join('')
+      + (shutTab ? '<button type="button" class="tab tab-new" data-tab="back" title="Bring back the build just closed">↶ '
+        + esc(shutTab.one.name) + '</button>' : '')
       + '<button type="button" class="tab tab-new" data-tab="new" title="Start from a blank build">+ New</button>'
       + '<button type="button" class="tab tab-new" data-tab="copy" title="Copy the build on screen into a new tab">⧉ Duplicate</button>';
     const pick = rosterPicker();
@@ -4594,7 +4623,41 @@ const TINT = {
       } else { face.hidden = true; }
     }
 
+  /*
+   * The control that had the keyboard has it again once its card is redrawn.
+   *
+   * Most of this page is written afresh at every change, so the button just
+   * pressed is not the one on screen after it, and the focus fell back to the
+   * top of the document. Every control here says what it is for in its data
+   * attributes: the one that says the same is the same one.
+   */
+  function holdFocus() {
+    const was = document.activeElement;
+    const inside = was && was.closest && was.closest('#pageTheory');
+    if (!inside || was.id) return () => {};
+    const said = Object.entries(was.dataset).map(([key, value]) =>
+      '[data-' + key.replace(/[A-Z]/g, one => '-' + one.toLowerCase()) + '="' + CSS.escape(value) + '"]').join('');
+    if (!said) return () => {};
+    return () => {
+      if (was.isConnected) return;
+      // An enchantment taken off leaves the slot it was on.
+      const to = inside.querySelector(said) || (was.dataset.drop && inside.querySelector('[data-ench="' + was.dataset.drop + '"]'));
+      if (to) to.focus({ preventScroll: true });
+    };
+  }
+
+  // Lit, and said to be: the class is what is seen, the attribute what is read out.
+  function press(node, on) {
+    node.classList.toggle('is-on', on);
+    node.setAttribute('aria-pressed', String(on));
+  }
+
   function paint() {
+    const back = holdFocus();
+    paintAll();
+    back();
+  }
+  function paintAll() {
     const kind = el('tcClass');
     if (kind && kind.value !== build.klass) kind.value = build.klass;
     build.level = 20;
@@ -4605,26 +4668,23 @@ const TINT = {
      */
     paintFace();
     for (const node of el('tcBody').querySelectorAll('[data-set]')) {
-      const which = node.dataset.set;
-      node.classList.toggle('is-on', !!build[which]);
+      press(node, !!build[node.dataset.set]);
     }
     for (const node of el('tcBody').querySelectorAll('[data-scope]')) {
-      node.classList.toggle('is-on', node.dataset.scope === (build.scope || 'all'));
+      press(node, node.dataset.scope === (build.scope || 'all'));
     }
 
     for (const node of el('tcBody').querySelectorAll('[data-search-gear]')) {
-      const on = build[node.dataset.searchGear] !== false;
-      node.classList.toggle('is-on', on);
-      node.setAttribute('aria-pressed', String(on));
+      press(node, build[node.dataset.searchGear] !== false);
     }
 
     const asked = goalsOf(build).map(one => one.id);
     for (const node of el('tcGoals').querySelectorAll('[data-goal]')) {
-      node.classList.toggle('is-on', asked.includes(node.dataset.goal));
+      press(node, asked.includes(node.dataset.goal));
     }
     syncDistance();
     for (const node of el('tcGoals').querySelectorAll('[data-damage]')) {
-      node.classList.toggle('is-on', node.dataset.damage === (build.damage || 'weapon'));
+      press(node, node.dataset.damage === (build.damage || 'weapon'));
     }
     // Read against whatever is being fought, since there is no dial any more.
     const aimedAt = data.byBoss[build.boss];
@@ -4888,13 +4948,13 @@ const TINT = {
   function wire() {
     el('tcClass').addEventListener('change', event => {
       const was = build.name === (build.klass + ' build');
+      // The gear of the class it was goes with it: that build can be put back.
+      noteUndo();
       build.klass = event.target.value;
       const start = fresh(build.klass);
       build.gear = start.gear;
-      // The padlocks were on the gear that has just gone, and so was what a
-      // search had replaced: neither means anything on the new class's.
+      // The padlocks were on the gear that has just gone.
       build.locked = {};
-      before = null;
       if (was) build.name = start.name;
       keep(); paint();
     });
@@ -5098,6 +5158,10 @@ const TINT = {
 
         if (!worn || !worn.name) return;
 
+        // The build as it was with the item on, kept through the search that follows.
+        noteUndo();
+        undoKept = before;
+
         build.banned = build.banned || {};
         build.banned[worn.name] = true;
 
@@ -5133,6 +5197,7 @@ const TINT = {
          */
         const run = el('tcRun');
         if (run && !run.disabled) run.click();
+        undoKept = null;
 
         return;
       }
@@ -5163,7 +5228,9 @@ const TINT = {
          * the item free: the search swaps it only for items that can carry
          * the enchantment, so an exclusive one keeps its item by itself.
          */
-        keep(); drawSlots();
+        const back = holdFocus();
+        keep(); drawSlots(); drawSearch();
+        back();
       }
     });
     el('tcGear').addEventListener('click', event => {
@@ -5226,7 +5293,7 @@ const TINT = {
       const shut = event.target.closest('[data-shut]');
       if (shut) {
         const i = Number(shut.dataset.shut);
-        tabs.splice(i, 1);
+        shutTab = { one: tabs.splice(i, 1)[0], at: i };
         if (!tabs.length) tabs = [fresh(data.classes[0].name)];
         // Shutting a tab before this one moves this one down a place; shutting
         // this one leaves nothing for "Put it back" to put back.
@@ -5250,6 +5317,12 @@ const TINT = {
         tabs.splice(onTab + 1, 0, twin);
         onTab += 1;
         before = null;
+      } else if (tab.dataset.tab === 'back') {
+        if (!shutTab) return;
+        onTab = Math.min(shutTab.at, tabs.length);
+        tabs.splice(onTab, 0, shutTab.one);
+        shutTab = null;
+        before = null;
       } else {
         const to = Number(tab.dataset.tab);
         // What a search replaced was on the tab it ran on, not on this one.
@@ -5260,13 +5333,17 @@ const TINT = {
       keep(); paint();
     });
 
-    el('tcUndo').addEventListener('click', () => {
+    const putBack = () => {
       if (!before) return;
       tabs[onTab] = build = before;
       before = null;
       keep(); paint();
       el('tcSaid').textContent = 'put back the way it was';
-    });
+      el('tcClass').value = build.klass;
+    };
+    el('tcUndo').addEventListener('click', putBack);
+    // The same, over the gear: that is where an item is blacklisted or loses its slots.
+    el('tcUndoGear').addEventListener('click', putBack);
 
     el('tcRun').addEventListener('click', () => {
       if (!profile || profileDraft || (profile.mode === 'personal' && !access)) { editProfile(); return; }
@@ -5278,7 +5355,7 @@ const TINT = {
        * back: open another one meanwhile and the search replaced that one.
        */
       const at = onTab, mine = build;
-      before = JSON.parse(JSON.stringify(build));
+      if (undoKept) before = undoKept; else noteUndo();
       el('tcRun').disabled = true;
       said.textContent = 'trying things...';
       // Off the paint, so the button has time to say it is working.
@@ -5337,18 +5414,25 @@ const TINT = {
          * other, and a report that showed only the winner would hide the
          * price.
          */
+        saidFor = readAs(build);
         said.innerHTML = wanted.map((one, i) => {
-          const { now, moved } = resultCalculations.goalChange(found, one, was[i]);
+          const { now } = resultCalculations.goalChange(found, one, was[i]);
+          const moved = movedBy(was[i], now);
           // A goal the search left where it was says so once.
           const same = sayGoal(one, was[i]) === sayGoal(one, now);
           return '<span class="figure' + (same ? ' is-same' : '') + '"><b style="color:' + esc(one.tint) + '">'
             + esc(sayGoal(one, now))
             + '</b><small>' + esc(one.say.toLowerCase())
-            + (same ? ' · unchanged' : moved ? ' · ' + (moved > 0 ? '+' : '') + moved + '%' : '')
+            + (same ? ' · unchanged' : moved ? ' · ' + moved : '')
             + '</small></span>';
         }).join('')
           + '<span class="figure"><b>' + RealmI18n.number(got.looked)
           + '</b><small>builds tried</small></span>';
+        // On one column the button is under everything the search has just changed.
+        const gear = el('tcGear'), top = gear.getBoundingClientRect().top;
+        if (window.innerWidth <= 900 && (top < 0 || top > window.innerHeight * .6)) {
+          gear.closest('.card').scrollIntoView({ block: 'start', behavior: motionWanted() ? 'smooth' : 'auto' });
+        }
         } finally {
           if (busy) {
             busy.inert = false;
