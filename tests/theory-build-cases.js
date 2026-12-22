@@ -86,6 +86,9 @@ module.exports = function buildCases() {
     assert.equal(says('OnShoot Heal IV'), '3% on shot: +50 HP');
     assert.equal(says('Hydroshock'), '+3 WIS · on ability: 500 dmg');
     assert.equal(says('N.O.V.A.'), '+5 WIS · on enemy hit: 40 dmg');
+    assert.equal(says('Frozen Blast'), '+3 DEX', 'a snowflake that hurts nobody adds no damage');
+    assert.equal(says('Living Hive'), '+60 HP +5 SPD · when hit: …');
+    assert.equal(says('Summon Power -StatMod Mult Tradeoff I'), '+2 summon power · -4% stat mod');
     assert.equal(says('Ice Rush'), '+4 ATT · +20% range · when hit: Berserk');
     for (const one of raw.enchants) for (const part of t.doesEnch(one, null)) {
       assert.ok(!/undefined|NaN|\$\d/.test(part), one.name + ' says ' + part);
@@ -204,6 +207,85 @@ module.exports = function buildCases() {
     // Neither a kept slot nor an item set aside is ever offered.
     state.locked = { weapon: true }; state.banned = { [ring.name]: true };
     assert.ok(!t.upgradesFrom(state).some(one => one.hand === 'weapon' || one.name === ring.name));
+  }
+
+  /* An enchantment that swaps one shot for another brings that shot's rate of fire with it. */
+  {
+    const t = page();
+    const gun = (klass, weapon, ench) => {
+      const state = t.fresh(klass);
+      state.boss = 'Marble Colossus'; state.against = 50;
+      state.gear.weapon = { name: weapon, slots: 4, ench: [ench, null, null, null] };
+      t.use(state);
+      return t.numbersFor(state, 50).gun;
+    };
+    const near = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-6 * Math.abs(b), `${why}: ${a}, not ${b}`);
+    // The client: 500-600 at 33%, or 1111 "at 18% rate of fire".
+    const bow = gun('Archer', 'Doom Bow', null), soul = gun('Archer', 'Doom Bow', 'AWAKENED_DOOM_BOW');
+    near(soul.rate / bow.rate, 0.18 / 0.33, 'the soul arrow at its own pace');
+    near(soul.dps, soul.each * soul.rate, 'and nothing else is fired');
+    // The Rapier slashes at 100% and lunges for 300 through armour: every five shots, or every three.
+    const bare = gun('Knight', 'Arcane Rapier', null), more = gun('Knight', 'Arcane Rapier', 'SPELLSWORD_MASTERY');
+    const slash = (115 + 170) / 2 * 1.6 - 50, lunge = 300 * 1.6;
+    near(bare.dps / (bare.rate * bare.many), (slash + 0.2 * lunge) / 1.2, 'one lunge in five');
+    near(more.dps / (more.rate * more.many), (slash + 0.33 * lunge) / 1.33, 'the slash stays when the lunge comes more often');
+  }
+
+  /* From a distance nothing reaches from, every item that reaches is as far from nothing: the figure ranks them. */
+  {
+    const t = page(), state = t.fresh('Wizard'), dps = goal(t, 'dps');
+    state.boss = 'Marble Colossus'; state.against = 50; state.range = 7;
+    state.gear.weapon = { name: "Ferryman's Scythe", slots: 4, ench: [null, null, null, null] };
+    t.use(state);
+    const measure = t.goalMeasure(state);
+    assert.equal(measure.now[0], 0);
+    const gains = t.compatibleItemsFor('weapon', 'Wizard').map(one => t.gainOf(measure, t.wearing(state, 'weapon', one.name))).sort(t.byGain);
+    assert.equal(gains[0].says, 'from 0');
+    assert.equal(gains[0].value, Math.max(...gains.map(one => one.value)), 'the best of them is first');
+    const next = t.upgradesFrom(state).filter(one => one.hand === 'weapon');
+    assert.equal(next.length, 2, 'two of them are two answers');
+    assert.equal(next[0].value, gains[0].value);
+    assert.ok(next[1].value < next[0].value);
+    assert.equal(t.scoreOf(t.wearing(state, 'weapon', next[0].name), dps), next[0].value);
+  }
+
+  /* A padlock on an enchantment: kept by what is offered next, and gone with the enchantment it was on. */
+  {
+    const t = page(), state = t.fresh('Wizard'), scythe = "Ferryman's Scythe";
+    state.boss = 'Marble Colossus'; state.against = 50;
+    const attack = raw.enchants.find(one => one.name === 'Attack Bonus IV');
+    state.gear.weapon = { name: 'Staff of Iceblast', slots: 4, ench: [attack.id, null, null, null] };
+    t.use(state);
+    assert.ok(t.upgradesFrom(state, ['weapon']).some(one => one.name === scythe));
+    state.locked = { 'weapon:0': true };
+    const offered = t.upgradesFrom(state, ['weapon']);
+    assert.ok(offered.length && offered.every(one => t.wearing(state, 'weapon', one.name).gear.weapon.ench[0]),
+      'an item that cannot carry the kept enchantment is not offered');
+    t.putOn('weapon', scythe);
+    assert.deepEqual(plain(state.locked), {}, 'no padlock is left where no row shows it');
+    // One on an empty slot is how a slot is kept empty: a reload does not lift it.
+    const kept = t.fresh('Wizard');
+    kept.gear.weapon = { name: 'Staff of Iceblast', slots: 4, ench: [null, null, null, null] };
+    kept.locked = { 'weapon:2': true };
+    assert.deepEqual(plain(t.mended(plain(kept)).locked), { 'weapon:2': true });
+  }
+
+  /* "Put it back" goes back one thing at a time, and touches nothing that thing did not. */
+  {
+    const t = page(), state = t.fresh('Wizard');
+    state.boss = 'Marble Colossus';
+    t.use(state);
+    t.putOn('weapon', 'Staff of Iceblast');
+    const staff = plain(state.gear);
+    t.putOn('ring', 'Eden\'s Embrace');
+    t.noteUndo();
+    state.boss = 'Void Emperor';
+    assert.equal(t.undoLast(), true);
+    assert.deepEqual(plain(state.gear), staff, 'the ring alone goes back, over a step that changed nothing');
+    assert.equal(state.boss, 'Void Emperor', 'the target chosen since stays');
+    t.undoLast();
+    assert.equal(state.gear.weapon.name, 'Energy Staff');
+    assert.equal(t.undoLast(), false);
   }
 
   /* Two builds side by side are measured on the one on screen: its target, its distance, its damage, its effects. */
