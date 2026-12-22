@@ -91,7 +91,7 @@ input[type=checkbox]{accent-color:var(--accent)}
 .hit{display:grid;justify-items:center;gap:1px;padding:7px 2px 6px;border:1px solid var(--line);border-radius:8px;background:rgb(0 0 0 / .25)}
 .hit img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 5px rgb(120 90 255 / .45))}
 .hit b{font-size:17px;line-height:1.2;color:var(--name)}
-.hit small{font-size:11px;color:var(--muted);white-space:nowrap}
+.hit small{font-size:12px;color:var(--muted);white-space:nowrap}
 .go{display:grid;gap:10px;margin-top:4px}
 #start{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;padding:11px 20px;border:0;border-radius:10px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 85%,#fff),var(--accent));color:var(--ink);font:700 24px/1.2 var(--display);box-shadow:0 0 26px color-mix(in srgb,var(--accent) 40%,transparent);transition:filter .15s,translate .15s}
 #start:hover{filter:brightness(1.08);translate:0 -1px}
@@ -187,6 +187,7 @@ dialog li::marker{color:var(--accent)}
 
 /* ---------- narrower than three columns: you and the King side by side, the fight under them ---------- */
 @media(max-width:1099px){
+  #menu{scroll-padding-top:60px}
   .stage{flex:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 20px;padding-block:8px 14px}
   .route{order:1;grid-column:1/-1;width:min(100%,520px);justify-self:center}
   .belt{flex-wrap:wrap;margin-top:auto}
@@ -196,7 +197,7 @@ dialog li::marker{color:var(--accent)}
 }
 /* ---------- a phone: the King's window beside his name, one column, the way in always at hand ---------- */
 @media(max-width:700px){
-  #menu{padding-bottom:68px}
+  #menu{padding-bottom:92px;scroll-padding-bottom:92px}
   .stage{grid-template-columns:minmax(0,1fr);gap:14px;padding-inline:12px}
   .foe{order:-1;display:grid;grid-template-columns:84px minmax(0,1fr);justify-items:start;gap:2px 14px;text-align:left}
   .foe .kick{grid-column:2;align-self:end;letter-spacing:.2em;text-indent:0}
@@ -216,6 +217,5 @@ dialog li::marker{color:var(--accent)}
   .slot{flex:1 1 calc(50% - 4px)}
   .slot>button{padding-right:6px;gap:6px}
   .pop,.slot .pop{position:fixed!important;inset:auto 8px 8px!important;width:auto;max-height:70dvh;z-index:50}
-  .hit small{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){.king,.pop,.classes.asked button{animation:none}}
