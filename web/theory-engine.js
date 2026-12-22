@@ -163,6 +163,7 @@
  * @property {() => TheoryEnchantEngine} getEngine Resolve only when loaded rules need the engine.
  * @property {() => TheoryEnchantRules | false | null | undefined} rulesFor
  * @property {Readonly<Record<string, string | undefined>>} ofHand
+ * @property {(name: string) => boolean} [canEnchant] Whether the game lets the item carry enchantments at all; every item when not given.
  */
 /**
  * @typedef {TheoryScoreState & {goals?: string[], goal?: string,
@@ -210,6 +211,7 @@
  * @property {(name: string, already: TheoryOptimiserSlots, at: number) => boolean} enchantFitsItem
  * @property {(one: TheoryCharm | undefined) => number} worth
  * @property {(state: TheoryOptimiserState, goal: TheoryScoreGoal) => number} scoreOf
+ * @property {(name: string) => boolean} [canEnchant] As in TheoryEnchantDependencies.
  */
 /**
  * @typedef {{key: string, state: TheoryOptimiserState, score: number}} TheoryProposal
@@ -327,9 +329,20 @@ var TheoryEngine = (function () {
      * top-level projectile. Each channel has its own projectile, rate and
      * burst. They fire together and their damage must be added.
      */
-    const channels = !swaps.length
-      ? item.shots.filter(one => one.subattack)
-      : [];
+    const own = item.shots.filter(one => one.subattack);
+    /*
+     * One shot swapped for another brings its own rate of fire: a Doom Bow's
+     * soul arrow lands for 1111, at 18% of the usual pace. It takes the place
+     * of the only shot there is, or of the one that hits as hard: the Rapier
+     * keeps its slash when its lunge comes more often. Of a swap that lists
+     * several shots, the catalogue does not say which ones are fired.
+     */
+    const swap = swaps[swaps.length - 1];
+    const place = !swap || swap.shots.length > 1 ? -1
+      : own.length === 1 ? 0
+        : own.findIndex(one => one.low === swap.shots[0].low && one.high === swap.shots[0].high);
+    const channels = !swap ? own
+      : place < 0 ? [] : own.map((one, i) => i === place ? swap.shots[0] : one);
 
     if (channels.length) {
       let dps = 0;
@@ -1204,7 +1217,8 @@ var TheoryEngine = (function () {
    * Catalogue replacement alone did not invalidate them in the page or its harness.
    * @param {TheoryEnchantDependencies} dependencies
    */
-  function createEnchants({ getData, plainly, enchantKey, worth, numeral, getEngine, rulesFor, ofHand }) {
+  function createEnchants({ getData, plainly, enchantKey, worth, numeral, getEngine, rulesFor, ofHand,
+    canEnchant = () => true }) {
     /** @type {Map<string, TheoryCharm> | null} */
     let enchByName = null;
     /** @type {Map<string, TheoryCharm | undefined>} */
@@ -1316,7 +1330,8 @@ var TheoryEngine = (function () {
      * @returns {TheoryEnchantPool} */
     function rollableEnchantsFor(itemName, already, at) {
       const item = getData().byItem[itemName];
-      if (!item) return [];
+      // Starter gear, the Void weapons, a few reskins: the game gives them no enchantment, so nothing may be put on them.
+      if (!item || !canEnchant(itemName)) return [];
       const held = rulesFor();
       if (held) {
         const locks = locksOn(held, already, at);
@@ -1389,7 +1404,7 @@ var TheoryEngine = (function () {
    */
   function createOptimiser({ getProfile, getAccess, getData, hands: HANDS,
     gatherKeep: GATHER_KEEP, byScoreThenSignature, gearSignature, prepareSearchable,
-    searchItems, searchEnchants, enchantFitsItem, worth, scoreOf }) {
+    searchItems, searchEnchants, enchantFitsItem, worth, scoreOf, canEnchant = () => true }) {
     /**
      * @param {TheoryOptimiserState} state @param {TheoryScoreGoal} goal
      * @param {TheoryOptimiserReport | null} [report]
@@ -1568,6 +1583,22 @@ var TheoryEngine = (function () {
         }
       };
       note(work, score);
+      /*
+       * An item the game does not let be enchanted waits for the second pass.
+       *
+       * The first pass compares items bare, before anything is on them. There
+       * such an item can look the best of its shelf and then keep the slot:
+       * every rival is judged against it without the four enchantments it
+       * would have carried. From the second pass on what is worn has its
+       * enchantments, so the bare item has to beat an enchanted one.
+       */
+      let waited = 0;
+      /** @param {string} name @param {number} pass */
+      const waits = (name, pass) => {
+        if (pass || work.scope === 'gear' || canEnchant(name)) return false;
+        waited++;
+        return true;
+      };
       for (let pass = 0; pass < 4; pass++) {
         let moved = false;
         for (const [hand] of HANDS) {
@@ -1575,6 +1606,7 @@ var TheoryEngine = (function () {
           const was = work.gear[hand].name;
           let best = was;
           for (const one of candidatesForHand(hand)) {
+            if (waits(one.name, pass)) continue;
             // An enchantment that no longer fits the item cannot be counted,
             // and an item that cannot carry a kept one is not a candidate.
             const kept = work.gear[hand].ench.slice();
@@ -1636,7 +1668,7 @@ var TheoryEngine = (function () {
             let best = null, mark = -Infinity;
             const mine = new Set(kit.pieces);
             for (const one of candidatesForHand(hand)) {
-              if (!mine.has(one.name)) continue;
+              if (!mine.has(one.name) || waits(one.name, pass)) continue;
               if (!carried(trial, hand, one.name, trial.gear[hand].ench)) continue;
               const was = trial.gear[hand].name;
               trial.gear[hand].name = one.name;
@@ -1755,7 +1787,8 @@ var TheoryEngine = (function () {
           }
         }
         if (report) report(pass + 1, looked, score);
-        if (!moved) break;
+        // The items that waited still have to be tried, moved or not.
+        if (!moved && (pass || !waited)) break;
       }
       // The answer itself, enchanted, is the best this gear set has shown.
       note(work, score);
@@ -1792,7 +1825,8 @@ var TheoryEngine = (function () {
         out.gear[hand] = {
           name: held ? (worn.name || null)
                      : ((plain && getData().byItem[plain]) ? plain : null),
-          slots: held ? (worn.slots || 4) : 4,
+          // None is a count too: the copy in the bag may have no slot at all.
+          slots: held ? (worn.slots ?? 4) : 4,
           ench: [0, 1, 2, 3].map(at =>
             out.locked[hand + ':' + at] ? (worn.ench || [])[at] || null : null)
         };

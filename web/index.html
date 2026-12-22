@@ -702,7 +702,6 @@
     <button type="button" class="link-button back" data-go="home">← All tools</button>
     <h1>Theory Crafting</h1>
     <div class="masthead-row">
-      <div class="status">What a build would do</div>
       <!-- The saved builds, in the header's own row rather than a row of their own. -->
       <div id="tcTabs" class="tab-bar tc-header-tabs" role="tablist" aria-label="Saved builds" hidden></div>
     </div>
@@ -748,6 +747,8 @@
       <section class="card step tc-target" data-step="2">
         <header><span class="step-badge">2</span><h2>The Target</h2>
           <span class="header-aside" id="tcBossSay"></span></header>
+        <!-- The one being fought: its face, its name, its life and its armour. -->
+        <div id="tcFoe" class="tc-foe"></div>
         <div id="tcBosses" class="tc-bosses"></div>
       </section>
 
@@ -756,12 +757,15 @@
       <section class="card step tc-gear-card" data-step="3">
         <header><span class="step-badge">3</span><h2>The Gear</h2>
           <span class="header-aside">
+            <button type="button" id="tcUndoGear" class="link-button" hidden>Put it back</button>
             <button type="button" id="tcShare" class="link-button"
               title="Put this build in the address, so it can be sent to somebody or opened in another tool">copy a link</button></span></header>
         <div id="tcGear" class="tc-gear"></div>
         <div class="tc-gear-foot">
           <!-- The other whole builds the last search found; drawn only when there are some. -->
           <div id="tcAlts" class="tc-alts" role="group" aria-label="Alternative builds" hidden></div>
+          <!-- The single items that would raise what was asked for most; filled from the build worn now. -->
+          <div id="tcNext" class="tc-next" hidden></div>
           <span id="tcTakeNote" class="tc-take-note"></span>
           <button type="button" id="tcTakeAll" class="tc-take"
             title="Open every item of this build, with its enchantments, in its own new Enchant Calculator tab">send build to enchant</button>
@@ -775,7 +779,11 @@
             <button type="button" id="tcAgain" class="link-button">again</button>
           </span></header>
         <canvas id="tcDuel" class="tc-duel"></canvas>
-        <div id="tcNumbers" class="tc-facts"></div>
+        <div class="tc-fight-read">
+          <div id="tcNumbers" class="tc-facts"></div>
+          <!-- The same damage against every armour, a line for each open build. -->
+          <figure id="tcGraph" class="tc-graph"></figure>
+        </div>
         <div id="tcStatus" class="tc-status"></div>
       </section>
 

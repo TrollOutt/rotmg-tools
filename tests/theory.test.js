@@ -2870,4 +2870,6 @@ async function optimiserParity() {
     assert.equal(gather.size,Number.isFinite(value) ? 1 : 0);
   }
 }
-optimiserParity().catch(error => { console.error(error); process.exitCode = 1; });
+// After it, not beside it: it counts how many times the page is built while it runs.
+optimiserParity().then(() => require('./theory-build-cases')())
+  .catch(error => { console.error(error); process.exitCode = 1; });

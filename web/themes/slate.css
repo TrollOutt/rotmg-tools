@@ -233,7 +233,8 @@ html[data-ui-theme="slate"] .corner-button[aria-expanded="true"],
 html[data-ui-theme="slate"] .ixb-bar button.is-on,
 html[data-ui-theme="slate"] .pm-tabs button.is-on,
 html[data-ui-theme="slate"] .fame-avail .filter-chip.on,
-html[data-ui-theme="slate"] :is(.tc-slot, .tc-ench, .tc-mix-one).is-held .tc-hold {
+html[data-ui-theme="slate"] .tc-slot.is-held > .tc-slot-head > .tc-hold,
+html[data-ui-theme="slate"] :is(.tc-ench, .tc-mix-one).is-held .tc-hold {
   background: var(--b-ink) !important; border-color: var(--b-ink) !important; color: #101214 !important; font-weight: 600;
 }
 html[data-ui-theme="slate"] :is(.filter-chip.on, .ixb-chip.is-on, .ix-chip.is-on, .tc-fx[aria-pressed="true"], .tc-search-filter.is-on) :is(b, small, i, em),
@@ -385,6 +386,7 @@ html[data-ui-theme="slate"] .tc-slot:hover,
 html[data-ui-theme="slate"] .tc-gear-card .tc-gear .tc-slot:hover { border-color: var(--b-line-2); }
 html[data-ui-theme="slate"] .tc-slot.is-held,
 html[data-ui-theme="slate"] .tc-gear-card .tc-gear .tc-slot.is-held { border-color: var(--b-ink); }
+html[data-ui-theme="slate"] .tc-gear-card .tc-slot.is-held::before { content: none; }
 html[data-ui-theme="slate"] .tc-boss { border-radius: 8px; }
 html[data-ui-theme="slate"] .tc-target-group > summary { font-size: 12.5px; font-weight: 600; color: var(--muted); }
 html[data-ui-theme="slate"] .tc-target-group.has-on:not([open]) > summary { color: var(--text-strong); }
@@ -504,7 +506,7 @@ html[data-ui-theme="slate"] .voucher-reward.has-card:hover { background: var(--b
  * lighter than the panel, never darker.
  */
 html[data-ui-theme="slate"] .audit-steps > li,
-html[data-ui-theme="slate"] :is(.tc-alts-pick, .voucher-code, .voucher-reward, .pn-pill, .pn-fx) {
+html[data-ui-theme="slate"] :is(.tc-alts-pick, .tc-next-one, .voucher-code, .voucher-reward, .pn-pill, .pn-fx) {
   background: var(--b-raised); border-color: transparent;
 }
 html[data-ui-theme="slate"] .tc-alts-pick:hover { background: var(--b-hover); border-color: var(--b-line-2); }

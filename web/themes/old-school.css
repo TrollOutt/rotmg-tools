@@ -199,6 +199,11 @@ html[data-ui-theme="old-school"] .fame-sum {
 @media (max-width: 760px) {
   html[data-ui-theme="old-school"] #pageFame .column.results > .card > header { margin-inline: -8px; }
 }
+/* The four pieces of gear are tiles here, not ruled columns: room inside each edge, and the gold rim round a kept one. */
+html[data-ui-theme="old-school"] .tc-gear-card .tc-gear { column-gap: 4px; }
+html[data-ui-theme="old-school"] .tc-gear-card .tc-gear .tc-slot { padding: 4px 8px 8px; }
+html[data-ui-theme="old-school"] .tc-gear-card .tc-gear .tc-slot.is-held { border-color: var(--a-gold) !important; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .5); }
+html[data-ui-theme="old-school"] .tc-gear-card .tc-slot.is-held::before { content: none; }
 /* Chosen: the gold rim the game puts round what is selected. */
 html[data-ui-theme="old-school"] :is(.fame-tile.is-wanted, .tc-biome-rank[aria-pressed="true"], .tc-boss.is-on, .ixb-row.is-on,
   .ixb-fam.is-on, .picker-row.is-chosen, .slot-card.is-locked),

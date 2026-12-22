@@ -1448,6 +1448,11 @@ table.mini td { padding: 3px 8px; border: 0; }
 /* An enchantment a plain roll never gives: which engraving it takes. */
 .picker-text small.picker-via { color: var(--accent); margin-top: 2px; }
 .picker-weight { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; margin-top: 3px; }
+/* What it would bring to a Theory build, beside its weight. */
+.picker-gain { margin-top: 1px; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--dim); }
+.picker-gain.is-up { color: var(--good); }
+.picker-gain.is-down { color: var(--bad); }
+.picker-gain.is-worn { color: var(--accent); }
 .picker-section {
   font-size: 10.5px; text-transform: uppercase; letter-spacing: .8px; color: var(--dim);
   padding: 14px 10px 6px; border-top: 1px solid var(--line-soft); margin-top: 8px;
@@ -3878,7 +3883,7 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
   box-shadow: 0 0 0 1px rgba(121, 197, 232, .25), 0 2px 10px rgba(121, 197, 232, .18);
 }
 .tc-gear-foot .tc-take:hover { color: var(--on-accent); filter: brightness(1.1); }
-.tc-gear-foot .tc-take:disabled { opacity: .45; cursor: not-allowed; color: var(--dim); border-color: var(--line); }
+.tc-gear-foot .tc-take:disabled { opacity: .55; cursor: not-allowed; color: var(--dim); border-color: var(--line); background: none; box-shadow: none; }
 
 .tc-hold {
   flex: none; cursor: pointer; font: inherit; font-size: 10px;
@@ -4026,9 +4031,45 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 #pageTheory .tc-fight .tc-facts .figure > small { font-size: calc(var(--tc-text) - 1px); }
 .tc-facts .figure.is-loud > b { color: var(--accent); }
 
-.tc-graph { width: 100%; height: 200px; display: block; }
-#tcKey { display: inline-flex; gap: 11px; }
-#tcKey i { display: inline-block; width: 10px; height: 2px; margin-right: 4px; vertical-align: middle; }
+/*
+ * The same damage against every armour, beside the figures it explains: many
+ * small shots fall apart on armour and one heavy one barely notices.
+ */
+.tc-fight-read { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 18px; margin-top: 13px; border-top: 1px solid var(--line); }
+.tc-fight-read > .tc-facts { margin-top: 0; border-top: 0; }
+.tc-graph { position: relative; min-width: 0; margin: 0; padding-top: 11px; }
+@container (min-width: 420px) {
+  .tc-fight-read { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+  /* Every figure asked for: they take the width, the curve goes under them. */
+  .tc-fight-read:has(.tc-more[open]) { grid-template-columns: minmax(0, 1fr); }
+}
+.tc-graph figcaption {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 2px 12px; flex-wrap: wrap;
+  font-size: calc(var(--tc-text) - 1.5px); color: var(--muted);
+}
+.tc-graph-key { display: inline-flex; flex-wrap: wrap; gap: 0 10px; min-width: 0; color: var(--dim); }
+.tc-graph-key > span { max-width: 11em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-graph-key > .is-on { color: var(--text); }
+.tc-graph-key i, .tc-graph-tip i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+.tc-graph svg { display: block; max-width: 100%; cursor: crosshair; border-radius: var(--radius-sm); touch-action: pan-y; }
+.tc-graph svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tc-graph text { fill: var(--dim); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.tc-graph text.tc-graph-foe { fill: var(--muted); }
+.tc-graph-grid { stroke: rgb(var(--hi-rgb) / .08); }
+.tc-graph-mark { stroke: rgba(224, 161, 58, .7); stroke-dasharray: 3 3; }
+.tc-graph-cross { stroke: rgb(var(--hi-rgb) / .35); }
+.tc-graph polyline { fill: none; stroke-width: 1.75; stroke-linejoin: round; opacity: .75; }
+.tc-graph polyline.is-on { stroke-width: 2.5; opacity: 1; }
+.tc-graph circle { stroke: var(--panel); stroke-width: 2; }
+.tc-graph-tip {
+  position: absolute; bottom: 24px; z-index: 2; display: grid; gap: 2px; max-width: 220px; padding: 6px 9px; pointer-events: none;
+  font-size: calc(var(--tc-text) - 1.5px); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.tc-graph-tip[hidden] { display: none; }
+.tc-graph-tip > span { display: flex; align-items: center; white-space: nowrap; min-width: 0; }
+.tc-graph-tip u { flex: 1 1 auto; text-decoration: none; color: var(--muted); overflow: hidden; text-overflow: ellipsis; margin-right: 10px; }
+.tc-graph-tip > span b { font-variant-numeric: tabular-nums; }
+.tc-graph-none { margin: 0; height: 128px; display: grid; place-items: center; color: var(--dim); font-size: calc(var(--tc-text) - 1px); }
 .tc-slide { display: flex; align-items: center; gap: 9px; font-size: 11.5px; color: var(--dim); margin-top: 6px; }
 .tc-slide input[type="range"] { flex: 1; }
 .tc-slide b { color: var(--text); min-width: 9ch; font-variant-numeric: tabular-nums; }
@@ -4242,7 +4283,11 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
   border-bottom: 1px solid var(--line);
 }
 .tc-picker-head b { color: var(--text); white-space: nowrap; }
-.tc-picker-head input { flex: 1; min-width: 0; }
+.tc-picker-head input {
+  flex: 1; min-width: 0; padding: 7px 11px; color: var(--text);
+  background: rgb(var(--well-rgb) / .6); border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.tc-picker-head input:focus-visible { outline: none; border-color: var(--accent); }
 .tc-picker { overflow-y: auto; overflow-x: hidden; padding: 6px; }
 .tc-row {
   display: flex; width: 100%; align-items: center; gap: 10px; text-align: left;
@@ -4257,11 +4302,41 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
  * border is the smallest box that clears it exactly.
  */
 .tc-row .tc-icon-big { width: 40px; height: 40px; padding: 2px; }
-.tc-row b { font-weight: 500; min-width: 0; overflow: hidden;
-  text-overflow: ellipsis; white-space: nowrap; }
-.tc-row u {
-  text-decoration: none; color: var(--muted); font-size: 11.5px;
-  margin-left: auto; text-align: right; white-space: nowrap;
+/* The name over what it does, and at the end what the build would be with it on: one column of figures down the list. */
+.tc-row-said { flex: 1 1 0; min-width: 0; display: grid; gap: 1px; }
+.tc-row-said > b { font-weight: 550; font-size: 13.5px; line-height: 1.3; overflow-wrap: anywhere; }
+.tc-row-said .chip { font-style: normal; font-size: 10px; padding: 0 5px; line-height: 15px; vertical-align: 1px; }
+.tc-row-said em { font-style: normal; font-weight: 400; font-size: 11px; margin-left: 4px; }
+.tc-row u { text-decoration: none; color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+.tc-row u b { font-weight: 600; }
+.tc-row-gain { flex: none; display: grid; justify-items: end; gap: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tc-row-gain b { font-size: 13.5px; font-weight: 600; }
+.tc-row-gain i { font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--dim); }
+.tc-row-gain.is-up i { color: var(--good); }
+.tc-row-gain.is-down i { color: var(--bad); }
+.tc-row-gain.is-worn i { color: var(--accent); }
+.tc-row-pair { border: 1px solid transparent; border-radius: var(--radius-sm); }
+.tc-row-pair.is-worn { border-color: var(--accent); background: rgba(121, 197, 232, .07); }
+.tc-row:focus-visible, .tc-ban:focus-visible, .tc-own:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tc-picker-tools {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; padding: 8px 14px; border-bottom: 1px solid var(--line);
+}
+.tc-pick-kinds { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+.tc-pick-heads { margin-left: auto; font-size: 11px; color: var(--dim); }
+.tc-picker-off {
+  font: inherit; font-size: 11.5px; cursor: pointer; color: var(--muted); background: none; padding: 3px 10px;
+  border: 1px dashed var(--line); border-radius: 999px;
+}
+.tc-picker-off:hover { color: var(--bad); border-color: var(--bad); }
+@media (max-width: 560px) {
+  .tc-row-pair > .tc-ban, .tc-row-pair > .tc-own { width: 24px; }
+  .tc-row-pair { gap: 0; }
+  .tc-row { padding: 5px 6px; gap: 8px; }
+  /* The title and the way out on one line, the search under them with the width to be read. */
+  .tc-picker-head { flex-wrap: wrap; justify-content: space-between; }
+  .tc-picker-head input { flex: 1 1 100%; order: 3; }
+  .tc-picker-wrap { padding: 10px; }
+  .tc-picker-box { max-height: 86vh; }
 }
 .tc-more { color: var(--dim); font-size: 11.5px; padding: 6px 10px; }
 
@@ -6179,6 +6254,40 @@ body[data-ring="list"] .ring-copy .d { margin-top: 6px; }
 /* The saved builds sit in the header row, as tabs that do not need a line. */
 .tc-header-tabs { margin: 0; align-items: center; gap: 4px; }
 .tc-header-tabs .tab { padding: 4px 10px; border-bottom-color: var(--line); border-radius: var(--radius-sm); }
+/* A build's tab, with what can be done to it standing on its right end: buttons of their own, for the keyboard too. */
+.tc-tab { position: relative; display: inline-flex; min-width: 0; }
+.tc-tab .tab:not(:last-child) { padding-right: 27px; }
+.tc-tab-x {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 19px; height: 19px; padding: 0;
+  display: grid; place-items: center; font: inherit; font-size: 14px; line-height: 1; cursor: pointer;
+  color: var(--dim); background: none; border: 1px solid transparent; border-radius: 4px;
+}
+/* "vs": hold that build against the one on screen. */
+.tc-tab .tab:has(+ .tc-tab-vs) { padding-right: 52px; }
+.tc-tab-vs {
+  position: absolute; right: 25px; top: 50%; transform: translateY(-50%); height: 19px; padding: 0 4px; font: inherit; font-size: 10.5px;
+  font-weight: 700; line-height: 1; color: var(--dim); background: none; border: 1px solid transparent; border-radius: 4px; cursor: pointer;
+}
+.tc-tab-vs:hover { color: var(--text); border-color: var(--line); }
+.tc-tab-vs:focus-visible { outline: none; border-color: var(--accent); color: var(--text); }
+.tc-tab-vs.is-on { color: var(--on-accent); background: var(--accent); }
+/* How far something is from the build it is held against. */
+.tc-vs-by { font-style: normal; font-weight: 650; color: var(--dim); font-variant-numeric: tabular-nums; }
+#tcBody .tc-stat .tc-vs-by { color: var(--dim); }
+.tc-vs-by.is-up, #tcBody .tc-stat .tc-vs-by.is-up { color: var(--good); }
+.tc-vs-by.is-down, #tcBody .tc-stat .tc-vs-by.is-down { color: var(--bad); }
+.tc-vs-line { font-style: normal; font-size: calc(var(--tc-text) - 1px); color: var(--muted); font-variant-numeric: tabular-nums; }
+.tc-slot-head > .tc-vs-item {
+  flex: 1 1 100%; display: flex; align-items: center; gap: 5px; min-width: 0; margin-top: 3px;
+  font-size: calc(var(--tc-text) - .5px); color: var(--muted);
+}
+.tc-vs-item > i {
+  flex: none; font-style: normal; font-size: 9.5px; font-weight: 700; line-height: 14px; padding: 0 4px; border-radius: 3px;
+  color: var(--on-accent); background: var(--accent);
+}
+.tc-vs-item > b { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-tab-x:hover { color: var(--bad); background: rgba(255, 69, 66, .14); }
+.tc-tab-x:focus-visible { outline: none; border-color: var(--accent); color: var(--text); }
 
 /* --- the character, as a band ---
    Two short lines: who (picture, class, name, level, how far along), then the
@@ -6240,6 +6349,48 @@ body[data-ring="list"] .ring-copy .d { margin-top: 6px; }
 }
 #tcBody .tc-target > header { flex-wrap: wrap; row-gap: 2px; flex: none; }
 .tc-target .header-aside { font-size: calc(var(--tc-text) - 1px); }
+/* A name to look for, on the heading's own line. */
+.tc-target #tcBossSay { flex: 1 1 90px; max-width: 210px; min-width: 0; margin-left: auto; overflow: visible; }
+.tc-foe-find { position: relative; display: block; width: 100%; }
+.tc-foe-find input {
+  width: 100%; min-height: 0; height: calc(var(--tc-text) * 2.2); padding: 2px 9px; font-size: calc(var(--tc-text) - .5px);
+  color: var(--text); background: rgb(var(--well-rgb) / .6); border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.tc-foe-find input:focus-visible { outline: none; border-color: var(--accent); }
+.tc-foe-find i {
+  position: absolute; right: 26px; top: 50%; transform: translateY(-50%); pointer-events: none;
+  font-style: normal; font-size: calc(var(--tc-text) - 1.5px); color: var(--dim); font-variant-numeric: tabular-nums;
+}
+/*
+ * The one being fought. Its life is the bar the game draws under a creature,
+ * as long as the room there is: how much of it there is, is the figure in it.
+ */
+.tc-foe { display: flex; align-items: center; gap: 11px; flex: none; margin: 1px 0 9px; min-width: 0; }
+.tc-foe-face {
+  flex: none; width: 66px; height: 66px; display: grid; place-items: center; overflow: hidden;
+  background: rgb(var(--well-rgb) / .7); border: 1px solid rgba(224, 161, 58, .55); border-radius: var(--radius-sm);
+}
+.tc-foe-face .tc-charm { max-width: none; }
+.tc-foe-said { flex: 1 1 0; min-width: 0; display: grid; gap: 4px; }
+.tc-foe-name {
+  font-size: calc(var(--tc-text) + 2px); font-weight: 650; line-height: 1.2;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tc-foe-life {
+  display: block; height: 16px; line-height: 15px; text-align: center; border-radius: 3px;
+  font-size: calc(var(--tc-text) - 1px); font-weight: 700; color: #fff; font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 1px rgb(0 0 0 / .8); background: #a52a26; border: 1px solid #5d1512;
+}
+.tc-foe-facts { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; font-size: calc(var(--tc-text) - .5px); min-height: 17px; }
+.tc-foe-facts small { font-size: calc(var(--tc-text) - 1.5px); color: var(--dim); }
+.tc-foe-def { font-weight: 650; font-variant-numeric: tabular-nums; }
+.tc-foe-immune { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.tc-foe-immune > i { display: inline-grid; place-items: center; font-style: normal; font-size: calc(var(--tc-text) - 1.5px); color: var(--muted); }
+.tc-foe-immune > i:not(:has(.tc-fx-icon)) { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; }
+/* While a name is being typed, everything it is not steps back. */
+.tc-bosses.is-searching .tc-boss:not(.is-found) { opacity: .16; }
+.tc-bosses.is-searching .tc-boss.is-found { border-color: var(--accent); }
+.tc-boss:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /*
  * The box holds three groups, each a heading that folds and a grid under it.
  * The grids share the one fit worked out in theorycraft.js, so a cell is the
@@ -6288,15 +6439,21 @@ body[data-ring="list"] .ring-copy .d { margin-top: 6px; }
 .tc-gear-card .tc-slot:last-child { padding-right: 0; }
 .tc-gear-card .tc-slot:hover { border-left-color: var(--line); }
 .tc-gear-card .tc-slot + .tc-slot:hover { border-left-color: rgb(var(--hi-rgb) / .2); }
-/* Kept: the same accent the rest of the page keeps things in, as a line over
-   the column rather than a box round it. */
-.tc-gear-card .tc-slot.is-held {
-  background: linear-gradient(180deg, rgba(121, 197, 232, .07), transparent 70%);
-  box-shadow: inset 0 2px 0 var(--accent);
+/* Kept: the accent the rest of the page keeps things in, as a frame all the
+   way round, in the room between the columns. */
+.tc-gear-card .tc-slot { position: relative; }
+.tc-gear-card .tc-slot.is-held { background: none; box-shadow: none; }
+.tc-gear-card .tc-slot.is-held::before {
+  content: ''; position: absolute; inset: -3px 2px -1px 2px; pointer-events: none;
+  border: 1px solid var(--accent); border-radius: var(--radius-sm); background: rgba(121, 197, 232, .05);
 }
-/* The item on top, its three buttons under it, then what it does. */
+.tc-gear-card .tc-slot.is-held:first-child::before { left: -7px; }
+.tc-gear-card .tc-slot.is-held:last-child::before { right: -7px; }
+.tc-gear-card .tc-slot.is-held > * { position: relative; }
+/* The item on top, its three buttons under it, then what it does: packed from
+   the top, so the four buttons rows stand level whatever is written under them. */
 .tc-gear-card .tc-slot-head {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0 0;
+  display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 6px; padding: 6px 0 0;
 }
 .tc-gear-card .tc-item-pick { flex: 1 1 100%; gap: 10px; align-items: flex-start; }
 .tc-gear-card .tc-icon-big { width: var(--tc-icon); height: var(--tc-icon); padding: 4px; }
@@ -6310,14 +6467,16 @@ body[data-ring="list"] .ring-copy .d { margin-top: 6px; }
 }
 .tc-gear-card .tc-item-where { gap: 5px; }
 .tc-gear-card .tc-take { margin-right: 0; }
-/* What it does and where it drops, on one line between them, each cut short
-   with the whole of it on hover. */
+.tc-gear-card .tc-slot-ban { width: 22px; height: 24px; }
+/* What it does, on two lines when it takes two: the statistic that was cut
+   off the end of one was as much of the item as the first. */
 .tc-gear-card .tc-slot-head > .tc-bits {
-  flex: 1 1 55%; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  flex: 1 1 100%; min-width: 0; margin: 0; white-space: normal; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   font-size: calc(var(--tc-text) - 1px); line-height: 1.35;
 }
-/* What a stat over a floor adds takes the whole width under them, and wraps rather than be cut. */
-.tc-gear-card .tc-slot-head > .tc-bits.tc-grows { flex: 1 1 100%; order: 1; white-space: normal; }
+/* What a stat over a floor adds wraps as far as it needs to. */
+.tc-gear-card .tc-slot-head > .tc-bits.tc-grows { display: block; }
 /* Where it falls: the places as their own pictures, each opening the Index. */
 .tc-loot { display: inline-flex; align-items: center; gap: 3px; flex: 0 1 auto; min-width: 0; }
 .tc-loot > i {
@@ -6390,6 +6549,12 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
 .tc-slots-pick .tc-gem:has(~ .tc-gem:hover)::before,
 .tc-slots-pick .tc-gem:hover::before { background: var(--gem) !important; border-color: var(--gem) !important; opacity: .85; }
 .tc-gem:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+/* In the place of the gems, on what the game puts nothing on. */
+.tc-never {
+  flex: none; padding: 2px 7px; line-height: 15px; white-space: nowrap;
+  font-size: calc(var(--tc-text) - 2px); color: var(--dim);
+  border: 1px dashed var(--line); border-radius: 999px;
+}
 .tc-gear-card .tc-slot-head > .tc-take, .tc-gear-card .tc-slot-head > .tc-index-open { padding: 3px 6px; font-size: 9.5px; letter-spacing: .4px; }
 .tc-gear-card .tc-slot-head { column-gap: 4px; }
 /* Its enchantments, one under another, directly under it. */
@@ -6410,29 +6575,31 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
 }
 .tc-gear-card .tc-ench-strip > .tc-ench,
 .tc-gear-card .tc-ench-strip > .tc-ench.is-empty { flex: none; width: 100%; }
-.tc-gear-card .tc-ench { flex-wrap: nowrap; }
-.tc-gear-card .tc-ench-pick { flex: 1 1 0; font-size: calc(var(--tc-text) - .5px); }
+.tc-gear-card .tc-ench { flex-wrap: nowrap; gap: 5px; min-height: calc(var(--tc-text) * 2.55); padding: 2px 4px 2px 5px; }
 .tc-gear-card .tc-ench > .tc-hold { margin-left: 0; }
-.tc-gear-card .tc-ench u {
-  flex: 0 1 auto; max-width: 45%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: calc(var(--tc-text) - 1.5px);
-}
 /*
- * The engraving tag takes its room from what the enchantment does, not from
- * its name: the effect is cut short with the whole sentence in the tooltip,
- * and the name - which is what a player looks for - stays whole.
+ * Two short lines rather than one that is always cut: its name in the letters
+ * the game uses for a statistic, and under it what it does, in figures. What
+ * it is worth to what was asked for stands at the end, down one column.
  */
-.tc-gear-card .tc-ench.has-via .tc-ench-pick { flex: 0 1 auto; }
-.tc-gear-card .tc-ench.has-via u { flex: 1 1 0; }
+.tc-gear-card .tc-ench-pick {
+  flex: 1 1 0; display: grid; grid-template-columns: minmax(0, auto) 1fr; column-gap: 6px; align-items: baseline;
+  font-size: calc(var(--tc-text) - .5px); line-height: 1.25;
+}
+.tc-gear-card .tc-ench-pick > b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-gear-card .tc-ench-pick > em { grid-column: 1 / -1; }
+.tc-gear-card .tc-ench .tc-via { font-size: calc(var(--tc-text) - 3.5px); letter-spacing: .4px; }
+.tc-gear-card .tc-ench u { grid-column: 1 / -1; font-size: calc(var(--tc-text) - 2px); line-height: 1.25; }
+.tc-gear-card .tc-ench u b { font-weight: 600; }
+.tc-worth {
+  flex: none; font-style: normal; font-weight: 650; font-size: calc(var(--tc-text) - 1px); color: #e8c15a;
+  font-variant-numeric: tabular-nums; white-space: nowrap; cursor: help;
+}
+.tc-worth.is-none { color: var(--dim); font-weight: 500; }
+.tc-worth.is-against { color: var(--bad); }
 /* The fight is drawn at the size its frame is given, and follows the density. */
 #pageTheory .tc-duel { height: var(--tc-duel); }
 
-
-/* Where four columns are narrow, an enchantment's name has the line to itself
-   and what it does is said on hover, as the whole of it always is. */
-@container (min-width: 760px) and (max-width: 1040px) {
-  .tc-gear-card .tc-ench u { display: none; }
-}
 
 /* Two by two, then one, as the column narrows - always each item over its own
    enchantments, never the enchantments of four items side by side. */
@@ -6441,11 +6608,14 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
   .tc-gear-card .tc-slot:nth-child(odd) { border-left: 0; padding-left: 0; }
   .tc-gear-card .tc-slot:nth-child(even) { padding-right: 0; }
   .tc-gear-card .tc-slot:nth-child(n + 3) { border-top: 1px solid var(--line); padding-top: 12px; }
+  .tc-gear-card .tc-slot.is-held:nth-child(odd)::before { left: -7px; }
+  .tc-gear-card .tc-slot.is-held:nth-child(even)::before { right: -7px; }
 }
 @container (max-width: 419px) {
   .tc-gear-card .tc-gear { grid-template-columns: minmax(0, 1fr); }
   .tc-gear-card .tc-slot { border-left: 0 !important; padding-left: 0; padding-right: 0; }
   .tc-gear-card .tc-slot + .tc-slot { border-top: 1px solid var(--line); padding-top: 12px; }
+  .tc-gear-card .tc-slot.is-held:nth-child(n)::before { left: -7px; right: -7px; }
 }
 
 /* The fight's own header says a sentence and has two buttons; on a narrow
@@ -6468,10 +6638,20 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
    the end of the track, rather than floating above its right-hand end. */
 .tc-distance {
   display: grid; grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "bar value" "ticks ."; align-items: center; column-gap: 14px;
+  grid-template-areas: "reach ." "bar value" "ticks ."; align-items: center; column-gap: 14px;
   width: min(100%, 460px); min-width: 0;
 }
 .tc-distance input { grid-area: bar; }
+/* A bar over each tile, its middle where the slider's button stands for it. */
+.tc-reach {
+  --thumb: 20px; grid-area: reach; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); height: 30px;
+  width: calc((100% - var(--thumb)) * 1.1); margin: 2px 0 -6px calc(var(--thumb) / 2 - (100% - var(--thumb)) * .05);
+}
+.tc-reach > button { display: flex; align-items: flex-end; height: 100%; padding: 0 2px; margin: 0; background: none; border: 0; cursor: pointer; }
+.tc-reach i { flex: 1; height: max(2px, calc(100% * var(--h))); background: rgb(var(--hi-rgb) / .2); border-radius: 2px 2px 0 0; }
+.tc-reach > button:hover i { background: rgb(var(--hi-rgb) / .42); }
+.tc-reach > .is-on i { background: var(--accent); }
+.tc-reach > .is-out i { background: var(--bad); opacity: .55; }
 .tc-distance-labels { grid-area: ticks; padding: 0 4px; }
 .tc-distance output { grid-area: value; min-width: 5.2em; color: var(--text); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .tc-distance input {
@@ -6556,7 +6736,7 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
    three with the fourth left alone underneath. */
 #pageTheory .tc-fight #tcNumbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #pageTheory .tc-fight #tcNumbers > .tc-more { grid-column: 1 / -1; }
-@container (min-width: 620px) {
+@container (min-width: 960px) {
   #pageTheory .tc-fight #tcNumbers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
@@ -6608,7 +6788,7 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
 }
 /* Each build exactly as wide as its four pictures, the builds spread along
    the line with the spare room between them rather than inside them. */
-.tc-alts { justify-content: space-between; container-type: inline-size; }
+.tc-alts { justify-content: space-between; }
 .tc-alts-pick {
   flex: 0 0 auto;
   position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0;
@@ -6629,13 +6809,61 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
 .tc-alts-pick.is-on { border-color: var(--accent); background: rgba(121, 197, 232, .1); cursor: default; }
 .tc-alts-cell {
   display: inline-grid; place-items: center; overflow: hidden;
-  /* As large as elsewhere on the page when the line has room; smaller, all
-     alike, when it has not: each build is allowed its frame and a gap. */
-  width: min(calc(var(--tc-icon) * .78), calc((100cqw - 40px - var(--alts, 4) * 42px) / (var(--alts, 4) * 4)));
-  aspect-ratio: 1; height: auto;
+  /* The picture is cut at 28px and scaled with its cell, never cropped by it. */
+  width: calc(28px * var(--alt-k, 1) + 2px); height: calc(28px * var(--alt-k, 1) + 2px);
   background: rgb(var(--well-rgb) / .72); border: 1px solid rgb(var(--hi-rgb) / .09); border-radius: 4px;
 }
-.tc-alts-cell > * { max-width: 88%; max-height: 88%; }
+.tc-alts-cell > * { flex: none; transform: scale(calc(var(--alt-k, 1) * .92)); }
+@container (max-width: 1040px) { .tc-gear-card .tc-alts { --alt-k: .8; gap: 8px; margin-right: 10px; } }
+/* Under the gear in a narrow column: the builds on lines of their own, the button after them. */
+@container (max-width: 759px) {
+  .tc-gear-card .tc-gear-foot { flex-wrap: wrap; justify-content: flex-end; row-gap: 10px; }
+  .tc-gear-card .tc-alts { flex: 1 1 100%; margin-right: 0; }
+}
+@container (max-width: 560px) {
+  .tc-gear-card .tc-alts { flex-wrap: wrap; justify-content: flex-start; gap: 9px 6px; }
+  .tc-alts > .tc-alts-label { flex: 1 1 100%; }
+}
+@container (max-width: 419px) { .tc-gear-card .tc-alts { --alt-k: .66; } .tc-gear-card .tc-alts-pick { padding: 6px 5px 4px; } .tc-gear-card .tc-alts-cells { gap: 3px; } }
+/*
+ * What to hunt next: on the button's line while no search is on screen, on one
+ * of its own under the alternatives. Each is the new item over the one it
+ * would replace, and beside them the places it drops.
+ */
+.tc-next { flex: 1 1 0; display: flex; flex-wrap: wrap; align-items: stretch; gap: 9px 12px; min-width: 0; }
+.tc-next[hidden] { display: none; }
+.tc-next.is-waiting > :not(.tc-alts-label) { opacity: .45; }
+.tc-gear-card .tc-gear-foot:has(.tc-alts:not([hidden]) + .tc-next:not([hidden])) { flex-wrap: wrap; row-gap: 10px; }
+@container (min-width: 760px) { .tc-gear-foot .tc-alts:not([hidden]) { flex-basis: 0; } }
+@container (max-width: 759px) { .tc-gear-card .tc-next { flex: 1 1 100%; } }
+@container (max-width: 480px) { .tc-next:has(.tc-next-one) > .tc-alts-label { flex: 1 1 100%; } .tc-next { gap: 9px 8px; } }
+/* Each card says it cannot be enchanted; the line is for what comes next. */
+.tc-next:not([hidden]) + .tc-take-note { display: none; }
+.tc-gear-foot .tc-alts:not([hidden]) + .tc-next { order: 5; flex: 1 1 100%; }
+.tc-next-none { align-self: center; font-size: calc(var(--tc-text) - 1px); color: var(--dim); }
+.tc-next-one {
+  display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: center; margin-top: 5px;
+  background: rgb(var(--bg-rgb) / .45); border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.tc-next-one:hover, .tc-next-one:focus-within { border-color: rgba(121, 197, 232, .6); }
+.tc-next-wear {
+  display: flex; align-items: flex-end; padding: 7px 6px 4px 7px; margin: 0;
+  background: none; border: 0; cursor: pointer; font: inherit; color: inherit;
+}
+.tc-next-wear:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: var(--radius-sm); }
+/* In the frame's edge like the others', and no frame is narrower than what is written there. */
+.tc-next-one .tc-alts-tag {
+  position: relative; left: 0; grid-column: 1 / -1; justify-self: start; margin: 0 7px -1.2em; max-width: none;
+  overflow: visible; pointer-events: none;
+}
+.tc-next-one .tc-alts-tag u { color: var(--good); font-weight: 650; }
+.tc-next-was {
+  display: grid; place-items: center; width: 18px; height: 18px; margin-left: -5px; overflow: hidden; opacity: .6;
+  background: rgb(var(--well-rgb)); border: 1px solid rgb(var(--hi-rgb) / .14); border-radius: 3px;
+}
+.tc-next-drops { display: inline-flex; align-items: center; gap: 3px; padding: 7px 6px 4px 0; }
+.tc-next-drops .tc-loot-place { width: 22px; height: 22px; }
+.tc-next-drops i { font-style: normal; font-size: calc(var(--tc-text) - 2px); color: var(--dim); cursor: help; }
 .tc-alts-cell.is-mid { border-color: rgba(121, 197, 232, .45); }
 .tc-alts-cell.is-high { border-color: rgba(178, 132, 226, .5); }
 .tc-alts-cell.is-top { border-color: rgba(224, 161, 58, .55); }
@@ -6692,7 +6920,12 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
   /* Above the gear there is no column to match, so it is as tall as it needs,
      up to a screenful of the phone. */
   #tcBody .tc-target { contain: none; align-self: start; }
-  .tc-target .tc-bosses { flex: none; height: min(260px, 45vh); }
+  #pageTheory .masthead-row { margin-top: 8px; }
+  .tc-target .tc-bosses { flex: none; height: auto; }
+  /* Brought into view when a search ends, under the site's own bar and not behind it. */
+  .tc-gear-card { scroll-margin-top: calc(var(--nav-top, 0px) + 6px); }
+  /* The page scrolls here, so what is not found leaves rather than dims. */
+  .tc-bosses.is-searching :is(.tc-boss:not(.is-found), .tc-target-group:not(.has-found)) { display: none; }
   .tc-char .tc-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
@@ -6700,6 +6933,7 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
   .tc-char .tc-face-row { flex-wrap: wrap; }
   .tc-char .tc-face-pick, .tc-char .tc-name { flex: 1 1 130px; }
   .tc-char .tc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tc-target-group > summary { padding: 7px 0; }
 }
 
 /* ================================================================== *
