@@ -115,6 +115,9 @@ var FamePage = (function () {
   const SKIP_KEY = 'rotmg-enchant-calculator/fame/skipped';
   const CHARACTERS_KEY = 'rotmg-enchant-calculator/fame/characters';
 
+  const SORTS = ['fame', 'hard', 'name'];
+  const KINDS = ['standard', 'seasonal', 'other'];
+
   // Where the portal pictures live. Three of the seventy-six are not drawn on
   // the page they come from, and those tiles carry the name alone.
   const SPRITES = 'GUI Files/Dungeon Icons';
@@ -174,16 +177,17 @@ var FamePage = (function () {
    * The characters                                                    *
    * ---------------------------------------------------------------- */
   const NAME_MAX = 24;
+  const names = list => Array.isArray(list) ? list.filter(one => typeof one === 'string') : [];
   const character = (name, from = {}) => ({
     id: typeof from.id === 'string' && from.id ? from.id
       : 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     name: String(from.name || name || '').trim().slice(0, NAME_MAX) || 'Character',
-    done: Array.isArray(from.done) ? from.done.filter(one => typeof one === 'string') : [],
+    done: names(from.done),
     base: Number(from.base) || 0,
-    skipped: Array.isArray(from.skipped) ? from.skipped.filter(one => typeof one === 'string') : [],
-    // The collections being gone for. Kept while the page is open, as they
-    // always were, but per character: two characters rarely chase the same.
-    focus: []
+    skipped: names(from.skipped),
+    // The collections being gone for, per character: two characters rarely
+    // chase the same.
+    focus: names(from.focus)
   });
 
   // "Character 3", the lowest number nobody is using.
@@ -229,8 +233,10 @@ var FamePage = (function () {
       localStorage.setItem(CHARACTERS_KEY, JSON.stringify({
         active: state.active,
         characters: state.characters.map(one => ({
-          id: one.id, name: one.name, done: one.done, base: one.base, skipped: one.skipped
-        }))
+          id: one.id, name: one.name, done: one.done, base: one.base, skipped: one.skipped, focus: one.focus
+        })),
+        // The page's own choices, whoever is on it.
+        view: { sort: state.sort, hideDone: state.hideDone, avail: [...state.avail] }
       }));
     } catch (error) { /* private mode; the page works, it just forgets */ }
     // The fame a character holds is the base fame of its sweep (roster.js).
@@ -265,6 +271,22 @@ var FamePage = (function () {
     if (!list.length) list.push(legacy());
     state.characters = list;
     wear(list.find(one => one.id === (kept && kept.active)) || list[0]);
+    const view = kept && kept.view || {};
+    if (SORTS.includes(view.sort)) state.sort = view.sort;
+    state.hideDone = view.hideDone === true;
+    const avail = names(view.avail).filter(kind => KINDS.includes(kind));
+    if (avail.length) state.avail = new Set(avail);
+  }
+
+  // The controls, put where the kept choices say.
+  function showChoices() {
+    $('fameSort').value = state.sort;
+    $('fameHideDone').classList.toggle('on', state.hideDone);
+    $('fameHideDone').setAttribute('aria-pressed', String(state.hideDone));
+    for (const button of document.querySelectorAll('#pageFame [data-avail]')) {
+      button.classList.toggle('on', state.avail.has(button.dataset.avail));
+      button.setAttribute('aria-pressed', String(state.avail.has(button.dataset.avail)));
+    }
   }
 
   /* ---------------------------------------------------------------- *
@@ -430,7 +452,7 @@ var FamePage = (function () {
      * its place in this list is said in words underneath instead, because it
      * is a claim on collections not finished yet rather than fame in hand.
      */
-    const names = list => list.slice(0, 2).map(entry => html(entry.name)).join(' and ')
+    const said = list => list.slice(0, 2).map(entry => html(entry.name)).join(' and ')
       + (list.length > 2 ? ` +${list.length - 2} more` : '');
 
     // Advice that has changed is worth a second look, so this one plays
@@ -444,8 +466,8 @@ var FamePage = (function () {
           <span class="fame-next-name">${html(shown(entry.name))}</span>
           <span class="fame-next-gain">${count(entry.first)}<small>fame</small></span>
           <small class="fame-next-why">${entry.unlocks.length
-            ? `finishes ${names(entry.unlocks)}`
-            : `ticks ${entry.ticks === 1 ? 'a box in' : `${entry.ticks} boxes:`} ${names(entry.towards)}`}</small>
+            ? `finishes ${said(entry.unlocks)}`
+            : `ticks ${entry.ticks === 1 ? 'a box in' : `${entry.ticks} boxes:`} ${said(entry.towards)}`}</small>
         </button>
         <button type="button" class="fame-next-skip" data-skip="${html(entry.name)}"
           title="Not this one — take it off the list" aria-label="Take ${html(shown(entry.name))} off the list">✕</button>
@@ -802,6 +824,9 @@ var FamePage = (function () {
     if (!state.data) return;
     renderTabs();
     const view = EnchantFame.summarise(state.data, state.done, state.base);
+    // A collection you could no longer finish should not still be a goal.
+    const open = new Set(view.collections.filter(reachable).map(entry => entry.id));
+    for (const id of state.focus) if (!open.has(id)) state.focus.delete(id);
     renderTotals(view);
     renderCollections(view);
     renderNext(view);
@@ -827,6 +852,7 @@ var FamePage = (function () {
     }
     load();
     $('fameBase').value = state.base || '';
+    showChoices();
 
     const bar = $('fameTabs');
     bar.setAttribute('aria-label', 'Characters');
@@ -896,16 +922,18 @@ var FamePage = (function () {
       // Clicking one you are already going for drops it.
       const id = row.dataset.collection;
       if (state.focus.has(id)) state.focus.delete(id); else state.focus.add(id);
+      save();
       render();
     });
     $('fameSort').addEventListener('change', event => {
       state.sort = event.target.value;
+      save();
       render();
     });
     $('fameHideDone').addEventListener('click', event => {
       state.hideDone = !state.hideDone;
-      event.currentTarget.classList.toggle('on', state.hideDone);
-      event.currentTarget.setAttribute('aria-pressed', String(state.hideDone));
+      showChoices();
+      save();
       render();
     });
     document.querySelector('#pageFame .fame-avail').addEventListener('click', event => {
@@ -915,13 +943,8 @@ var FamePage = (function () {
       // Never all off: an empty grid is a broken page, not a filter.
       if (state.avail.has(kind) && state.avail.size > 1) state.avail.delete(kind);
       else state.avail.add(kind);
-      button.classList.toggle('on', state.avail.has(kind));
-      // A collection you could no longer finish should not still be a goal.
-      if (state.focus.size) {
-        for (const entry of EnchantFame.summarise(state.data, state.done, state.base).collections) {
-          if (!reachable(entry)) state.focus.delete(entry.id);
-        }
-      }
+      showChoices();
+      save();
       render();
     });
     // The box changes size with the window, so the fit has to be found again.
