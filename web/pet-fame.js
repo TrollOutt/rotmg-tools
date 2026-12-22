@@ -51,7 +51,7 @@ var PetFame = (function () {
   function keepNow() {
     clearTimeout(keeping); keeping = 0;
     const text = JSON.stringify({ pet: { n: S.pet.n, f: S.pet.f, r: S.pet.r }, fam: S.fam, locked: S.locked, abil: S.abil, fp: Math.round(S.fp * 100) / 100,
-      upTo: S.upTo, all: S.all, pay: S.pay, yard: S.yard, food: S.food.name, foodSort: S.foodSort, mode: S.mode, tab: S.tab });
+      upTo: S.upTo, all: S.all, pay: S.pay, yard: S.yard, food: S.food.name, foodSort: S.foodSort, mode: S.mode, tab: S.tab, cheap: { goal: C.goal, egg: C.pick, fam: C.fam } });
     if (text === keptNow) return;
     keptNow = text;
     try { localStorage.setItem(KEPT, text); } catch (_) { /* kept for this visit only */ }
@@ -78,6 +78,8 @@ var PetFame = (function () {
     S.foodSort = among(['value', 'fp'], k.foodSort, S.foodSort);
     S.mode = among(['action', 'walk', 'attack'], k.mode, S.mode);
     S.tab = among(['calc', 'cheap'], k.tab, S.tab);
+    const cheap = k.cheap || {};
+    C.goal = among(['any', 'cap', 'max'], cheap.goal, C.goal); C.pick = among([0, 1, 2, 3], cheap.egg, null); C.fam = among(fams, cheap.fam, null);
     S.fp = Number.isFinite(k.fp) && k.fp >= 0 ? k.fp : S.fp;
     return Number.isFinite(k.fp);
   }
@@ -838,49 +840,117 @@ var PetFame = (function () {
   /* ---------- the cheapest Legendary ---------- */
   /*
    * A tab of its own: one Legendary pet from each rarity of egg, priced with the same yard,
-   * currency, food and "Level to max" as the calculator, cheapest first. The yard is paid once,
-   * so a second pet costs only its feeding and fusions: the road for the first pet and the road
-   * for farming more of them are not always the same one.
+   * currency and food as the calculator, cheapest first. The yard is paid once, so a second pet
+   * costs only its feeding and fusions: the road for the first pet and the road for farming more
+   * of them are not always the same one.
+   *
+   * Under the answer, the road itself: eight Commons fuse into four Uncommons, two Rares and one
+   * Legendary, each fusion behind the yard that allows it. The part before the egg picked is dimmed.
    */
-  const C = { pick: null };
-  const EGG_WHERE = ['tradable; drops from gods and bosses', 'tradable; drops from gods and bosses', 'tradable; drops from event and dungeon bosses', 'soulbound; drops from event and dungeon bosses'];
-  const money = n => '<b class="' + (S.pay === 'gold' ? 'g' : 'f') + '">' + PE.fmt(n) + '</b>';
+  const C = { pick: null, goal: 'any', fam: null };          // pick: the egg chosen, null for the cheapest road with a fusion; fam: null follows the pet
+  const GOALS = [
+    ['any', 'Unfed', 'Fused as hatched, at level 1: the cheapest, but the Legendary never goes past 21'],
+    ['cap', 'Fed to cap', 'Each pet is fed to its cap before it is fused: the Legendary can then reach 90'],
+    ['max', 'Maxed at 90', 'Fed to its cap at every stage, and at Legendary too']];
+  const EGG_WHERE = ['tradable · gods and bosses', 'tradable · gods and bosses', 'tradable · event and dungeon bosses', 'soulbound · event and dungeon bosses'];
+  const eggs = r => r.eggs + ' ' + PE.RARITY[r.egg] + ' egg' + (r.eggs > 1 ? 's' : '');
+  const eggPic = k => '<canvas class="px" data-egg="' + k + '" width="8" height="8"></canvas>';
+  // The pictures of a piece of HTML just written: an egg of the family on show, one of its pets, or the yard's portal.
+  function paint(box) {
+    const fam = C.fam || S.fam, face = r => FACE[fam].find(p => p.r === r) || FACE[fam][0];
+    for (const c of box.querySelectorAll('canvas.px')) {
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height);
+      if (c.dataset.pet) { const p = face(TIER(+c.dataset.pet)); drawPet(g, p, framesOf(p, 0)[0] ?? 0, c.width / 2, c.height, c.width / spriteSize(p), false); }
+      else drawBit(g, c.dataset.gate ? D.yard.gate : D.yard.eggs[fam][+c.dataset.egg], c.width / 2, c.height, c.width / 8);
+    }
+  }
   function renderCheap() {
-    // Nothing fed: two pets at level 1 fuse as well as two maxed ones, only into a weaker pet (cap 21).
-    const food = S.food, rows = [3, 2, 1, 0].map(e => PE.cheapest(e, 'any', S.upTo, S.yard, S.pay, food));
+    const fed = C.goal !== 'any', gold = S.pay === 'gold';
+    const rows = [3, 2, 1, 0].map(e => PE.cheapest(e, C.goal, S.upTo, S.yard, S.pay, S.food));
     const byTotal = rows.slice().sort((a, b) => a.total - b.total), byNext = rows.slice().sort((a, b) => a.next - b.next);
     const best = byTotal[0], farm = byNext[0], fused = byTotal.find(r => r.egg < 3);
-    const pick = rows.find(r => r.egg === C.pick) || best;
-    $('pfCheapYard').value = S.yard;
-    $('pfCheap').classList.toggle('g', S.pay === 'gold');
-    const eggs = r => r.eggs + ' ' + PE.RARITY[r.egg] + ' egg' + (r.eggs > 1 ? 's' : '');
-    // The answer first, in one sentence each: the first pet, and every pet after it.
-    put($('pfBest'),
-      '<div><span>First Legendary</span>' + money(best.total) + '<i>' + gem(best.egg) + eggs(best) + (best.yard ? ' · ' + PE.short(best.yard) + ' of it is the yard' : '') + '</i></div>' +
-      '<div><span>Each one after</span>' + money(farm.next) + '<i>' + gem(farm.egg) + eggs(farm) + (farm.next ? ' · yard already bought' : ' · only the egg') + '</i></div>' +
-      (best.egg === 3 ? '<div><span>Without a Legendary egg</span>' + money(fused.total) + '<i>' + gem(fused.egg) + eggs(fused) + ' · then ' + PE.short(fused.next) + ' each</i></div>' : ''));
-    const head = '<thead><tr><th>Start from</th><th>Yard to buy (once)</th><th>Fusions</th><th>First pet</th><th>Each next</th><th>Arrives as</th></tr></thead>';
-    const body = rows.map(r => '<tr data-e="' + r.egg + '" class="' + (r === pick ? 'on' : '') + '">' +
-      '<td><span class="egg" style="color:' + RCOL(r.egg) + '">' + gem(r.egg) + eggs(r) + '</span></td>' +
-      '<td>' + (r.yard ? PE.fmt(r.yard) : '—') + '<small>' + (r.yard ? 'up to ' + PE.RARITY[r.need] : PE.RARITY[r.need] + ' yard owned') + '</small></td>' +
-      '<td>' + (r.fuse ? PE.fmt(r.fuse) : '—') + '<small>' + (r.eggs - 1) + ' fusion' + (r.eggs === 2 ? '' : 's') + '</small></td>' +
+    const pick = rows.find(r => r.egg === C.pick) || fused;
+    $('pfCheap').classList.toggle('g', gold);
+    [...$('pfGoal').children].forEach(b => { const on = b.dataset.v === C.goal; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    $('pfEggs').value = C.fam || S.fam;
+    // Which food the feeding is priced with: only the ones the shop sells when it is paid in gold.
+    const foods = F.items.filter(f => !gold || f.gold).sort((a, b) => b.fp - a.fp || a.name.localeCompare(b.name));
+    put($('pfCheapFood'), foods.map(f => '<option value="' + F.items.indexOf(f) + '">' + f.name + ' · ' + PE.fmt(f.fp) + ' FP</option>').join(''));
+    $('pfCheapFood').value = F.items.indexOf(S.food);
+    $('pfCheapFood').parentElement.hidden = !fed;
+    $('pfUpToSet').hidden = S.tab === 'cheap' && !fed;
+
+    // The answer first: the first pet, and every pet after it.
+    const tile = (name, r, n, more) => '<button type="button" data-e="' + r.egg + '" aria-pressed="' + (r === pick) + '" title="Show this road">' + eggPic(r.egg) + '<span>' + name + '</span><b>' + PE.fmt(n) + ' <small>' + cur() + '</small></b><i>' + eggs(r) + more + '</i></button>';
+    const row = $('pfBest'), told = row.contains(document.activeElement) ? [...row.children].indexOf(document.activeElement) : -1;
+    put(row,
+      tile('First Legendary', best, best.total, best.yard ? ' · ' + PE.short(best.yard) + ' of it is the yard' : '') +
+      tile('Each one after', farm, farm.next, farm.next ? '' : ' · only the egg') +
+      (best.egg === 3 ? tile('Without a Legendary egg', fused, fused.total, ' · then ' + PE.short(fused.next) + ' each') : ''));
+    paint(row);
+    if (told >= 0 && !row.contains(document.activeElement)) (row.children[told] || row.lastChild).focus({ preventScroll: true });
+
+    // The road picked, as a tree.
+    const at = pick.egg;
+    let tree = '';
+    for (let k = 0; k < 4; k++) {
+      const n = Math.pow(2, 3 - k), g = pick.stages.find(x => x.k === k), col = 2 * k + 1, off = k < at ? ' off' : '', c = ';--c:' + RCOL(k);
+      const what = '<i>' + n + ' </i>' + PE.RARITY[k] + '<i> ' + (k === at ? 'egg' : 'pet') + (n > 1 ? 's' : '') + '</i>';
+      tree += '<button type="button" class="head' + off + (k === at ? ' on' : '') + '" data-e="' + k + '" aria-pressed="' + (k === at) + '" title="Start from ' + n + ' ' + PE.RARITY[k] + ' egg' + (n > 1 ? 's' : '') + ' (' + EGG_WHERE[k] + ')" style="grid-area:2/' + col + c + '">' + gem(k) + '<span>' + what + '</span></button>';
+      tree += '<div class="nest n' + k + off + (k === at ? ' first' : '') + '" style="grid-area:3/' + col + c + ';--next:' + RCOL(Math.min(3, k + 1)) + '">' + ('<span class="slot"><canvas class="px" ' + (k <= at ? 'data-egg="' + k + '" width="8" height="8"' : 'data-pet="' + k + '" width="32" height="32"') + '></canvas></span>').repeat(n) + '</div>';
+      const lv = g && '<i>level </i>' + (g.to[0] > g.from[0] ? g.from[0] + ' → ' : '') + g.to[0];
+      tree += '<div class="foot' + off + '" style="grid-area:4/' + col + '">' + (g ? '<span>' + lv + '</span>' + (g.feed ? '<span title="' + n + ' × ' + PE.fmt(g.items) + ' ' + S.food.name + '"><em>' + PE.short(g.feed) + '</em> <small>feeding</small></span>' : '') : '') + '</div>';
+      if (k === 3) break;
+      // The join: two pets into one, its price on each, and over it the yard that allows it.
+      const tier = k + 1, owned = tier <= S.yard, needed = tier <= pick.need, H = 8 * 10, step = H / n;
+      let lines = '', tags = '';
+      for (let i = 0; i < n; i += 2) {
+        const y1 = (i + .5) * step, y2 = y1 + step, ym = y1 + step / 2;
+        lines += 'M0 ' + y1 + 'H50V' + y2 + 'H0M50 ' + ym + 'H100';
+        tags += '<b style="top:' + (100 * ym / H) + '%">' + PE.short(PE.FUSE[k][S.pay]) + '</b>';
+      }
+      const c2 = ';--c:' + RCOL(tier);
+      tree += '<button type="button" class="gate' + (owned ? ' own' : needed ? '' : ' off') + '" data-gate="' + tier + '" aria-pressed="' + owned + '" title="' + PE.RARITY[tier] + ' yard: ' + (owned ? 'you own it' : PE.fmt(PE.YARD[tier][S.pay]) + ' ' + cur() + ', paid once' + (needed ? '' : '; not needed from here')) + '. Click to ' + (owned ? 'say you do not' : 'say you own it') + '" style="grid-area:1/' + (col + 1) + c2 + '">' +
+        '<canvas class="px" data-gate="1" width="8" height="8"></canvas><span>' + PE.RARITY[tier] + '<i> yard</i></span><em>' + (owned ? 'owned' : PE.short(PE.YARD[tier][S.pay])) + '</em></button>';
+      tree += '<div class="join' + off + '" style="grid-area:3/' + (col + 1) + c2 + '"><svg viewBox="0 0 100 ' + H + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + lines + '"/></svg>' + tags + '</div>';
+      tree += '<div class="foot' + off + '" style="grid-area:4/' + (col + 1) + '">' + (g ? '<span class="n">' + n / 2 + (n > 2 ? ' fusions' : ' fusion') + '</span><span><em>' + PE.short(g.fuse) + '</em> <small>fusing</small></span>' : '') + '</div>';
+    }
+    const box = $('pfTree'), held = box.contains(document.activeElement) ? document.activeElement : null, again = held && (held.dataset.e ? '[data-e="' + held.dataset.e + '"]' : '[data-gate="' + held.dataset.gate + '"]');
+    put(box, tree);
+    paint(box);
+    if (again && !box.contains(document.activeElement)) box.querySelector('button' + again).focus({ preventScroll: true });
+
+    // Every egg to start from, against the others.
+    const line = (n, small) => (n ? PE.fmt(n) : '—') + '<small>' + small + '</small>';
+    const head = '<thead><tr><th>Start from</th><th class="more">Yard to buy, once</th><th class="more">Fusions</th>' + (fed ? '<th class="more">Feeding</th>' : '') + '<th>First pet</th><th>Each next</th><th>Arrives as</th></tr></thead>';
+    const table = $('pfRoutes'), kept = table.contains(document.activeElement) ? document.activeElement.closest('tr').dataset.e : null;
+    put(table, head + '<tbody>' + rows.map(r => '<tr data-e="' + r.egg + '" class="' + (r === pick ? 'on' : '') + '">' +
+      '<td><button type="button" class="egg" aria-pressed="' + (r === pick) + '">' + eggPic(r.egg) + '<span style="color:' + RCOL(r.egg) + '">' + eggs(r) + '<small>' + EGG_WHERE[r.egg] + '</small></span></button></td>' +
+      '<td class="more">' + line(r.yard, r.yard ? 'up to ' + PE.RARITY[r.need] : PE.RARITY[r.need] + ' yard owned') + '</td>' +
+      '<td class="more">' + line(r.fuse, r.eggs > 1 ? r.eggs - 1 + ' fusion' + (r.eggs === 2 ? '' : 's') : 'none') + '</td>' +
+      (fed ? '<td class="more">' + line(r.feed, r.feed ? PE.fmt(r.stages.reduce((s, g) => s + g.pets * g.items, 0)) + ' items' : 'none') + '</td>' : '') +
       '<td class="t' + (r === best ? ' win' : '') + '">' + PE.fmt(r.total) + (r === best ? '<small>cheapest</small>' : '') + '</td>' +
       '<td class="t' + (r === farm ? ' win' : '') + '">' + PE.fmt(r.next) + (r === farm ? '<small>cheapest to farm</small>' : '') + '</td>' +
-      '<td>level ' + r.levels[0] + '<small>cap ' + r.cap + (r.cap < 90 ? ' · stays weak' : '') + '</small></td></tr>').join('');
-    put($('pfRoutes'), head + '<tbody>' + body + '</tbody>');
-    // The chosen road, stage by stage: the yard if it is missing, the eggs, then each round of fusions.
-    const steps = [];
-    if (pick.yard) steps.push('<div class="st"><b>Yard up to ' + PE.RARITY[pick.need] + '</b><span>paid once, for every pet after</span><em>' + PE.fmt(pick.yard) + ' ' + S.pay + '</em></div>');
-    steps.push('<div class="st"><b>' + gem(pick.egg) + eggs(pick) + '</b><span>hatched in a ' + PE.RARITY[Math.max(0, pick.egg - 1)] + ' yard · ' + EGG_WHERE[pick.egg] + '</span></div>');
-    pick.stages.forEach(g => {
-      if (g.fuse) steps.push('<div class="st"><b style="color:' + RCOL(g.k + 1) + '">Fuse ' + (g.pets / 2 > 1 ? g.pets / 2 + ' pairs' : 'the pair') + ' → ' + PE.RARITY[g.k + 1] + '</b><span>' + (g.pets / 2) + ' × ' + PE.fmt(PE.FUSE[g.k][S.pay]) + ' · ' + PE.RARITY[g.k + 1] + ' yard</span><em>' + PE.fmt(g.fuse) + ' ' + S.pay + '</em></div>');
-    });
-    put($('pfSteps'), steps.join('<i class="ar">→</i>'));
-    $('pfCheapNote').textContent = 'Eggs cost no fame: they drop (or sell for Realm Gold). Pets need no feeding to be fused: two level 1 pets fuse into a level 1 pet of the next rarity. ' +
-      'Fusing needs a yard one tier above the two pets; hatching needs one tier below the egg. A fused Legendary from unfed pets has a cap of 21 (the parents’ 1st ability + 20); a hatched one has 90. Click a row for its road.';
+      '<td>level ' + r.levels[0] + '<small>cap ' + r.cap + (r.cap < 90 ? ' · stays weak' : '') + '</small></td></tr>').join('') + '</tbody>');
+    paint(table);
+    if (kept !== null && !table.contains(document.activeElement)) table.querySelector('tr[data-e="' + kept + '"] button').focus({ preventScroll: true });
   }
-  $('pfCheapYard').onchange = e => { S.yard = +e.target.value; render(); };
-  $('pfRoutes').onclick = e => { const r = e.target.closest('tr[data-e]'); if (!r) return; C.pick = +r.dataset.e; renderCheap(); };
+  $('pfGoal').innerHTML = GOALS.map(([v, name, why]) => '<button type="button" class="filter-chip" data-v="' + v + '" title="' + why + '">' + name + '</button>').join('');
+  $('pfGoal').setAttribute('aria-label', 'How far the pets are fed');
+  $('pfGoal').onclick = e => { const v = e.target.dataset.v; if (!v) return; C.goal = v; render(); };
+  fams.forEach(f => $('pfEggs').add(new Option(f, f)));
+  $('pfEggs').setAttribute('aria-label', 'Family of the eggs');
+  $('pfEggs').onchange = e => { C.fam = e.target.value; render(); };
+  $('pfCheapFood').setAttribute('aria-label', 'Food');
+  $('pfCheapFood').onchange = e => { S.food = F.items[+e.target.value]; scrollToFood = true; render(); };
+  $('pfBest').onclick = e => { const b = e.target.closest('button'); if (!b) return; C.pick = +b.dataset.e; render(); };
+  $('pfRoutes').onclick = e => { const r = e.target.closest('tr[data-e]'); if (!r) return; C.pick = +r.dataset.e; render(); };
+  $('pfTree').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.e) C.pick = +b.dataset.e;
+    else { const tier = +b.dataset.gate; S.yard = tier <= S.yard ? tier - 1 : tier; }
+    render();
+  };
   function showTab() {
     [...$('pfTabs').children].forEach(x => { const on = x.dataset.t === S.tab; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
     document.querySelector('#pagePets .pf-main').hidden = S.tab !== 'calc';

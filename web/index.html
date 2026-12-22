@@ -413,14 +413,13 @@
       </section>
     </div>
   </div>
-    <!-- The cheapest way to one Legendary pet: every egg to start from, priced like the calculator. -->
+    <!-- The cheapest way to one Legendary pet: every egg to start from, priced like the calculator, and its fusions as a tree. -->
     <section class="card pf-cheap" id="pfCheap" hidden>
-      <header><h2>Cheapest road to Legendary</h2><span class="header-aside">no feeding: only the fusions, and the yard if you do not have it yet</span><label class="lc-yard">Yard you already own <select id="pfCheapYard"><option value="0">Common</option><option value="1">Uncommon</option><option value="2">Rare</option><option value="3">Legendary</option><option value="4">Divine</option></select></label></header>
+      <header><h2>Cheapest road to Legendary</h2><span class="fame-avail" id="pfGoal" role="group"></span><span class="lc-pick"><select id="pfEggs"></select></span><span class="lc-pick" hidden><select id="pfCheapFood"></select></span></header>
       <div class="pf-body">
-        <div class="lc-best" id="pfBest"></div>
-        <div class="lc-wrap"><table class="lc-table" id="pfRoutes"></table></div>
-        <div class="lc-steps" id="pfSteps"></div>
-        <p class="hint" id="pfCheapNote"></p>
+        <div class="lc-best" id="pfBest" data-i18n-skip></div>
+        <div class="lc-tree" id="pfTree" data-i18n-skip></div>
+        <div class="lc-wrap"><table class="lc-table" id="pfRoutes" data-i18n-skip></table></div>
       </div>
     </section>
   </div>
