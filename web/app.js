@@ -263,6 +263,8 @@ function baseOf(item) {
  * ------------------------------------------------------------------ */
 
 function filledSlots() { return state.slots.filter(slot => slot.name); }
+/* The tiers were asked of the enchantment that leaves, so they leave with it. */
+function emptySlot(slot) { Object.assign(slot, { name: '', locked: false, tiers: null }); }
 
 /* What one reroll costs at one to four slots, when the client states it for
    this item (all but a handful share the usual 50, 65, 80, 100). */
@@ -315,7 +317,7 @@ function tierMark(tiers) {
 
 /* A wanted enchantment as the answers name it: its stat coloured, and the tier asked for. */
 const wantedName = (name, tiers) => {
-  const mark = tiers ? tierMark([...tiers]) : '';
+  const mark = tiers && isTiered(name) ? tierMark([...tiers]) : '';
   return tintedName(name) + (mark ? ` <em class="tier-mark">${mark}</em>` : '');
 };
 
@@ -1305,10 +1307,7 @@ async function optimizeItemRun(stale) {
   const before = state.slots.map(slot =>
     ({ name: slot.name, locked: slot.locked, tiers: slot.tiers }));
 
-  for (const slot of openSlots) {
-    slot.name = '';
-    slot.locked = false;
-  }
+  openSlots.forEach(emptySlot);
 
   ordered.forEach(({ name }, index) => {
     if (openSlots[index]) {
@@ -1708,8 +1707,7 @@ function refresh() {
       }
     }
     dropped.push(broken.name);
-    broken.name = '';
-    broken.locked = false;
+    emptySlot(broken);
   }
 
   config = cfg();
@@ -3511,10 +3509,7 @@ function bind() {
     const remove = event.target.closest('[data-remove]');
     if (remove) {
       forgetOptimize();
-      const slot = state.slots[Number(remove.dataset.remove) - 1];
-      slot.name = '';
-      slot.locked = false;
-      slot.tiers = null;
+      emptySlot(state.slots[Number(remove.dataset.remove) - 1]);
       refresh();
       return;
     }
@@ -3609,6 +3604,7 @@ function bind() {
       }
       return;
     }
+    if (slot.name !== row.dataset.name) slot.tiers = null;
     slot.name = row.dataset.name;
     closePicker();
     refresh();
@@ -4496,7 +4492,7 @@ function clearItem() {
   $('itemType').value = '';
   $('dustType').value = '';
   for (const box of document.querySelectorAll('#subtypePanel input')) box.checked = false;
-  state.slots.forEach(slot => { slot.name = ''; slot.locked = false; slot.tiers = null; });
+  state.slots.forEach(emptySlot);
   state.lastCardItem = null;
   clearResults();
   refresh();
