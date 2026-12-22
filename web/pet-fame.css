@@ -21,9 +21,10 @@ html[data-ui-nav="menu"] #pagePets:not([hidden]) { padding-top: 60px; }
 /* Whose pet it is: the picker every tool wears (style.css), on one line. */
 #pagePets .roster-pick { margin: 0; }
 #pagePets.cheap-on .roster-pick { display: none; }
-#pagePets .roster-pick-button { padding: 0 8px 0 3px; gap: 7px; min-height: 32px; max-width: 200px; border-radius: 8px; }
+#pagePets .roster-pick-button { vertical-align: top; padding: 0 8px 0 3px; gap: 7px; min-height: 32px; max-width: 200px; border-radius: 8px; }
 #pagePets .roster-pick-look { width: auto; min-width: 34px; padding: 0 3px 2px; }
 #pagePets .roster-pick-button .roster-pick-look { height: 26px; }
+#pagePets .roster-pick-look.is-wide .roster-sprite + .roster-sprite { margin-left: -18px; }
 #pagePets .roster-pick-item { grid-template-columns: 56px minmax(0, 1fr) auto; }
 #pagePets .roster-pick-menu { right: auto; left: 0; }
 #pagePets .roster-pick-sub b { font-weight: 600; }
@@ -180,6 +181,7 @@ body.pets-dragging, body.pets-dragging * { user-select: none !important; -webkit
 #pagePets .eff > div.off { opacity: .55; }
 #pagePets .eff h3 { margin: 0 0 2px; font-size: var(--u); display: flex; gap: 6px; }
 #pagePets .eff h3 em { font-style: normal; color: var(--muted); font-weight: 500; font-size: var(--sm); margin-left: auto; }
+#pagePets .eff h3 em i { font-style: normal; }
 #pagePets .eff .st { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr); gap: 1px 10px; color: var(--muted); font-size: var(--sm); }
 #pagePets .eff .st > div { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 5px; align-items: baseline; min-width: 0; }
 #pagePets .eff .st span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -260,7 +262,7 @@ body.pets-dragging, body.pets-dragging * { user-select: none !important; -webkit
 #pagePets .lc-tree .first .slot::before { opacity: .38; }
 #pagePets .lc-tree .slot { position: relative; display: grid; place-items: center; box-sizing: border-box; height: calc(100% - 4px); max-height: 48px; aspect-ratio: 1; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--c) 16%, transparent), rgb(var(--well-rgb) / .8) 72%); }
 #pagePets .lc-tree .slot canvas { width: 78%; height: auto; aspect-ratio: 1; }
-#pagePets .lc-tree .n3 .slot { max-height: 96px; border-width: 2px; }
+#pagePets .lc-tree .n3 .slot { max-height: 96px; border-width: 2px; background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--c) 34%, transparent), rgb(var(--well-rgb) / .8) 78%); }
 #pagePets .lc-tree .n2 .slot { max-height: 60px; }
 #pagePets .lc-tree .join { position: relative; min-height: 0; margin: 0 -1px; }
 #pagePets .lc-tree .join svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -292,9 +294,9 @@ body.pets-dragging, body.pets-dragging * { user-select: none !important; -webkit
 @media (max-height: 760px) and (min-width: 1181px) {
   #pagePets .node > span.looks:not(.tagx) { display: none; }
 }
-@media (max-height: 649px) {
+@media (max-height: 699px) {
   body[data-page="pets"] { overflow: auto; }
-  #pagePets:not([hidden]) { height: 650px; }
+  #pagePets:not([hidden]) { height: 700px; }
 }
 /* A tablet, or a narrow window: the page scrolls. The pets stand beside what is chosen from them, and everything else under it. */
 @media (max-width: 1180px) {
@@ -316,6 +318,7 @@ body.pets-dragging, body.pets-dragging * { user-select: none !important; -webkit
   #pagePets .node .pad { width: 60px; }
   #pagePets .eff { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #pagePets .eff .st { grid-template-columns: minmax(0, 1fr); }
+  #pagePets .eff h3 em i { display: none; }
   #pagePets .pf-c-food .pf-scroll { max-height: 330px; }
   #pagePets .lc-tree { min-height: 420px; }
 }
@@ -340,6 +343,7 @@ body.pets-dragging, body.pets-dragging * { user-select: none !important; -webkit
   #pagePets .chart { height: 200px; }
   #pagePets .readout, #pagePets .eff { grid-template-columns: minmax(0, 1fr); }
   #pagePets .eff .st { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #pagePets .eff h3 em i { display: inline; }
   #pagePets .pf-c-food .pf-scroll { max-height: 52vh; }
   #pagePets .pf-cheap > header .fame-avail { margin-left: 0; }
   #pagePets .lc-pick + .lc-pick { flex: 1; }

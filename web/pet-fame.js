@@ -405,7 +405,10 @@ var PetFame = (function () {
   const petSaid = one => (one.pet ? '<b style="color:' + RCOL(PE.RARITY.indexOf(one.pet.rarity)) + '">' + one.pet.rarity + '</b> ' + one.pet.abilities.map(a => a.level).join(' / ') : 'no pet yet');
   function showPicker() {
     const box = $('pfWhose'); box.hidden = !people; if (!people) return;
-    const one = people.get(S.who), list = people.list(), face = x => '<span class="roster-pick-look">' + Roster.lookHtml(x, 24) + '</span>';
+    const one = people.get(S.who), list = people.list();
+    // Most classes stand in a cell twice as wide as they are, for what they hold: the pet comes back over its empty end.
+    const wide = x => { const pic = x.art && x.art.hero; return Boolean(pic && pic.f[0][2] > pic.f[0][3]); };
+    const face = x => '<span class="roster-pick-look' + (wide(x) ? ' is-wide' : '') + '">' + Roster.lookHtml(x, 24) + '</span>';
     const none = '<span class="roster-pick-look is-empty"></span>';
     box.classList.toggle('is-joined', Boolean(one));
     put(box.firstChild, (one ? face(one) : none) + '<span class="roster-pick-words"><span class="roster-pick-name">' + safe(one ? one.name : 'No character') + '</span></span><span class="roster-pick-caret" aria-hidden="true">▾</span>');
@@ -604,7 +607,7 @@ var PetFame = (function () {
       '<b class="' + (S.pay === 'gold' ? 'g' : 'f') + '">' + PE.short(o.all) + ' <small>' + cur() + '</small></b><i>' + PE.fmt(o.items) + ' × <em>' + S.food.name + '</em></i>' +
       '<span class="split"><span>feeding <em>' + PE.short(o.feed) + '</em></span><span>fusing <em>' + PE.short(o.fuse) + '</em></span><span>yard <em>' + PE.short(o.yard) + '</em></span></span></div>';
     // A character's pet has nothing spent to count: until the line looks ahead, the first sum is its next fusion.
-    const next = S.own && !ahead() && h.k < 4 ? sum('To fuse into ' + PE.RARITY[h.k + 1], bill(from, { k: h.k + 1, fp: 0 })) : '';
+    const next = S.own && !ahead() && h.k < 4 ? sum('To ' + PE.RARITY[h.k + 1], bill(from, { k: h.k + 1, fp: 0 })) : '';
     const top = S.own && S.own.k === 4;                    // a Divine of one's own has one thing left: its last levels
     put($('pfReadout'), (top && !ahead() ? '' : next || sum(S.own ? 'From now to the line' : 'Spent so far', spent)) + sum(top ? 'Left to 100' : 'Left to Divine', left));
     put($('pfLegend'), S.abil.map((a, n) => '<span style="--c:' + PE.SLOT_COLOR[n] + '"><i></i>' + a + (n >= S.upTo ? ' (not maxed)' : '') + '</span>').join(''));
@@ -623,7 +626,7 @@ var PetFame = (function () {
     put($('pfEff'), S.abil.map((a, n) => {
       const l = h.lv[n], e = PE.effect(a, Math.max(1, l)), m = PE.effect(a, 100);
       const v = (x, lv) => (lv ? PE.num(x.value, x.digits) + (x.unit ? ' ' + unit(x.unit) : '') : '—');
-      const head = '<span style="color:' + PE.SLOT_COLOR[n] + '">' + ORD[n] + '</span> ' + a + '<em>' + (l ? 'level ' + l : 'opens at ' + PE.RARITY[PE.UNLOCK[n]]) + '</em>';
+      const head = '<span style="color:' + PE.SLOT_COLOR[n] + '">' + ORD[n] + '</span> ' + a + '<em>' + (l ? 'level ' + l : '<i>opens at </i>' + PE.RARITY[PE.UNLOCK[n]]) + '</em>';
       const cells = e.map((x, i) => '<div><span>' + x.label + (x.mapped ? '' : ' <span class="ap">≈</span>') + '</span><b>' + v(x, l) + '</b><i>→ ' + v(m[i], 1) + '</i></div>').join('');
       return '<div style="--c:' + PE.SLOT_COLOR[n] + '" class="' + (l ? '' : 'off') + '"><h3>' + head + '</h3><div class="st">' + cells + '</div></div>';
     }).join(''));
@@ -909,11 +912,11 @@ var PetFame = (function () {
   }
   function yard(dt) {
     const p = shownPet(), pet = Y.pet, pl = Y.pl, lv = yardLv, d = dummy();
+    const k = Math.max(1, Math.round(BODY / spriteSize(p)));      // whole sprite pixels, like everything round it
+    pet.apart = Math.max(TILE, (BODY + body(p) * k) / 2);
     walk(dt);
     Y.trail.push({ t: Y.t, x: pl.x, y: pl.y });
     while (Y.trail.length > 2 && Y.trail[1].t < Y.t - .35) Y.trail.shift();
-    const k = Math.max(1, Math.round(BODY / spriteSize(p)));      // whole sprite pixels, like everything round it
-    pet.apart = Math.max(TILE, (BODY + body(p) * k) / 2);
     follow(dt);
     S.abil.forEach((ab, n) => {
       if (!lv[n]) return;
@@ -976,12 +979,12 @@ var PetFame = (function () {
   const EGG_WHERE = ['tradable · gods and bosses', 'tradable · gods and bosses', 'tradable · event and dungeon bosses', 'soulbound · event and dungeon bosses'];
   const eggs = r => r.eggs + ' ' + PE.RARITY[r.egg] + ' egg' + (r.eggs > 1 ? 's' : '');
   const eggPic = k => '<canvas class="px" data-egg="' + k + '" width="8" height="8"></canvas>';
-  // The pictures of a piece of HTML just written: an egg of the family on show, one of its pets, or the yard's portal.
+  // The pictures of a piece of HTML just written: an egg of the family on show, one of its pets (the one picked, where its look belongs), or the yard's portal.
   function paint(box) {
-    const fam = C.fam || S.fam, face = r => FACE[fam].find(p => p.r === r) || FACE[fam][0];
+    const fam = C.fam || S.fam, face = r => (S.pet.r === r && (S.pet.f || '?') === fam ? S.pet : FACE[fam].find(p => p.r === r) || FACE[fam][0]);
     for (const c of box.querySelectorAll('canvas.px')) {
       const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height);
-      if (c.dataset.pet) { const p = face(TIER(+c.dataset.pet)); drawPet(g, p, framesOf(p, 0)[0] ?? 0, c.width / 2, c.height, c.width / spriteSize(p), false); }
+      if (c.dataset.pet) { const p = face(TIER(+c.dataset.pet)); c.width = c.height = spriteSize(p); drawPet(g, p, framesOf(p, 0)[0] ?? 0, c.width / 2, c.height, 1, false); }   // pixel for pixel: the style sheet enlarges it
       else drawBit(g, c.dataset.gate ? D.yard.gate : D.yard.eggs[fam][+c.dataset.egg], c.width / 2, c.height, c.width / 8);
     }
   }
@@ -1101,13 +1104,13 @@ var PetFame = (function () {
     // On the Cheapest Legendary tab there is no pet on the road: the yard is only the one you own.
     const cheap = S.tab === 'cheap', ys = $('pfYard'), shown = cheap ? S.yard : Math.max(S.yard, h.k);
     if (+ys.value !== shown) ys.value = shown;
+    $('pfUpToSet').hidden = cheap && C.goal === 'any';       // nothing is fed: there is no level to max
     [...ys.options].forEach((o, i) => { o.disabled = !cheap && i < h.k; });
     if (cheap) renderCheap();
     keep();
   }
   // Changing the goal changes the road: keep the 1st ability where it was.
   $('pfUpTo').onclick = e => { if (!e.target.dataset.v) return; const l1 = at(S.fp).lv[0]; S.upTo = +e.target.dataset.v; build(); S.fp = S.own ? base : fpForLevel(0, l1); render(); };
-    $('pfUpToSet').hidden = cheap && C.goal === 'any';       // nothing is fed: there is no level to max
   // Which pets the road pays for: this one alone, or the fifteen others its fusions eat on the way to Divine as well.
   $('pfCount').innerHTML = '<button type="button" class="filter-chip" data-v="one" title="Only what is fed to this pet">This pet</button>' +
     '<button type="button" class="filter-chip" data-v="all" title="A fusion eats a second pet: sixteen Common eggs for one Divine, each one fed and fused">All 16 pets</button>';
