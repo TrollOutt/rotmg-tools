@@ -382,7 +382,9 @@
     setClass: r => setClass(r),
     scalesOf: r => scalesOf(r),
     placeOf: r => placeOf(r),
-    gaveTo: (r, cls, hand) => gaveTo(r, cls, hand)
+    gaveTo: (r, cls, hand) => gaveTo(r, cls, hand),
+    holds: (r, cls) => classHolds(cls, r),
+    figureOf: (r, key) => figureOf(r, key)
   });
   const selectRows = filterModel.select;
   const prepareFacets = filterModel.options;
@@ -399,10 +401,10 @@
    * ================================================================== */
   const ORDER = ['classes', 'dungeons', 'biomes', 'events', 'status', 'enemies', 'gear', 'sets', 'skins', 'bag', 'enchants'];
   // A family drawn as a wall of pictures by default: few members, each a thing with a card.
-  const VISUAL = new Set(['classes', 'dungeons', 'biomes', 'events', 'status', 'sets', 'skins']);
+  const VISUAL = new Set(['dungeons', 'biomes', 'events', 'status', 'sets', 'skins']);
 
   /* ---------------- state, kept in the address ---------------- */
-  const KEYS = ['f', 's', 'q', 'qf', 'by', 'view', 'tier', 'inf', 'gra', 'cls', 'scl', 'home', 'dcls', 'dh', 'open', 'wide'];
+  const KEYS = ['f', 's', 'q', 'qf', 'by', 'view', 'sort', 'tier', 'hold', 'inf', 'gra', 'cls', 'scl', 'home', 'dcls', 'dh', 'open', 'wide'];
   const S = { tags: new Set(), tech: false };
   function readHash() {
     const hash = location.hash.replace(/^#\/?/, '');
@@ -411,6 +413,7 @@
     for (const k of KEYS) S[k] = p.get(k) || '';
     S.tags = new Set((p.get('tags') || '').split(',').filter(Boolean));
     S.tech = p.get('tech') === '1';
+    if (S.sort && !(S.f === 'classes' ? STAT_ORDER.includes(S.sort) : SORTS[S.sort])) S.sort = '';
     placeOpen();
   }
   /*
@@ -441,7 +444,7 @@
     if (lastStep !== null && step !== lastStep) history.pushState(null, '', url); else history.replaceState(null, '', url);
     lastStep = step;
   }
-  const FILTERS = ['tier', 'inf', 'gra', 'cls', 'scl', 'home', 'dcls', 'dh'];
+  const FILTERS = ['tier', 'hold', 'inf', 'gra', 'cls', 'scl', 'home', 'dcls', 'dh'];
   const clearFilters = () => { for (const k of FILTERS) S[k] = ''; S.tags.clear(); };
 
   /* ---------------- what a line shows, given where it is ---------------- */
@@ -488,6 +491,19 @@
   const STAT_ORDER = ['MAXHP', 'MAXMP', 'ATT', 'DEF', 'SPD', 'DEX', 'VIT', 'WIS'];
   const STAT_SAY = { MAXHP: 'Life', MAXMP: 'Mana', ATT: 'Attack', DEF: 'Defense', SPD: 'Speed', DEX: 'Dexterity', VIT: 'Vitality', WIS: 'Wisdom' };
   const STAT_TINT = { MAXHP: '#58cfda', MAXMP: '#f4d24c', ATT: '#ca46dd', DEF: '#8b9cb3', SPD: '#58da6e', DEX: '#ff5f2a', VIT: '#dd0c32', WIS: '#4b9be7' };
+  const STAT_SHORT = { MAXHP: 'HP', MAXMP: 'MP', ATT: 'ATT', DEF: 'DEF', SPD: 'SPD', DEX: 'DEX', VIT: 'VIT', WIS: 'WIS' };
+  /*
+   * What gear is ranked by. The damage a second is the card's own sum
+   * (web/fiches-c.js), so a list and a card never say two numbers.
+   */
+  const cardSum = key => (window.RealmCardExtras || {})[key];
+  const SORTS = {
+    dps: { say: 'Damage a second', of: r => r.hand === 'weapon' && cardSum('dps') ? Math.round(cardSum('dps')(r)) : 0, show: v => n0(v) },
+    range: { say: 'Range', of: r => r.hand === 'weapon' ? ((r.fires || [])[0] || {}).reach || 0 : 0, show: v => num(v) + ' tiles' },
+    mana: { say: 'Mana cost', low: true, of: r => r.hand === 'ability' ? r.mp || 0 : 0, show: v => statWord('MAXMP', v + ' MP') }
+  };
+  for (const k of STAT_ORDER) SORTS[k] = { say: STAT_SHORT[k], stat: k, of: r => (r.worn || {})[k] || 0, show: v => statWord(k, (v > 0 ? '+' : '') + v) };
+  const figureOf = (r, key) => SORTS[key] ? SORTS[key].of(r) : 1;
   const statTag = s => s === 'HP' ? 'MAXHP' : s === 'MP' || s === 'MAHMP' ? 'MAXMP' : s;
   const scaledMemo = new WeakMap();
   function scalesOf(r) {
@@ -516,6 +532,8 @@
     place: { say: 'Where it lives', key: r => { const p = placeOf(r); if (!p) return 'No known home'; placeRank.set(p.name, rankOfPlace(p)); return p.name; },
       order: k => placeRank.get(k) || 0, last: 'No known home' },
     cls: { say: 'Class', key: r => { const c = IX.records.get(setClass(r)); return c ? c.name : 'Not tied to a class'; }, order: k => k === 'Not tied to a class' ? 1 : 0 },
+    // One ranked list, offered when a sort is on.
+    flat: { say: 'One list', key: () => 'All' },
     letter: { say: 'A–Z', key: r => String(r.name).replace(/^The\s+/, '')[0].toUpperCase(), order: k => k.charCodeAt(0) }
   };
   const groupsFor = (f, g) => ['section', ...({ gear: ['tier', 'inflicts'], enemies: ['place'], sets: ['cls', 'letter'], dungeons: ['letter'],
@@ -561,16 +579,31 @@
    */
   const num = v => Number.isInteger(v) ? String(v) : String(+Number(v).toFixed(1));
   const statWord = (k, text) => '<b style="color:' + (STAT_TINT[k] || 'inherit') + '">' + esc(text) + '</b>';
-  // What a piece of gear does, in a line: the shot of a weapon, the cost of an ability, the stats worn.
-  function gearLine(g) {
-    const bits = [], f = (g.fires || [])[0];
+  /*
+   * How many shots leave at once, for a line of a list. A weapon of several
+   * kinds of shot (Damnation's ball and its two chains) gives the damage of
+   * the first alone, so the others are counted apart, never multiplied by it;
+   * one whose volleys differ says from how many to how many.
+   */
+  function shotsSay(g) {
+    const f = g.fires[0], own = g.fires.filter(x => x.subattack), all = own.length ? own : [f];
+    const many = Math.round((g.cast && g.cast.shots) || (cardSum('shots') ? cardSum('shots')(g) : g.shots) || 1);
+    if (all.some(x => x.low !== f.low || x.high !== f.high)) return ' dmg +' + Math.max(1, many - (f.many || 1)) + (many - (f.many || 1) > 1 ? ' shots' : ' shot');
+    const few = f.volley ? Math.min(...f.volley) : 0, most = f.volley ? Math.max(...f.volley) : 0;
+    if (few !== most) return (few ? ' ×' + few + '–' : ' up to ×') + most + ' dmg';
+    return (many > 1 ? ' ×' + many : '') + ' dmg';
+  }
+  // What a piece of gear does, in a line: the shot of a weapon, the cost of an ability, the stats worn (by their short names in a list).
+  function gearLine(g, short) {
+    const bits = [], f = (g.fires || [])[0], say = short ? STAT_SHORT : STAT_SAY;
+    if (short && g.hand === 'ability' && g.mp) bits.push('<span>' + statWord('MAXMP', g.mp + ' MP') + '</span>');
     if ((g.hand === 'weapon' || g.hand === 'ability') && f && f.high) {
-      const shots = g.shots > 1 ? ' ×' + g.shots : '';
-      bits.push('<span>' + num(f.low) + (f.low !== f.high ? '–' + num(f.high) : '') + ' damage' + shots + (g.hand === 'weapon' && f.reach ? ' · range ' + num(f.reach) : '') + '</span>');
+      const hit = num(f.low) + (f.low !== f.high ? '–' + num(f.high) : ''), many = g.shots > 1 ? ' ×' + g.shots : '';
+      bits.push('<span>' + (short ? hit + shotsSay(g) : hit + ' damage' + many) + (g.hand === 'weapon' && f.reach ? ' · range ' + num(f.reach) : '') + '</span>');
     }
-    if (g.hand === 'ability' && g.mp) bits.push('<span>' + statWord('MAXMP', g.mp + ' mana') + '</span>');
+    if (!short && g.hand === 'ability' && g.mp) bits.push('<span>' + statWord('MAXMP', g.mp + ' mana') + '</span>');
     const worn = g.worn || {};
-    const stats = STAT_ORDER.filter(k => worn[k]).map(k => statWord(k, (worn[k] > 0 ? '+' : '') + worn[k] + ' ' + STAT_SAY[k]));
+    const stats = STAT_ORDER.filter(k => worn[k]).map(k => statWord(k, (worn[k] > 0 ? '+' : '') + worn[k] + ' ' + say[k]));
     if (stats.length) bits.push('<span>' + stats.join(' ') + '</span>');
     if (!bits.length && g.does && g.does[0]) bits.push('<span>' + esc(g.does[0][0]) + '</span>');
     return bits.join('');
@@ -762,15 +795,19 @@
     box.dataset.fam = d.id;
     if (!all.length && missingOf(d.id)) { box.innerHTML = lostFamily(d); pending = []; return; }
     const view = S.view || (VISUAL.has(d.id) ? 'wall' : 'rows');
-    const bys = groupsFor(d.id, g);
-    const by = bys.includes(S.by) ? S.by : defaultBy(d, g);
+    // Ranked by a figure, the sections stay (the best staff, the best robe) and one list over them all is offered.
+    const sort = d.id === 'gear' && SORTS[S.sort] ? S.sort : '';
+    const bys = sort ? groupsFor(d.id, g).filter(b => b !== 'tier').concat(g ? [] : ['flat']) : groupsFor(d.id, g);
+    const by = bys.includes(S.by) ? S.by : sort ? 'section' : defaultBy(d, g);
+    const left = filterModel.left(d, all);
     const pic = IX.records.get(g ? g.pic : d.pic);
     const { inflicted, granted, tiers, classes, scaled, homes, homesOrdered, tags, dungeonClasses, handsLeft } = prepareFacets(d, all);
     // The first option names the filter, so no label is needed beside it.
     // A tint gives each option, and the chosen select, the colour of what it names.
+    // The options are what the family holds; each says how many the other filters leave it, and one that would leave none cannot be picked.
     const select = (key, any, map, label = x => x, ordered, tint) => map.size < 2 && !S[key] ? '' : '<select data-sel="' + key + '" class="' + (S[key] ? 'is-set' : '') + '" title="' + esc(any) + '"'
       + (tint && S[key] ? ' style="color:' + tint(S[key]) + ';border-color:' + tint(S[key]) + '"' : '') + '><option value="" style="color:var(--text)">' + esc(any) + '</option>'
-      + (ordered || [...map].sort((a, b) => b[1] - a[1])).map(([v, n]) => '<option value="' + esc(v) + '"' + (tint ? ' style="color:' + tint(v) + '"' : '') + (S[key] === v ? ' selected' : '') + '>' + esc(label(v)) + ' · ' + n + '</option>').join('') + '</select>';
+      + (ordered || [...map].sort((a, b) => b[1] - a[1])).map(([v]) => [v, left[key].get(v) || 0]).map(([v, n]) => '<option value="' + esc(v) + '"' + (tint ? ' style="color:' + tint(v) + '"' : '') + (S[key] === v ? ' selected' : n ? '' : ' disabled') + '>' + esc(label(v)) + ' · ' + n0(n) + '</option>').join('') + '</select>';
     /*
      * A menu that shows what it names: a status with its picture, a stat in
      * its colour, an ability's kind with the class that holds it. Offered as
@@ -779,7 +816,7 @@
     const menu = (key, any, entries, say) => !entries.length && !S[key] ? '' : '<span class="ixb-dd' + (S[key] ? ' is-set' : '') + '" data-dd="' + key + '">'
       + '<button type="button" class="ixb-dd-btn" data-dd-open="' + key + '" aria-haspopup="listbox" aria-expanded="false">' + (S[key] ? say(S[key]) : esc(any)) + '<i aria-hidden="true">▾</i></button>'
       + '<span class="ixb-dd-menu" role="listbox" hidden><button type="button" data-ddv="" data-ddk="' + key + '">' + esc(any) + '</button>'
-      + entries.map(([v, n]) => '<button type="button" role="option" aria-selected="' + (S[key] === v) + '" class="' + (S[key] === v ? 'is-on' : '') + '" data-ddv="' + esc(v) + '" data-ddk="' + key + '">' + say(v) + '<small>' + n0(n) + '</small></button>').join('')
+      + entries.map(([v, n]) => [v, left[key] ? left[key].get(v) || 0 : n]).map(([v, n]) => '<button type="button" role="option" aria-selected="' + (S[key] === v) + '" class="' + (S[key] === v ? 'is-on' : '') + '" data-ddv="' + esc(v) + '" data-ddk="' + key + '"' + (n || S[key] === v ? '' : ' disabled') + '>' + say(v) + '<small>' + n0(n) + '</small></button>').join('')
       + '</span></span>';
     const byCount = map => [...map].sort((a, b) => b[1] - a[1]);
     const statusSay = v => IX.art(IX.records.get('status:' + v), 16) + '<span>' + esc(v) + '</span>';
@@ -795,17 +832,21 @@
         + '</span></span>';
     })() : '';
     // Dungeons by what they give: a class, and the kind of gear it holds. Each menu counts the dungeons that would be left.
+    const classSay = v => { const c = IX.records.get(v); return IX.art(c, 16) + '<span>' + esc(c ? c.name : v) + '</span>'; };
     const giving = d.id === 'dungeons' ? (() => {
-      const classSay = v => { const c = IX.records.get(v); return IX.art(c, 16) + '<span>' + esc(c ? c.name : v) + '</span>'; };
       const handSay = v => { const p = IX.records.get((IX.slots[HAND_PIC[v]] || [])[1]); return (p ? IX.art(p, 16) : '') + '<span>' + esc(HAND_SAY[v] || v) + '</span>'; };
       return menu('dcls', 'Any class', dungeonClasses, classSay) + menu('dh', 'Any gear', handsLeft, handSay);
     })() : '';
-    const filters = giving + kindMenu + (d.id === 'gear' || d.id === 'skins' ? select('tier', 'Any tier', tiers, tierSay, TIERS.filter(t => tiers.has(t)).map(t => [t, tiers.get(t)])) : '')
+    // Who can hold it: offered wherever the section is not one class's own already.
+    const holders = d.id === 'gear' ? [...left.hold].filter(([id, n]) => n || all.some(r => classHolds(id, r))) : [];
+    const filters = giving + (holders.length > 1 || S.hold ? menu('hold', 'Any class', holders, classSay) : '') + kindMenu + (d.id === 'gear' || d.id === 'skins' ? select('tier', 'Any tier', tiers, tierSay, TIERS.filter(t => tiers.has(t)).map(t => [t, tiers.get(t)])) : '')
       + (d.id === 'sets' ? select('cls', 'Any class', classes, v => (IX.records.get(v) || {}).name || v) : '')
       + (d.id === 'enemies' ? select('home', 'Any biome or dungeon', homes, v => (IX.records.get(v) || {}).name || v, homesOrdered) : menu('inf', 'Inflicts…', byCount(inflicted), statusSay))
       + (d.id === 'gear' || d.id === 'bag' ? menu('gra', 'Grants…', byCount(granted), statusSay) : '')
       + (d.id === 'gear' ? menu('scl', 'Scales with…', STAT_ORDER.filter(k => scaled.has(k)).map(k => [k, scaled.get(k)]), statSay) : '')
-      + tags.map(([k, t]) => '<button type="button" class="ixb-chip' + (S.tags.has(k) ? ' is-on' : '') + '" data-tag="' + k + '">' + esc(t.say) + '</button>').join('');
+      + tags.map(([k, t]) => '<button type="button" class="ixb-chip' + (S.tags.has(k) ? ' is-on' : '') + '" data-tag="' + k + '"' + (S.tags.has(k) || left.tags.get(k) ? '' : ' disabled') + '>' + esc(t.say) + '</button>').join('');
+    const sorts = d.id === 'gear' ? Object.entries(SORTS).filter(([k, x]) => k === sort || all.some(x.of)) : [];
+    const sorting = sorts.length ? '<span class="ixb-lbl">Sort</span>' + menu('sort', 'Tier', sorts.map(([k, x]) => [k, left.unranked.filter(x.of).length]), v => SORTS[v].stat ? '<span>' + statWord(v, SORTS[v].say) + '</span>' : '<span>' + esc(SORTS[v].say) + '</span>') : '';
     const anySet = FILTERS.some(k => S[k]) || S.tags.size;
     const grouping = bys.length > 1 ? '<span class="ixb-lbl">Group</span><select data-by>' + bys.map(k => '<option value="' + k + '"' + (by === k ? ' selected' : '') + '>' + GROUP[k].say + '</option>').join('') + '</select>' : '';
     const toggle = d.id === 'events' ? '' : '<span class="ixb-tog" title="List or portraits"><button type="button" class="' + (view === 'rows' ? 'is-on' : '') + '" data-view="rows" title="List">☰</button><button type="button" class="' + (view === 'wall' ? 'is-on' : '') + '" data-view="wall" title="Portraits">▦</button></span>';
@@ -813,7 +854,7 @@
     box.innerHTML = '<div class="ixb-head">' + (pic ? '<span class="ixb-big">' + IX.art(pic, 38) + '</span>' : '')
       + '<div><h2>' + title + '</h2>' + (g ? '' : '<p>' + esc(d.blurb) + '</p>') + '</div>'
       + '<div class="ixb-right"><span class="ixb-count">' + (rows.length === all.length ? n0(rows.length) : n0(rows.length) + ' of ' + n0(all.length)) + '</span>' + toggle + '</div></div>'
-      + (filters || grouping ? '<div class="ixb-tools">' + filters + (anySet ? '<button type="button" class="ixb-clear" data-clear>clear</button>' : '') + '<span class="ixb-push">' + grouping + '</span></div>' : '')
+      + (filters || grouping || sorting ? '<div class="ixb-tools">' + filters + (anySet ? '<button type="button" class="ixb-clear" data-clear>clear</button>' : '') + '<span class="ixb-push">' + sorting + grouping + '</span></div>' : '')
       + '<div id="ixbList"></div><div class="ixb-sentinel" id="ixbSentinel"></div>';
     // Few enough events to give each a card of its own, as the overview does its families.
     if (d.id === 'events') {
@@ -822,10 +863,20 @@
       $('ixbList').innerHTML = eventCards(rows, d);
       return;
     }
-    pending = grouped(rows, ctx, by);
+    if (d.id === 'classes' && view === 'rows') {
+      pending = [];
+      viewNow = view;
+      $('ixbList').innerHTML = classBoard(rows);
+      rove();
+      return;
+    }
+    const ranked = sort && { ...d, sortBy: r => (SORTS[sort].low ? 1 : -1) * SORTS[sort].of(r) };
+    pending = grouped(rows, ranked ? { ...ctx, d: ranked } : ctx, by);
+    ctx.sort = sort;
+    $('ixbList').classList.toggle('is-ranked', Boolean(sort));
     viewNow = view;
     // A single group that only repeats the title has no heading.
-    if (pending.length === 1 && by === 'section') pending[0].bare = true;
+    if (pending.length === 1 && (by === 'section' || by === 'flat')) pending[0].bare = true;
     $('ixbList').innerHTML = rows.length ? '' : '<p class="ixb-none">Nothing here with these filters. <button type="button" class="ixb-clear" data-clear>Clear them</button></p>';
     more(view, ctx);
     observe(view, ctx);
@@ -876,9 +927,9 @@
       return '<div class="ixb-row' + (r.members.some(([, m]) => m.id === S.open) ? ' is-on' : '') + '" data-pick="' + esc(first.id) + '" role="button" tabindex="-1"><span class="ixb-cell">' + IX.art(first, 28) + '</span><span><b>' + esc(r.name) + '</b></span>'
         + '<span class="ixb-vars">' + r.members.map(([n, m]) => '<button type="button" tabindex="-1" data-pick="' + esc(m.id) + '" class="' + (m.id === S.open ? 'is-on' : '') + '" title="' + esc(m.said || m.name) + '">' + n + '</button>').join('') + '</span></div>';
     }
-    const d = ctx && ctx.d;
+    const d = ctx && ctx.d, worn = IX.isGear(r);
     let sub = '', end = '';
-    if (!d && ctx.mixed !== false) sub = '<span class="ixb-kind ' + KCLASS(r) + '">' + esc(IX.kindSay(r)) + '</span>';
+    if (!d && !worn && ctx.mixed !== false) sub = '<span class="ixb-kind ' + KCLASS(r) + '">' + esc(IX.kindSay(r)) + '</span>';
     else if (d && d.id === 'enemies') {
       // The line says where it lives; its role only when no section and no heading says it.
       const role = IX.kindSay(r), byPlace = (S.by || defaultBy(d, ctx.g)) === 'place';
@@ -886,16 +937,23 @@
       const p = byPlace ? null : placeOf(r);
       sub = (p || showRole) ? '<span class="ixb-sub-l">' + esc([showRole ? role : '', p ? p.name : ''].filter(Boolean).join(' · ')) + '</span>' : '';
     }
-    if (d && d.id === 'gear' && d.kindOf && d.kindOf.has(r.id) && !isKind(d, ctx.g)) {
-      const holder = IX.holderOf.get(r.slot);
-      sub = '<span class="ixb-sub-l">' + esc(d.kindOf.get(r.id).title) + (holder ? ' · ' + esc(holder.name) : '') + '</span>';
+    /*
+     * Gear says what it does under its name: the shot, the cost, the stats
+     * worn. An ability among the others says whose it is first, by the face of
+     * the class that holds it.
+     */
+    if (worn) {
+      const kinds = IX.domain('gear').kindOf, kind = kinds && kinds.get(r.id), holder = kind && (!d || !isKind(d, ctx.g)) && IX.holderOf.get(r.slot);
+      sub = '<span class="ixb-sub-l ixb-line">' + (holder ? '<span class="ixb-holder" title="' + esc(kind.title + ' · ' + holder.name) + '">' + IX.art(holder, 14) + '</span>' : '') + gearLine(r, true) + '</span>';
     }
-    if (d && (d.id === 'gear' || d.id === 'skins')) { const t = tierOf(r); if (t && t !== ctx.heading) end += '<span class="ixb-tier is-' + t.toLowerCase() + '">' + tierSay(t) + '</span>'; }
+    if (ctx.sort) end += '<span class="ixb-fig">' + SORTS[ctx.sort].show(SORTS[ctx.sort].of(r)) + '</span>';
+    if (worn || (d && d.id === 'skins')) { const t = tierOf(r); if (t && t !== ctx.heading) end += '<span class="ixb-tier is-' + t.toLowerCase() + '">' + tierSay(t) + '</span>'; }
     // What a creature inflicts is on its card; its line says where it lives.
     if (!d || d.id !== 'enemies') end = fxIcons(r) + end;
     if (d && d.id === 'dungeons') end = lootStrip(r, 8) + end;
-    return '<button type="button" class="ixb-row' + (S.open === r.id ? ' is-on' : '') + '" data-pick="' + esc(r.id) + '" ' + (tipOn(r) ? 'aria-label' : 'title') + '="' + esc(r.said || r.name) + '"><span class="ixb-cell">' + IX.art(r, 28) + '</span><span>'
-      + (sub && !d ? sub : '') + '<b>' + esc(shortName(r, ctx)) + '</b>' + (sub && d ? sub : '') + '</span><span class="ixb-end">' + end + '</span></button>';
+    const below = d || worn;
+    return '<button type="button" tabindex="-1" class="ixb-row' + (S.open === r.id ? ' is-on' : '') + '" data-pick="' + esc(r.id) + '" ' + (tipOn(r) ? 'aria-label' : 'title') + '="' + esc(r.said || r.name) + '"><span class="ixb-cell">' + IX.art(r, 28) + '</span><span>'
+      + (sub && !below ? sub : '') + '<b>' + esc(shortName(r, ctx)) + '</b>' + (sub && below ? sub : '') + '</span><span class="ixb-end">' + end + '</span></button>';
   }
   function tileOf(r, ctx) {
     if (r.bundle) {
@@ -906,8 +964,8 @@
     const dif = r.kind === 'portal' && IX.difficultyOf(r);
     const said = esc((r.said || r.name) + (dif ? ' · difficulty ' + dif + '/10' : ''));
     // With the hover list to read, the browser's own tooltip would open beside it: the name stays for screen readers only.
-    return '<button type="button" class="ixb-tile' + (S.open === r.id ? ' is-on' : '') + '" data-pick="' + esc(r.id) + '" ' + (tipOn(r) ? 'aria-label="' + said + '"' : 'title="' + said + '"') + '>'
-      + (dif ? '<i class="ixb-pip">' + dif + '</i>' : '') + IX.art(r, 40) + '<span>' + esc(shortName(r, ctx)) + '</span>' + lootStrip(r, 4) + '</button>';
+    return '<button type="button" tabindex="-1" class="ixb-tile' + (S.open === r.id ? ' is-on' : '') + '" data-pick="' + esc(r.id) + '" ' + (tipOn(r) ? 'aria-label="' + said + '"' : 'title="' + said + '"') + '>'
+      + (dif ? '<i class="ixb-pip">' + dif + '</i>' : '') + IX.art(r, 40) + '<span>' + esc(shortName(r, ctx)) + '</span>' + (ctx.sort ? '<small class="ixb-fig">' + SORTS[ctx.sort].show(SORTS[ctx.sort].of(r)) + '</small>' : '') + lootStrip(r, 4) + '</button>';
   }
 
   /* ---------------- search ---------------- */
@@ -953,6 +1011,24 @@
     const some = d.groups.slice(0, 7);
     return some.map(g => '<button type="button" data-f="' + d.id + '" data-s="' + esc(g.id) + '">' + esc(g.title) + '</button>').join('')
       + (d.groups.length > some.length ? '<button type="button" data-f="' + d.id + '">+' + (d.groups.length - some.length) + ' more</button>' : '');
+  }
+  /*
+   * The classes side by side: what each holds, and its eight maxima, each with
+   * a bar that is full at the best of the family. A column's heading ranks the
+   * classes by it; the best of a column is framed.
+   */
+  const TOP_OF = { MAXHP: 'hpTop', MAXMP: 'mpTop', ATT: 'attTop', DEF: 'defTop', SPD: 'spdTop', DEX: 'dexTop', VIT: 'vitTop', WIS: 'wisTop' };
+  function classBoard(rows) {
+    const top = (r, k) => (r.stats || {})[TOP_OF[k]] || 0, by = STAT_ORDER.includes(S.sort) ? S.sort : '';
+    const order = IX.domain('classes').sortBy, best = {};
+    for (const k of STAT_ORDER) best[k] = Math.max(1, ...rows.map(r => top(r, k)));
+    const list = rows.slice().sort((a, b) => (by ? top(b, by) - top(a, by) : 0) || order(a) - order(b));
+    return '<div class="ixb-board"><div class="ixb-crow is-head"><span></span><span></span><span class="ixb-kit">Holds</span>'
+      + STAT_ORDER.map(k => '<button type="button" data-order="' + k + '" class="' + (by === k ? 'is-on' : '') + '" aria-pressed="' + (by === k) + '" title="' + (by === k ? 'Back to the game’s order' : 'Highest ' + STAT_SAY[k].toLowerCase() + ' first') + '">' + statWord(k, STAT_SHORT[k]) + '<i aria-hidden="true">' + (by === k ? '▾' : '') + '</i></button>').join('') + '</div>'
+      + list.map(r => '<button type="button" tabindex="-1" class="ixb-row ixb-crow' + (S.open === r.id ? ' is-on' : '') + '" data-pick="' + esc(r.id) + '" aria-label="' + esc(r.name + ': ' + STAT_ORDER.map(k => top(r, k) + ' ' + STAT_SAY[k].toLowerCase()).join(', ')) + '">'
+        + '<span class="ixb-cell">' + IX.art(r, 32) + '</span><b>' + esc(r.name) + '</b>'
+        + '<span class="ixb-kit">' + (r.slots || []).map(s => { const p = IX.slots[s] && IX.records.get(IX.slots[s][1]); return p ? '<span title="' + esc(IX.slots[s][0]) + '">' + IX.art(p, 18) + '</span>' : ''; }).join('') + '</span>'
+        + STAT_ORDER.map(k => { const v = top(r, k); return '<span class="ixb-cstat' + (v === best[k] ? ' is-best' : '') + '" style="--tint:' + STAT_TINT[k] + '"><em>' + v + '</em><i><u style="width:' + (100 * v / best[k]).toFixed(1) + '%"></u></i></span>'; }).join('') + '</button>').join('') + '</div>';
   }
   /*
    * The events, each as a card like the overview's: its name and how many
