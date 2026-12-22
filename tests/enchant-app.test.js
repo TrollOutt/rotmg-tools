@@ -121,4 +121,90 @@ const plain = value => JSON.parse(JSON.stringify(value));
     'APP-005 undone while the plan was on its way in: the table is back, and no empty plan over it');
 }
 
-console.log('enchant calculator page contract: ok');
+/* ------------------------------------------------------------------ *
+ * A tier belongs to an enchantment that has tiers, and leaves with it *
+ * ------------------------------------------------------------------ */
+{
+  const byTier = new Map([
+    ['OnShoot Magic', [20, 30, 40, 50].map(mp => `3% Chance On Shoot while below 80% Mp to restore ${mp} Mp, 15 second cooldown`)],
+    ['OnHit Armored', [4, 5, 6, 7].map(time => `On Hit for at least 20 damage ${time * 5}% chance to gain Armored for ${time} seconds, Cooldown 20 seconds.`)]
+  ]);
+  const { wantedName, tierFigures } = run([
+    ['const STAT_SPELLINGS = {', '// One accepted option on its chip'],
+    ['const ALL_TIERS = [1, 2, 3, 4];', 'function cfg()'],
+    ['const A_NUMBER =', '/* A choice of several shows the figure'],
+    ['const isTiered = name', '/* The description over the tiers'],
+  ], 'wantedName, tierFigures', { html: String, EnchantEngine: engine, itemOptimizerEnchantKey: name => name, state: { data, theory: { byTier } } });
+  assert(/tier-mark">IV</.test(wantedName('Attack Bonus', new Set([4]))), 'APP-006 the tier asked for is said');
+  assert(!/tier-mark/.test(wantedName('Unholy Spirits', new Set([4]))), 'APP-006 but never of an enchantment that has none');
+  assert.deepEqual(plain(tierFigures('OnShoot Magic')[3]), [{ text: '+50', stat: 'mana' }], 'APP-007 "Mp" is Mana too');
+  assert.deepEqual(plain(tierFigures('OnHit Armored')[3]), [{ text: '+35%', stat: '' }, { text: '+7s', stat: '' }], 'APP-007 seconds are said as seconds');
+}
+{
+  const slots = [{ index: 1, name: 'Attack Bonus', locked: false, tiers: [4] }, { index: 2, name: 'Gone', locked: true, tiers: [4] }];
+  const hint = { hidden: true, textContent: '' }, nothing = () => {};
+  let item = 'Staff';
+  const { refresh } = run([
+    ['function emptySlot(', '/* What one reroll costs'],
+    ['/* What left the slots, said until', '/*\n * Runs are coalesced and versioned.'],
+  ], 'refresh', {
+    $: () => hint, state: { ready: true, data, slots }, cfg: () => ({ slots: 4 }), eligibleForItem: () => true, conflictWith: () => null,
+    captureSetup: () => ({ item, slots }), renderSubtypes: nothing, renderHeaderIcons: nothing, renderSlots: nothing,
+    renderItemOptimizer: nothing, loadTierValues: nothing, renderCalculateState: nothing, saveSetup: nothing
+  });
+  refresh();
+  assert.deepEqual(plain(slots), [{ index: 1, name: 'Attack Bonus', locked: false, tiers: [4] }, { index: 2, name: '', locked: false, tiers: null }],
+    'APP-008 a slot that loses its enchantment asks for no tier');
+  assert(!hint.hidden && hint.textContent.includes('Gone'), 'APP-009 what left the slots is said');
+  refresh();
+  assert(!hint.hidden, 'APP-009 and stays said when the same setup is drawn again');
+  item = 'Bow';
+  refresh();
+  assert(hint.hidden, 'APP-009 until the setup changes');
+}
+
+{
+  const { baseOf } = run([['function baseOf(item)', '/* ------------------------------------------------------------------ *\n * Configuration read']], 'baseOf',
+    { resolveItem: name => (name.trim() === 'Alien item' ? { special: 'ALIEN' } : null) });
+  assert.deepEqual([plain(baseOf('Alien item')), plain(baseOf(42)), plain(baseOf(''))], [['ALIEN'], [], []],
+    'APP-014 a saved item that is not a name does not stop the page');
+}
+
+/* ------------------------------------------------------------------ *
+ * The total of a build: a tab saved without its setup is a row too    *
+ * ------------------------------------------------------------------ */
+{
+  const state = { data, filters: {}, activeTab: 'a', tabs: [{ id: 'a', label: 'Bare', group: { id: 'g' } }, { id: 'b', label: 'Bow', setup: { item: 'Bow' }, group: { id: 'g' } }] };
+  const { groupTotalRows } = run([['const groupPlans = new Map();', 'function groupTotal(group)']], 'groupTotalRows',
+    { state, blacklistedArtifacts: () => new Set(), html: String, itemArt: () => '', dustIcon: () => '', count: String, plural: String, needsHtml: () => '' });
+  const rows = groupTotalRows('g');
+  assert(rows.includes('Bare') && rows.includes('Bow') && rows.includes('Adding up'), 'APP-010 every tab of the build has its row');
+}
+
+/* ------------------------------------------------------------------ *
+ * Back on the page: a total cut short goes on, and sprites that       *
+ * never came do not keep the items away                               *
+ * ------------------------------------------------------------------ */
+(async () => {
+  const seen = [];
+  const state = { ready: true, itemArt: null, openTotal: 'g' };
+  const { ensureEnchantPage, openItemPicker, itemFilters } = run([
+    ['let itemArtLoading = null;', '/* ------------------------------------------------------------------ *\n * Which client these numbers came from'],
+    ['let enchantPageLoading = null;', 'function ensureNewsPage()'],
+    ['/* The filters over the items: within', 'const ITEM_RANKS ='],
+    ['function clearItemFilters()', 'function toggleItemFilter(button)'],
+    ['async function openItemPicker()', '/* The bar is the enchantment picker\'s too'],
+  ], 'ensureEnchantPage, openItemPicker, itemFilters', {
+    state, appLoading: null, BUNDLE: null, indexSheetStyleUrl: () => '', fetch: () => Promise.reject(new Error('offline')),
+    document: { body: { dataset: { page: 'enchant' } }, documentElement: { style: { setProperty() {} } } },
+    renderTabs: () => seen.push('tabs'), refresh: () => seen.push('refresh'),
+    $: () => ({ focus() {} }), rememberPickerOpener() {}, drawItemFilters() {}, renderItemPickerList() {}
+  });
+  await ensureEnchantPage();
+  assert.deepEqual(seen, ['tabs', 'refresh'], 'APP-011 the total left open is drawn again, which starts it again');
+  assert(state.itemArtFailed, 'APP-012 a sheet that did not come is known, so the items are drawn without it');
+  itemFilters.type.add('RING');
+  await openItemPicker();
+  assert.equal(itemFilters.type.size, 0, 'APP-013 the item picker opens on every item');
+  console.log('enchant calculator page contract: ok');
+})().catch(error => { console.error(error); process.exitCode = 1; });
