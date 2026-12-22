@@ -74,6 +74,11 @@ function memory(initial) {
   store.restore(removed);
   assert.deepEqual(store.list().map(one => one.id), [first.id, second.id]);
   assert.equal(store.linkedTo('theory', 'build-1').id, first.id);
+  assert.equal(store.active().id, first.id, 'and it is the active one again');
+  const gone = store.remove(first.id);
+  store.setActive(second.id);
+  store.restore(gone);
+  assert.equal(store.active().id, second.id, 'unless another was chosen since');
 }
 
 {

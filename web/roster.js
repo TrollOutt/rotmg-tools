@@ -245,12 +245,13 @@
         const at = data.characters.findIndex(one => one.id === id);
         if (at < 0) return null;
         const [gone] = data.characters.splice(at, 1);
-        if (data.active === id) data.active = null;
+        const active = data.active === id;
+        if (active) data.active = null;
         save();
-        return { character: gone, index: at };
+        return { character: gone, index: at, active };
       },
-      /* Puts a removed character back where it was, links and all, if nothing has taken them since. */
-      /** @param {{ character: any, index: number } | null} removed */
+      /* Puts a removed character back where it was, links and all, if nothing has taken them since - and active again if it was. */
+      /** @param {{ character: any, index: number, active?: boolean } | null} removed */
       restore(removed) {
         if (!removed || !removed.character || find(removed.character.id)) return null;
         const one = character(removed.character);
@@ -258,6 +259,7 @@
           if (one.links[module] && api.linkedTo(module, one.links[module])) letGo(one, module);
         }
         data.characters.splice(Math.min(removed.index, data.characters.length), 0, one);
+        if (removed.active && !data.active) data.active = one.id;
         save();
         return one;
       },

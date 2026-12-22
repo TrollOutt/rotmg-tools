@@ -61,6 +61,8 @@ var CharactersPage = (function () {
   let removed = null;
   /** @type {string | null} the character on show */
   let shown = null;
+  /** @type {string | null} the active character as last seen: chosen anywhere else (a tool, the search), the page shows it */
+  let followed = null;
   /** @type {string | null} the character whose form is open */
   let editing = null;
   let petSearch = '';
@@ -554,10 +556,10 @@ var CharactersPage = (function () {
     const roster = Roster.store();
     /** @type {any[]} */
     const list = roster.list();
-    if (!list.some(one => one.id === shown)) {
-      const active = roster.active();
-      shown = active ? active.id : (list[0] ? list[0].id : null);
-    }
+    const active = roster.active();
+    if (active && active.id !== followed) shown = active.id;
+    followed = active ? active.id : null;
+    if (!list.some(one => one.id === shown)) shown = active ? active.id : (list[0] ? list[0].id : null);
     if (editing && editing !== shown) editing = null;
     const one = shown ? roster.get(shown) : null;
     const focused = document.activeElement;
@@ -653,14 +655,16 @@ var CharactersPage = (function () {
       if (at && event.target.dataset.field === 'name') {
         const one = Roster.store().get(at.dataset.character);
         if (!one) return;
-        one.name = event.target.value.trim().slice(0, Roster.NAME_MAX) || one.name;
+        if (event.target.value.trim()) edit(one.id, 'name', event.target.value);
         const label = root.querySelector(`[data-show="${host.CSS.escape(one.id)}"] .roster-tile-name`);
         if (label) label.textContent = one.name;
       }
     });
     root.addEventListener('focusout', (/** @type {any} */ event) => {
       const at = event.target.closest('[data-character]');
-      if (at && event.target.dataset.field === 'name') edit(at.dataset.character, 'name', event.target.value);
+      const one = at && event.target.dataset.field === 'name' && Roster.store().get(at.dataset.character);
+      // It has been kept as it was typed; a field left empty shows it again.
+      if (one) event.target.value = one.name;
     });
     root.addEventListener('keydown', (/** @type {any} */ event) => {
       if (event.key === 'Enter' && event.target.dataset.field === 'name') event.target.blur();
@@ -704,8 +708,6 @@ var CharactersPage = (function () {
       const editButton = event.target.closest('[data-edit]');
       if (editButton) { startEditing(id, editButton.dataset.edit); return; }
       if (event.target.closest('[data-done]')) {
-        const name = root.querySelector('.roster-name');
-        if (name) edit(id, 'name', name.value);
         editing = null;
         render();
         return;
