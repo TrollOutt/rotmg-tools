@@ -1787,6 +1787,7 @@
     more.parentNode.querySelectorAll('.pg-src[hidden]').forEach(c => { c.hidden = false; });
     more.remove();
   });
+  window.RealmCardExtras.redraw = redraw;
   function onCard(box) {
     if (!box.firstElementChild || box.querySelector('.fc-root')) return;
     warm();
@@ -1876,7 +1877,8 @@
    * where a boss will appear) is no picture; the initials stand in for it.
    */
   let alpha = null;
-  (async () => {
+  // Read with the first card's data too: a megabyte of picture that no page without a card has any use for.
+  window.RealmCardExtras.whenWarm(async () => {
     try {
       const img = new Image();
       img.src = window.RealmCardExtras.asset('assets/index/sheet.png');
@@ -1886,8 +1888,10 @@
       const g = c.getContext('2d', { willReadFrequently: true });
       g.drawImage(img, 0, 0);
       alpha = { w: c.width, data: g.getImageData(0, 0, c.width, c.height).data };
+      // A card laid out before the sheet was read has its pictures uncut: once more, with it.
+      if (HOST_IDS.some(id => { const box = document.getElementById(id); return box && box.querySelector('.fc-root[data-laid]'); })) window.RealmCardExtras.redraw();
     } catch (e) { alpha = null; }
-  })();
+  });
   const drawnMemo = new Map();
   function drawnIn(rect) {
     if (!alpha) return null;
