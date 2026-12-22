@@ -379,7 +379,23 @@
     for (const k of KEYS) S[k] = p.get(k) || '';
     S.tags = new Set((p.get('tags') || '').split(',').filter(Boolean));
     S.tech = p.get('tech') === '1';
+    placeOpen();
   }
+  /*
+   * An address that only names a card (a link from What's New, the atlas, a
+   * friend) opens it among its own kind: its family and section on the left,
+   * the list beside it. True when the page has to be drawn for it.
+   */
+  function placeOpen() {
+    if (!S.open || S.f || S.q.trim()) return false;
+    const r = IX.records.get(S.open), id = r && r.folded && IX.records.has(r.folded) ? r.folded : S.open;
+    const f = families.familyMembership().get(id), d = f && IX.domain(f);
+    if (!d) return false;
+    S.f = f;
+    S.s = d.groups.length > 1 ? (d.groups.find(g => g.ids.includes(id)) || { id: '' }).id : '';
+    return true;
+  }
+  const stepNow = () => ['f', 's', 'open'].map(k => S[k]).join('|');
   let lastStep = null;
   function writeHash() {
     const p = new URLSearchParams();
@@ -389,7 +405,7 @@
     const query = p.toString();
     const url = location.pathname + location.search + '#index' + (query ? '?' + query : '');
     // A new family, section or card is a step Back can undo; typing and filtering are not.
-    const step = ['f', 's', 'open'].map(k => S[k]).join('|');
+    const step = stepNow();
     if (lastStep !== null && step !== lastStep) history.pushState(null, '', url); else history.replaceState(null, '', url);
     lastStep = step;
   }
