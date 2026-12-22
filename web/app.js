@@ -3737,19 +3737,12 @@ function bind() {
   watchGlobe();
   const globeBack = document.getElementById('globeBack');
   if (globeBack) globeBack.addEventListener('click', closeGlobe);
-  const globeSky = document.getElementById('globeSky');
-  if (globeSky) {
-    globeSky.addEventListener('click', event => {
-      event.stopPropagation();
-      tellAtlas({ rotmg: 'clear-sky', on: !skyClear });
-    });
-  }
   const globeShut = document.getElementById('globeShut');
   if (globeShut) {
     globeShut.addEventListener('click', event => { event.stopPropagation(); shutAtlasIndex(); closeGlobe(); });
   }
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && globeWide()) closeGlobe();
+    if (event.key === 'Escape' && globeWide()) escapeAtlas();
   });
   $('summary').addEventListener('click', event => { if (event.target.id === 'showAudit') toggleAudit(); });
   $('auditClose').addEventListener('click', hideAudit);
@@ -5301,15 +5294,22 @@ const PAGES = { home: 'pageHome', enchant: 'pageEnchant', fame: 'pageFame',
  * since by then it is the thing people came for.
  */
 let atlasAsked = false;
+let atlasFailed = false;                 // it was asked for and did not come
 function pointAtAtlas() {
   if (atlasAsked) return;
   atlasAsked = true;
   const frame = document.getElementById('realmFrame');
   if (!frame || frame.src) return;
-  const unavailable = () => {
+  const missing = document.getElementById('realmMissing');
+  frame.hidden = false;
+  if (missing) missing.hidden = true;
+  const unavailable = again => {
     frame.hidden = true;
-    const missing = document.getElementById('realmMissing');
     if (missing) missing.hidden = false;
+    // Not for good: the next time the atlas is wanted it is asked for again, and so does the button.
+    if (again) { atlasAsked = false; atlasFailed = true; offerAtlasAgain(missing); }
+    // Said where the world would be while that is what is on the screen: the arrangement is seen to once it is closed.
+    if (again && globeWide()) return;
     /*
      * And with no world, there is nothing to arrange round one.
      *
@@ -5322,17 +5322,34 @@ function pointAtAtlas() {
   };
   // The kept HTML deliberately omits the Atlas; use its normal missing-map view.
   if (BUNDLE && BUNDLE.cardImages) {
-    unavailable();
+    unavailable(false);
     // And no empty box where the world would be: the note under the cards says where it is.
     const box = document.getElementById('globeBox');
     if (box) box.hidden = true;
     return;
   }
   const base = (window.ATLAS_BASE || 'assets/atlas/');
-  fetch(base + 'atlas.json', { method: 'HEAD' })
+  /* A server that says no is believed. One that does not answer, or trips over
+     itself, is asked twice more: a single lost request used to take the world
+     off the page until it was reloaded. */
+  const ask = left => fetch(base + 'atlas.json', { method: 'HEAD' })
+    .then(response => { if (response.status >= 500) throw new Error('HTTP ' + response.status); return response; })
+    .catch(error => {
+      if (!left) throw error;
+      return new Promise(wait => setTimeout(wait, 1200)).then(() => ask(left - 1));
+    });
+  ask(2)
     .then(response => {
       if (!response.ok) throw new Error('no atlas');
+      if (atlasFailed) {
+        atlasFailed = false;
+        // The cards stood in for it; the front page goes back round the world.
+        if (typeof Ring !== 'undefined' && document.body.dataset.page === 'home') { Ring.wanted(); Ring.aside(globeWide()); }
+      }
       frame.addEventListener('load', () => {
+        /* It said hello while it was being read, and has been the reader's since: `load` waits for
+           the last tile of ground, and telling it again would close what they have opened by then. */
+        if (atlasHeard) return;
         atlasPace = '';                  // a fresh document knows nothing yet
         paceAtlas();
         tellAtlas({ rotmg: 'settle', frames: 12 });
@@ -5350,16 +5367,6 @@ function pointAtAtlas() {
          */
         tellAtlas({ rotmg: 'settle', frames: 12 });
         dressAtlas(true);              // it has only just arrived; no glide
-        /* Escape pressed in the map puts away what is open in it (its own handler); with nothing open, the map, as Escape does outside the frame. */
-        try {
-          const inside = frame.contentWindow;
-          inside.addEventListener('keydown', event => {
-            if (event.key !== 'Escape' || !globeWide() || /^(INPUT|TEXTAREA)$/.test(event.target.tagName)) return;
-            if (inside.document.querySelector('#panel.is-open, body.watching')) return;
-            byKeys = true;
-            closeGlobe();
-          }, true);
-        } catch (error) { /* an atlas kept on another site */ }
       });
       /* In the language the page around it is in. The frame reads the same
          stored preference and would nearly always agree on its own; the one
@@ -5375,7 +5382,16 @@ function pointAtAtlas() {
       (served ? fetch(src, { cache: 'no-cache' }).catch(() => {}) : Promise.resolve())
         .then(() => { frame.src = src; });
     })
-    .catch(unavailable);
+    .catch(() => unavailable(true));
+}
+function offerAtlasAgain(missing) {
+  if (!missing || missing.querySelector('button')) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'realm-again';
+  button.textContent = 'Try again';
+  button.addEventListener('click', event => { event.stopPropagation(); pointAtAtlas(); });
+  missing.append(button);
 }
 
 /*
@@ -5535,8 +5551,12 @@ function dressAtlas(snap, over) {
      the atlas snapping its own view forward as the box begins to grow. */
   if (globeWide() && !globeMoving) {
     tellAtlas({ rotmg: 'bare', on: false, snap: false, over });
+    focusAtlas();
     return;
   }
+  // Scenery takes no keys.
+  const frame = document.getElementById('realmFrame');
+  if (frame && document.activeElement === frame) frame.blur();
   /* Otherwise it is scenery, and the only question is how much of the frame
      the world should fill. The ring knows, because it is drawing a ring round
      it; nobody else does, and null leaves the framing alone. */
@@ -5570,29 +5590,18 @@ window.addEventListener('message', event => {
     atlasPace = '';                      // a fresh document knows nothing yet
     paceAtlas();
     dressAtlas(true);                    // and no glide: it has only just arrived
-    wireAtlasIndexSelection();
+    atlasHeard = true;
+    sayAtlasWanted();
     return;
   }
-  if (said.rotmg === 'clouds') { dressSkySwitch(said); return; }
-  if (said.rotmg === 'panel') {
-    besideAtlasPanel(said);
-    wireAtlasIndexSelection();
-
-    if (!said.open) {
-      shutAtlasIndex();
-    }
-
-    return;
-  }
+  if (said.rotmg === 'panel') { besideAtlasPanel(said); return; }
+  if (said.rotmg === 'train') { trainOnAtlas(said.fight); return; }
   /* A thing on the map, asked to be opened in the Index. The id is checked
      by the same route the Index's own links go through. While the atlas is
      open it is shown in a drawer over the atlas's panel rather than by
      leaving the map, so putting it away is back where the reader was. */
   if (said.rotmg === 'index') {
     if (!RealmRoutes.indexHash(said.id)) return;
-
-    wireAtlasIndexSelection();
-    markAtlasIndexFocused();
     if (atlasOpenOut()) { openAtlasIndex(said.id, true); return; }
     if (globeWide()) setGlobe(false);
     window.openIndexRecord(said.id);
@@ -5603,46 +5612,77 @@ window.addEventListener('message', event => {
     return;
   }
 
-  if (said.rotmg !== 'sky') return;
-  if (globeWide()) closeGlobe();
+  // Nothing left to put away on the map: the sky was pressed, or Escape was (and the keyboard goes back to the front page).
+  if (said.rotmg !== 'sky' || !globeWide()) return;
+  if (said.keys) byKeys = true;
+  closeGlobe();
 });
 
 /*
- * The clouds' switch, beside the cross. The atlas says when there is weather
- * to put away and whether it has been, and draws nothing of it itself while
- * it is framed; this draws the client's cloud off the atlas's own sheet,
- * struck through while the sky is full.
+ * The keyboard follows what is being looked at: the map while it is opened
+ * out, so its keys work without a click on it first.
  */
-let skyClear = false;
-function dressSkySwitch(said) {
-  const button = document.getElementById('globeSky');
-  if (!button) return;
-  skyClear = Boolean(said.clear);
-  button.hidden = !said.can;
-  button.setAttribute('aria-pressed', String(skyClear));
-  const says = skyClear ? 'Show the clouds' : 'Hide the clouds';
-  button.title = says;
-  button.setAttribute('aria-label', says);
-  const art = button.querySelector('.globe-sky-art');
-  const icon = said.icon;
-  if (art && icon && Array.isArray(icon.cut) && Array.isArray(icon.sheet)
-    && /^https?:|^file:/.test(String(icon.src))) {
-    // In em of the art's own font-size, which the stylesheet sets to the
-    // cloud's width - so its size is the stylesheet's, per way of opening.
-    const k = 1 / icon.cut[2];
-    art.style.width = '1em';
-    art.style.height = (icon.cut[3] * k) + 'em';
-    art.style.backgroundImage = 'url("' + String(icon.src).replace(/"/g, '%22') + '")';
-    art.style.backgroundSize = (icon.sheet[0] * k) + 'em ' + (icon.sheet[1] * k) + 'em';
-    art.style.backgroundPosition = (-icon.cut[0] * k) + 'em ' + (-icon.cut[1] * k) + 'em';
+function focusAtlas() {
+  const frame = document.getElementById('realmFrame');
+  if (frame && frame.src && globeWide() && !document.querySelector('.training-overlay')) frame.focus({ preventScroll: true });
+}
+
+/*
+ * Escape while this page has the keys. One layer to a press: the record laid
+ * over the map, then whatever the map has open - it knows, so it is asked, and
+ * says "sky" when it has nothing left to close - then the atlas. A window over
+ * all of it (the search, the Training Ground) answers for itself.
+ */
+function escapeAtlas() {
+  if (document.querySelector('dialog[open], .training-overlay')) return;
+  const drawer = document.getElementById('atlasIndex');
+  if (drawer && !drawer.hidden) shutAtlasIndex();
+  else if (atlasHeard) tellAtlas({ rotmg: 'escape' });
+  else setGlobe(false);
+}
+
+/*
+ * "Find it on the map", from the Index: the atlas opened, and told what to
+ * look for - at once, or as soon as it has said it can hear.
+ */
+let atlasHeard = false, atlasWanted = '';
+function findOnAtlas(name) {
+  atlasWanted = String(name || '');
+  if (!atlasOpenOut()) {
+    location.hash = 'realm';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
   }
-  if (art) art.classList.toggle('struck', !skyClear);
+  sayAtlasWanted();
+}
+function sayAtlasWanted() {
+  if (!atlasHeard || !atlasWanted) return;
+  tellAtlas({ rotmg: 'find', name: atlasWanted });
+  atlasWanted = '';
+}
+window.findOnAtlas = findOnAtlas;
+
+/*
+ * A dungeon's boss, trained from the map: its fight opens over the atlas, which
+ * stands still behind it and has the keyboard back once it is left.
+ */
+function trainOnAtlas(fight) {
+  if (!/^[a-z-]+$/.test(String(fight))) return;
+  openTrainingOverlay(trainingPage() + 'bosses/#' + fight);
+  const layer = document.querySelector('.training-overlay');
+  if (!layer) return;
+  paceAtlas();
+  new MutationObserver((changes, watching) => {
+    paceAtlas();
+    if (layer.isConnected) return;
+    watching.disconnect();
+    focusAtlas();
+  }).observe(document.body, { childList: true, attributes: true, attributeFilter: ['class'] });
 }
 
 /*
  * The atlas's panel, as the atlas reports it: open or not, and how wide. The
- * cross and the clouds' switch stand beside it rather than on its heading and
- * its own cross, and the Index drawer takes exactly its place.
+ * cross stands beside it rather than on its heading and its own cross. A panel
+ * that comes up from the bottom, as it does on a phone, is no width at all.
  */
 function besideAtlasPanel(said) {
   const box = document.getElementById('globeBox');
@@ -5650,7 +5690,25 @@ function besideAtlasPanel(said) {
   const wide = said.open ? Math.max(0, Math.min(4000, Math.round(Number(said.wide) || 0))) : 0;
   box.style.setProperty('--atlas-panel', wide + 'px');
   box.classList.toggle('has-atlas-panel', Boolean(said.open) && wide > 0);
-  if (!said.open) shutAtlasIndex();
+  if (said.open) warmAtlasIndex(); else shutAtlasIndex();
+}
+
+/*
+ * The Index's two largest files, sent for while the panel is being read, so
+ * the first record opened from it is not a wait of several megabytes. Fetched
+ * and no more: reading them in is a tenth of a second in which the map would
+ * stand still, and that is left for the press that wants it.
+ */
+let atlasIndexWarm = false;
+function warmAtlasIndex() {
+  const line = /** @type {any} */ (navigator).connection;
+  if (atlasIndexWarm || (BUNDLE && BUNDLE.cardImages) || typeof RealmIndex !== 'undefined' || (line && line.saveData)) return;
+  atlasIndexWarm = true;
+  const send = () => {
+    sharedIndexText().catch(() => {});
+    fetch('assets/index/realmeye-enrichment.json').then(reply => reply.blob()).catch(() => {});
+  };
+  if (window.requestIdleCallback) requestIdleCallback(send, { timeout: 2000 }); else setTimeout(send, 600);
 }
 
 /* Open out over the page: the home ring's map, or the panel opened wide. */
@@ -5676,406 +5734,13 @@ let atlasIndexAsk = 0;
  * ============================================================
  */
 
-function atlasFrameDocument() {
-  const frame = document.getElementById('realmFrame');
-
-  try {
-    return frame && frame.contentDocument
-      ? frame.contentDocument
-      : null;
-  } catch (error) {
-    return null;
-  }
+/* The record that is open, as the map is told it: which, and how much of the map it covers. */
+let atlasRecord = '';
+function sayAtlasRecord() {
+  const drawer = document.getElementById('atlasIndex');
+  const open = Boolean(drawer && !drawer.hidden);
+  tellAtlas({ rotmg: 'record', open, id: open ? atlasRecord : '', wide: open ? drawer.offsetWidth : 0 });
 }
-
-
-function clearAtlasIndexSelection() {
-  const doc = atlasFrameDocument();
-
-  if (!doc) return;
-
-  for (const element of doc.querySelectorAll('.atlas-index-selected')) {
-    element.classList.remove('atlas-index-selected');
-  }
-}
-
-
-function wireAtlasIndexSelection() {
-  const doc = atlasFrameDocument();
-
-  if (!doc || !doc.documentElement) return;
-
-  if (
-    doc.documentElement.dataset.atlasIndexSelectionWired === '1'
-  ) {
-    return;
-  }
-
-  doc.documentElement.dataset.atlasIndexSelectionWired = '1';
-
-
-  /*
-   * Mise en valeur de l'enregistrement ouvert
-   * dans la fiche Index de gauche.
-   */
-  if (
-    !doc.querySelector(
-      'style[data-atlas-index-selection-style]'
-    )
-  ) {
-    const style =
-      doc.createElement('style');
-
-    style.dataset.atlasIndexSelectionStyle =
-      '1';
-
-    style.textContent = `
-      .atlas-index-selected {
-        position: relative !important;
-
-        background:
-          linear-gradient(
-            90deg,
-            rgba(201, 137, 71, .22),
-            rgba(201, 137, 71, .07)
-          ) !important;
-
-        box-shadow:
-          inset 0 0 20px rgba(140, 69, 29, .14),
-          0 0 0 1px rgba(201, 137, 71, .30)
-          !important;
-
-        border-radius: 6px;
-      }
-    `;
-
-    doc.head.appendChild(style);
-  }
-
-
-  function findRow(control) {
-    if (!control) return null;
-
-    const panel =
-      doc.getElementById('panelBody');
-
-    const panelWidth =
-      panel
-        ? panel.getBoundingClientRect().width
-        : 400;
-
-    /*
-     * Structures sémantiques éventuelles.
-     */
-    const semantic =
-      control.closest(
-        'article, li, [role="listitem"], [data-row], [data-entry]'
-      );
-
-    if (semantic) {
-      return semantic;
-    }
-
-
-    /*
-     * Sinon on remonte jusqu'au conteneur
-     * géométrique de l'enregistrement.
-     */
-    let row =
-      control.parentElement;
-
-    while (
-      row &&
-      row !== panel &&
-      row !== doc.body
-    ) {
-      const rect =
-        row.getBoundingClientRect();
-
-      if (
-        rect.width >= panelWidth * .72 &&
-        rect.height >= 38 &&
-        rect.height <= 190
-      ) {
-        return row;
-      }
-
-      row =
-        row.parentElement;
-    }
-
-    return null;
-  }
-
-
-  function isIndexControl(element) {
-    if (
-      !element ||
-      element.nodeType !== 1
-    ) {
-      return false;
-    }
-
-    const text =
-      (element.textContent || '')
-        .trim();
-
-    return /^Index(?:\s|→|$)/i.test(
-      text
-    );
-  }
-
-
-  function controlFromEvent(event) {
-    const path =
-      typeof event.composedPath === 'function'
-        ? event.composedPath()
-        : [];
-
-    /*
-     * On ne suppose plus que le contrôle soit
-     * obligatoirement un <button> ou un <a>.
-     */
-    for (const element of path) {
-      if (
-        element &&
-        element.nodeType === 1 &&
-        isIndexControl(element)
-      ) {
-        return element;
-      }
-    }
-
-    const target =
-      event.target;
-
-    if (
-      target &&
-      target.nodeType === 1
-    ) {
-      const control =
-        target.closest(
-          'button, a, [role="button"]'
-        );
-
-      if (
-        control &&
-        isIndexControl(control)
-      ) {
-        return control;
-      }
-    }
-
-    return null;
-  }
-
-
-  function mark(control) {
-    const row =
-      findRow(control);
-
-    if (!row) {
-      return false;
-    }
-
-    clearAtlasIndexSelection();
-
-    row.classList.add(
-      'atlas-index-selected'
-    );
-
-    return true;
-  }
-
-
-  doc.addEventListener(
-    'pointerdown',
-    event => {
-      const control =
-        controlFromEvent(event);
-
-      /*
-       * Clic sur Index :
-       * sélectionne cette ligne.
-       */
-      if (control) {
-        mark(control);
-        return;
-      }
-
-
-      /*
-       * Clic ailleurs dans Atlas :
-       * si une fiche Index était attachée
-       * à une sélection, on la ferme.
-       */
-      const selected =
-        doc.querySelector(
-          '.atlas-index-selected'
-        );
-
-      if (!selected) {
-        return;
-      }
-
-      const target =
-        event.target;
-
-      if (
-        target &&
-        target.nodeType === 1 &&
-        selected.contains(target)
-      ) {
-        return;
-      }
-
-      clearAtlasIndexSelection();
-
-      try {
-        doc.defaultView.parent.postMessage(
-          {
-            rotmg: 'index-close'
-          },
-          '*'
-        );
-      } catch (error) {
-        // parent indisponible
-      }
-    },
-    true
-  );
-}
-
-
-/*
- * Fallback fiable :
- *
- * quand Realm Atlas envoie déjà son message
- * rotmg:index, le bouton cliqué possède normalement
- * le focus dans l'iframe.
- */
-function markAtlasIndexFocused() {
-  const doc =
-    atlasFrameDocument();
-
-  if (!doc) return false;
-
-  let control =
-    doc.activeElement;
-
-  if (
-    !control ||
-    control === doc.body
-  ) {
-    return false;
-  }
-
-
-  if (
-    control.nodeType === 1
-  ) {
-    const text =
-      (control.textContent || '')
-        .trim();
-
-    if (
-      !/^Index(?:\s|→|$)/i.test(text)
-    ) {
-      control =
-        control.closest?.(
-          'button, a, [role="button"]'
-        );
-    }
-  }
-
-
-  if (!control) {
-    return false;
-  }
-
-
-  const text =
-    (control.textContent || '')
-      .trim();
-
-  if (
-    !/^Index(?:\s|→|$)/i.test(text)
-  ) {
-    return false;
-  }
-
-
-  const panel =
-    doc.getElementById('panelBody');
-
-  const panelWidth =
-    panel
-      ? panel.getBoundingClientRect().width
-      : 400;
-
-  let row =
-    control.parentElement;
-
-  while (
-    row &&
-    row !== panel &&
-    row !== doc.body
-  ) {
-    const rect =
-      row.getBoundingClientRect();
-
-    if (
-      rect.width >= panelWidth * .72 &&
-      rect.height >= 38 &&
-      rect.height <= 190
-    ) {
-      clearAtlasIndexSelection();
-
-      row.classList.add(
-        'atlas-index-selected'
-      );
-
-      return true;
-    }
-
-    row =
-      row.parentElement;
-  }
-
-  return false;
-}
-
-
-function armAtlasIndexSelection() {
-  const frame =
-    document.getElementById(
-      'realmFrame'
-    );
-
-  if (!frame) return;
-
-  if (
-    frame.dataset.atlasIndexSelectionLoadWired !== '1'
-  ) {
-    frame.dataset.atlasIndexSelectionLoadWired =
-      '1';
-
-    frame.addEventListener(
-      'load',
-      () => {
-        requestAnimationFrame(
-          wireAtlasIndexSelection
-        );
-      }
-    );
-  }
-
-  requestAnimationFrame(
-    wireAtlasIndexSelection
-  );
-}
-
-armAtlasIndexSelection();
 
 
 /*
@@ -6132,6 +5797,7 @@ function setAtlasIndexWidth(
     '--atlas-index-width',
     next + 'px'
   );
+  sayAtlasRecord();
 
   if (keep) {
     try {
@@ -6176,6 +5842,7 @@ function resetAtlasIndexWidth(drawer) {
   drawer.style.removeProperty(
     '--atlas-index-width'
   );
+  sayAtlasRecord();
 
   try {
     localStorage.removeItem(
@@ -6198,6 +5865,11 @@ async function openAtlasIndex(id, fresh) {
   if (fresh) atlasIndexTrail.length = 0;
   drawer.hidden = false;
   if (wait) wait.hidden = false;
+  atlasRecord = id;
+  sayAtlasRecord();
+  // The keyboard goes to the record, and stays in it when a link inside it is followed.
+  const hold = () => { if (!drawer.contains(document.activeElement)) document.getElementById('atlasIndexBack').focus({ preventScroll: true }); };
+  hold();
   let got = null;
   try {
     await ensureIndexPage();
@@ -6213,22 +5885,7 @@ async function openAtlasIndex(id, fresh) {
   card.innerHTML = got.html;
   if (got.sheet) card.style.setProperty('--ix-sheet', got.sheet);
   card.scrollTop = 0;
-  sayAtlasIndexBack();
-}
-function sayAtlasIndexBack() {
-  const back = document.getElementById('atlasIndexBack');
-
-  if (!back) return;
-
-  back.innerHTML = '<span aria-hidden="true">×</span>';
-
-  back.setAttribute(
-    'aria-label',
-    'Close index record'
-  );
-
-  back.title =
-    'Close index record';
+  hold();
 }
 function shutAtlasIndex() {
   const drawer = document.getElementById('atlasIndex');
@@ -6237,11 +5894,12 @@ function shutAtlasIndex() {
 
   atlasIndexTrail.length = 0;
 
-  clearAtlasIndexSelection();
-
   if (!drawer || drawer.hidden) return;
 
+  const held = drawer.contains(document.activeElement);
   drawer.hidden = true;
+  sayAtlasRecord();
+  if (held) focusAtlas();
 
   const card =
     document.getElementById(
@@ -6261,6 +5919,8 @@ function leaveAtlasFor(go) {
 {
   const drawer = document.getElementById('atlasIndex');
   if (drawer) {
+    const shut = document.getElementById('atlasIndexBack');
+    if (shut) { shut.title = 'Close'; shut.setAttribute('aria-label', 'Close'); }
     drawer.addEventListener('click', event => {
       event.stopPropagation();             // not a click on the atlas's box
       const here = atlasIndexTrail[atlasIndexTrail.length - 1];
@@ -6275,6 +5935,8 @@ function leaveAtlasFor(go) {
       const open = event.target.closest('[data-open]');
       if (open) { openAtlasIndex(open.dataset.open, false); return; }
       const door = event.target.closest('[data-door]');
+      // The map is what this one opens, and it is already here.
+      if (door && door.dataset.door === 'atlas' && here) { shutAtlasIndex(); RealmIndex.door('atlas', here); return; }
       if (door && here && typeof RealmIndex !== 'undefined' && RealmIndex.door) {
         leaveAtlasFor(() => RealmIndex.door(door.dataset.door, here));
         return;
@@ -6390,6 +6052,8 @@ function paceAtlas() {
      * that is standing still.
      */
     want = (globeWide() || globeMoving) ? 'full' : (globeSeen ? 'slow' : 'still');
+    // A fight opened from the map is played over it: what cannot be seen is not drawn.
+    if (globeWide() && document.body.classList.contains('training-open')) want = 'still';
   }
   if (want === atlasPace) return;
   atlasPace = want;

@@ -1622,11 +1622,12 @@ const atlasDataSource = fs.readFileSync(path.join(root, 'web', 'atlas-data.js'),
 // How every page animates a client picture (web/sprite-animation.js), carried inside the page like the rest.
 if (!template.includes('/*SPRITE_ANIMATION*/')) throw new Error('the page has lost its place for sprite animation');
 if (!template.includes('/*CLASSPICS*/null')) throw new Error('the page has lost its place for the class pictures');
+if (!template.includes('/*INDEXART*/null')) throw new Error('the page has lost its place for the pictures and names it takes from the Index');
 const spriteAnimationSource = fs.readFileSync(path.join(root, 'web', 'sprite-animation.js'), 'utf8').replace(/<\/script/gi, '<\\/script');
 fs.writeFileSync(path.join(OUT, 'index.html'),
   template.replace('/*OUTLINE*/', () => outlineSource).replace('/*ATLAS_DATA*/', () => atlasDataSource).replace('/*ATLAS_GEOMETRY*/', () => atlasGeometrySource).replace('/*ATLAS_SPATIAL*/', () => atlasSpatialSource).replace('/*SPRITE_ANIMATION*/', () => spriteAnimationSource)
     .replace('/*ATLAS*/null', JSON.stringify(summary))
-    .replace('/*LOOTKIN*/null', JSON.stringify(lootKin())).replace('/*CLASSPICS*/null', () => JSON.stringify(classPics(summary))).replace(/\r\n/g, '\n'));
+    .replace('/*LOOTKIN*/null', JSON.stringify(lootKin())).replace('/*CLASSPICS*/null', () => JSON.stringify(classPics(summary))).replace('/*INDEXART*/null', () => JSON.stringify(indexArt(summary))).replace(/\r\n/g, '\n'));
 }
 
 /*
@@ -1647,6 +1648,53 @@ function classPics(summary) {
     out[one.type] = { x: pic.x, y: pic.y, w: pic.w, h: pic.h, size: pic.size || 100, poses: pic.poses };
   }
   return Object.keys(out).length ? out : null;
+}
+
+/*
+ * What only the Index can say, written into the page when it is built:
+ *
+ *   life    the name and the record of each wandering creature, by its client
+ *           type: the client calls it "AI Alien Soldier", a player reads "Alien
+ *           Soldier" and its page is filed under that
+ *   knobs   the pictures on the map's switches, each cut out of the Index's own
+ *           sheet and carried whole: a place on that sheet would go stale the
+ *           next time the sheet is laid out, a picture does not
+ *
+ * Null without the Index beside the page; the switches then show their letter.
+ */
+function indexArt(summary) {
+  // Asked for here: --page-only writes the page before anything below it in this file has run.
+  const png = require('./png');
+  const KNOBS = { names: 'Treasure Map', rank: 'Crossbones Skull', watch: 'Eyes (emote)',
+    chat: 'Motivational Megaphone', fit: 'Compass (emote)' };
+  const at = file => path.join(root, 'web', 'assets', 'index', file);
+  if (!['index.json', 'item-art.json', 'sheet.png'].every(file => fs.existsSync(at(file)))) return null;
+  const byType = new Map();
+  for (const one of JSON.parse(fs.readFileSync(at('index.json'), 'utf8')).records || []) {
+    if (one.kind !== 'enemy' || !one.from || !one.name) continue;
+    const type = Number(one.from[1]);
+    // Two records of one creature: the one filed under its plain name.
+    if (!byType.has(type) || !one.id.includes('#')) byType.set(type, one);
+  }
+  const life = {};
+  for (const zone of summary.zones || []) for (const kind of zone.lives || []) {
+    const one = byType.get(kind.type);
+    if (one) life[kind.type] = one.id === 'enemy:' + one.name ? [one.name] : [one.name, one.id];
+  }
+  const art = JSON.parse(fs.readFileSync(at('item-art.json'), 'utf8')).art || {};
+  const sheet = png.readPng(fs.readFileSync(at('sheet.png')));
+  const knobs = {};
+  for (const [knob, name] of Object.entries(KNOBS)) {
+    if (!art[name]) continue;
+    const [x, y, w, h] = art[name];
+    const cut = Buffer.alloc(w * h * 4);
+    for (let row = 0; row < h; row++) {
+      const from = ((y + row) * sheet.width + x) * 4;
+      sheet.pixels.copy(cut, row * w * 4, from, from + w * 4);
+    }
+    knobs[knob] = 'data:image/png;base64,' + png.writePng(w, h, cut).toString('base64');
+  }
+  return { life, knobs };
 }
 
 /*

@@ -5118,48 +5118,13 @@ body.ring-away .globe-shut {
 body.ring-away .globe-shut:hover { border-color: var(--accent); color: var(--text-strong); }
 
 /*
- * The clouds' switch, to the left of the cross: the client's own cloud and
- * nothing round it - struck through in red while the clouds are there, the
- * way a sign says no, and plain once they have been put away.
- */
-.globe-sky { display: none; }
-body.ring-away .globe-sky,
-body.globe-wide .globe-sky {
-  display: grid; place-items: center; position: absolute; z-index: 2; padding: 0;
-  cursor: pointer; color: var(--text); background: none; border: 0;
-  filter: drop-shadow(0 1px 2px rgb(var(--shade) / calc(.85 * var(--shade-k))));
-  transition: transform .15s ease, filter .15s ease, right .22s cubic-bezier(.2, .7, .3, 1);
-}
-/* A little wider than the cross beside it: at the cross's own size the cloud
-   was a smudge nobody read as a control. */
-body.ring-away .globe-sky { top: 30px; right: 86px; width: 94px; height: 46px; animation: globe-dim .45s ease both; }
-body.ring-away .globe-sky-art { font-size: 84px; }
-body:not(.ring-away).globe-wide .globe-sky { top: 10px; right: 52px; width: 70px; height: 34px; }
-body:not(.ring-away).globe-wide .globe-sky-art { font-size: 62px; }
-body.ring-away .globe-sky:hover, body.globe-wide .globe-sky:hover {
-  transform: scale(1.08); filter: drop-shadow(0 1px 2px rgb(var(--shade) / calc(.85 * var(--shade-k)))) brightness(1.15);
-}
-.globe-sky:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
-.globe-sky-art {
-  position: relative; display: block; font-size: 44px; width: 1em; height: .36em;
-  background-repeat: no-repeat; image-rendering: pixelated;
-}
-.globe-sky-art.struck::after {
-  content: ''; position: absolute; left: -6px; right: -6px; top: 50%; height: 4px; margin-top: -2px;
-  background: #e5484d; border-radius: 2px; transform: rotate(-24deg);
-  box-shadow: 0 0 0 1.5px rgb(var(--chip-rgb) / .9);
-}
-
-/*
- * While the atlas has a panel open, its cross and the clouds stand just left
+ * While the atlas has a panel open, its cross stands just left
  * of that panel instead of on its heading and its own cross. The atlas says
  * how wide the panel is; the rest of the time the width is nothing.
  */
 body.ring-away .globe-shut, body.globe-wide .globe-shut { transition: right .22s cubic-bezier(.2, .7, .3, 1), border-color .2s ease, color .2s ease, background .2s ease; }
 body.ring-away .globe-box.has-atlas-panel .globe-shut { right: calc(var(--atlas-panel, 0px) + 18px); }
-body.ring-away .globe-box.has-atlas-panel .globe-sky { right: calc(var(--atlas-panel, 0px) + 74px); }
 body:not(.ring-away).globe-wide .globe-box.has-atlas-panel .globe-shut { right: calc(var(--atlas-panel, 0px) + 10px); }
-body:not(.ring-away).globe-wide .globe-box.has-atlas-panel .globe-sky { right: calc(var(--atlas-panel, 0px) + 52px); }
 
 /*
  * The Index, over the atlas's panel: the Index's own card, in a drawer as
@@ -7193,6 +7158,24 @@ body.globe-wide #atlasIndex:not([hidden]) {
 
   outline: none;
 }
+
+/* On a tablet and a phone there is no room for a map beside it: it is the page until it is closed. */
+@media (max-width: 820px) {
+  body.ring-away .atlas-index:not([hidden]),
+  body.globe-wide .atlas-index:not([hidden]) { width: 100%; max-width: none; border-right: 0; }
+  .atlas-index-grip { display: none; }
+}
+
+/* No atlas to show: said in the middle of where it would be, with a way to ask again. */
+.globe-box > #realmMissing:not([hidden]) {
+  position: absolute; inset: 0; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  font-size: 15px; color: var(--text);
+}
+.realm-again {
+  font: inherit; font-weight: 600; cursor: pointer; padding: 7px 16px; color: var(--text); background: rgb(var(--hi-rgb) / .06);
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.realm-again:hover, .realm-again:focus-visible { border-color: var(--accent); color: var(--text-strong); outline: none; }
 
 /* Atlas Index header final order */
 
