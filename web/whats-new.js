@@ -59,6 +59,7 @@ var WhatsNew = (function () {
   let byN = new Map();
   let fx = new Map();                    // status effects by name, for the rules' icons
   let fxRx = null;
+  let wakes = new Map();                 // a label -> the awakened enchantments that ask for it
   let thing = () => null;                // any Index record by name, as an item of its own
 
   const bundle = () => (typeof window !== 'undefined' && window.ROTMG_BUNDLE) || null;
@@ -92,6 +93,9 @@ var WhatsNew = (function () {
       const had = byName.get(n);
       if (!had || (had.hidden && !r.hidden)) byName.set(n, r);
     }
+    // An update names an entrance "X Portal"; the Index calls it by the place it opens on.
+    const doors = new Map();
+    for (const r of index.all.values()) if (r.kind === 'portal' && !doors.has(r.said || r.name)) doors.set(r.said || r.name, r);
     const anyName = new Map();
     for (const r of index.all.values()) if (!KINDS.has(r.kind) && (r.kind === 'enemy' || r.kind === 'set') && !r.twin && !anyName.has(r.said || r.name)) anyName.set(r.said || r.name, r);
     // The client's own id first: a Shiny carries its piece's name, and by name alone it would be read as the piece.
@@ -102,11 +106,13 @@ var WhatsNew = (function () {
       const base = name.replace(/ x\d+$/, '');
       let r = byName.get(name) || byName.get(base);
       for (let k = 1; k <= 14 && !r; k++) r = byName.get(base + ' x' + k);
+      if (!r && / Portal$/.test(name)) r = doors.get(name.slice(0, -7));
       return r || anyName.get(name) || null;
     };
     const kindOf = r => {
       if (r.kind === 'skin') return 'Skin' + (classOf(r) ? ' · ' + classOf(r) : '');
-      if (r.kind === 'portal') return 'Dungeon';
+      // Not every portal is a way into a dungeon: some only move you inside one.
+      if (r.kind === 'portal') return / Portal$/.test(r.alias || '') || (index.difficulty && index.difficulty(r)) ? 'Dungeon' : 'Portal';
       if (r.kind === 'enemy') return 'Creature';
       if (r.kind === 'set') return 'Set';
       if (r.hand) {
@@ -144,10 +150,18 @@ var WhatsNew = (function () {
     return /Portal$/.test(nameOf(t)) ? 'places' : 'consumables';
   }
 
+  /* Nothing a player ever holds: the client keeps the shots of some weapons in items of their own. */
+  const plumbing = t => (t.labels || []).includes('SUBATTACK_CONTAINER');
+  const STACK = /^(.*\S) (?:x(\d+)|\((?:\w+ )?x(\d+)\))$/;
+
   function build() {
     const label = Object.fromEntries(GROUPS.map(g => [g[0], g[1]]));
     const look = ix ? indexLookups(ix) : null;
     items = [];
+    wakes = new Map();
+    if (ix) for (const r of ix.all.values()) if (r.kind === 'enchant' && (r.labels || []).includes('AWAKENED')) {
+      for (const l of setOf(r.fits)) wakes.set(l, (wakes.get(l) || []).concat(r.said || r.name));
+    }
     const folded = new Map();
     let n = 0;
     walks = new Map();
@@ -156,7 +170,9 @@ var WhatsNew = (function () {
       for (const why of ['added', 'changed', 'gone']) for (const t of drawer[why] || []) {
         const cls = (t.facts || {}).class;
         // A pet and its skin's definition are the client's plumbing; what a player gets is the pet skin item, a consumable.
-        if (cls === 'Pet' || cls === 'PetSkin' || drawerName === 'pets') continue;
+        if (cls === 'Pet' || cls === 'PetSkin' || drawerName === 'pets' || plumbing(t)) continue;
+        // The client wrote its labels in another order, or changed one no player ever sees: nothing to tell.
+        if (why === 'changed' && !diff(t).length) continue;
         const name = nameOf(t), r = look && look.find(name, t.clientId);
         let g = r && look.groupOf(r), view = t;
         if (r && g) view = look.viewOf(t, r);
@@ -166,20 +182,23 @@ var WhatsNew = (function () {
           if (look) view.__kind = g === 'places' ? 'Dungeon' : g === 'consumables' ? 'Consumable' : undefined;
         }
         if (walks.has(name) && !(view.sprite && view.sprite.moving)) view = Object.assign({}, view, { sprite: walks.get(name), sheet: null });
-        const stack = /^(.*\S) x(\d+)$/.exec(name);
+        const stack = STACK.exec(name) || STACK.exec(nameOf(view));
         if (g === 'consumables' && stack) {
           // Fourteen sizes of one shard are one shard.
-          const key = why + '|' + stack[1];
-          if (folded.has(key)) { folded.get(key).sizes.push(+stack[2]); continue; }
+          const key = why + '|' + stack[1], size = +(stack[2] || stack[3]);
+          if (folded.has(key)) { folded.get(key).sizes.push(size); continue; }
           view.id = stack[1];
-          const one = { n: n++, g, label: label[g], why, t: view, sizes: [+stack[2]] };
+          const one = { n: n++, g, label: label[g], why, t: view, sizes: [size] };
           folded.set(key, one); items.push(one);
           continue;
         }
-        items.push({ n: n++, g, label: label[g], why, t: view });
+        items.push({ n: n++, g, label: label[g], why, cls, t: view });
       }
     }
     for (const one of folded.values()) {
+      // The one that comes alone is a stack of one.
+      const alone = items.find(i => i !== one && !i.sizes && i.why === one.why && i.g === one.g && nameOf(i.t) === nameOf(one.t));
+      if (alone) { items.splice(items.indexOf(alone), 1); one.sizes.push(1); }
       const s = one.sizes.sort((a, b) => a - b);
       if (s.length > 1) one.t.__kind = (one.t.__kind || 'Consumable') + ' · in stacks of ' + s[0] + ' to ' + s[s.length - 1];
     }
@@ -289,6 +308,7 @@ var WhatsNew = (function () {
   };
   const pills = t => worn(t).map(([tag, v]) =>
     '<span class="pn-pill pn-stat' + (v < 0 ? ' is-cut' : '') + '" style="--tint:' + TINT[tag] + '"><b>' + (v > 0 ? '+' : '') + v + '</b> ' + tag + '</span>').join('');
+  const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
   const dmg = v => String(v).replace('-', '–').replace(/^(\d+(?:\.\d+)?)–\1$/, '$1');
   const figures = t => {
     const f = t.facts || {}, out = [];
@@ -303,28 +323,54 @@ var WhatsNew = (function () {
   const flags = t => { const f = t.facts || {}; return [f.pierces && 'Pierces', f['passes cover'] && 'Passes cover', f.soulbound && 'Soulbound'].filter(Boolean); };
   const figureHtml = t => figures(t).map(([k, v]) => '<span class="pn-fig"><i>' + tint(k) + '</i> <b>' + esc(v) + '</b></span>').join('');
 
-  /* What a rework changed, in a few plain words. */
+  /* What a rework changed, in a few plain words: [what, was, now], or [what, null, now] when there is only one side to tell.
+     The kind of weapon is the slot's to say: a katana the client labels a wand is still a katana. */
+  const PLAIN = /^(BOW|WAND|STAFF|SWORD|DAGGER|KATANA|EQUIPMENT|STATMOD|XPBONUS|MPCOST|COOLDOWN|LOOTABLE|SUMMONPOWERED|RESKIN|PROC|ONHIT|(TAB|ST|SET|HAS|NUMPROJ|STGEN|CAUSE|APPLY)_.*|.*_ENCHANTABLE)$/;
+  const YES = { pierces: ['Pierces', 'No longer pierces'], 'passes cover': ['Passes cover', 'No longer passes cover'], soulbound: ['Soulbound', 'No longer soulbound'] };
+  const setOf = x => new Set(String(x || '').split(',').filter(Boolean));
+  const labelSay = l => title(l.replace(/^(?!LOOT)([A-Z]+)DROP$/, '$1_DROP').replace(/^REALMWHITE$/, 'REALM_WHITE'));
+  function labelDiff(m) {
+    const out = [], a = setOf(m.was), b = setOf(m.now);
+    const only = (from, not, rx) => [...from].filter(l => !not.has(l) && rx.test(l));
+    const pair = (say, rx, cut) => {
+      const was = only(a, b, rx).map(l => title(l.slice(cut))).join(', '), now = only(b, a, rx).map(l => title(l.slice(cut))).join(', ');
+      if (was || now) out.push([say, was || '—', now || '—']);
+    };
+    pair('Power tier', /^POWERTIER_/, 10);
+    // ORG_ names the dungeon the client files a piece under: a change of origin, not a label to read out.
+    pair('Origin', /^ORG_/, 4);
+    const told = l => /^(POWERTIER|ORG)_/.test(l) || PLAIN.test(l);
+    // A label an awakened enchantment asks for is that enchantment's way onto the piece.
+    for (const l of b) if (!a.has(l) && !told(l)) out.push(...(wakes.has(l) ? wakes.get(l).map(n => ['Can awaken', null, n]) : [['Now', null, labelSay(l)]]));
+    for (const l of a) if (!b.has(l) && !told(l)) out.push(...(wakes.has(l) ? wakes.get(l).map(n => ['Can no longer awaken', null, n]) : [['No longer', null, labelSay(l)]]));
+    return out;
+  }
+  const factSay = (k, v) => k === 'rate of fire' ? Math.round(v * 100) + '%' : k === 'damage' ? dmg(v) : String(v);
   const diff = t => {
-    const out = [];
+    const out = [], f = t.facts || {};
     for (const m of t.moved || []) {
-      if (m.fact === 'labels') {
-        const a = new Set(String(m.was || '').split(',')), b = new Set(String(m.now || '').split(','));
-        const tier = x => (String(x).split(',').find(l => /^POWERTIER_/.test(l)) || '').replace('POWERTIER_', '');
-        if (tier(m.was) !== tier(m.now)) out.push(['Power tier', tier(m.was) || '—', tier(m.now) || '—']);
-        // ORG_ names the dungeon the client files a piece under: a change of origin, not a label to read out.
-        const origin = x => String(x).split(',').filter(l => /^ORG_/.test(l)).map(l => title(l.slice(4))).join(', ');
-        if (origin(m.was) !== origin(m.now)) out.push(['Origin', origin(m.was) || '—', origin(m.now) || '—']);
-        const told = l => /^(POWERTIER|ORG)_/.test(l);
-        for (const l of b) if (!a.has(l) && !told(l)) out.push(['Now', null, title(l)]);
-        for (const l of a) if (!b.has(l) && !told(l)) out.push(['No longer', null, title(l)]);
-      } else if (m.fact === 'soulbound' && m.now === null) out.push(['No longer', null, 'soulbound']);
-      else out.push([m.fact.charAt(0).toUpperCase() + m.fact.slice(1), m.was === null ? '—' : String(m.was), m.now === null ? '—' : String(m.now)]);
+      const k = m.fact, stat = k.startsWith('on equip ') && (TAG[k.slice(9)] || k.slice(9));
+      if (k === 'labels') out.push(...labelDiff(m));
+      else if (YES[k]) out.push([YES[k][m.now ? 0 : 1], null, '']);
+      else if (stat) out.push([stat, signed(m.was || 0), signed(m.now || 0)]);
+      else if (k === 'bag') out.push(['Bag', m.was, m.now]);
+      else if (k === 'shots' && m.now === null) { if (data === live && f.shots) out.push(['Shots', String(m.was), String(f.shots)]); }
+      // The same shots, counted another way.
+      else if (k === 'subattacks' && out.some(x => x[0] === 'Shots')) continue;
+      // Nothing before and zero now is nothing twice.
+      else if (m.was === null && m.now === 0) continue;
+      else out.push([k.charAt(0).toUpperCase() + k.slice(1), m.was === null ? null : factSay(k, m.was), m.now === null ? '—' : factSay(k, m.now)]);
     }
     return out;
   };
-  const diffHtml = t => diff(t).map(([k, was, now]) => was === null
-    ? '<span class="pn-diff"><i>' + esc(k) + '</i> <b>' + esc(now) + '</b></span>'
-    : '<span class="pn-diff"><i>' + esc(k) + '</i> <s>' + esc(was) + '</s> → <b>' + esc(now) + '</b></span>').join('');
+  /* A loot bag by its number, as the client numbers them. */
+  const BAG = ['Brown', 'Pink', 'Purple', 'Egg', 'Cyan', 'Blue', 'White', 'Gold', 'Orange', 'Red'];
+  const bagHtml = i => BAG[i] ? '<span class="pc-bag" style="--i:' + i + ';--px:16px" role="img" aria-label="' + BAG[i] + ' bag" title="' + BAG[i] + ' bag"></span>' : esc(i);
+  const diffHtml = t => diff(t).map(([k, was, now]) => {
+    const say = k === 'Bag' ? bagHtml : esc;
+    return '<span class="pn-diff">' + (TINT[k] ? '<b style="color:' + TINT[k] + '">' + k + '</b>' : '<i>' + esc(k) + '</i>')
+      + (was === null ? '' : ' <s>' + say(was) + '</s> →') + (now === '' ? '' : ' <b>' + say(now) + '</b>') + '</span>';
+  }).join('');
   const whyBadge = why => '<em class="pn-why is-' + why + '">' + WHY[why] + '</em>';
 
   /* The full detail of one thing, as a table row opens it. */
@@ -332,7 +378,7 @@ var WhatsNew = (function () {
     const t = i.t, fl = flags(t);
     return '<article class="pn-detail">'
       + (t.description ? '<p class="pn-desc">' + esc(t.description) + '</p>' : '')
-      + (i.why === 'changed' && diff(t).length ? '<p class="pn-line pn-diffs">' + diffHtml(t) + '</p>' : '')
+      + (i.why === 'changed' && diff(t).length ? '<p class="pn-diffs">' + diffHtml(t) + '</p>' : '')
       + (figures(t).length ? '<div class="pn-figs">' + figures(t).map(([k, v]) => '<span><i>' + tint(k) + '</i><b>' + esc(v) + '</b></span>').join('') + '</div>' : '')
       + (worn(t).length ? '<p class="pn-line">' + pills(t) + '</p>' : '')
       + (fl.length ? '<p class="pn-line">' + fl.map(f => '<span class="pn-pill">' + esc(f) + '</span>').join('') + '</p>' : '')
@@ -435,7 +481,10 @@ var WhatsNew = (function () {
     const v = (s.value > 0 ? '+' : '−') + Math.abs(s.value) + (s.pct ? '%' : '');
     return '<span class="pn-pill pn-stat pn-bigstat' + (s.value < 0 ? ' is-cut' : '') + '" style="--tint:' + TINT[s.stat] + '"><b>' + v + '</b> ' + s.stat + '</span>';
   };
-  const BONUS = { loot: 'Loot', bxp: 'Bonus XP', xp: 'XP' };
+  /* What a season pays more of, with the game's own picture for it. */
+  const BONUS = { loot: ['Loot', 'Loot Drop Potion'], bxp: ['Bonus XP', 'BXP Boost Potion (20%)'], xp: ['XP', 'XP Booster'] };
+  /* A rule that helps, one that costs, or one that only says what drops. */
+  const toneOf = r => /can drop|retaliate/i.test(r) ? '' : /^\+[^·]*heal|Berserk|Energized|extra [^·]*damage/i.test(r) ? ' is-gain' : ' is-cost';
 
   /* ================================================================== *
    * The page                                                            *
@@ -444,17 +493,49 @@ var WhatsNew = (function () {
   let groups = [];
   let updates = [];
   let uAt = 0, pages = ['overview'], at = 0;
-  let menuOpen = false, fresh = false, story = 0, why = 'all', q = '', sort = null, open = new Set(), pinned = null;
+  let menuOpen = false, reading = -1, lost = -1;   // the update being read, and the one that could not be
+  let fresh = false, story = 0, why = 'all', q = '', sort = null, open = new Set(), pinned = null;
   const upd = () => updates[uAt];
   const page = () => pages[at];
+
+  /*
+   * Where you are, kept in the address: which update, which of its pages, which
+   * story of its Summary. #news alone is the latest update's overview, whatever
+   * that update is; anything else names its update by its date, so a link still
+   * opens there once another update has come.
+   */
+  const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const partsOf = u => u.archived ? parts() : (notesOf(u) || {}).parts || [];
+  function address() {
+    const u = upd(), p = page(), q = [];
+    const told = p === 'summary' && story > 0 && partsOf(u)[story];
+    if (p !== 'overview') q.push('p=' + p);
+    if (told) q.push('s=' + slug(told.title));
+    if (u && u.from && (q.length || uAt > 0)) q.unshift('u=' + u.from);
+    return '#news' + (q.length ? '?' + q.join('&') : '');
+  }
+  function readAddress() {
+    const hash = typeof location === 'undefined' ? '' : String(location.hash || ''), cut = hash.indexOf('?');
+    const p = new URLSearchParams(cut < 0 ? '' : hash.slice(cut + 1));
+    return { u: p.get('u') || '', p: p.get('p') || '', s: p.get('s') || '' };
+  }
+  const atNews = () => typeof location !== 'undefined' && /^#\/?news(?:\?|$)/.test(location.hash);
+  /* Another update is a step Back can undo; turning the pages of one is not. */
+  function writeAddress(step) {
+    if (typeof history === 'undefined' || typeof location === 'undefined' || !atNews()) return;
+    const to = address();
+    if (location.hash === to) return;
+    const url = location.pathname + location.search + to;
+    if (step) history.pushState(null, '', url); else history.replaceState(null, '', url);
+  }
 
   /* ---------------- the updates: one per Crucible, newest first ---------------- */
   const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const ymd = iso => { const [y, m, d] = iso.split('-').map(Number); return { y, m, d }; };
-  const fmt = (a, b) => {
-    const x = ymd(a), y = ymd(b);
-    return MONTH[x.m - 1] + ' ' + x.d + (x.y !== y.y ? ', ' + x.y : '') + ' – ' + MONTH[y.m - 1] + ' ' + y.d + ', ' + y.y;
-  };
+  const day = (iso, year) => { const d = ymd(iso); return d.d + ' ' + MONTH[d.m - 1] + (year ? ' ' + d.y : ''); };
+  const fmt = (a, b) => day(a, a.slice(0, 4) !== b.slice(0, 4)) + ' – ' + day(b, true);
+  /* When an update came out, and when the client it is told from was last read, if that was later. */
+  const dated = (from, made) => day(from, true) + (made && made > from ? ' · ' + ('updated ' + day(made, made.slice(0, 4) !== from.slice(0, 4))).replace(/ /g, '\u00a0') : '');
   const label = u => u.season ? 'Season ' + u.season + (u.part ? ' · Part ' + u.part : '') : (data.notes && data.notes.title) || "What's New";
   /* The notes of an update: the account of the one the client was read for, or what was written ahead of a client not read yet. */
   const notesOf = u => (u.archived && data.notes && data.notes.date === u.from ? data.notes : null)
@@ -482,7 +563,7 @@ var WhatsNew = (function () {
   const avg = v => { const m = String(v).split('-').map(Number); return m.length === 2 ? (m[0] + m[1]) / 2 : Number(v); };
   const stat = tag => t => fact(t, 'on equip ' + (tag === 'HP' ? 'MAXHP' : tag === 'MP' ? 'MAXMP' : tag));
   /* What the notes say a portal opens on, by its name. */
-  const placeOf = t => ((data.notes && data.notes.places) || {})[nameOf(t)] || null;
+  const placeOf = t => { const said = (data.notes && data.notes.places) || {}; return said[nameOf(t)] || said[nameOf(t) + ' Portal'] || null; };
   const COL = {
     dmg: { say: 'Damage', get: t => fact(t, 'damage'), num: t => avg(fact(t, 'damage')), fmt: dmg },
     rate: { say: 'Rate', get: t => fact(t, 'rate of fire'), num: t => fact(t, 'rate of fire'), fmt: v => Math.round(v * 100) + '%' },
@@ -504,25 +585,80 @@ var WhatsNew = (function () {
   const rank = { changed: 0, added: 1, gone: 2 };
 
   /* ---------------- the header and the way through the updates ---------------- */
+  /* What an update is called: its own title when it is told, even one not read yet. */
+  const calledIn = u => (u.archived && live.notes && live.notes.date === u.from ? live.notes.title : ((live.archive || []).find(a => a.date === u.from) || {}).title)
+    || (notesOf(u) || {}).title || '';
+  const modOf = s => '<b style="color:' + TINT[s.stat] + '">' + signed(s.value) + (s.pct ? '%' : '') + ' ' + s.stat + '</b>';
+  /* A few pictures of what a told update brought, once its document has been read. */
+  function facesOf(u) {
+    const doc = u.latest || (live.notes && live.notes.date === u.from) ? live : frozen.get(u.from), out = [];
+    if (!u.archived || !doc) return '';
+    for (const kind of ['weapons', 'abilities', 'armour', 'skins', 'rings']) {
+      const one = (((doc.drawers || {})[kind] || {}).added || []).find(t => clipsOf(t));
+      if (one) out.push('<span class="pic">' + picture(one, 24, 3) + '</span>');
+    }
+    return out.length ? '<span class="pm-faces" aria-hidden="true">' + out.slice(0, 5).join('') + '</span>' : '';
+  }
+  /* The updates that are told first, by their titles; then the seasons only the Crucible is known of, with what it did. */
   function menuHtml() {
-    return '<span class="pm-menu pn-hide" role="listbox">' + updates.map((x, i) =>
-      '<button type="button" role="option" data-upd="' + i + '" class="' + (i === uAt ? 'is-on' : '') + '"><span><b>' + esc(label(x)) + '</b>'
-      + (x.season && notesOf(x) ? ' <span class="nm">' + esc(notesOf(x).title) + '</span>' : '') + '</span>'
-      + (x.latest ? '<em>Latest</em>' : x.archived ? '<em class="is-soft">Notes</em>' : '') + '<small>' + esc(x.from ? fmt(x.from, x.to) : '') + '</small></button>').join('') + '</span>';
+    const row = (x, i) => {
+      const title = calledIn(x), when = x.from ? fmt(x.from, x.to) : '';
+      return '<button type="button" role="option" tabindex="-1" aria-selected="' + (i === uAt) + '" data-upd="' + i + '" class="' + (i === uAt ? 'is-on' : '') + '">'
+        + '<span class="t"><b>' + esc(title || label(x)) + '</b>' + (i === reading ? '<em class="is-soft">Loading</em>' : x.latest ? '<em>Latest</em>' : '') + '</span>'
+        + '<small>' + esc((title && x.season ? label(x) + ' · ' : '') + when) + '</small>'
+        + (title ? facesOf(x) : '<span class="pm-mods">' + ((x.stats || []).map(modOf).join(' ') || esc((x.rules || []).length + ((x.rules || []).length === 1 ? ' rule' : ' rules'))) + '</span>') + '</button>';
+    };
+    const told = [], only = [];
+    updates.forEach((x, i) => (calledIn(x) ? told : only).push(row(x, i)));
+    const head = say => told.length && only.length ? '<span class="pm-mhead">' + say + '</span>' : '';
+    return '<span class="pm-menu" role="listbox" aria-label="Updates">' + head('Updates') + told.join('') + head('Crucible only') + only.join('') + '</span>';
+  }
+  /* The selector alone: opening it draws nothing else of the page again. */
+  function menuDraw() {
+    const u = upd(), sel = $('newsUpd'), list = sel && sel.querySelector('.pm-menu'), was = list ? list.scrollTop : 0;
+    if (!sel) return;
+    sel.hidden = updates.length < 2;
+    sel.innerHTML = '<button type="button" class="pm-upd" data-menu aria-haspopup="listbox" aria-expanded="' + menuOpen + '">' + esc(label(u))
+      + (u.latest ? '<em>Latest</em>' : '') + '<i aria-hidden="true"></i></button>' + (menuOpen ? menuHtml() : '');
+    const now = sel.querySelector('.pm-menu');
+    if (now) now.scrollTop = was;
+  }
+  const focusOn = (root, css) => { const el = root && root.querySelector(css); if (el) el.focus({ preventScroll: true }); return el; };
+  function setMenu(on, keepFocus) {
+    menuOpen = on;
+    menuDraw();
+    const sel = $('newsUpd');
+    if (!on) { if (keepFocus) focusOn(sel, '[data-menu]'); return; }
+    const mine = focusOn(sel, '.pm-menu .is-on'), list = sel.querySelector('.pm-menu');
+    if (mine && list) list.scrollTop = Math.max(0, mine.offsetTop - list.clientHeight / 2);
+    // The pictures of the past updates come with their documents, read now that they are looked for.
+    const unread = (live.archive || []).slice(0, 6).filter(a => !frozen.has(a.date));
+    if (unread.length) Promise.all(unread.map(a => frozenOf(a.date))).then(() => {
+      if (!menuOpen) return;
+      const held = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.upd : undefined;
+      menuDraw();
+      if (held !== undefined) focusOn($('newsUpd'), '[data-upd="' + held + '"]');
+    });
+  }
+  function menuKey(event) {
+    const all = [...$('newsUpd').querySelectorAll('[data-upd]')], here = all.indexOf(document.activeElement);
+    const to = { ArrowDown: here + 1, ArrowUp: here < 0 ? all.length - 1 : here - 1, Home: 0, End: all.length - 1 }[event.key];
+    if (event.key === 'Tab') setMenu(false, true);
+    if (to === undefined) return;
+    event.preventDefault();
+    const next = all[Math.max(0, Math.min(all.length - 1, to))];
+    if (next) next.focus();
   }
   function headerDraw() {
     const u = upd(), notes = notesOf(u) || {};
-    const h1 = $('newsTitle'), sub = $('newsHead'), sel = $('newsUpd');
-    if (h1) h1.innerHTML = '<a class="title" href="#news" data-at="0">' + esc(titleOf(u)) + '</a>';
-    if (sub) sub.innerHTML = notesOf(u) ? esc(notes.subtitle || '') + ' <span class="wn-dim">· ' + esc(notes.date || '') + '</span>' : esc(fmt(u.from, u.to));
-    if (sel) {
-      sel.hidden = updates.length < 2;
-      sel.innerHTML = '<button type="button" class="pm-upd" data-menu aria-haspopup="listbox" aria-expanded="' + menuOpen + '">' + esc(label(u))
-        + (u.latest ? '<em>Latest</em>' : '') + '<i>▾</i></button>' + (menuOpen ? menuHtml() : '');
-    }
+    const h1 = $('newsTitle'), sub = $('newsHead');
+    if (h1) h1.innerHTML = '<a class="title" href="' + esc(uAt > 0 ? '#news?u=' + u.from : '#news') + '" data-at="0">' + esc(titleOf(u)) + '</a>';
+    if (sub && lost >= 0) sub.innerHTML = '<span class="pm-lost" role="status">' + esc(calledIn(updates[lost]) || label(updates[lost])) + ' did not load. <button type="button" class="link-button" data-upd="' + lost + '">Try again</button></span>';
+    else if (sub) sub.innerHTML = notesOf(u) ? esc(notes.subtitle || '') + ' <span class="wn-dim">· ' + esc(notes.date ? dated(notes.date, u.archived && data.made) : '') + '</span>' : esc(fmt(u.from, u.to));
+    menuDraw();
   }
   function tabsHtml() {
-    const u = upd(), tab = (p, icon, say, count, cls) => '<button type="button" data-page="' + p + '" class="' + (cls || '') + (page() === p ? ' is-on' : '') + '">'
+    const u = upd(), tab = (p, icon, say, count, cls) => '<button type="button" data-page="' + p + '" class="' + (cls || '') + (page() === p ? ' is-on" aria-current="page' : '') + '">'
       + (icon ? '<span class="pic">' + icon + '</span>' : '') + esc(say) + (count !== undefined ? ' <small>' + count + '</small>' : '') + '</button>';
     const worn = new Set();
     return '<div class="pm-tabs">' + tab('overview', '⌂', 'Overview', undefined, 'home')
@@ -534,14 +670,32 @@ var WhatsNew = (function () {
   }
 
   /* ---------------- the Crucible and the Blood Ritual ---------------- */
-  const bonusHtml = u => ['loot', 'bxp', 'xp'].filter(k => (u.bonuses || {})[k] !== undefined).map(k => '<span class="pc-fig"><b>+' + u.bonuses[k] + '%</b><i>' + BONUS[k] + '</i></span>').join('');
-  const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
-  /* What a mode gives, in chips; what it takes, beside them in its own colour; what it pays, in figures. */
+  const bonusHtml = u => ['loot', 'bxp', 'xp'].filter(k => (u.bonuses || {})[k] !== undefined).map(k => {
+    const i = named(BONUS[k][1]);
+    return '<span class="cr-fig">' + (i ? '<span class="pic" aria-hidden="true">' + picture(i.t, 24, 3) + '</span>' : '') + '<b>+' + u.bonuses[k] + '%</b><i>' + BONUS[k][0] + '</i></span>';
+  }).join('');
+  /* What a mode gives, in chips; the rules it sets, each in the colour of what it does to you; what it pays, in figures. */
   function crucibleBlock(u) {
     if (!u.season) return '';
-    return '<section class="pc-mode pc-crucible"><h3>Crucible</h3>'
-      + '<div class="pc-line">' + (u.stats || []).map(statChip).join('') + (u.rules || []).map(r => '<span class="pc-cost">' + rule(r) + '</span>').join('') + '</div>'
-      + '<div class="pc-figs">' + bonusHtml(u) + '</div></section>';
+    const row = (cls, html) => html && '<div class="' + cls + '">' + html + '</div>';
+    const body = row('cr-line', (u.stats || []).map(statChip).join(''))
+      + row('cr-line', (u.rules || []).map(r => '<span class="cr-rule' + toneOf(r) + '">' + rule(r) + '</span>').join(''))
+      + row('cr-line cr-figs', bonusHtml(u));
+    return body && '<section class="cr-mode"><h3>Crucible</h3>' + body + '</section>';
+  }
+  /* Every season's Crucible, one under the other: what a season only known by its Crucible has to be read against. */
+  function cruciblesHtml() {
+    const cols = STATS.filter(s => updates.some(u => (u.stats || []).some(x => x.stat === s))), pays = ['loot', 'bxp', 'xp'];
+    const none = '<td class="pl-dim">·</td>';
+    const rows = updates.map((u, i) => {
+      const of = s => (u.stats || []).find(x => x.stat === s);
+      return '<tr class="pl-row' + (i === uAt ? ' is-on' : '') + '" data-upd="' + i + '"><td class="l"><button type="button" data-upd="' + i + '"' + (i === uAt ? ' aria-current="true"' : '') + '>' + esc(label(u)) + '</button><small>' + esc(fmt(u.from, u.to)) + '</small></td>'
+        + cols.map(s => { const x = of(s); return x ? '<td data-say="' + s + '" class="is-stat" style="--c:' + TINT[s] + '">' + signed(x.value) + (x.pct ? '%' : '') + '</td>' : none; }).join('')
+        + pays.map(k => (u.bonuses || {})[k] === undefined ? none : '<td data-say="' + BONUS[k][0] + '">+' + u.bonuses[k] + '%</td>').join('')
+        + '<td class="l cr-rules' + ((u.rules || []).length ? '' : ' pl-dim') + '">' + (u.rules || []).map(r => '<span class="' + toneOf(r).trim() + '">' + tint(r) + '</span>').join('') + '</td></tr>';
+    }).join('');
+    return '<div class="pl-scroll" id="newsScroll"><table class="pl-table cr-table"><thead><tr><th class="l"><span>Every Crucible</span></th>' + cols.map(s => '<th style="color:' + TINT[s] + '"><span>' + s + '</span></th>').join('')
+      + pays.map(k => '<th><span>' + BONUS[k][0] + '</span></th>').join('') + '<th class="l"><span>Rules</span></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
   /*
    * The Blood Ritual's trade, as one strip of eleven choices: the health each
@@ -551,7 +705,7 @@ var WhatsNew = (function () {
    */
   function ritualChart(r) {
     const rows = r.choices || [];
-    if (!rows.length) return (r.rules || []).map(x => '<p class="pc-say">' + rule(x) + '</p>').join('');
+    if (!rows.length) return (r.rules || []).map(x => '<p class="cr-say">' + rule(x) + '</p>').join('');
     const most = k => Math.max(...rows.map(c => Math.abs(c[k]))) || 1;
     const hpTop = most('hp'), dmgTop = most('damage'), lootTop = most('loot');
     const cell = (v, top, good, text) => '<span class="rc-c' + (v === 0 ? ' is-zero' : v > 0 === good ? ' is-good' : ' is-bad') + '" style="--a:' + (Math.abs(v) / top).toFixed(2) + '">' + text + '</span>';
@@ -564,7 +718,7 @@ var WhatsNew = (function () {
   }
   function ritualBlock(u) {
     const r = u.season && data.ritual ? ritualOf(u) : null;
-    return r ? '<section class="pc-mode pc-ritual"><h3>Blood Ritual</h3>' + ritualChart(r) + '</section>' : '';
+    return r ? '<section class="cr-mode"><h3>Blood Ritual</h3>' + ritualChart(r) + '</section>' : '';
   }
 
   /* The announcement's own pictures stand in for the game's until the client has been read. */
@@ -602,15 +756,17 @@ var WhatsNew = (function () {
   let memo = new Map(), walks = new Map();
   const named = name => {
     if (memo.has(name)) return memo.get(name);
-    let i = items.find(x => nameOf(x.t) === name && x.why !== 'gone') || thing(name, 'Index') || null;
+    let i = items.find(x => (nameOf(x.t) === name || nameOf(x.t) + ' Portal' === name) && x.why !== 'gone') || thing(name, 'Index') || null;
     // A pet skin read from the Index stands still; the pet it dresses walks.
     if (i && walks.has(name) && !moves(i.t)) { i = Object.assign({}, i, { t: Object.assign({}, i.t, { sprite: walks.get(name), sheet: null }) }); byN.set(i.n, i); }
     memo.set(name, i);
     return i;
   };
+  /* A picture that opens a card, for a keyboard as for a pointer. */
+  const OPENS = ' tabindex="0" role="button"';
   const tile = (name, cap, aim) => {
     const i = named(name);
-    return '<span class="st-tile' + (i ? '' : ' is-bare') + '"' + (i ? ' data-n="' + i.n + '"' : '') + '>' + (i ? '<span class="st-pic">' + picture(i.t, aim || 48, 6) + '</span>' : '')
+    return '<span class="st-tile' + (i ? '' : ' is-bare') + '"' + (i ? OPENS + ' data-n="' + i.n + '"' : '') + '>' + (i ? '<span class="st-pic">' + picture(i.t, aim || 48, 6) + '</span>' : '')
       + '<b>' + esc(name) + '</b>' + (cap ? '<small>' + tint(cap) + '</small>' : '') + '</span>';
   };
   const statKey = s => s === 'HP' ? 'MAXHP' : s === 'MP' ? 'MAXMP' : s;
@@ -677,7 +833,7 @@ var WhatsNew = (function () {
     /* The portals the notes say something about: who is inside, what it pays. */
     places: () => '<div class="st-places">' + Object.entries((notesOf(upd()) || {}).places || {}).map(([n, p]) => {
       const i = named(n);
-      return '<article class="st-place"' + (i ? ' data-n="' + i.n + '"' : '') + '>' + (i ? '<span class="st-pic">' + picture(i.t, 64, 8) + '</span>' : '')
+      return '<article class="st-place"' + (i ? OPENS + ' data-n="' + i.n + '"' : '') + '>' + (i ? '<span class="st-pic">' + picture(i.t, 64, 8) + '</span>' : '')
         + '<div><b>' + esc(n.replace(/ Portal$/, '')) + '</b><p>' + tint(p.inside) + '</p>' + (p.loot ? '<p class="st-pays">' + tint(p.loot) + '</p>' : '') + '</div></article>';
     }).join('') + '</div>',
     /* "Set name", or "Set name|bonus" for its bonus alone when the story has shown its pieces already. */
@@ -727,43 +883,109 @@ var WhatsNew = (function () {
         + '<div class="pm-right"><p class="pm-count">From the announcement, until the game\'s own pictures are read</p><div class="pm-mosaic is-shots">' + shotsOf(told).map(i => '<span class="wn-shot">' + shot(i) + '</span>').join('') + '</div></div></div></section>';
     }
     if (!u.archived) {
-      return '<section class="card pm-card"><div class="pm-cover pm-over"><div class="text pn-hide"><p class="pm-kick">' + esc(fmt(u.from, u.to)) + '</p><h2 class="pm-title">' + esc(label(u)) + '</h2>'
-        + '<p class="pm-lede">' + (u.latest ? 'What this update brings has not been read from the game yet.' : 'No record of what this update brought was kept.') + '</p>' + modes + '</div></div></section>';
+      return '<section class="card pm-card"><div class="cr-top"><div><p class="pm-kick">' + esc(fmt(u.from, u.to)) + '</p><h2 class="pm-title">' + esc(label(u)) + '</h2>'
+        + '<p>' + (u.latest ? 'What this update brings has not been read from the game yet.' : 'Only its Crucible is known.') + '</p></div>' + modes + '</div>' + (updates.length > 1 ? cruciblesHtml() : '') + '</section>';
     }
-    // A taste of every kind in turn, things that move first, no picture twice.
-    const lists = groups.map(([g]) => inGroup(g).filter(i => i.why !== 'gone' && hasArt(i.t)).sort((x, y) => moves(y.t) - moves(x.t)));
-    const seen = new Set(), shown = [], pos = lists.map(() => 0);
-    for (let more = true; shown.length < 72 && more;) {
-      more = false;
-      lists.forEach((list, k) => {
-        while (pos[k] < list.length && seen.has(fileOf(list[pos[k]].t))) pos[k]++;
-        if (pos[k] < list.length && shown.length < 72) { const i = list[pos[k]++]; seen.add(fileOf(i.t)); shown.push(i); more = true; }
-      });
-    }
-    const by = w => items.filter(i => i.why === w && i.g !== 'extra').length;
-    const count = '<b>' + by('added') + '</b> new' + (by('changed') ? ' · <b>' + by('changed') + '</b> changed' : '') + (by('gone') ? ' · <b>' + by('gone') + '</b> gone' : '');
-    return '<section class="card pm-card"><div class="pm-cover pm-over"><div class="text pn-hide"><p class="pm-kick">' + esc(notes.subtitle || '') + ' · ' + esc(dateSay(notes.date)) + '</p>'
-      + '<h2 class="pm-title">' + esc(notes.title) + '</h2><p class="pm-lede">' + tint(notes.lede || '') + '</p>' + modes + '</div>'
-      + '<div class="pm-right"><p class="pm-count">' + count + '</p><div class="pm-mosaic">' + shown.map(i => '<span class="pn-stage" data-n="' + i.n + '">' + picture(i.t, 56) + '</span>').join('')
-      + '</div></div></div></section>';
+    return '<section class="card pm-card"><div class="pm-cover pm-over"><div class="text"><p class="pm-kick">' + esc(notes.subtitle || '') + ' · ' + esc(dateSay(notes.date)) + '</p>'
+      + '<h2 class="pm-title">' + esc(notes.title) + '</h2><p class="pm-lede">' + tint(notes.lede || '') + '</p>' + modes + talesHtml() + '</div>'
+      + '<div class="pm-right"><p class="pm-count">' + countHtml(items.filter(i => i.g !== 'extra'), 'b') + '</p><div class="pw-wall">' + wallHtml(700, 560) + '</div></div></div></section>';
   }
+  /* "8 new · 5 changed": the changed wear the border their pictures wear in the wall. */
+  function countHtml(list, tag) {
+    const by = why => list.filter(i => i.why === why).length;
+    return Object.keys(WHY).filter(by).map(why => (tag && why === 'changed' ? '<span class="pw-key" aria-hidden="true"></span>' : '') + (tag ? '<' + tag + '>' + by(why) + '</' + tag + '>' : by(why)) + ' ' + WHY[why]).join(' · ');
+  }
+
+  /*
+   * The wall: what is new, kind by kind, each under its name. The pictures are
+   * as large as lets every kind have a row; kinds of a few things share one, the
+   * height left goes to those with the most still to show, and a last tile says
+   * how many are behind it. No height (a page that scrolls) is two rows at most.
+   */
+  const WALL = { gap: 6, head: 25, line: 12, apart: 20 };
+  function wallKinds() {
+    const seen = new Set(), worn = i => { const file = fileOf(i.t), had = seen.has(file); seen.add(file); return had; };
+    return groups.map(([g, say]) => {
+      const all = inGroup(g).filter(i => i.why !== 'gone'), many = new Map();
+      for (const i of all) many.set(kindOf(i.t), (many.get(kindOf(i.t)) || 0) + 1);
+      const ranked = all.filter(i => hasArt(i.t)).sort((a, b) => (a.why === 'changed') - (b.why === 'changed') || moves(b.t) - moves(a.t)
+        // Twenty emotes do not hide the one artifact.
+        || (g === 'consumables' ? many.get(kindOf(a.t)) - many.get(kindOf(b.t)) : 0));
+      // A picture already on the wall comes last (the item that unlocks a skin wears that skin), and so does an entrance, which starts on nothing.
+      const twice = ranked.filter(i => worn(i) || i.cls === 'Entrance'), show = ranked.filter(i => !twice.includes(i)).concat(twice);
+      return { g, say, all, show, count: countHtml(all) };
+    }).filter(k => k.show.length);
+  }
+  function wallPlan(kinds, wide, high) {
+    let plan = null;
+    // Where the page scrolls, as many as a finger can tell apart, and the row filled.
+    const fill = Math.max(2, Math.floor((wide + WALL.gap) / (wide < 480 ? 50 : 60)));
+    for (const side of high ? [66, 58, 50, 44, 40] : [Math.floor((wide + WALL.gap) / fill) - WALL.gap]) {
+      const step = side + WALL.gap, per = Math.max(2, Math.floor((wide + WALL.gap) / step)), lines = [];
+      for (const k of kinds) {
+        const need = Math.max(Math.min(k.all.length, per) * step - WALL.gap, (k.say.length + k.count.length) * 7 + 10);
+        const line = k.all.length < per && lines.find(l => l.wide + WALL.apart + need <= wide);
+        if (line) { line.kinds.push(k); line.wide += WALL.apart + need; } else lines.push({ kinds: [k], wide: k.all.length > per ? wide : need, rows: 1 });
+      }
+      const tall = () => lines.reduce((sum, l) => sum + WALL.head + l.rows * step - WALL.gap + WALL.line, -WALL.line);
+      const left = l => l.kinds[0].all.length - l.rows * per;
+      for (;;) {
+        const next = lines.filter(l => left(l) > 0 && (high ? tall() + step <= high : l.rows < 2)).sort((a, b) => left(b) - left(a))[0];
+        if (!next) break;
+        next.rows++;
+      }
+      plan = { side, per, lines };
+      if (!high || tall() <= high) break;
+    }
+    return plan;
+  }
+  function wallHtml(wide, high) {
+    const { side, per, lines } = wallPlan(wallKinds(), wide, high);
+    return lines.map(l => '<div class="pw-line" style="--side:' + side + 'px">' + l.kinds.map(k => {
+      const room = l.rows * per, shown = k.show.slice(0, k.all.length > Math.min(room, k.show.length) ? Math.min(room - 1, k.show.length) : room), more = k.all.length - shown.length;
+      return '<section class="pw-kind"><button type="button" class="pw-head" data-page="' + k.g + '"><b>' + esc(k.say) + '</b> <small>' + k.count + '</small></button><div class="pw-tiles">'
+        // The heading leads the keyboard to the same things in a table; fifty stops on the way to it would only be in the way.
+        + shown.map(i => '<button type="button" tabindex="-1" class="pw-tile' + (i.why === 'changed' ? ' is-changed' : '') + '" data-n="' + i.n + '" aria-label="' + esc(nameOf(i.t)) + (i.why === 'changed' ? ', changed' : '') + '">' + picture(i.t, side - 8) + '</button>').join('')
+        + (more ? '<button type="button" tabindex="-1" class="pw-tile is-more" data-page="' + k.g + '" aria-label="' + more + ' more in ' + esc(k.say) + '">+' + more + '</button>' : '') + '</div></section>';
+    }).join('') + '</div>').join('');
+  }
+
+  /* The stories of the update that have a picture, each a way into the Summary where it is told. */
+  function talesHtml() {
+    const all = parts(), worn = new Set(), cells = [];
+    all.forEach((p, k) => {
+      const own = (p.shows || []).length ? storyThings(p) : partThings(p, 8), i = own.find(x => !worn.has(fileOf(x.t)));
+      if (!i) return;
+      worn.add(fileOf(i.t));
+      cells.push('<button type="button" class="pw-tale" data-tale="' + k + '"><span class="pic">' + picture(i.t, 32, 4) + '</span><span>' + esc(p.title) + '</span></button>');
+    });
+    return cells.length > 1 ? '<section class="cr-mode pw-tales" data-all="' + all.length + '"><h3>In this update</h3><div class="pw-talegrid">' + cells.join('')
+      + '<button type="button" class="pw-tale is-more" data-page="summary"></button></div></section>' : '';
+  }
+
+  /* A blurb says where it was read, "(hub…/decfix)", and against which build: the first becomes a link, the second is ours alone. */
+  const SOURCE = /\s*\((hub\.realmofthemadgod\.com\/[\w./-]+)\)/;
+  const blurbOf = p => String(p.blurb || '').replace(SOURCE, '').replace(/\s*\(build [0-9a-f]+\)/, '');
+  const sourceOf = p => { const m = SOURCE.exec(p.blurb || ''); return m ? ' <a href="https://' + esc(m[1]) + '" target="_blank" rel="noopener noreferrer">Patch notes</a>' : ''; };
 
   function summaryHtml() {
     const told = !upd().archived && notesOf(upd());
     const all = told ? told.parts : parts();
     if (!all.length) return '<section class="card pm-card"><p class="pm-wait">No account of this update was written.</p></section>';
-    const p = all[Math.min(story, all.length - 1)], shows = p.shows || [];
+    const p = all[Math.min(story, all.length - 1)], next = all[story + 1], shows = p.shows || [];
     staged = false;
     const found = told || shows.length ? [] : partThings(p, 30);
     return '<section class="card pm-card"><div class="pl-story"><nav class="pn-hide">' + all.map((x, i) => {
       const own = told ? [] : (x.shows || []).length ? storyThings(x) : partThings(x, 60), shots = x.images || [];
-      return '<button type="button" data-story="' + i + '" class="' + (i === story ? 'is-on' : '') + '">'
+      return '<button type="button" data-story="' + i + '"' + (i === story ? ' class="is-on" aria-current="true"' : '') + '>'
         + '<span class="sp">' + shots.slice(0, 5).map(m => '<span class="wn-thumb">' + shot(m) + '</span>').join('') + own.slice(0, 5).map(t => '<span class="pn-stage">' + picture(t.t, 32, 4) + '</span>').join('') + (own.length > 5 ? '<span class="more">+' + (own.length - 5) + '</span>' : '') + '</span>'
-        + '<span><b>' + esc(x.title) + '</b><small>' + esc(x.blurb || '') + '</small></span></button>';
+        + '<span><b>' + esc(x.title) + '</b><small>' + esc(blurbOf(x)) + '</small></span></button>';
     }).join('') + '</nav>'
-      + '<div class="pl-read' + (shows.length ? ' is-told' : '') + '"><div class="pl-text pn-hide"><header class="st-head"><h2>' + esc(p.title) + '</h2><p class="pj">' + esc(p.blurb || '') + '</p></header>'
+      + '<div class="pl-read' + (shows.length ? ' is-told' : '') + '"><div class="pl-text pn-hide"><header class="st-head"><h2>' + esc(p.title) + '</h2><p class="pj">' + esc(blurbOf(p)) + sourceOf(p) + '</p></header>'
       + (p.flow ? p.flow.map(f => f.show ? (BLOCKS[f.show.kind] || (() => ''))(f.show.args || '') : '<p class="st-prose">' + point(f.point) + '</p>').join('')
-        : p.points.length ? '<div class="pts">' + p.points.map(x => '<p>' + point(x) + '</p>').join('') + '</div>' : '') + '</div>'
+        : p.points.length ? '<div class="pts">' + p.points.map(x => '<p>' + point(x) + '</p>').join('') + '</div>' : '')
+      // Where the list is a strip above the story, the end of one leads to the next.
+      + (next ? '<button type="button" class="pl-next" data-story="' + (story + 1) + '" data-from-top><small>Next</small> ' + esc(next.title) + '</button>' : '') + '</div>'
       + (found.length || (p.images || []).length ? '<div class="pl-side figs pn-hide">' + (p.images || []).map(m => '<figure class="wn-fig">' + shot(m) + (m.say ? '<figcaption>' + esc(m.say) + '</figcaption>' : '') + '</figure>').join('') + found.map(i => '<button type="button" class="pn-tile" data-n="' + i.n + '"><span class="pn-stage">'
         + picture(i.t, 64) + '</span><span class="t">' + esc(nameOf(i.t)) + '</span></button>').join('') + '</div>' : '') + '</div></div></section>';
   }
@@ -779,90 +1001,177 @@ var WhatsNew = (function () {
         if (nx !== ny) return nx ? 1 : -1;
         if (!nx && x !== y) return (typeof x === 'string' ? x.localeCompare(y) : x - y) * (sort.dir === 'asc' ? 1 : -1);
       }
-      return rank[a.why] - rank[b.why] || nameOf(a.t).localeCompare(nameOf(b.t));
+      return rank[a.why] - rank[b.why] || (g === 'consumables' ? kindOf(a.t).localeCompare(kindOf(b.t)) : 0) || nameOf(a.t).localeCompare(nameOf(b.t));
     });
+    // Words the client repeats on every emote say nothing the kind beside the name has not said.
+    const words = new Map();
+    for (const i of list0) if (i.t.description) words.set(i.t.description, (words.get(i.t.description) || 0) + 1);
     const count = { all: list0.length };
     for (const w of ['added', 'changed', 'gone']) count[w] = list0.filter(i => i.why === w).length;
-    const head = '<tr><th class="l" colspan="2" data-sort="name">Name</th>' + cols.map(k => {
-      const c = COL[k];
-      return '<th data-sort="' + k + '" class="' + (c.left ? 'l ' : '') + (sort && sort.col === k ? 'is-sorted' + (sort.dir === 'asc' ? ' is-asc' : '') : '') + '"' + (c.tint ? ' style="color:' + TINT[c.tint] + '"' : '') + '>' + c.say + '</th>';
+    // Words are read, not ranked: only a figure's heading sorts.
+    const ranks = cols.some(k => !COL[k].about);
+    const head = '<tr><th class="l" colspan="2">' + (ranks ? '<button type="button" data-sort="name">Name</button>' : '<span>Name</span>') + '</th>' + cols.map(k => {
+      const c = COL[k], on = sort && sort.col === k;
+      if (c.about) return '<th class="l is-plain"><span>' + c.say + '</span></th>';
+      return '<th class="' + (c.left ? 'l ' : '') + (on ? 'is-sorted' + (sort.dir === 'asc' ? ' is-asc' : '') : '') + '"' + (on ? ' aria-sort="' + (sort.dir === 'asc' ? 'ascending' : 'descending') + '"' : '')
+        + (c.tint ? ' style="color:' + TINT[c.tint] + '"' : '') + '><button type="button" data-sort="' + k + '">' + c.say + '</button></th>';
     }).join('') + '</tr>';
+    // On a phone a row is a block and a figure stands without its column: each cell carries what it is.
     const cell = (k, t) => {
       const c = COL[k], v = c.get(t);
-      if (v === undefined || v === null) return '<td class="' + (c.left ? 'l ' : '') + 'pl-dim">·</td>';
-      return '<td class="' + (c.left ? 'l' : '') + (c.stat && v < 0 ? ' pl-cut' : '') + (c.about ? ' pl-about' : '') + '">' + c.fmt(v) + '</td>';
+      if (v === undefined || v === null || v === '' || (k === 'about' && words.get(t.description) > 3)) return '<td class="' + (c.left ? 'l ' : '') + 'pl-dim">' + (c.about ? '' : '·') + '</td>';
+      return '<td data-say="' + c.say + '" class="' + (c.left ? 'l' : '') + (c.stat ? ' is-stat' + (v < 0 ? ' pl-cut' : '') : '') + (c.about ? ' pl-about' : '') + '"' + (c.tint ? ' style="--c:' + TINT[c.tint] + '"' : '') + '>'
+        + (c.about ? tint(c.get(t)) : c.fmt(v)) + '</td>';
     };
+    // Someone or somewhere is looked at before it is read, and its class has a column of its own.
+    const large = g === 'skins' || g === 'places';
     const rows = list.map(i => {
-      return '<tr class="pl-row pn-row' + (i.t.__id ? ' has-card' : '') + (i.why === 'gone' ? ' is-gone' : '') + '" data-n="' + i.n + '"><td class="art"><span class="cellart">' + picture(i.t, 40, 5) + '</span></td>'
-        + '<td class="l"><span class="pl-name"><b class="nm">' + esc(nameOf(i.t)) + (i.why === 'added' ? '' : whyBadge(i.why)) + '</b><span class="pn-kind">' + esc(kindOf(i.t)) + '</span>'
-        + (i.why === 'changed' ? '<span>' + diffHtml(i.t) + '</span>' : '') + '</span></td>' + cols.map(k => cell(k, i.t)).join('') + '</tr>'
+      return '<tr class="pl-row pn-row' + (i.t.__id ? ' has-card' : '') + (i.why === 'gone' ? ' is-gone' : '') + '"' + (i.t.__id ? ' tabindex="0"' : '') + ' data-n="' + i.n + '"><td class="art"><span class="cellart">' + (large ? picture(i.t, 64, 7) : picture(i.t, 40, 5)) + '</span></td>'
+        + '<td class="l"><span class="pl-name"><b class="nm">' + esc(nameOf(i.t)) + (i.why === 'added' ? '' : whyBadge(i.why)) + '</b>' + (g === 'skins' ? '' : '<span class="pn-kind">' + esc(kindOf(i.t)) + '</span>')
+        + (i.why === 'changed' ? '<span class="pn-diffs">' + diffHtml(i.t) + '</span>' : '') + '</span></td>' + cols.map(k => cell(k, i.t)).join('') + '</tr>'
         ;
-    }).join('');
-    return '<section class="card pm-card"><div class="pl-tools">' + (['added', 'changed', 'gone'].filter(k => count[k]).length > 1 ? '<span class="pn-seg">' + [['all', 'All'], ['added', 'New'], ['changed', 'Changed'], ['gone', 'Gone']].filter(([k]) => k === 'all' || count[k]).map(([k, say]) =>
-      '<button type="button" data-why="' + k + '" class="' + (why === k ? 'is-on' : '') + '">' + say + '<small>' + count[k] + '</small></button>').join('') + '</span>' : '')
-      + '<input class="pn-find" id="newsFind" type="search" placeholder="Search" value="' + esc(q) + '" autocomplete="off"><span class="grow"></span><span class="pl-count">' + list.length + ' of ' + list0.length + '</span></div>'
-      + '<div class="pl-scroll pn-hide" id="newsScroll"><table class="pl-table"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div></section>';
+    }).join('') || '<tr class="pl-none"><td class="l" colspan="' + (cols.length + 2) + '">Nothing here is called “' + esc(q) + '”.</td></tr>';
+    const kinds = ['added', 'changed', 'gone'].filter(k => count[k]).length > 1 ? '<span class="pn-seg">' + [['all', 'All'], ['added', 'New'], ['changed', 'Changed'], ['gone', 'Gone']].filter(([k]) => k === 'all' || count[k]).map(([k, say]) =>
+      '<button type="button" data-why="' + k + '" class="' + (why === k ? 'is-on' : '') + '" aria-pressed="' + (why === k) + '">' + say + '<small>' + count[k] + '</small></button>').join('') + '</span>' : '';
+    // A list seen whole at a glance is not searched.
+    const find = list0.length > 8 ? '<input class="pn-find" id="newsFind" type="search" placeholder="Search" value="' + esc(q) + '" autocomplete="off" aria-label="Search ' + esc(saidPage(g).toLowerCase()) + '">' : '';
+    return '<section class="card pm-card">' + (kinds || find ? '<div class="pl-tools">' + kinds + find + '<span class="grow"></span>' + (list.length < list0.length ? '<span class="pl-count" role="status">' + list.length + ' of ' + list0.length + '</span>' : '') + '</div>' : '')
+      + '<div class="pl-scroll" id="newsScroll"><table class="pl-table' + (ranks ? '' : ' is-words') + (large ? ' is-large' : '') + '"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div></section>';
   }
 
   function navHtml() {
     return '<div class="pm-nav"><button type="button" class="arrow" data-step="-1" ' + (at === 0 ? 'disabled' : '') + ' aria-label="Previous">←</button>'
-      + '<div class="pm-dots">' + pages.map((p, k) => '<button type="button" data-at="' + k + '" class="' + (k === at ? 'is-on' : '') + (k === 2 ? ' gap' : '') + '" title="' + esc(saidPage(p)) + '"></button>').join('') + '</div>'
+      + '<div class="pm-dots">' + pages.map((p, k) => '<button type="button" data-at="' + k + '" class="' + (k === at ? 'is-on' : '') + (k === 2 ? ' gap' : '') + '"' + (k === at ? ' aria-current="page"' : '') + ' title="' + esc(saidPage(p)) + '"></button>').join('') + '</div>'
       + '<button type="button" class="arrow" data-step="1" ' + (at === pages.length - 1 ? 'disabled' : '') + ' aria-label="Next">→</button></div>';
   }
 
-  /* Only whole rows of pictures: what does not fit is left out, rather than cut. */
-  function fitMosaic() {
-    const m = app && app.querySelector('.pm-mosaic');
-    if (!m) return;
-    const kids = [...m.children];
-    kids.forEach(k => { k.hidden = false; });
-    const h = m.clientHeight;
-    for (const k of kids) if (k.offsetTop + k.offsetHeight > h + 1) k.hidden = true;
+  /* Only what fits whole: rows of pictures on the wall, rows of stories beside it. */
+  let fitted = '';
+  function fit() {
+    const shots = app && app.querySelector('.pm-mosaic'), wall = app && app.querySelector('.pw-wall');
+    if (shots) {
+      const kids = [...shots.children];
+      kids.forEach(k => { k.hidden = false; });
+      const h = shots.clientHeight;
+      for (const k of kids) if (k.offsetTop + k.offsetHeight > h + 1) k.hidden = true;
+    }
+    if (!wall || !wall.clientWidth) return;
+    wall.style.flex = '';
+    const flows = getComputedStyle(wall).overflowY === 'visible', size = [wall.clientWidth, flows ? 0 : wall.clientHeight];
+    if (fitted !== size.join() || !wall.dataset.fit) {
+      fitted = size.join();
+      wall.dataset.fit = '1';
+      hideTip();
+      wall.innerHTML = wallHtml(size[0], size[1]);
+    }
+    // Measured at full height, then only as tall as its rows, so that its count stands right above it.
+    if (!flows) wall.style.flex = '0 0 auto';
+    fitTales(flows);
+  }
+  function fitTales(flows) {
+    const box = app.querySelector('.pw-tales'), text = box && box.parentNode;
+    if (!box) return;
+    const cells = [...box.querySelectorAll('[data-tale]')], more = box.querySelector('.is-more'), all = +box.dataset.all;
+    const cols = getComputedStyle(more.parentNode).gridTemplateColumns.split(' ').length;
+    for (let rows = flows ? (cols > 1 ? 4 : 5) : 6; ; rows--) {
+      const room = rows * cols, shown = cells.length < room || (cells.length === room && all === room) ? cells.length : room - 1;
+      cells.forEach((c, k) => { c.hidden = k >= shown; });
+      more.hidden = shown === all;
+      more.textContent = '+' + (all - shown) + ' more';
+      box.hidden = rows < 1 || shown < 1;
+      if (box.hidden || flows || text.scrollHeight <= text.clientHeight + 1) return;
+    }
+  }
+
+  /* The control that holds the focus, by what it does, so that drawing the page again does not take it away. */
+  const HOLDS = ['page', 'at', 'step', 'story', 'tale', 'why', 'sort', 'upd', 'skinPick', 'menu'];
+  function held() {
+    const el = document.activeElement, top = $('newsTop');
+    if (!el || !el.dataset || !(app.contains(el) || (top && top.contains(el)))) return '';
+    const key = HOLDS.find(k => el.dataset[k] !== undefined);
+    return key ? 'button[data-' + key.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + '="' + el.dataset[key] + '"]:not(:disabled)' : '';
+  }
+  /* Brings a part of a scrolling box into its middle, and only when it is out of it. */
+  function sight(box, el) {
+    if (!box || !el) return;
+    const x = el.offsetLeft - box.offsetLeft, y = el.offsetTop - box.offsetTop;
+    if (y < box.scrollTop || y + el.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = y - (box.clientHeight - el.offsetHeight) / 2;
+    if (x < box.scrollLeft || x + el.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = x - (box.clientWidth - el.offsetWidth) / 2;
   }
 
   function draw(keep) {
     if (!app || !data) return;
+    const focus = held();
     const scroller = $('newsScroll');
-    const sc = keep && scroller ? scroller.scrollTop : 0;
+    const among = !!(scroller && scroller.querySelector('.cr-table')), sc = scroller && (keep || among) ? scroller.scrollTop : 0;
     const field = document.activeElement && document.activeElement.id === 'newsFind' ? document.activeElement.selectionStart : -1;
-    const nav = app.querySelector('.pl-story > nav'), navAt = keep && nav ? nav.scrollTop : 0;
+    const nav = app.querySelector('.pl-story > nav'), navAt = keep && nav ? [nav.scrollTop, nav.scrollLeft] : null;
+    const heads = keep && app.querySelector('.pl-table thead'), headsAt = heads ? heads.scrollLeft : 0;
     const p = page();
     const body = p === 'overview' ? overviewHtml() : p === 'summary' ? summaryHtml() : tableHtml(p);
     headerDraw();
     hideTip();
     const staged = !!$('newsStoryViewer');
     if (staged && window.SkinViewer && drawerEl() && drawerEl().hidden) window.SkinViewer.unmount();
-    app.innerHTML = tabsHtml() + body + navHtml();
+    // One page has no tabs to choose from and nothing to turn to.
+    app.innerHTML = pages.length > 1 ? tabsHtml() + body + navHtml() : body;
     if ($('newsStoryViewer') && stageOn) stageSkin();
     if (fresh) { const c = app.querySelector('.pm-card'); if (c) c.classList.add('is-in'); fresh = false; }
-    const s = $('newsScroll');
-    if (s && keep) s.scrollTop = sc;
+    const s = $('newsScroll'), on = s && s.querySelector('.cr-table .is-on');
+    if (s && (keep || (on && among))) s.scrollTop = sc;
+    // Among all the Crucibles, the season shown is in sight; from one to the next the list only moves if it has to.
+    if (on && (on.offsetTop < s.scrollTop + 40 || on.offsetTop + on.offsetHeight > s.scrollTop + s.clientHeight)) s.scrollTop = on.offsetTop - s.clientHeight / 2;
     const nav2 = app.querySelector('.pl-story > nav');
-    if (nav2 && navAt) nav2.scrollTop = navAt;
+    if (nav2 && navAt) [nav2.scrollTop, nav2.scrollLeft] = navAt;
+    if (nav2) sight(nav2, nav2.querySelector('.is-on'));
+    if (headsAt) app.querySelector('.pl-table thead').scrollLeft = headsAt;
     if (field >= 0) { const f = $('newsFind'); if (f) { f.focus(); f.setSelectionRange(field, field); } }
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(fitMosaic);
+    if (focus) {
+      const again = app.querySelector(focus) || $('newsUpd').querySelector('[data-menu]' + (focus.includes('data-menu') || focus.includes('data-upd') ? '' : '.none')) || app.querySelector('.pm-tabs .is-on');
+      if (again) again.focus({ preventScroll: true });
+    }
+    fit();
   }
-  const go = k => { at = Math.max(0, Math.min(pages.length - 1, k)); why = 'all'; q = ''; sort = null; open = new Set(); pinned = null; fresh = true; draw(false); };
-  /* Another update: the same page when it has one, else the overview. */
+  const turn = k => { at = Math.max(0, Math.min(pages.length - 1, k)); why = 'all'; q = ''; sort = null; open = new Set(); pinned = null; fresh = true; draw(false); };
+  /* Where the whole window scrolls, a page asked for from the foot of another opens at its start, not halfway down. */
+  const toStart = () => { const card = app.querySelector('.pm-card'); if (card && card.getBoundingClientRect().top < 0) app.scrollIntoView({ block: 'start' }); };
+  const go = k => { turn(k); writeAddress(false); toStart(); };
+  /*
+   * Shows update i, then calls `then`. The latest update, and a frozen one
+   * already read, switch at once; another is read first. One that cannot be
+   * read (offline, a file that did not come) leaves the update shown as it is,
+   * rather than show the latest one under its name.
+   */
   let picking = 0;
+  function reach(i, then) {
+    const u = updates[i], mine = ++picking;
+    reading = lost = -1;
+    const done = doc => { if (drawerEl() && !drawerEl().hidden) shutCard(); switchTo(u, doc); uAt = i; pages = pagesFor(u); menuOpen = false; story = 0; skinAt = 0; stageOn = false; then(); };
+    if (!wanted(u) || frozen.has(u.from)) { done(frozen.get(u.from) || null); return null; }
+    reading = i;
+    if (menuOpen) menuDraw();
+    return frozenOf(u.from).then(doc => {
+      if (mine !== picking) return;          // another update was asked for while this one was read
+      reading = -1;
+      if (!doc) { menuOpen = false; lost = i; draw(true); return; }
+      done(doc);
+    });
+  }
+  /* Another update: the same page when it has one, else the overview. */
   const pick = i => {
     const here = page();
-    const done = () => {
-      uAt = i; pages = pagesFor(upd()); menuOpen = false; story = 0;
-      go(Math.max(0, pages.indexOf(here)));
-    };
-    // The latest update, and a frozen one already read, switch at once; another is read first.
-    const u = updates[i];
-    if (!wanted(u) || frozen.has(u.from)) { picking++; switchTo(u, frozen.get(u.from) || null); done(); return null; }
-    const mine = ++picking;
-    return frozenOf(u.from).then(doc => {
-      if (mine !== picking) return;          // another update was picked while this one was read
-      // Unread (offline, a file that did not come): stay on the update shown,
-      // rather than show the latest one under this one's name.
-      if (!doc) { menuOpen = false; draw(true); return; }
-      switchTo(u, doc); done();
-    });
+    // From one Crucible to the next the list stays where it was; a page of its own is read from its start.
+    return reach(i, () => { turn(pages.indexOf(here)); writeAddress(true); if (pages.length > 1) toStart(); });
   };
+  /* What the address asks for: a link followed, Back, or the page opened there. */
+  function follow() {
+    const want = readAddress(), i = updates.findIndex(u => want.u && u.from === want.u);
+    return reach(Math.max(0, i), () => {
+      const p = pages.indexOf(want.p);
+      if (want.p === 'summary') story = Math.max(0, partsOf(upd()).findIndex(x => slug(x.title) === want.s));
+      turn(p);
+    });
+  }
   /* The document an update is told from: the latest one, or its frozen copy, read once. */
   async function frozenOf(date) {
     if (frozen.has(date)) return frozen.get(date);
@@ -1017,19 +1326,26 @@ var WhatsNew = (function () {
   }
 
   /* ---------------- what the pointer and the keys do ---------------- */
-  const POINT = '.pm-mosaic [data-n], .pl-read [data-n]';
+  const POINT = '.pw-wall [data-n], .pl-read [data-n]';
   function onOver(e) { const el = e.target.closest(POINT); if (el && el !== tipOn && app.contains(el)) showTip(el); }
+  function onFocus(e) { if (e.target.matches && e.target.matches(':focus-visible')) onOver(e); }
   function onOut(e) { const el = e.target.closest(POINT); if (el && !el.contains(e.relatedTarget)) hideTip(); }
+  /* A picture or a row opens as a button does. */
+  function onKey(e) {
+    const el = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('tr[data-n], span[data-n], article[data-n]');
+    if (el && el === e.target) { e.preventDefault(); el.click(); }
+  }
   function onInput(e) { if (e.target.id === 'newsFind') { q = e.target.value; draw(true); } }
   function onClick(e) {
-    const el = e.target.closest('[data-skin-launch],[data-skin-pick],[data-menu],[data-upd],[data-card],[data-page],[data-at],[data-step],[data-story],[data-why],[data-sort],tr.pl-row,' + POINT);
+    const el = e.target.closest('[data-skin-launch],[data-skin-pick],[data-menu],[data-upd],[data-card],[data-page],[data-at],[data-step],[data-story],[data-tale],[data-why],[data-sort],tr.pl-row,' + POINT);
     // The page's own body carries a data-page: only what is inside the module, or its header (the update menu), counts.
     const top = $('newsTop');
     if (!el || !(app.contains(el) || (top && top.contains(el)))) return;
     if (el.dataset.skinLaunch !== undefined) { stageOn = true; const v = $('newsStoryViewer'); if (v) v.innerHTML = '<p class="pm-wait">Loading the stage</p>'; stageSkin(); return; }
     if (el.dataset.skinPick !== undefined) { pickSkin(+el.dataset.skinPick); return; }
-    if (el.dataset.menu !== undefined) { menuOpen = !menuOpen; draw(true); return; }
-    if (el.dataset.upd !== undefined) return pick(+el.dataset.upd);
+    if (el.dataset.menu !== undefined) return setMenu(!menuOpen, true);
+    // The one that did not load, tried again, opens where the address still asks for it.
+    if (el.dataset.upd !== undefined) return +el.dataset.upd === lost && readAddress().u === updates[lost].from ? follow() : pick(+el.dataset.upd);
     if (el.dataset.card !== undefined) { const i = byN.get(+el.dataset.card); if (i && i.t.__id) { trail = []; showCard(i.t.__id); } return; }
     // A thing in the update opens its own Index card: the page itself has nothing more to say about it.
     if (el.matches(POINT) || el.matches('tr.pl-row')) {
@@ -1040,7 +1356,8 @@ var WhatsNew = (function () {
     if (el.dataset.at !== undefined) { e.preventDefault(); return go(+el.dataset.at); }
     if (el.dataset.page) return go(pages.indexOf(el.dataset.page));
     if (el.dataset.step) return go(at + +el.dataset.step);
-    if (el.dataset.story !== undefined) { story = +el.dataset.story; skinAt = 0; stageOn = false; pinned = null; draw(true); return; }
+    if (el.dataset.story !== undefined) { story = +el.dataset.story; skinAt = 0; stageOn = false; pinned = null; draw(el.dataset.fromTop === undefined); writeAddress(false); if (el.dataset.fromTop !== undefined) { const top = app.querySelector('.pl-story'); if (top) top.scrollIntoView({ block: 'start' }); } return; }
+    if (el.dataset.tale !== undefined) { story = +el.dataset.tale; return go(pages.indexOf('summary')); }
     if (el.dataset.why) { why = el.dataset.why; draw(false); return; }
     if (el.dataset.sort) {
       const k = el.dataset.sort;
@@ -1068,8 +1385,11 @@ var WhatsNew = (function () {
     bound = true;
     app.addEventListener('input', onInput);
     app.addEventListener('click', onClick);
+    app.addEventListener('keydown', onKey);
     app.addEventListener('mouseover', onOver);
     app.addEventListener('mouseout', onOut);
+    app.addEventListener('focusin', onFocus);
+    app.addEventListener('focusout', onOut);
     const top = $('newsTop');
     if (top) top.addEventListener('click', onClick);
     const host = $('newsIndexCard');
@@ -1082,7 +1402,9 @@ var WhatsNew = (function () {
     const close = $('newsDClose'), back = $('newsDBack');
     if (close) close.addEventListener('click', shutCard);
     if (back) back.addEventListener('click', () => { trail.pop(); const id = trail.pop(); if (id) showCard(id); });
-    if (typeof ResizeObserver === 'function') new ResizeObserver(() => requestAnimationFrame(fitMosaic)).observe(app);
+    // The title's own type can come after the first drawing, and be taller than what stood in for it.
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const wall = app.querySelector('.pw-wall'); if (wall) { delete wall.dataset.fit; fit(); } });
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => requestAnimationFrame(fit)).observe(app);
   }
 
   const onScreen = () => { const p = $('pageNews'); return !!p && !p.hidden; };
@@ -1100,16 +1422,17 @@ var WhatsNew = (function () {
       if (!data || !onScreen()) return;
       const drawer = drawerEl();
       if (drawer && !drawer.hidden && !event.target.closest('#newsDrawer, [data-card]')) shutCard();
-      if (menuOpen && !event.target.closest('.pm-updwrap')) { menuOpen = false; draw(true); }
+      if (menuOpen && !event.target.closest('.pm-updwrap')) setMenu(false);
     }, true);
     document.addEventListener('keydown', event => {
       if (!data || !onScreen()) return;
       const drawer = drawerEl();
       if (event.key === 'Escape') {
         if (drawer && !drawer.hidden) { shutCard(); return; }
-        if (menuOpen) { menuOpen = false; draw(true); }
+        if (menuOpen) setMenu(false, true);
         return;
       }
+      if (menuOpen) return menuKey(event);
       const field = document.activeElement && document.activeElement.tagName;
       if (/INPUT|TEXTAREA|SELECT/.test(field || '') || (drawer && !drawer.hidden)) return;
       // Alt+Left is the browser's Back, and Page Up/Down scroll: both stay theirs.
@@ -1119,6 +1442,7 @@ var WhatsNew = (function () {
       if (event.key === 'Home') go(0);
       if (event.key === 'End') go(pages.length - 1);
     });
+    if (typeof window !== 'undefined') window.addEventListener('hashchange', () => { if (data && atNews() && location.hash !== address()) follow(); });
   }
 
   /* ---------------- starting ---------------- */
@@ -1127,7 +1451,7 @@ var WhatsNew = (function () {
     try {
       if (typeof RealmIndex === 'undefined' || !await RealmIndex.start()) return null;
       const d = RealmIndex.data();
-      return d && d.all ? { all: d.all, slots: d.slots, sheet: d.sheet, statusSheet: d.statusSheet } : null;
+      return d && d.all ? { all: d.all, slots: d.slots, sheet: d.sheet, statusSheet: d.statusSheet, difficulty: d.difficulty } : null;
     } catch (error) {
       return null;
     }
@@ -1141,7 +1465,9 @@ var WhatsNew = (function () {
     build();
     groups = GROUPS.filter(([g]) => inGroup(g).length);
     setUpdates();
-    draw(false);
+    await follow();
+    // The update the address names could not be read: the latest is shown instead.
+    if (!app.innerHTML) draw(false);
     bind();
   }
 

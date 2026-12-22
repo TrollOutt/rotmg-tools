@@ -464,7 +464,7 @@ html[data-ui-theme="slate"] .ixb-bar button { border-radius: 8px; }
  * #ffcb70 was the page's second accent: its big figures, its kickers, its
  * steps. There is one accent here and these are not actions, so they are ink.
  * The gold of fame, of what is kept and of Divine is another gold and stays. */
-html[data-ui-theme="slate"] :is(.pn-numbers b, .pm-count b, .pc-fig b, .rc-say.is-dmg, .pg-ico),
+html[data-ui-theme="slate"] :is(.pn-numbers b, .pm-count b, .cr-fig b, .rc-say.is-dmg, .pg-ico),
 html[data-ui-theme="slate"] .st-card em,
 html[data-ui-theme="slate"] .st-steps li::before,
 html[data-ui-theme="slate"] .st-pair > i,
@@ -477,7 +477,7 @@ html[data-ui-theme="slate"] :is(.news-bell-kick, .pd-eyebrow),
 html[data-ui-theme="slate"] .st-week h4,
 html[data-ui-theme="slate"] .voucher-panel h3,
 html[data-ui-theme="slate"] .st-place .st-pays { color: var(--muted); }
-html[data-ui-theme="slate"] :is(.pn-numbers b, .pm-count b, .pc-fig b),
+html[data-ui-theme="slate"] :is(.pn-numbers b, .pm-count b, .cr-fig b),
 html[data-ui-theme="slate"] .st-card em { font-weight: 600; }
 html[data-ui-theme="slate"] .pn-why.is-changed { background: var(--b-lit); color: var(--text); }
 html[data-ui-theme="slate"] :is(.st-track, .fc2-track) i { background: var(--b-ink); }
@@ -513,19 +513,22 @@ html[data-ui-theme="slate"] #charactersRoot :is(.sheet-name, .class-say h2) { fo
 
 /* ---- What's New ---- */
 html[data-ui-theme="slate"] .pm-title { font-family: var(--b-display) !important; font-weight: 600; letter-spacing: -.025em !important; line-height: 1.02; }
+/* This type is wider than the pixel one: a size down, so a title holds on a line and the words under it stay on the card. */
+html[data-ui-theme="slate"] .pm-over .pm-title { font-size: clamp(1.8em, min(8.4cqw, 6.6vh), 4.6em); }
 html[data-ui-theme="slate"] .pm-kick { color: var(--muted); font-size: .86em; }
 html[data-ui-theme="slate"] .pm-tabs { gap: 6px; }
-html[data-ui-theme="slate"] .pl-table th { background: var(--b-panel); border-bottom: 1px solid var(--b-line); font-size: 12.5px; color: var(--muted); }
+/* The head holds still over the rows that scroll under it, so it cannot be clear as the other tables' are. */
+html[data-ui-theme="slate"] .pl-table thead { background: var(--b-panel); }
+html[data-ui-theme="slate"] .pl-table thead tr th { background: var(--b-panel); border-bottom: 1px solid var(--b-line); font-size: 12.5px; color: var(--muted); }
 html[data-ui-theme="slate"] .pl-story > nav { border-right-color: var(--b-line); }
 html[data-ui-theme="slate"] .pl-story nav button { background: var(--b-raised); border-color: transparent; border-radius: 10px; }
 html[data-ui-theme="slate"] .pl-story nav button:hover { background: var(--b-hover); border-color: var(--b-line-2); }
 html[data-ui-theme="slate"] .pl-story nav button.is-on { background: var(--b-lit); border-color: var(--b-ink); }
 html[data-ui-theme="slate"] .pl-story nav .sp .pn-stage { background: var(--b-panel); }
-html[data-ui-theme="slate"] .pm-mosaic .pn-stage { background: var(--b-raised); border-radius: 10px; }
+html[data-ui-theme="slate"] :is(.pw-tile, .pw-tale) { background: var(--b-raised); border-radius: 10px; }
 /* The one being looked at: a ring of ink all the way round (an outline, since nothing here casts a shadow). */
-html[data-ui-theme="slate"] .pm-mosaic [data-n]:hover,
+html[data-ui-theme="slate"] :is(.pw-tile, .pw-tale):hover,
 html[data-ui-theme="slate"] .pc-gearrow .pn-stage:hover { outline: 1px solid var(--b-line-2); background: var(--b-hover); }
-html[data-ui-theme="slate"] .pm-mosaic [data-n].is-on,
 html[data-ui-theme="slate"] .pc-gearrow .pn-stage.is-on { outline: 2px solid var(--b-ink); background: var(--b-lit); }
 html[data-ui-theme="slate"] .pl-read .pl-text::-webkit-scrollbar-thumb { background: var(--b-line-2); }
 
