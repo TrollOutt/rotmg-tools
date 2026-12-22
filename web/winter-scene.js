@@ -403,6 +403,8 @@
   /** @param {number} x */
   const bankAt = x => bank[clamp(Math.floor(x / COL), 0, bank.length - 1)] || 0;
   const BASE = () => 10 * S;
+  /** The scale of what is drawn a step smaller; never one to one, where it is a speck. */
+  const LESS = () => Math.max(2, S - 1);
 
   function buildVillage() {
     const cols = Math.ceil(W / COL) + 2;
@@ -422,7 +424,7 @@
       let x = step * (i + .5) + rnd(-step * .25, step * .25);
       if (x > pond.from - 20 && x < pond.to + 20) x = i % 2 ? pond.from - 40 - rnd(0, 30) : pond.to + 20 + rnd(0, 30);
       const small = pics[key] && pics[key].w <= 8;
-      props.push({ key, x, scale: small ? S + 1 : S - (key.startsWith('present') ? 1 : 0) });
+      props.push({ key, x, scale: small ? S + 1 : key.startsWith('present') ? LESS() : S });
     });
     props.sort((a, b) => a.x - b.x);
     // The Snowman Bard plays in the open, left of the pond.
@@ -436,9 +438,9 @@
     ];
     if (narrow) walkers.length = 3;
     skaters = [
-      { key: 'skater', x: pond.from + 20, dir: 1, speed: 55, scale: S - 1 },
+      { key: 'skater', x: pond.from + 20, dir: 1, speed: 55, scale: LESS() },
       { key: 'penguin', x: pond.to - 40, dir: -1, speed: 38, scale: S + 1 },
-      { key: 'santaPenguin', x: (pond.from + pond.to) / 2, dir: 1, speed: 30, scale: S - 1 }
+      { key: 'santaPenguin', x: (pond.from + pond.to) / 2, dir: 1, speed: 30, scale: LESS() }
     ];
     if (narrow) skaters.length = 2;
   }
@@ -460,7 +462,7 @@
   function sleighParts() {
     if (!sleigh) return null;
     const s = S, d = sleigh.dir, bob = Math.sin(t * 3.2) * 6, y = sleigh.y + bob;
-    const sleighW = widthOf('sleigh', s), deerW = widthOf('reindeer', s - 1);
+    const sleighW = widthOf('sleigh', s), deerW = widthOf('reindeer', LESS());
     const left = sleigh.x;
     // Moving right: reindeer ahead on the right. Moving left: mirrored.
     const deer1 = d > 0 ? left + sleighW + 18 : left - deerW - 18;
@@ -509,7 +511,7 @@
       if (w.santa && w.dropped !== undefined && w.dir > 0 && w.x > W * .2 && Math.random() < dt * .12 && t - w.dropped > 12) {
         w.pause = 2.6; w.dropped = t;
         presents.push({ key: Math.random() < .5 ? 'presentSmall' : 'giftBox', x: w.x + widthOf(w.key, w.scale) + 4,
-          y: H - bankAt(w.x) - 30, vy: -90, sway: 0, scale: S - 1, landed: false, age: 0 });
+          y: H - bankAt(w.x) - 30, vy: -90, sway: 0, scale: LESS(), landed: false, age: 0 });
       } else if (!w.santa && Math.random() < dt * .04) w.pause = rnd(1, 3);
       const wide = widthOf(w.key, w.scale);
       if (w.x > W + 40) { w.dir = -1; w.x = W + 40; }
@@ -536,7 +538,7 @@
             sleigh.drops.splice(sleigh.drops.indexOf(at), 1);
             const keys = ['presentSmall', 'presentMedium', 'giftBox', 'bag'];
             presents.push({ key: keys[Math.floor(rnd(0, keys.length))], x: parts.left + parts.sleighW / 2, y: parts.y,
-              vy: 0, sway: rnd(0, 6.28), scale: S - 1, landed: false, age: 0 });
+              vy: 0, sway: rnd(0, 6.28), scale: LESS(), landed: false, age: 0 });
           }
         }
       }
@@ -594,12 +596,12 @@
       // Reins from the sleigh's front to the leading reindeer.
       const front = d > 0 ? left + sleighW - 6 : left + 6;
       sky.strokeStyle = '#c99a4a'; sky.lineWidth = 2; sky.beginPath();
-      sky.moveTo(front, y - 10 * s / 3); sky.lineTo(d > 0 ? deer2 + 10 : deer2 + widthOf('reindeer', s - 1) - 10, y - 8 + Math.sin(t * 9) * 2);
+      sky.moveTo(front, y - 10 * s / 3); sky.lineTo(d > 0 ? deer2 + 10 : deer2 + widthOf('reindeer', LESS()) - 10, y - 8 + Math.sin(t * 9) * 2);
       sky.stroke();
       // The client draws the reindeer facing left and the sleigh and Santa
       // facing right: each is turned to face the way the sleigh flies.
       for (const [x, k] of [[deer1, 0], [deer2, 1.4]]) {
-        draw(sky, 'reindeer', x, y - 2 + Math.sin(t * 9 + k) * 3, { scale: s - 1, flip: d > 0 });
+        draw(sky, 'reindeer', x, y - 2 + Math.sin(t * 9 + k) * 3, { scale: LESS(), flip: d > 0 });
       }
       // Santa sits on the back seat, beside the sack; the sleigh's side hides his legs.
       const santaW = widthOf('santaIdle', s);

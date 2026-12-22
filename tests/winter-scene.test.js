@@ -52,6 +52,9 @@ assert(/Math\.floor\(host\.devicePixelRatio/.test(source), 'the canvases use a w
   assert(scale, 'the village has a scale by window');
   const of = (W, H) => vm.runInNewContext(scale[1], { W, H });
   assert.deepEqual([of(390, 844), of(1280, 720), of(768, 1024), of(1600, 900)], [2, 2, 3, 4], 'smaller on a phone and in a short window');
+  const less = /const LESS = \(\) => ([^;]+);/.exec(source);
+  assert(less, 'what is drawn a step smaller has a scale of its own');
+  assert.deepEqual([2, 3, 4].map(S => vm.runInNewContext(less[1], { S })), [2, 2, 3], 'never one to one, where a skater is a speck');
   assert(/setProperty\('--village'/.test(source) && /var\(--village/.test(read('web/style.css')), 'and the page makes room for it');
 }
 // Snow comes off whatever moves, not only what changes shape: a band stepping aside sheds too,
