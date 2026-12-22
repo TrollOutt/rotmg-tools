@@ -3,6 +3,7 @@
 // Only build-index supplies source text; this module never opens source files.
 const fs = require('fs'), path = require('path');
 const conditionsOf = require('./item-conditions');
+const { realmCast, portraits, boutOf, asBout } = require('./index-fights');
 /*
  * What the game calls a thing on screen.
  *
@@ -976,104 +977,24 @@ const sets = [];
 
 /* ---------------- something to hit ---------------- */
 /*
- * The realm's own cast, as the atlas lists it: its Heroes of Oryx and its
- * encounters, by the name the game shows. A Hero of Oryx is a role the realm
- * gives a creature, not a label the client writes on it - half of them carry
- * no labels at all - so this list is the only thing that can say which they
- * are. It picks which client creatures are offered and says which group each
- * falls in; everything fought (life, armour, picture) is still the client's.
+ * Every declaration somebody could be stood in front of (tools/index-fights.js).
+ * Which one a name is belongs to the Index: build-index settles it once it has
+ * chosen the rows.
  */
-const castKey = name => String(name || '').toLowerCase().replace(/[‘’`]/g, "'")
-  .replace(/\s+/g, ' ').trim();
-const realmHeroes = new Set(), realmEncounters = new Set();
-try {
-  const realm = JSON.parse(fs.readFileSync(path.join(root, 'web', 'realmeye-data.json'), 'utf8'));
-  for (const biome of Object.values(realm.biomes || {})) {
-    const groups = biome.groups || {};
-    for (const one of groups.heroes || []) realmHeroes.add(castKey(one.name));
-    for (const one of groups.encounters || []) realmEncounters.add(castKey(one.name));
-  }
-} catch (error) { /* no realm list: the client's own labels still decide */ }
+const factsOf = one => ({
+  id: one.id, name: text(one.body, 'DisplayId') || one.id,
+  hp: num(one.body, 'MaxHitPoints'), def: num(one.body, 'Defense'),
+  labels: (text(one.body, 'Labels') || '').split(',').map(label => label.trim()),
+  quest: /<Quest\s*\/>/.test(one.body)
+});
 const bosses = [];
-for (const [, one] of byType) {
-  if (!/<Enemy\s*\/>/.test(one.body)) continue;
-  const hp = num(one.body, 'MaxHitPoints');
-  const listedAs = (() => {
-    const key = castKey(text(one.body, 'DisplayId') || one.id);
-    return realmHeroes.has(key) ? 'hero' : realmEncounters.has(key) ? 'encounter' : '';
-  })();
-  // The realm's cast is offered whatever its size; anything else has to be
-  // worth building against.
-  if (!hp || (hp < 1000 && !listedAs)) continue;
-  /*
-   * Only the two kinds of thing anybody builds against, and the client names
-   * them itself rather than leaving it to be inferred: an ENCOUNTER is what
-   * turns up in the realm, and a BOSS is what waits at the end of a dungeon.
-   * Quest was the wrong question - it marks anything that counts towards one,
-   * which is two and a half thousand things including every minion.
-   */
-  const labels = text(one.body, 'Labels') || '';
-  const labelSet = labels.split(',').map(one => one.trim());
-  if (!labelSet.includes('ENCOUNTER') && !labelSet.includes('BOSS') && !listedAs) continue;
-  /*
-   * And not the ones that come round once a year. This is the one filter here
-   * the client does not make for me: it labels a snowball chest and a marble
-   * colossus identically, so the seasons are recognised by name, which is
-   * where the game itself puts the difference. Anything whose name has not
-   * been resolved out of the localisation table goes too - a target called
-   * "{cave.Golden_Oryx_Effigy}" is not a target anybody picked.
-   */
-  const shown = text(one.body, 'DisplayId') || one.id;
-  if (/^[{]/.test(shown)) continue;
-  // Unless the realm lists it: a seasonal encounter the atlas shows in a zone
-  // is one somebody meets there, and so one somebody builds against.
-  if (!listedAs && /(^|[^a-z])(retro|snowball|present|chicken|bunny|carnival|party|beach bum|cupcake|effigy|lol|easter|santa|turkey|pumpkin|valentine|nostalgi)/i
-    .test(shown)) continue;
-    /*
-   * And not the loot. Nine things in the moonlight village are chests the
-   * client files as bosses so that a fight can drop them - MV Fishing Loot 3
-   * and its kind - with a working name, no name on screen and a picture of a
-   * crate. Nobody has ever fought one.
-   */
-  if (/\bloot\b/i.test(one.id)) continue;
-bosses.push({
-    name: shown,
-    // The portrait folder is filed under the object's own id, which is often
-    // not the name the game shows - "Oryx the Mad God 2" against "Oryx".
-    id: one.id,
-    hp,
-    def: num(one.body, 'Defense') || 0,
-    god: /\bGOD\b/.test(labels) || undefined,
-    hero: /\bHERO\b/.test(labels) || undefined,
-    quest: /<Quest\s*\/>/.test(one.body) || undefined,
-    /*
-     * Which of the three it is, for the target picker's groups: a Hero of
-     * Oryx by the realm's list, an encounter by the client's ENCOUNTER label
-     * or the realm's list, and otherwise the boss at the end of a dungeon.
-     */
-    role: listedAs === 'hero' ? 'hero'
-      : (labelSet.includes('ENCOUNTER') || listedAs === 'encounter') ? 'encounter' : 'boss'
-  });
-}
-// One entry a name: a boss appears once per dungeon it is used in.
 {
-  const seen = new Map();
-  for (const one of bosses) {
-    const had = seen.get(one.name);
-    /*
-     * A Hero of Oryx is often two objects under one name: an untouchable
-     * shell with a placeholder three hundred thousand life, and the body you
-     * actually hit ("Actual Ghost King", five thousand). The one fought is
-     * the one with the least life. Everything else keeps the most, as a boss
-     * used in several dungeons always has.
-     */
-    const better = one.role === 'hero' ? one.hp < had?.hp : one.hp > had?.hp;
-    if (!had || better) seen.set(one.name, one);
+  const cast = realmCast(root);
+  for (const [, one] of byType) {
+    const bout = /<Enemy\s*\/>/.test(one.body) && boutOf(factsOf(one), cast);
+    if (bout) bosses.push(bout);
   }
-  bosses.length = 0;
-  bosses.push(...seen.values());
 }
-bosses.sort((a, b) => b.hp - a.hp);
 
 /*
  * A picture for each of them, and for the things they will be hitting.
@@ -1096,43 +1017,12 @@ bosses.sort((a, b) => b.hp - a.hp);
     } catch (e) { /* no atlas yet: the page draws a plain figure instead */ }
   }
 }
-{
-  /*
-   * A portrait for whatever has one. The site already carries a folder of
-   * them, filed under the object's own id rather than the name the game
-   * shows, so both are tried - and what has none is drawn as a plain shape
-   * and says so in the list, rather than being hidden.
-   */
-  const index = path.join(root, 'web', 'assets', 'realm-monsters', 'index.json');
-  if (fs.existsSync(index)) {
-    try {
-      const have = JSON.parse(fs.readFileSync(index, 'utf8'));
-      /*
-       * The atlas is the better source where it has one - it cuts the whole
-       * run of poses, so the thing being hit can move - and the portrait
-       * folder covers the rest.
-       */
-      const moving = new Map();
-      const atlas = path.join(root, 'web', 'assets', 'atlas', 'atlas.json');
-      if (fs.existsSync(atlas)) {
-        const said = JSON.parse(fs.readFileSync(atlas, 'utf8'));
-        for (const owner of [...(said.zones || []), ...(said.biomes || [])]) {
-          for (const alive of owner.lives || []) {
-            if (alive.sprite && !moving.has(alive.name)) moving.set(alive.name, alive.sprite);
-          }
-        }
-      }
-      for (const one of bosses) {
-        const strip = moving.get(one.name) || moving.get(one.id);
-        if (strip) { one.strip = strip; continue; }
-        if (have[one.name]) one.art = one.name;
-        else if (have[one.id]) one.art = one.id;
-      }
-    } catch (e) { /* no portraits: plain shapes it is */ }
-  }
-}
+const portrait = portraits(root);
+for (const one of bosses) Object.assign(one, portrait(one));
+/* And the same of a creature none of whose labels makes it a fight, for the row that is one all the same. */
+const boutFor = (one, role) => { const bout = asBout(factsOf(one), role); return { ...bout, ...portrait(bout) }; };
 
 
-return { classes, items, enchants, sets, bosses, itemOf, shotOf, otherForms, wornOf };
+return { classes, items, enchants, sets, bosses, boutFor, itemOf, shotOf, otherForms, wornOf };
 };
 Object.assign(module.exports, { enchantShots, shotOf, otherForms, formsOf });

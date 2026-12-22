@@ -200,6 +200,14 @@ function needsOf(a, nameOfType) {
   return needs;
 }
 
+// How big each thing worth fighting is, as the distance from its middle to where a shot lands: half its size in tiles
+// (<Size>100</Size> is one tile across), grown by the scale of its custom hitbox where it has one. Shots that
+// fall short of a target are judged against its edge, not its middle.
+function radiusOf(body) {
+  const size = num(client.tag(body, 'Size'), 100), hit = /<CustomHitbox\b[^>]*\bscale="([\d.]+)"/.exec(body);
+  return +(0.5 * (size > 0 ? size : 100) / 100 * (hit ? Number(hit[1]) : 1)).toFixed(3);
+}
+
 function main() {
   if (!client.available()) throw new Error('No client-data/: extract the installed client first (npm run extract-client-data).');
   const index = JSON.parse(fs.readFileSync(INDEX, 'utf8'));
@@ -225,15 +233,10 @@ function main() {
       if (cost && Number(cost[1]) > 0) enchants[m[1]] = { mp: Number(cost[1]) };
     }
   }
-  // How big each thing worth fighting is, as the distance from its middle to where a shot lands: half its size in tiles
-  // (<Size>100</Size> is one tile across), grown by the scale of its custom hitbox where it has one. Shots that
-  // fall short of a target are judged against its edge, not its middle.
   const targets = {};
   for (const boss of require('./index-model').project(index).bosses) {
     const body = objects.byId.get(boss.id);
-    if (!body) continue;
-    const size = num(client.tag(body, 'Size'), 100), hit = /<CustomHitbox\b[^>]*\bscale="([\d.]+)"/.exec(body);
-    targets[boss.name] = +(0.5 * (size > 0 ? size : 100) / 100 * (hit ? Number(hit[1]) : 1)).toFixed(3);
+    if (body) targets[boss.name] = radiusOf(body);
   }
   const sorted = Object.fromEntries(Object.entries(items).sort((a, b) => a[0].localeCompare(b[0])));
   const out = { built: index.built, from: index.from, tool: 'tools/build-gear-effects.js', enchants, targets, items: sorted };
@@ -250,4 +253,4 @@ function main() {
 if (require.main === module) {
   try { main(); } catch (error) { console.error(error.message); process.exit(1); }
 }
-module.exports = { effectsOf, abilityOf };
+module.exports = { effectsOf, abilityOf, radiusOf };

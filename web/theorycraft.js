@@ -710,13 +710,15 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
       for (const e of said.effects || []) {
         byName.set(e.name, e);
         for (const id of e.immune || []) {
-          const name = id.replace(/^enemy:/, '');
+          // By the name of the row: a boss's harder copy stands under it too (immuneOf).
+          const name = id.replace(/^enemy:/, '').replace(/#.*$/, '');
           (immune.get(name) || immune.set(name, new Set()).get(name)).add(e.name);
         }
       }
       return { byName, immune, sheet: said.sheet };
     } catch (err) { return null; }
   }
+  const immuneOf = boss => (statusInfo && boss && statusInfo.immune.get(boss.base || boss.name)) || new Set();
   // A number off the catalogue: Curse's "taken x1.25" is { what: 'taken', op: 'x', value: 1.25 }.
   function modelOf(name, what) {
     const e = statusInfo && statusInfo.byName.get(name);
@@ -751,7 +753,7 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     if (!statusInfo || !state || !stats) return null;
     const up = {}, from = {};
     const boss = data.byBoss[state.boss];
-    const immune = (boss && statusInfo.immune.get(boss.name)) || new Set();
+    const immune = immuneOf(boss);
     const take = (name, share, why) => {
       if (!DPS_EFFECTS.includes(name) || !(share > 0)) return;
       const p = Math.min(1, share);
@@ -2247,7 +2249,7 @@ const TINT = {
     if (box.dataset.foe === boss.name) return;
     box.dataset.foe = boss.name;
     const drawn = name => (statusIconTc(name, 15) ? 0 : 1);
-    const immune = [...((statusInfo && statusInfo.immune.get(boss.name)) || [])].sort((a, b) => drawn(a) - drawn(b));
+    const immune = [...immuneOf(boss)].sort((a, b) => drawn(a) - drawn(b));
     const role = TARGET_GROUPS.find(([id]) => id === (boss.role || 'boss'));
     box.innerHTML = '<span class="tc-foe-face">' + targetFilm(boss.pic, 52) + '</span>'
       + '<span class="tc-foe-said"><b class="tc-foe-name" title="' + esc(boss.name) + '">' + esc(boss.name) + '</b>'
