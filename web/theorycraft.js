@@ -1004,9 +1004,10 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     // weapon's shot and nothing else, so an ability's bolt is raised by what its own line says (the stat it
     // scales with, above) and by nothing more. Attack 25 is the multiplier of one.
     const each = bolts && reaches(shot.reach, gap) ? landed(roll, 25, def, shot.pierce, fx) : 0;
-    const thrown = Math.max(1, Math.round((cast.shots || item.many || 1) + over * (cast.more || 0)));
+    // A sigil says neither: its count and its arc are on the shot itself (the Silken Sigil's three, 18 degrees apart).
+    const thrown = Math.max(1, Math.round((cast.shots || item.many || shot.many || 1) + over * (cast.more || 0)));
     // Of the bolts it throws, the ones that touch the target (a round spray, as the fight draws it, from eight up).
-    const many = (gearOf(item.name) || {}).curves ? thrown : fanHits(thrown, item.fan, thrown >= 8, gap);
+    const many = (gearOf(item.name) || {}).curves ? thrown : fanHits(thrown, item.fan ?? shot.fan, thrown >= 8, gap);
     /*
      * How often it can really be used, which is two limits and not one.
      *
@@ -2591,14 +2592,26 @@ const TINT = {
   /*
    * How many it fires: a cycle as the cycle (the Phantom Sickle's
    * 1 / 3 / 5), several Subattacks as what they fire together (the
-   * Shortbow's three arrows), and otherwise the weapon's own count.
+   * Shortbow's three arrows), and otherwise the weapon's own count. Shots of
+   * another damage than the first, which is the one written beside them, are
+   * counted apart: Damnation's "1000–1200 dmg" is the ball, "+2 shots" its chains.
    */
   function firesAtOnce(item) {
     const channels = (item.shots || []).filter(one => one.subattack);
     const volley = (channels.find(one => one.volley) || {}).volley;
     const many = channels.reduce((sum, one) => sum + (one.many || 1), 0);
+    const first = channels[0], more = many - ((first && first.many) || 1);
     return volley ? volley.map(n => n || 'pause').join(' / ') + ' shots in turn'
+      : channels.some(one => one.low !== first.low || one.high !== first.high) ? '+' + more + (more > 1 ? ' shots' : ' shot')
       : many > 1 ? many + ' shots' : item.many > 1 ? item.many + ' shots' : '';
+  }
+
+  /* At what rate, where it is not the ordinary one: from which to which when its shots each have theirs (Cold Front's five). */
+  function rateSays(item) {
+    const own = (item.shots || []).filter(one => one.subattack).map(one => (one.rate === undefined ? item.rate : one.rate));
+    const all = (own.length ? own : [item.rate]).map(rate => Math.round((rate === undefined ? 1 : rate) * 100));
+    const low = Math.min(...all), high = Math.max(...all);
+    return low === 100 && high === 100 ? '' : (low === high ? '' : low + '–') + high + '% rate';
   }
 
   function drawSlots() {
@@ -2637,16 +2650,14 @@ const TINT = {
       let grows = '';
       if (item) {
         const gun = item.shots && item.shots[0];
+        const fires = firesAtOnce(item), apart = fires.startsWith('+');
         if (gun) {
-          bits.push(gun.low + (gun.high !== gun.low ? '–' + gun.high : '') + ' dmg');
+          bits.push(gun.low + (gun.high !== gun.low ? '–' + gun.high : '') + ' dmg' + (apart ? ' ' + fires : ''));
           if (gun.reach) bits.push(gun.reach + ' tiles');
           if (gun.pierce) bits.push('pierces');
         }
-        const fires = firesAtOnce(item);
-        if (fires) bits.push(fires);
-        if (item.rate !== undefined && item.rate !== 1) {
-          bits.push(Math.round(item.rate * 100) + '% rate');
-        }
+        if (fires && !apart) bits.push(fires);
+        if (rateSays(item)) bits.push(rateSays(item));
         if (item.worn) {
           for (const tag of Object.keys(item.worn)) {
             bits.push(plus(item.worn[tag]) + ' ' + statTag(tag));
@@ -3670,11 +3681,13 @@ const TINT = {
     const bolt = pieceOf(item && item.pic);
     const channels = item && item.shots ? item.shots.filter(one => one.subattack) : [];
     // Each shot that leaves: the way it points, how far it flies and how fast. A weapon built of channels (a flail's
-    // anvil and its chain) throws one of each, all along the same line; the rest throw their count fanned or round.
+    // anvil and its chain) throws one of each, all along the same line; the rest throw their count fanned or round,
+    // a sigil's bolts by the arc of the shot itself.
     const out = [];
     if (channels.length) {
       for (const one of channels) {
-        for (let n = 0; n < (one.many || 1); n++) out.push({ angle: 0, reach: one.reach || 6, fast: one.fast || 8, amp: one.amp, freq: one.freq });
+        const apart = mine ? 0 : (one.fan ?? 12) * Math.PI / 180;
+        for (let n = 0; n < (one.many || 1); n++) out.push({ angle: apart && (n - ((one.many || 1) - 1) / 2) * apart, reach: one.reach || 6, fast: one.fast || 8, amp: one.amp, freq: one.freq });
       }
     } else {
       const many = Math.max(1, rate.many || 1);
@@ -4317,8 +4330,9 @@ const TINT = {
     show('Choose a ' + (hand === 'armor' ? 'suit of armour' : hand), list.map((one, order) => {
       const gun = one.shots && one.shots[0];
       const bits = [];
-      if (gun) bits.push(gun.low + (gun.high !== gun.low ? '–' + gun.high : '') + ' dmg');
-      if (firesAtOnce(one)) bits.push(firesAtOnce(one));
+      const fires = firesAtOnce(one), apart = fires.startsWith('+');
+      if (gun) bits.push(gun.low + (gun.high !== gun.low ? '–' + gun.high : '') + ' dmg' + (apart ? ' ' + fires : ''));
+      if (fires && !apart) bits.push(fires);
       if (one.mp) bits.push(one.mp + ' MP');
       if (one.worn) {
         for (const t of Object.keys(one.worn)) bits.push(plus(one.worn[t]) + ' ' + statTag(t));

@@ -13,6 +13,7 @@
  * @property {number[]} [volley]
  * @property {number} [rate]
  * @property {number} [many]
+ * @property {number} [fan] degrees between its bolts, where the shot says it and not the item (a sigil)
  * @property {TheoryBurst} [burst]
  * @property {number} [reach] tiles it flies
  * @property {number} [ahead] tiles in front of the fighter where it starts, when not from him

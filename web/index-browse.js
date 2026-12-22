@@ -600,8 +600,8 @@
     const bits = [], f = (g.fires || [])[0], say = short ? STAT_SHORT : STAT_SAY;
     if (short && g.hand === 'ability' && g.mp) bits.push('<span>' + statWord('MAXMP', g.mp + ' MP') + '</span>');
     if ((g.hand === 'weapon' || g.hand === 'ability') && f && f.high) {
-      const hit = num(f.low) + (f.low !== f.high ? '–' + num(f.high) : ''), many = g.shots > 1 ? ' ×' + g.shots : '';
-      bits.push('<span>' + (short ? hit + shotsSay(g) : hit + ' damage' + many) + (g.hand === 'weapon' && f.reach ? ' · range' + (short ? '&nbsp;' : ' ') + num(f.reach) : '') + '</span>');
+      const hit = num(f.low) + (f.low !== f.high ? '–' + num(f.high) : '');
+      bits.push('<span>' + hit + (short ? shotsSay(g) : shotsSay(g).replace(' dmg', ' damage')) + (g.hand === 'weapon' && f.reach ? ' · range' + (short ? '&nbsp;' : ' ') + num(f.reach) : '') + '</span>');
     }
     if (!short && g.hand === 'ability' && g.mp) bits.push('<span>' + statWord('MAXMP', g.mp + ' mana') + '</span>');
     const worn = g.worn || {};

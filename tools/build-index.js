@@ -470,6 +470,8 @@ for (const one of [...objects.filter(one => !isShiny(one)), ...objects.filter(is
       ? (/<Tex1>/.test(one.body) ? 'clothing' : /<Tex2>/.test(one.body) ? 'accessory' : undefined)
       : undefined,
     fires: effectiveFires.length ? effectiveFires : undefined,
+    // What it throws in its other forms: a sigil, once its Druid is the animal.
+    forms: mechanics.otherForms(one.body),
     worn: wornOf(one.body),
     does: tipsOf(one.body),
     /*

@@ -143,10 +143,47 @@ function patternsOf(inner, fallback) {
 }
 
 /*
- * Read projectiles and preserve the relation between every Subattack and
- * the projectileId it actually fires.
+ * The Abilities of an item that each name the Subattack they throw.
+ *
+ * A Druid's sigil has two: its "Normal Ability" (attackIndex 0) and the one
+ * of the animal it turns into (attackIndex 1). One cast throws one of them,
+ * never both, and reading every Subattack at once gave the Sigil of the Rhino
+ * two shots where it throws one. The first Ability is what the item does in
+ * the hand, whichever Subattack it names: the Trick Star's names the second.
+ *
+ * One entry per Ability: its name, the place of its Subattack among the
+ * item's, and the item with that Subattack alone.
+ * Nothing where no Ability names one, or where one names what is not there.
  */
+function formsOf(body) {
+  const attr = (attrs, name) => (new RegExp('\\b' + name + '="([^"]*)"').exec(attrs) || [])[1];
+  const thrown = [...body.matchAll(/<Subattack\b([^>]*)>[\s\S]*?<\/Subattack>/g)]
+    .map(([whole, attrs], place) => ({ whole, place, at: Number(attr(attrs, 'index') ?? place) }));
+  const forms = [...body.matchAll(/<Ability\b([^>]*)>/g)].map(([, attrs]) => ({ name: attr(attrs, 'name'), at: attr(attrs, 'attackIndex') }))
+    .filter(one => one.at !== undefined)
+    .map(({ name, at }) => ({ name, own: thrown.find(one => one.at === Number(at)) }));
+  if (!forms.length || forms.some(one => !one.own)) return undefined;
+  return forms.map(({ name, own }) => ({ name, place: own.place, body: withoutSubattacks(body) + own.whole }));
+}
+
+/* What the item throws in the hand; and what it throws in each of its other forms, by the name of the form. */
 function shotOf(body) {
+  const forms = formsOf(body);
+  return forms ? readShots(forms[0].body, true) : readShots(body);
+}
+function otherForms(body) {
+  const forms = (formsOf(body) || []).slice(1)
+    .map(one => ({ name: one.name, fires: readShots(one.body, true) })).filter(one => one.name && one.fires);
+  return forms.length ? forms : undefined;
+}
+
+/*
+ * Read projectiles and preserve the relation between every Subattack and
+ * the projectileId it actually fires. `fanned`: each keeps its own arc gap,
+ * the one an ability's bolts leave at (a weapon's channels are aimed down one
+ * line, and the item's own ArcGap is on the item).
+ */
+function readShots(body, fanned) {
   const direct = withoutSubattacks(body);
   const baseRate = num(direct, 'RateOfFire');
   const baseMany = num(direct, 'NumProjectiles');
@@ -280,6 +317,7 @@ function shotOf(body) {
       subattack: true,
       projectile: ref[1],
       many: num(inner, 'NumProjectiles') ?? baseMany ?? 1,
+      fan: fanned ? num(inner, 'ArcGap') : undefined,
       rate: num(inner, 'RateOfFire') ?? baseRate,
       burst: burstOf(inner) || baseBurst
     });
@@ -412,7 +450,7 @@ function enchantShots(mutators, byName) {
       .map(([body, said]) => [attr(said, 'id') ?? String(unnamed++), body]));
     const ahead = Number((/<PosOffset>[^<,]*,([^<]*)</.exec(one[0].replace(/<ProjectilePattern\b[\s\S]*?<\/ProjectilePattern>/g, '')) || [])[1]);
     const shots = [];
-    for (const { subattack, projectile, volley, ...shot } of shotOf(withoutSubattacks(from.body) + one[0]) || []) {
+    for (const { subattack, projectile, volley, ...shot } of readShots(withoutSubattacks(from.body) + one[0]) || []) {
       // The exact share of the cycle, where a weapon's record keeps three decimals of it.
       if (volley) shot.many = Math.round(shot.many * volley.length) / volley.length;
       if (shot.rate === undefined) shot.rate = 1;
@@ -1095,6 +1133,6 @@ bosses.sort((a, b) => b.hp - a.hp);
 }
 
 
-return { classes, items, enchants, sets, bosses, itemOf, shotOf, wornOf };
+return { classes, items, enchants, sets, bosses, itemOf, shotOf, otherForms, wornOf };
 };
-module.exports.enchantShots = enchantShots;
+Object.assign(module.exports, { enchantShots, shotOf, otherForms, formsOf });

@@ -2139,6 +2139,25 @@
   // How many shots one press fires, and at what rate: every channel's shots, the first channel's rate.
   const shotsOf = r => { const ch = channelsOf(r); return ch.length ? ch.reduce((s, f) => s + manyOf(r, f, ch), 0) : Math.max(r.shots || 0, 1); };
   const rateOf = r => { const f = channelsOf(r)[0]; return f ? ownRate(r, f) : (parseFloat(facts(r).rate_of_fire) / 100) || 1; };
+  /*
+   * What leaves at once, said beside the damage of the first shot: the list's
+   * rule (shotsSay, web/index-browse.js). Shots of another damage are counted
+   * apart, never under the first one's: Damnation is one ball "+2 others", not
+   * three shots of a thousand. Volleys that differ say from how many to how
+   * many, and rates that differ from which to which (the Cold Front's five).
+   */
+  function shotsSay(r) {
+    const ch = channelsOf(r), f = ch[0] || {}, all = Math.round(shotsOf(r)), own = Math.round(manyOf(r, f, ch));
+    const shots = k => k + (k === '1' || k === 1 ? ' shot' : ' shots');
+    if (ch.some(x => x.low !== f.low || x.high !== f.high)) return shots(own) + ' +' + (all - own) + (all - own > 1 ? ' others' : ' other');
+    const few = f.volley ? Math.min(...f.volley) : 0, most = f.volley ? Math.max(...f.volley) : 0;
+    return few !== most ? (few ? few + '–' : 'up to ') + most + ' shots' : shots(all);
+  }
+  function rateSay(r) {
+    const rates = channelsOf(r).map(f => ownRate(r, f)), all = rates.length ? rates : [rateOf(r)];
+    const low = Math.round(Math.min(...all) * 100), high = Math.round(Math.max(...all) * 100);
+    return (low === high ? '' : low + '–') + high + '%';
+  }
   const peersMemo = new Map();
   function peers(r) {
     if (peersMemo.has(r.slot)) return peersMemo.get(r.slot);
@@ -2168,7 +2187,7 @@
     if (r.hand === 'weapon' && f && f.high) {
       const dps = dpsOf(r);
       out.push(figure('Damage a second', n(Math.round(dps)), 'with 75 <b style="color:' + TINT.ATT + '">ATT</b> and 75 <b style="color:' + TINT.DEX + '">DEX</b>', standing(r, dps, dpsOf)));
-      out.push(figure('Each shot', n(f.low) + (f.low !== f.high ? '–' + n(f.high) : ''), (shotsOf(r) > 1 ? shotsOf(r) + ' shots · ' : '1 shot · ') + Math.round(rateOf(r) * 100) + '% rate',
+      out.push(figure('Each shot', n(f.low) + (f.low !== f.high ? '–' + n(f.high) : ''), shotsSay(r) + ' · ' + rateSay(r) + ' rate',
         standing(r, (f.low + f.high) / 2, x => { const y = (x.fires || [])[0]; return y && y.high ? (y.low + y.high) / 2 : 0; })));
       out.push(figure('Range', n(f.reach) + '<small> tiles</small>', rangeWord(f.reach), standing(r, f.reach, x => ((x.fires || [])[0] || {}).reach || 0)));
     } else if (r.hand === 'ability') {
@@ -2179,12 +2198,17 @@
       const thrown = ((r.cast && r.cast.shots) || shotsOf(r)) + own;
       if (f && f.high) out.push(figure('Damage', n(f.low) + (f.low !== f.high ? '–' + n(f.high) : ''),
         thrown > 1 ? thrown + ' shots · ' + n(thrown * (f.low + f.high) / 2) + ' in all' : ''));
+      // A sigil's animal throws its own, where it is not the same: the Silken Sigil's spider six for the Druid's three.
+      for (const form of r.forms || []) for (const x of form.fires) if (!f || x.low !== f.low || x.high !== f.high || x.many !== f.many) {
+        out.push(figure(esc(form.name), n(x.low) + (x.low !== x.high ? '–' + n(x.high) : ''),
+          (x.many || 1) > 1 ? x.many + ' shots · ' + n(x.many * (x.low + x.high) / 2) + ' in all' : '1 shot'));
+      }
       const heal = (r.conditions || []).find(c => c.effect === 'Healing' && c.amount);
       if (heal) out.push(figure('Heals', String(+heal.amount), 'over ' + heal.duration + 's · ' + (heal.range ? heal.range + ' tiles' : 'the party'), null, TINT.MAXHP));
     }
     const worn = r.worn || {};
     const stats = STAT_ORDER.filter(k => worn[k]);
-    if (stats.length && out.length < 4) {
+    if (stats.length && out.length < (r.forms ? 5 : 4)) {
       out.push('<div class="pg-fig pg-stats"><span class="pg-fig-l">On equip</span><div>' + stats.map(k => '<b style="color:' + TINT[k] + '">' + (worn[k] > 0 ? '+' : '') + worn[k] + ' <small>' + STAT_SHORT[k] + '</small></b>').join('') + '</div></div>');
     }
     return out.length ? '<div class="pg-figs">' + out.join('') + '</div>' : '';
