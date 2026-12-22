@@ -757,7 +757,7 @@ var PetFame = (function () {
       if (img.naturalWidth) {
         const [sx, sy, w, h] = pic.f[walking ? step % pic.f.length : 0], k = Math.max(1, Math.round(BODY / h));
         ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (flip) ctx.scale(-1, 1);
-        ctx.drawImage(img, sx, sy, w, h, -Math.round(w / 2 * k), -h * k, w * k, h * k);
+        ctx.drawImage(img, sx, sy, w, h, -Math.round(Math.min(w, h) / 2 * k), -h * k, w * k, h * k);     // a cell wider than tall is the body, then what it holds
         ctx.restore();
         return;
       }
@@ -889,15 +889,16 @@ var PetFame = (function () {
     const pet = Y.pet, pl = Y.pl;
     if (pet.dash) {
       pet.dash.t += dt; const back = pet.dash.t > .7;
-      const from = back ? pet.dash.to : pet.dash.from, to = back ? { x: pl.x - TILE, y: pl.y + 2 } : pet.dash.to, tt = Math.min(1, back ? (pet.dash.t - .7) / .5 : pet.dash.t / .3);
+      const from = back ? pet.dash.to : pet.dash.from, to = back ? { x: pl.x - pet.apart, y: pl.y + 2 } : pet.dash.to, tt = Math.min(1, back ? (pet.dash.t - .7) / .5 : pet.dash.t / .3);
       pet.x = from.x + (to.x - from.x) * tt; pet.y = from.y + (to.y - from.y) * tt; pet.face = to.x >= from.x ? 1 : -1; pet.moving = true; pet.vx = pet.vy = 0;
       if (pet.dash.t > 1.2) pet.dash = null;
       return;
     }
-    // Walk where you were a moment ago, but never onto you: keep about a tile away.
+    // Walk where you were a moment ago, but never onto you: keep about a tile away, more for a big pet.
+    const apart = pet.apart;
     let goal = Y.trail[0];
     const gx = goal.x - pl.x, gy = goal.y - pl.y, gd = Math.hypot(gx, gy);
-    if (gd < TILE) goal = gd > .01 ? { x: pl.x + gx / gd * TILE, y: pl.y + gy / gd * TILE } : { x: pl.x - TILE * pet.face, y: pl.y + 2 };
+    if (gd < apart) goal = gd > .01 ? { x: pl.x + gx / gd * apart, y: pl.y + gy / gd * apart } : { x: pl.x - apart * pet.face, y: pl.y + 2 };
     const dx = goal.x - pet.x, dy = goal.y - pet.y, max = TILE * 6;
     const want = { x: Math.max(-max, Math.min(max, dx * 4)), y: Math.max(-max, Math.min(max, dy * 4)) }, ease = Math.min(1, dt * 6);
     pet.vx += (want.x - pet.vx) * ease; pet.vy += (want.y - pet.vy) * ease;
@@ -911,6 +912,8 @@ var PetFame = (function () {
     walk(dt);
     Y.trail.push({ t: Y.t, x: pl.x, y: pl.y });
     while (Y.trail.length > 2 && Y.trail[1].t < Y.t - .35) Y.trail.shift();
+    const k = Math.max(1, Math.round(BODY / spriteSize(p)));      // whole sprite pixels, like everything round it
+    pet.apart = Math.max(TILE, (BODY + body(p) * k) / 2);
     follow(dt);
     S.abil.forEach((ab, n) => {
       if (!lv[n]) return;
@@ -937,7 +940,7 @@ var PetFame = (function () {
     const fr = pet.act > 0 ? framesOf(p, 2) : pet.moving ? framesOf(p, 1) : framesOf(p, 0);
     const use = fr.length ? fr : (framesOf(p, 1).length ? framesOf(p, 1) : [0]);
     const i = pet.act > 0 ? use[Math.min(use.length - 1, Math.floor((.3 - pet.act) / .3 * use.length))] : use[Math.floor(Y.t * (pet.moving ? 7 : 2)) % use.length];
-    const k = petScale(p, BODY), going = pl.wait <= 0, to = stopAt(pl.leg + 1);
+    const going = pl.wait <= 0, to = stopAt(pl.leg + 1);
     if (going) pl.face = to.x >= pl.x ? 1 : -1;
     [
       { y: d.y, r: BODY * .34, x: d.x, draw: () => drawBit(ctx, D.yard.dummy, d.x, d.y, BODY / 8) },
