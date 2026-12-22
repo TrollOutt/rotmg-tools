@@ -26,11 +26,11 @@ const plain = ({ fan, ...shot }) => shot;
 /* What the item throws now, or why it cannot be said. `attacks` is its entry in projectiles.json. */
 function reread(record, body, attacks) {
   const forms = formsOf(body);
-  if (!forms) return null;
+  if (!forms || record.forms) return null;                // read apart already
   const fires = shotOf(body), others = otherForms(body);
   const thrown = [fires, ...(others || []).map(one => one.fires)];
   if (thrown.some(shots => shots.length !== 1)) return { why: 'a form that throws more than one kind of shot' };
-  const had = record.forms ? [...record.fires, ...record.forms.flatMap(one => one.fires)].map(plain) : record.fires || [];
+  const had = record.fires || [];
   for (const [shot] of thrown) if (!had.some(one => same(one, plain(shot)))) return { why: 'a shot the record does not have: ' + JSON.stringify(shot) };
   const kept = (attacks || []).length > 1 ? attacks[forms[0].place] : (attacks || [])[0];
   if (!kept || kept.many !== fires[0].many || kept.arc !== fires[0].fan) return { why: 'projectiles.json does not have its bolts' };

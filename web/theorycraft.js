@@ -2604,9 +2604,11 @@ const TINT = {
     const volley = (channels.find(one => one.volley) || {}).volley;
     const many = channels.reduce((sum, one) => sum + (one.many || 1), 0);
     const first = channels[0], more = many - ((first && first.many) || 1);
+    // An ability's count is on what it does, as in the Index: the Fire Spray's sixteen.
+    const thrown = (item.cast && item.cast.shots) || item.many;
     return volley ? volley.map(n => n || 'pause').join(' / ') + ' shots in turn'
       : channels.some(one => one.low !== first.low || one.high !== first.high) ? '+' + more + (more > 1 ? ' shots' : ' shot')
-      : many > 1 ? many + ' shots' : item.many > 1 ? item.many + ' shots' : '';
+      : many > 1 ? many + ' shots' : thrown > 1 ? thrown + ' shots' : '';
   }
 
   /* At what rate, where it is not the ordinary one: from which to which when its shots each have theirs (Cold Front's five). */

@@ -13,7 +13,8 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const index = JSON.parse(read('data/Index/index.json'));
 const raw = JSON.parse(read('data/TheoryCraft/theorycraft.json'));
 const items = new Map(index.records.filter(one => one.kind === 'item').map(one => [one.name, one]).reverse());
-const { shotOf, otherForms, formsOf } = require('../tools/extract-index-mechanics');
+const { shotOf, otherForms, formsOf, castOf } = require('../tools/extract-index-mechanics');
+const { effectsOf } = require('../tools/build-gear-effects');
 const { factsOf } = require('../tools/diff-client');
 const indexJson = require('../tools/index-json');
 const { sourceSlice } = require('./source-slice');
@@ -45,15 +46,59 @@ const sub = (index, id, many, arc) => `<Subattack index="${index}" projectileId=
   assert.deepEqual([star.shots, star.fires[0].low, star.fires[0].high], [2, 550, 650]);
 }
 
+/* ---------------- one use throws what all its Activates throw ---------------- */
+{
+  const shot = (low, high) => bolt(0, low, high).replace(' id="0"', '');
+  const throws = (many, more) => `<Activate numShots="${many}" statModScalingMin="50" ${more}>BulletCreate</Activate>`;
+  const objects = { byId: new Map(), byType: new Map([[0x10, { id: 'twin', body: shot(100, 120) }], [0x11, { id: 'bee', body: shot(10, 30) }], [0x12, { id: 'harmless', body: shot(0, 0) }]]) };
+  const typed = type => (objects.byType.get(type) || {}).body, effects = body => effectsOf(body, objects, () => null, { other: 0, noProjectile: 0 });
+  // Four, then eight more by an object whose shot does the same: twelve, and a share of a shot from each.
+  const cube = shot(100, 120) + throws(4, 'scalingStat="ATT" statModDamage="2" statModNumShots="0.1"') + throws(8, 'type="0x10" scalingStat="ATT" statModDamage="2" statModNumShots="0.1"') + throws(2, 'type="0x12"');
+  assert.deepEqual(castOf(cube, typed), { shots: 12, from: 50, dmg: 2, more: 0.2, stat: 'ATT' });
+  assert.equal(effects(cube).procs, undefined, 'nothing thrown beside its own');
+  // Bees first, its own shot second: two of its own, that grow as they do; the four bees apart, as they are. The animal's throw is another cast.
+  const swarm = shot(100, 120) + '<Ability name="Normal Ability">' + throws(4, 'type="0x11" scalingStat="ATT" statModDamage="1"') + throws(2, 'scalingStat="DEX" statModDamage="3"') + '</Ability>'
+    + '<Ability name="Bee Form">' + throws(10, 'type="0x11"') + '<OnSwitchAbilityActivate meterCost="650">SelfTransform</OnSwitchAbilityActivate>'
+    + '<OnEnemyHitActivate type="0x11" cooldown="0.4">BulletCreate</OnEnemyHitActivate></Ability>';
+  assert.deepEqual(castOf(swarm, typed), { shots: 2, from: 50, dmg: 3, stat: 'DEX' });
+  const [bees, sting] = effects(swarm).procs;
+  assert.deepEqual([bees.on, bees.shots, bees.low, bees.high, bees.by, bees.per], ['ability', 4, 10, 30, 'ATT', 1]);
+  assert.deepEqual([effects(swarm).procs.length, sting.on, sting.needs], [2, 'hit', { other: ['in its Bee Form'] }], 'what the animal does is not done in the hand');
+  assert.deepEqual(otherForms(swarm, typed).map(one => [one.name, one.fires.map(x => [x.low, x.many])]), [['Bee Form', [[10, 10]]]]);
+  // An animal's Subattack, and beside it what its Ability makes: more of the same are added to it, small ones stand apart.
+  const rhino = bolt(0, 100, 120) + sub(0, 0, 1) + sub(1, 0, 3) + '<Ability name="Normal Ability" attackIndex="0"><Activate x="1">Shoot</Activate></Ability>'
+    + '<Ability name="Rhino Form" attackIndex="1"><Activate x="1">Shoot</Activate>' + throws(2, 'type="0x11"') + throws(2, 'type="0x11"') + throws(1, 'type="0x10"') + '</Ability>';
+  assert.deepEqual(otherForms(rhino, typed).map(one => one.fires.map(x => [x.low, x.many])), [[[100, 4], [10, 4]]]);
+  // An item whose first Ability throws nothing of its own is read as it was; a plain Shoot throws what the item says.
+  assert.deepEqual(castOf(shot(100, 120) + throws(6, 'type="0x11"'), typed), { shots: 6, from: 50 });
+  assert.equal(castOf(shot(100, 120) + '<Activate x="1">Shoot</Activate>', typed), undefined);
+
+  // The correction of the published files touches only what this client and they agree on.
+  const { reread } = require('../tools/refresh-casts');
+  const record = { fires: shotOf(cube), cast: { shots: 4, from: 50, dmg: 2, more: 0.1, stat: 'ATT' } };
+  assert.equal(reread(record, cube, typed).cast.shots, 12);
+  assert.equal(reread({ ...record, cast: castOf(cube, typed) }, cube, typed), null, 'once is enough');
+  assert.match(reread({ ...record, cast: { ...record.cast, dmg: 3 } }, cube, typed).why, /dmg 3/);
+  assert.match(reread({ ...record, fires: [{ ...record.fires[0], high: 130 }] }, cube, typed).why, /its shot/);
+  assert.match(reread({ ...record, forms: [{ name: 'Bee Form', fires: [{ low: 1, high: 2 }] }] }, cube, typed).why, /Bee Form/);
+}
+
 /* ---------------- the ability a second counts every bolt ---------------- */
 const t = require('./theory-harness')({}, raw, true), byName = new Map(raw.items.map(one => [one.name, one]));
 {
   t.setGearInfo(new Map(Object.entries(JSON.parse(read('web/assets/index/gear-effects.json')).items)));   // the Trick Star's price is there
-  const stats = { att: 75, wis: 80 }, cast = (name, gap) => t.abilityRate(byName.get(name), stats, 50, null, 100, 1, 0, gap);
+  const stats = { att: 75, def: 20, dex: 50, wis: 80 }, cast = (name, gap) => t.abilityRate(byName.get(name), stats, 50, null, 100, 1, 0, gap);
   for (const [name, many] of [['Silken Sigil', 3], ['Jurassic Sigil', 2], ['Mechraptor Sigil', 2], ['Sigil of the Rhino', 1], ['Trick Star', 2]]) {
     const got = cast(name);
     assert.equal(got.many, many, name + ' throws ' + many);
     assert(Math.abs(got.dps - got.each * many / got.every) < 1e-9, name + ': what each lands for, times how many');
+  }
+  // Bolts of another kind land for what they do, not for what the first one does: 650–750 and two of 220–300; two of 680–720 and four bees.
+  for (const [name, many, each, beside, theirs] of [['Hyper Sigil', 16, 125 - 50, 0, 0], ['Crystalline Sigil', 1, 700 - 50, 2, 260 - 50], ['Swarmlord\'s Sigil', 2, 700 - 50, 4, 120 + 25 * 2.25 - 50]]) {
+    const got = cast(name), [bolts] = got.hits.list;
+    assert.deepEqual([got.many, got.each], [many, each + (name === 'Hyper Sigil' ? 15 * 2.5 : 0)], name);
+    assert.deepEqual(bolts ? [bolts.count, bolts.each] : [0, 0], [beside, theirs], name + ' beside its own');
+    assert(Math.abs(got.dps * got.every - got.each * many - beside * theirs) < 1e-9, name + ' in all');
   }
   // Eighteen degrees apart, six tiles away, only the middle one of the three touches a small target.
   assert.equal(cast('Silken Sigil', { d: 6, gap: 5.6, radius: 0.4 }).many, 1);
@@ -63,7 +108,18 @@ const t = require('./theory-harness')({}, raw, true), byName = new Map(raw.items
 const slice = sourceSlice(read('web/fiches-c.js'), 'web/fiches-c.js');
 const card = vm.runInNewContext('(() => {' + slice('  const channelsOf = r =>', '  function cycleOf(')
   + slice('  const shotsOf = r =>', '  const peersMemo =').replace(/^\s*const rateOf = .*$/m, 'const rateOf = r => ownRate(r, channelsOf(r)[0]);')
-  + ' return { shotsSay, rateSay }; })()');
+  + ' const n = v => v.toLocaleString(\'en-US\'); return { shotsSay, rateSay, castSay, inHand }; })()');
+const effects = JSON.parse(read('web/assets/index/gear-effects.json')).items;
+for (const [name, said] of [['Hyper Sigil', '16 shots · 2,000 in all'], ['Swarmlord\'s Sigil', '2 shots +4 others · 1,880 in all'], ['Crystalline Sigil', '1 shot +2 others · 1,220 in all'],
+  ['Silken Sigil', '3 shots · 1,005 in all'], ['Sigil of the Rhino', ''], ['Huntsman\'s Volley', '1 shot +21 others · 2,890 in all'], ['Wandering Souls Spell', '6 shots · 2,535 in all']]) {
+  assert.equal(card.castSay(card.inHand(items.get(name), (effects[name] || {}).procs)), said, name + ' on its card');
+}
+for (const [name, form, low, said] of [['Sigil of the Rhino', 'Rhino Form', 1140, '1 shot +4 others · 2,920 in all'], ['Sigil of the Reindeer', 'Reindeer Form', 990, '3 shots +4 others · 4,630 in all'],
+  ['Crystalline Sigil', 'Golem Form', 650, '3 shots +4 others · 3,140 in all'], ['Swarmlord\'s Sigil', 'Bee Form', 680, '4 shots +10 others · 4,000 in all'], ['Silken Sigil', 'Spider Form', 285, '6 shots · 2,010 in all'],
+  ['Hyper Sigil', 'Cube Form', 115, '16 shots · 2,000 in all']]) {
+  const [animal] = items.get(name).forms;
+  assert.deepEqual([animal.name, animal.fires[0].low, card.castSay(animal.fires)], [form, low, said], name + '\'s animal on its card');
+}
 const newsText = read('web/whats-new.js').replace(/\r\n/g, '\n'), newsMarker = '  return { init };';
 const news = { exports: {} };
 vm.runInNewContext(newsText.replace(newsMarker, '  return { indexLookups, figures };'), { module: news, window: { addEventListener() {} }, document: {}, console });
@@ -86,6 +142,11 @@ for (const [name, onCard, rate, inTheory, inNews] of [
   const said = Object.fromEntries(Array.from(news.exports.figures(lookups.viewOf({ id: name }, record)), one => Array.from(one)));
   assert.equal(said.Shots, inNews, name + ' in the News');
   assert.equal(said.Rate, rate, name + '\'s rate in the News');
+}
+
+// An ability's count is on what it does, not on its projectile: Theory's slot says it as the Index does.
+for (const [name, said] of [['Fire Spray Spell', '16 shots'], ['Primal Arcana', '8 shots'], ["Swarmlord's Sigil", '2 shots'], ['Magic Quiver', '2 shots'], ['Bottled Medusozoan', '']]) {
+  assert.equal(t.firesAtOnce(byName.get(name)), said, name + ' in Theory');
 }
 
 /* ---------------- the rate a rework is told by ---------------- */
