@@ -7516,9 +7516,16 @@ body[data-ring="wheel"] .ring-art-pic.is-walk, body[data-ring="wheel"] .ring-art
 .home-plate-class { font-size: 12px; color: var(--muted); white-space: nowrap; }
 body.globe-wide .home-corner { display: none; }
 body.ring-away .home-corner { opacity: 0; pointer-events: none; }
+/* In the column it stands in line with the cards: beside the corner's buttons while there is room, under them on a phone. */
 @media (max-width: 900px) {
-  .home-corner { position: static; max-width: none; margin: 0 0 12px; }
+  .home-corner { position: relative; top: auto; left: auto; width: fit-content; max-width: calc(100vw - var(--corner-w, 172px) - 4vw - 26px); margin: 12px max(14px, 4vw) 0; }
+  body[data-home="ring"][data-ring="list"] #pageHome .home-head { padding-top: 22px; }
 }
+@media (max-width: 760px) {
+  .home-corner { max-width: none; margin-top: calc(var(--corner-h, 36px) + 20px); }
+}
+/* The buttons go up with the column's top instead of lying over the cards. */
+body[data-home="ring"][data-ring="list"] .corner { position: absolute; }
 /* The Enchant Calculator's shortcut to what the character wears. */
 .roster-gear-pick { display: inline-flex; align-items: center; gap: 4px; }
 .roster-gear-pick[hidden] { display: none; }
