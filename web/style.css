@@ -752,7 +752,8 @@ select option { background: var(--panel); color: var(--text); }
   display: grid; place-items: center; width: 36px; height: 36px; padding: 0; cursor: pointer;
   font: inherit; color: var(--text); background: none; border: 1px solid transparent; border-radius: 7px;
 }
-.wall-item .picker-icon { width: 30px; height: 30px; margin: 0; }
+.wall-item .picker-icon { margin: 0; }
+.wall-item img.picker-icon { width: 32px; height: 32px; }
 .wall-item:hover { background: rgb(var(--s-hi) / .16); border-color: rgb(var(--s-hi) / .6); }
 .wall-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
 .wall-item.is-tier { font-size: 12px; font-weight: 700; color: var(--muted); border-color: var(--line-soft); margin: 0 3px 3px 0; }
@@ -803,7 +804,6 @@ select option { background: var(--panel); color: var(--text); }
   .wall-mine { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .wall-who { grid-column: 1 / -1; grid-row: auto; grid-auto-flow: column; justify-content: start; align-items: center; }
   .wall-item.is-worn { height: 52px; gap: 7px; padding: 0 8px 0 6px; }
-  .wall-worn-pic { zoom: .75; }
 }
 
 /* The rarity of the copy: four gems, one press. */

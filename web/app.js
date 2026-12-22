@@ -2256,8 +2256,8 @@ function sayTabNote(text) {
 
 // Sprite for an item row: its own artwork when we have it, otherwise the icon
 // for its slot so the list still reads at a glance.
-function itemArtHtml(resolved, name) {
-  const own = itemArt(name, resolved && resolved.awokenKey, 26, 'picker-icon');
+function itemArtHtml(resolved, name, side = 26) {
+  const own = itemArt(name, resolved && resolved.awokenKey, side, 'picker-icon');
   if (own) return own;
   if (resolved && resolved.type) {
     const src = asset('GUI Files', 'Item Types', `${resolved.type.toLowerCase()}.png`);
@@ -2381,6 +2381,7 @@ let wall = null;
 function drawItemWall(show) {
   const layout = $('pageEnchant').querySelector('.layout');
   layout.classList.toggle('is-choosing', show);
+  const returns = Boolean(wall && wall.hidden && show);
   if (wall && wall.hidden === show) {
     wall.hidden = !show;
     fillSetupGear();
@@ -2405,9 +2406,21 @@ function drawItemWall(show) {
     layout.prepend(wall);
     bindItemWall();
     renderWallList();
+  } else if (returns) {
+    // Another setup starts from the whole wall, not from the last search.
+    $('wallSearch').value = '';
+    for (const group of Object.values(itemFilters)) group.clear();
+    renderWallList();
   }
   renderWallMine();
   renderWallShelf();
+}
+
+/* The largest whole number of screen pixels to a sprite pixel that fits: a wall of them shows any other. */
+function crispSide(name, awokenKey, most) {
+  const rect = itemArtRect(name, awokenKey);
+  const long = rect ? Math.max(rect[2], rect[3]) : most;
+  return Math.max(1, Math.floor(most / long)) * long;
 }
 
 const WALL_NAMED = 60;
@@ -2425,7 +2438,7 @@ function renderWallList() {
   }
   const cell = ({ name, resolved, kind }) =>
     `<button type="button" class="wall-item" tabindex="-1" data-item="${html(name)}" aria-label="${html(`${name}${kind.rank ? `, ${kind.rank}` : ''}`)}">`
-    + `${itemArtHtml(resolved, name)}${named ? `<b>${html(name)}</b>${rankMark(kind)}` : ''}</button>`;
+    + `${itemArtHtml(resolved, name, crispSide(name, resolved && resolved.awokenKey, 32))}${named ? `<b>${html(name)}</b>${rankMark(kind)}` : ''}</button>`;
   const row = (title, entries, inside) => (entries.length
     ? `<section class="wall-family"><h3>${title}<small>${entries.length}</small></h3><div class="wall-items${named ? ' is-named' : ''}">${inside}</div></section>` : '');
   $('wallList').innerHTML = [...families].map(([title, entries]) => row(title, entries, entries.map(cell).join(''))).join('')
@@ -2444,7 +2457,7 @@ function renderWallMine() {
   const worn = one ? Roster.HANDS.map(hand => one.gear && one.gear[hand]).filter(name => name && resolveItem(name)) : [];
   box.hidden = !worn.length;
   box.innerHTML = worn.length ? `<span class="wall-who">${one.art.hero ? Roster.lookHtml(one, 40) : ''}<b>${html(one.name)}</b></span>${worn.map(name =>
-    `<button type="button" class="wall-item is-worn" data-item="${html(name)}">${itemArt(name, null, 44, 'wall-worn-pic')}<b>${html(name)}</b>${rankMark(appData.itemKind(name))}</button>`).join('')}` : '';
+    `<button type="button" class="wall-item is-worn" data-item="${html(name)}">${itemArt(name, null, crispSide(name, null, 40), 'wall-worn-pic')}<b>${html(name)}</b>${rankMark(appData.itemKind(name))}</button>`).join('')}` : '';
 }
 
 /*
@@ -4176,7 +4189,7 @@ function drawTabs() {
 /* The item of a tab, as itself: a build of four reads as weapon, ability, armor and ring. */
 function tabArt(tab) {
   const name = tab.setup && tab.setup.item;
-  return name && state.itemArt ? itemArt(name, null, 18, 'tab-art') : '';
+  return name && state.itemArt ? itemArt(name, null, 16, 'tab-art') : '';
 }
 
 let setupPicker = null;
