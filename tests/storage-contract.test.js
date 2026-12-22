@@ -103,7 +103,7 @@ const throwingStorage = {
  * Fame page persistence                                               *
  * ------------------------------------------------------------------ */
 
-function fameHarness(localStorage) {
+function fameHarness(localStorage, nodes = {}) {
   const source = read('web/fame-page.js');
   const marker = 'return { init, render, openWanted };';
 
@@ -117,7 +117,9 @@ function fameHarness(localStorage) {
       __storageTest: {
         save,
         load,
-        state
+        state,
+        clearTicks,
+        renderGrid
       }
     };`
   );
@@ -126,9 +128,13 @@ function fameHarness(localStorage) {
     module: { exports: {} },
     console,
     localStorage,
+    setTimeout() { return 0; },
+    clearTimeout() {},
+    EnchantFame: require('../web/fame'),
+    RealmI18n: { number: String },
     window: {},
     document: {
-      getElementById() { return null; },
+      getElementById(id) { return nodes[id] || null; },
       querySelector() { return null; },
       querySelectorAll() { return []; }
     }
@@ -231,6 +237,89 @@ function fameHarness(localStorage) {
     0,
     'STORAGE-013 malformed Fame storage resets base value'
   );
+}
+
+{
+  // What the sweep is for outlives a reload: the runs of each dungeon, the
+  // collections gone for, and the page's own order and filters.
+  const storage = memoryStorage();
+  const fame = fameHarness(storage);
+  fame.state.done = new Set(['Snake Pit', 'Sprite World']);
+  fame.state.runs = new Map([['Snake Pit', 20]]);
+  fame.state.focus = new Set(['tunnelrat']);
+  fame.state.sort = 'next';
+  fame.state.hideDone = true;
+  fame.state.avail = new Set(['standard', 'seasonal']);
+  fame.save();
+
+  const again = fameHarness(storage);
+  again.load();
+  assert.equal(JSON.stringify([...again.state.runs]), '[["Snake Pit",20]]', 'STORAGE-014 Fame runs round-trip');
+  assert.deepEqual([...again.state.focus], ['tunnelrat'], 'STORAGE-014 the collections picked round-trip');
+  assert.equal(again.state.sort, 'next', 'STORAGE-014 the order round-trips');
+  assert.equal(again.state.hideDone, true, 'STORAGE-014 Hide completed round-trips');
+  assert.deepEqual([...again.state.avail], ['standard', 'seasonal'], 'STORAGE-014 the season chips round-trip');
+}
+
+{
+  // A sweep saved before runs were counted: every tick is one run.
+  const fame = fameHarness(memoryStorage({
+    'rotmg-enchant-calculator/fame/characters': JSON.stringify({
+      active: 'a', characters: [{ id: 'a', name: 'Wizard', done: ['Snake Pit'], base: 500, skipped: [] }]
+    })
+  }));
+  fame.load();
+  assert.deepEqual([...fame.state.done], ['Snake Pit'], 'STORAGE-015 an older Fame save keeps its ticks');
+  assert.equal(fame.state.runs.size, 0, 'STORAGE-015 and counts one run for each');
+  assert.equal(fame.state.base, 500);
+  assert.equal(fame.state.sort, 'fame', 'STORAGE-015 with the page as it always opened');
+  assert.deepEqual([...fame.state.avail], ['standard']);
+}
+
+{
+  // Clearing the ticks is one click, so it can be taken back.
+  const note = { innerHTML: '', hidden: true, onclick: null, replaceChildren() { this.innerHTML = ''; } };
+  const fame = fameHarness(memoryStorage(), { fameTabNote: note });
+  fame.load();
+  fame.state.done = new Set(['Snake Pit', 'Sprite World']);
+  fame.state.runs = new Map([['Snake Pit', 40]]);
+  fame.state.skipped = new Set(['The Shatters']);
+  fame.save();
+  fame.clearTicks();
+  assert.equal(fame.state.done.size, 0, 'FAME-001 the ticks are cleared');
+  assert(!note.hidden && /data-undo/.test(note.innerHTML), 'FAME-001 and an undo is offered');
+  note.onclick({ target: { closest: () => true } });
+  assert.deepEqual([...fame.state.done], ['Snake Pit', 'Sprite World'], 'FAME-001 which brings the ticks back');
+  assert.equal(JSON.stringify([...fame.state.runs]), '[["Snake Pit",40]]', 'FAME-001 with their runs');
+  assert.deepEqual([...fame.state.skipped], ['The Shatters'], 'FAME-001 and what was set aside');
+}
+
+{
+  // A picked collection that is finished wants nothing: the grid stays lit.
+  const EnchantFame = require('../web/fame');
+  const data = EnchantFame.parse(read('data/Fame/client-fame.txt'));
+  const tileNode = () => {
+    const on = new Set();
+    return {
+      on, title: '', setAttribute() {},
+      classList: { toggle(name, yes) { if (yes) on.add(name); else on.delete(name); } },
+      querySelector: () => ({ children: [], classList: { toggle() {} } })
+    };
+  };
+  const tiles = data.dungeons.map(() => ({ firstElementChild: tileNode() }));
+  const grid = { innerHTML: '', offsetWidth: 0, classList: { add() {}, remove() {} }, children: tiles };
+  const fame = fameHarness(memoryStorage(), { fameGrid: grid, fameTickedCount: {} });
+  fame.state.data = data;
+  const dimmed = done => {
+    fame.state.done = new Set(done);
+    fame.renderGrid(EnchantFame.summarise(data, fame.state.done, 0));
+    return tiles.filter(tile => tile.firstElementChild.on.has('is-dim')).length;
+  };
+  const picked = data.collections.find(entry => entry.name === 'First Steps');
+  fame.state.avail = new Set(data.dungeons.map(dungeon => dungeon.availability));
+  fame.state.focus = new Set([picked.id]);
+  assert(dimmed([]) > 0, 'FAME-002 a goal dims what it does not want');
+  assert.equal(dimmed(picked.needs.map(need => need.what)), 0, 'FAME-002 a finished one dims nothing');
 }
 
 /* ------------------------------------------------------------------ *
