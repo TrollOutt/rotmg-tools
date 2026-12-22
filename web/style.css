@@ -3092,7 +3092,7 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
   .news-head > :is(h1, p) { grid-column: 1; }
   .news-head > .pm-updwrap { grid-column: 2; grid-row: 1 / span 2; }
   .pm-cover, .pl-story, .pl-read { grid-template-columns: minmax(0, 1fr); }
-  .pl-story { scroll-margin-top: 70px; }
+  #newsApp, .pl-story { scroll-margin-top: 58px; }
   .pl-story > nav { flex-direction: row; overflow-x: auto; overscroll-behavior-x: contain; border-right: 0; border-bottom: 1px solid rgb(var(--s-lo) / .4); }
   .pl-story nav button { flex: 0 0 auto; width: 210px; padding: 8px 11px 9px; gap: 5px; }
   .pl-story nav .sp { min-height: 34px; }

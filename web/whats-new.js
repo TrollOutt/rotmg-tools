@@ -1105,6 +1105,7 @@ var WhatsNew = (function () {
     const among = !!(scroller && scroller.querySelector('.cr-table')), sc = scroller && (keep || among) ? scroller.scrollTop : 0;
     const field = document.activeElement && document.activeElement.id === 'newsFind' ? document.activeElement.selectionStart : -1;
     const nav = app.querySelector('.pl-story > nav'), navAt = keep && nav ? [nav.scrollTop, nav.scrollLeft] : null;
+    const heads = keep && app.querySelector('.pl-table thead'), headsAt = heads ? heads.scrollLeft : 0;
     const p = page();
     const body = p === 'overview' ? overviewHtml() : p === 'summary' ? summaryHtml() : tableHtml(p);
     headerDraw();
@@ -1122,6 +1123,7 @@ var WhatsNew = (function () {
     const nav2 = app.querySelector('.pl-story > nav');
     if (nav2 && navAt) [nav2.scrollTop, nav2.scrollLeft] = navAt;
     if (nav2) sight(nav2, nav2.querySelector('.is-on'));
+    if (headsAt) app.querySelector('.pl-table thead').scrollLeft = headsAt;
     if (field >= 0) { const f = $('newsFind'); if (f) { f.focus(); f.setSelectionRange(field, field); } }
     if (focus) {
       const again = app.querySelector(focus) || $('newsUpd').querySelector('[data-menu]' + (focus.includes('data-menu') || focus.includes('data-upd') ? '' : '.none')) || app.querySelector('.pm-tabs .is-on');
@@ -1130,7 +1132,9 @@ var WhatsNew = (function () {
     fit();
   }
   const turn = k => { at = Math.max(0, Math.min(pages.length - 1, k)); why = 'all'; q = ''; sort = null; open = new Set(); pinned = null; fresh = true; draw(false); };
-  const go = k => { turn(k); writeAddress(false); };
+  /* Where the whole window scrolls, a page asked for from the foot of another opens at its start, not halfway down. */
+  const toStart = () => { const card = app.querySelector('.pm-card'); if (card && card.getBoundingClientRect().top < 0) app.scrollIntoView({ block: 'start' }); };
+  const go = k => { turn(k); writeAddress(false); toStart(); };
   /*
    * Shows update i, then calls `then`. The latest update, and a frozen one
    * already read, switch at once; another is read first. One that cannot be
@@ -1155,7 +1159,8 @@ var WhatsNew = (function () {
   /* Another update: the same page when it has one, else the overview. */
   const pick = i => {
     const here = page();
-    return reach(i, () => { turn(pages.indexOf(here)); writeAddress(true); });
+    // From one Crucible to the next the list stays where it was; a page of its own is read from its start.
+    return reach(i, () => { turn(pages.indexOf(here)); writeAddress(true); if (pages.length > 1) toStart(); });
   };
   /* What the address asks for: a link followed, Back, or the page opened there. */
   function follow() {
