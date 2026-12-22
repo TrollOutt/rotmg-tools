@@ -664,6 +664,38 @@
     const { all, rows } = selectRows(d, g);
     results(box, { d, g, all, rows });
   }
+  // The list drawn again, what had the focus in it keeping it, and the menu told.
+  function list() {
+    // The card's column is given its room first: the list is laid out once, for the width it keeps.
+    $('ixBody').classList.toggle('has-card', Boolean(S.open && IX.records.has(S.open)));
+    refocus($('ixbMid'), mid);
+    drawnList = listKey();
+    railFams();
+  }
+  /*
+   * A part of the page is drawn whole each time; a reader on the keyboard must
+   * not be sent back to the top of the page for having set a filter.
+   */
+  function refocus(box, draw) {
+    const on = document.activeElement, inside = on && on !== box && box.contains(on), key = inside && focusKey(on);
+    const caret = inside && on.id === 'ixbSearch' ? [on.selectionStart, on.selectionEnd] : null;
+    draw();
+    const to = key && box.querySelector(key);
+    if (!to) return;
+    to.focus({ preventScroll: true });
+    if (caret) to.setSelectionRange(caret[0], caret[1]);
+  }
+  function focusKey(on) {
+    if (on.id) return '#' + CSS.escape(on.id);
+    const dd = on.closest('.ixb-dd'), v = on.dataset, one = (k, x) => '[' + k + '="' + CSS.escape(x) + '"]';
+    if (dd) return one('data-dd-open', dd.dataset.dd);
+    if (v.f) return one('data-f', v.f) + (v.s ? one('data-s', v.s) : ':not([data-s])');
+    for (const [k, attr] of [['sel', 'data-sel'], ['tag', 'data-tag'], ['view', 'data-view'], ['hand', 'data-hand'], ['order', 'data-order'], ['pick', 'data-pick']]) if (v[k]) return one(attr, v[k]);
+    if (v.by !== undefined) return '[data-by]';
+    if (v.home !== undefined) return '[data-home]';
+    // "clear" goes with what it cleared: the first menu of the bar takes over.
+    return v.clear !== undefined ? '.ixb-tools :is(select, button)' : '';
+  }
   const count = list => { const m = new Map(); for (const x of list) m.set(x, (m.get(x) || 0) + 1); return m; };
   function results(box, ctx) {
     const { d, g, all, rows } = ctx;
@@ -762,6 +794,7 @@
       if (node.tagName === 'TEMPLATE') { const into = box.querySelectorAll('[data-grp]'); into[into.length - 1].append(node.content); }
       else box.append(node);
     }
+    rove();
   }
   let watcher = null;
   function observe(view, ctx) {
@@ -780,8 +813,8 @@
   function rowOf(r, ctx) {
     if (r.bundle) {
       const first = r.members[0][1];
-      return '<div class="ixb-row' + (r.members.some(([, m]) => m.id === S.open) ? ' is-on' : '') + '" data-pick="' + esc(first.id) + '" role="button" tabindex="0"><span class="ixb-cell">' + IX.art(first, 28) + '</span><span><b>' + esc(r.name) + '</b></span>'
-        + '<span class="ixb-vars">' + r.members.map(([n, m]) => '<button type="button" data-pick="' + esc(m.id) + '" class="' + (m.id === S.open ? 'is-on' : '') + '" title="' + esc(m.said || m.name) + '">' + n + '</button>').join('') + '</span></div>';
+      return '<div class="ixb-row' + (r.members.some(([, m]) => m.id === S.open) ? ' is-on' : '') + '" data-pick="' + esc(first.id) + '" role="button" tabindex="-1"><span class="ixb-cell">' + IX.art(first, 28) + '</span><span><b>' + esc(r.name) + '</b></span>'
+        + '<span class="ixb-vars">' + r.members.map(([n, m]) => '<button type="button" tabindex="-1" data-pick="' + esc(m.id) + '" class="' + (m.id === S.open ? 'is-on' : '') + '" title="' + esc(m.said || m.name) + '">' + n + '</button>').join('') + '</span></div>';
     }
     const d = ctx && ctx.d;
     let sub = '', end = '';
@@ -807,8 +840,8 @@
   function tileOf(r, ctx) {
     if (r.bundle) {
       const first = r.members[0][1];
-      return '<div class="ixb-tile" data-pick="' + esc(first.id) + '" role="button" tabindex="0">' + IX.art(first, 36) + '<span>' + esc(r.name) + '</span><span class="ixb-vars">'
-        + r.members.map(([n, m]) => '<button type="button" data-pick="' + esc(m.id) + '" title="' + esc(m.said || m.name) + '">' + n + '</button>').join('') + '</span></div>';
+      return '<div class="ixb-tile" data-pick="' + esc(first.id) + '" role="button" tabindex="-1">' + IX.art(first, 36) + '<span>' + esc(r.name) + '</span><span class="ixb-vars">'
+        + r.members.map(([n, m]) => '<button type="button" tabindex="-1" data-pick="' + esc(m.id) + '" title="' + esc(m.said || m.name) + '">' + n + '</button>').join('') + '</span></div>';
     }
     const dif = r.kind === 'portal' && IX.difficultyOf(r);
     const said = esc((r.said || r.name) + (dif ? ' · difficulty ' + dif + '/10' : ''));
@@ -962,17 +995,67 @@
       if (tall > 2 && tall < want) one.style.zoom = (want / tall).toFixed(3);
     }
   }
+  /*
+   * The row a reader is looking at stays where it is on the screen while the
+   * list changes shape round it: a card opened beside it takes half its
+   * columns, one shut gives them back, and every row above moves. The row is
+   * the one just picked, or the open one when it is in sight, or the first
+   * that is.
+   */
+  function holdRow(act, picked) {
+    const box = $('ixbMid'), inSight = one => { const a = one.getBoundingClientRect(), b = box.getBoundingClientRect(); return a.bottom > b.top + 8 && a.top < b.bottom - 8; };
+    const rows = [...document.querySelectorAll('#ixbList :is(.ixb-row, .ixb-tile)')];
+    const row = getComputedStyle(box).overflowY === 'visible' ? null
+      : picked || rows.find(one => one.classList.contains('is-on') && inSight(one)) || rows.find(inSight);
+    const at = () => row.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    const was = row && at();
+    act();
+    if (!row || !row.isConnected) return;
+    scaleList();
+    const top = box.scrollTop + at() - was;
+    // Fewer, longer lines hold the same rows higher up: draw on until the row can be where it was.
+    for (let guard = 0; guard < 30 && pending.length && box.scrollHeight - box.clientHeight < top; guard++) more(viewNow, ctxNow);
+    box.scrollTop = top;
+  }
+  // The list's room decides its scale: 1 up to 900px wide, then larger, to half again on a wide screen.
+  function scaleList() {
+    const box = $('ixbMid'), css = getComputedStyle(box), wide = box.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+    const k = Math.max(1, Math.min(1.5, wide / 900));
+    box.style.setProperty('--k', k.toFixed(3));
+    box.style.setProperty('--kt', (1 + (k - 1) * 0.5).toFixed(3));
+  }
+  function markOpen() {
+    document.querySelectorAll('#ixbMid .is-on[data-pick]').forEach(x => x.classList.remove('is-on'));
+    if (S.open) document.querySelectorAll('#ixbMid [data-pick="' + CSS.escape(S.open) + '"]').forEach(x => { x.classList.add('is-on'); (x.closest('.ixb-row,.ixb-tile') || x).classList.add('is-on'); });
+  }
+  /*
+   * Where each list and each card had been read to, while the page is open:
+   * Back returns to the place, not to the top.
+   */
+  const listPlace = new Map(), cardPlace = new Map();
+  let drawnList = '';
+  const listKey = () => JSON.stringify(KEYS.filter(k => k !== 'open' && k !== 'wide').map(k => S[k]).concat([...S.tags].sort().join(), S.tech));
+  function keepPlaces() { listPlace.set(drawnList, $('ixbMid').scrollTop); }
   function openCard(id, from) {
     hideTip();
+    keepPlaces();
     S.open = id;
-    document.querySelectorAll('#ixbMid .is-on[data-pick]').forEach(x => x.classList.remove('is-on'));
-    if (from && from.closest('#ixbMid')) (from.closest('.ixb-row,.ixb-tile') || from).classList.add('is-on');
+    // Opened from the overview: its own family comes with it.
+    if (placeOpen()) { $('ixbMid').scrollTop = 0; all(); reveal(); return; }
+    const row = from && from.closest('#ixbList') && (from.closest('.ixb-row,.ixb-tile') || from);
+    if (row) rove(row);
+    holdRow(() => { if (IX.records.has(id)) $('ixBody').classList.add('has-card'); markOpen(); }, row);
     card(); writeHash();
   }
   function closeCard() {
-    S.open = '';
-    document.querySelectorAll('#ixbMid .is-on[data-pick]').forEach(x => x.classList.remove('is-on'));
-    card(); writeHash();
+    const id = S.open, held = document.activeElement;
+    keepPlaces();
+    holdRow(() => { S.open = ''; card(); });
+    markOpen();
+    // The keyboard goes back to the row it opened, not to the top of the page.
+    const row = id && document.querySelector('#ixbList [data-pick="' + CSS.escape(id) + '"]');
+    if (row && (!held || held === document.body || !held.isConnected || held.closest('#ixbCard'))) { rove(row); row.focus({ preventScroll: true }); }
+    writeHash();
   }
   // A link followed inside the card, or the card shut there: the list and the address follow it.
   let closing = false;
@@ -981,25 +1064,86 @@
     // Back, Forward or a link from another tool: the address already says it, and is read whole on hashchange.
     const hash = location.hash, at = hash.indexOf('?');
     if (/^#\/?index\b/.test(hash) && (new URLSearchParams(at < 0 ? '' : hash.slice(at + 1)).get('open') || '') === id) return;
+    keepPlaces();
     S.open = id;
-    document.querySelectorAll('#ixbMid .is-on[data-pick]').forEach(x => x.classList.remove('is-on'));
-    if (id) document.querySelectorAll('#ixbMid [data-pick="' + CSS.escape(id) + '"]').forEach(x => (x.closest('.ixb-row,.ixb-tile') || x).classList.add('is-on'));
+    markOpen();
     writeHash();
   }
 
   /* ---------------- events ---------------- */
-  function all() { rail(); mid(); card(); writeHash(); }
+  function all() { rail(); list(); card(); writeHash(); }
+  const inBox = row => { const a = row.getBoundingClientRect(), b = $('ixbMid').getBoundingClientRect(); return a.top >= b.top && a.bottom <= b.bottom; };
+  // As far down as the list had been read, drawing as much of it as that takes.
+  function backTo(top) {
+    const box = $('ixbMid');
+    scaleList();
+    for (let guard = 0; guard < 30 && pending.length && box.scrollHeight - box.clientHeight < top; guard++) more(viewNow, ctxNow);
+    box.scrollTop = top;
+  }
+  // And the card: it lays itself out over a few frames, so its place is given back once it is tall enough.
+  function cardBack() {
+    const id = S.open, top = cardPlace.get(id), box = $('ixCard');
+    if (!id || !top) return;
+    let left = 40;
+    (function again() {
+      if (S.open !== id || !left--) return;
+      if (box.dataset.at === id && box.querySelector('.pc') && box.scrollHeight - box.clientHeight >= top) { box.scrollTop = top; if (left > 6) left = 6; }
+      requestAnimationFrame(again);
+    })();
+  }
   // Opened from an address or by Back: the open card's line is drawn and brought into sight.
   function reveal() {
     if (!S.open) return;
     const sel = '#ixbList [data-pick="' + CSS.escape(S.open) + '"]';
     for (let guard = 0; guard < 30 && !document.querySelector(sel) && pending.length; guard++) more(viewNow, ctxNow);
     const it = document.querySelector(sel);
-    if (it) it.scrollIntoView({ block: 'center' });
+    if (it) { rove(it); it.scrollIntoView({ block: 'center' }); }
+  }
+  /*
+   * The keyboard in the list. The list is one stop of the Tab key; inside it
+   * the arrows go to the row beside, above or under, wherever the columns put
+   * it, and Home and End to its ends.
+   */
+  function rove(to) {
+    const box = $('ixbList');
+    if (!box) return;
+    const now = box.querySelector('[data-pick][tabindex="0"]');
+    to = to || now || box.querySelector('.is-on[data-pick]') || box.querySelector('[data-pick]');
+    if (!to || to === now) return;
+    if (now) now.tabIndex = -1;
+    to.tabIndex = 0;
+  }
+  function stepRow(from, key) {
+    const rows = () => [...document.querySelectorAll('#ixbList :is(.ixb-row, .ixb-tile)[data-pick]')];
+    let all = rows();
+    const row = from.closest('.ixb-row,.ixb-tile'), at = all.indexOf(row);
+    if (at < 0) return null;
+    if (key === 'Home') return all[0];
+    if (key === 'End') return all[all.length - 1];
+    if (key === 'ArrowRight' || key === 'ArrowLeft') {
+      // A line that holds several of one name (I, II, III) is walked through them.
+      const parts = [row, ...row.querySelectorAll('.ixb-vars [data-pick]')], to = parts[parts.indexOf(from) + (key === 'ArrowRight' ? 1 : -1)];
+      return to || all[at + (key === 'ArrowRight' ? 1 : -1)] || null;
+    }
+    const down = key === 'ArrowDown', a = row.getBoundingClientRect();
+    for (let turn = 0; turn < 2; turn++) {
+      let best = null, line = null, off = 0;
+      for (let i = at + (down ? 1 : -1); all[i]; i += down ? 1 : -1) {
+        const b = all[i].getBoundingClientRect();
+        if (down ? b.top < a.bottom - 2 : b.bottom > a.top + 2) continue;
+        if (line === null) line = b.top; else if (Math.abs(b.top - line) > 2) break;
+        const far = Math.abs(b.left - a.left);
+        if (!best || far < off) { best = all[i]; off = far; }
+      }
+      if (best || !down || !pending.length) return best;
+      more(viewNow, ctxNow); all = rows();
+    }
+    return null;
   }
   // Going somewhere in the families (the overview, a family, a section) shuts the card that was open.
   function openFamily(f, s) {
-    S.f = f; S.s = s || ''; S.q = ''; S.qf = ''; S.by = ''; S.view = ''; clearFilters(); S.tech = false;
+    keepPlaces();
+    S.f = f; S.s = s || ''; S.q = ''; S.qf = ''; S.by = ''; S.view = ''; S.sort = ''; clearFilters(); S.tech = false;
     S.open = '';
     $('ixbMid').scrollTop = 0; all();
   }
@@ -1013,7 +1157,7 @@
   function wire() {
     const page = $('pageIndex');
     page.addEventListener('click', e => {
-      const t = e.target.closest('[data-home],[data-f],[data-pick],[data-tag],[data-tech],[data-view],[data-clear],[data-close],[data-wide],[data-hand],[data-qf],[data-dd-open],[data-ddk]');
+      const t = e.target.closest('[data-home],[data-f],[data-pick],[data-tag],[data-tech],[data-view],[data-clear],[data-close],[data-wide],[data-hand],[data-dd-open],[data-ddk],[data-order],[data-unsearch],[data-again]');
       // One menu open at a time; its own button toggles it, a click anywhere else shuts it.
       const openOne = document.querySelector('#ixbMid .ixb-dd.is-open');
       if (t && t.dataset.ddOpen) {
@@ -1024,68 +1168,106 @@
       }
       if (openOne) shutMenu(openOne);
       if (!t || !t.closest('#ixBody')) return;
-      if (t.dataset.ddk !== undefined) { S[t.dataset.ddk] = t.dataset.ddv; mid(); writeHash(); return; }
+      if (t.dataset.ddk !== undefined) { S[t.dataset.ddk] = t.dataset.ddv; list(); writeHash(); return; }
+      // A second click on a column's heading gives the game's order back.
+      if (t.dataset.order) { S.sort = S.sort === t.dataset.order ? '' : t.dataset.order; list(); writeHash(); return; }
+      if (t.dataset.unsearch !== undefined) { S.q = ''; S.qf = ''; rail(); list(); writeHash(); $('ixbSearch').focus(); return; }
+      if (t.dataset.again) { D.again(t.dataset.again); return; }
+      if (S.q.trim() && t.closest('#ixbRail') && (t.dataset.home !== undefined || t.dataset.f)) {
+        // While something is typed the menu narrows the matches; the same family again, or the first line, widens them.
+        S.qf = t.dataset.f && S.qf !== t.dataset.f ? t.dataset.f : '';
+        list(); $('ixbMid').scrollTop = 0; writeHash(); return;
+      }
       if (t.dataset.home !== undefined) { openFamily(''); return; }
       if (t.dataset.close !== undefined) { closeCard(); return; }
-      if (t.dataset.wide !== undefined) { S.wide = S.wide ? '' : '1'; card(); writeHash(); return; }
+      if (t.dataset.wide !== undefined) { holdRow(() => { S.wide = S.wide ? '' : '1'; $('ixBody').classList.toggle('is-wide', Boolean(S.wide)); }); card(); writeHash(); return; }
       if (t.dataset.hand) { const h = t.dataset.hand; if (hands.has(h)) hands.delete(h); else hands.add(h); store(HANDS, [...hands]); rail(); return; }
-      if (t.dataset.qf !== undefined) { S.qf = t.dataset.qf; mid(); writeHash(); return; }
       if (t.dataset.f) {
         if (t.dataset.unfold) { hands.add(t.dataset.unfold); store(HANDS, [...hands]); }
         openFamily(t.dataset.f, t.dataset.s); return;
       }
       if (t.dataset.pick) { openCard(t.dataset.pick, t); return; }
-      if (t.dataset.tag) { if (S.tags.has(t.dataset.tag)) S.tags.delete(t.dataset.tag); else S.tags.add(t.dataset.tag); mid(); writeHash(); return; }
-      if (t.dataset.tech !== undefined) { S.tech = !S.tech; mid(); writeHash(); return; }
-      if (t.dataset.view) { S.view = t.dataset.view; mid(); writeHash(); return; }
-      if (t.dataset.clear !== undefined) { clearFilters(); mid(); writeHash(); }
+      if (t.dataset.tag) { if (S.tags.has(t.dataset.tag)) S.tags.delete(t.dataset.tag); else S.tags.add(t.dataset.tag); list(); writeHash(); return; }
+      if (t.dataset.tech !== undefined) { S.tech = !S.tech; list(); writeHash(); return; }
+      if (t.dataset.view) { S.view = t.dataset.view; list(); writeHash(); return; }
+      if (t.dataset.clear !== undefined) { clearFilters(); list(); writeHash(); }
     });
     page.addEventListener('change', e => {
       const t = e.target;
       if (!t.closest('#ixbMid')) return;
-      if (t.dataset.sel) { S[t.dataset.sel] = t.value; mid(); writeHash(); }
-      if (t.dataset.by !== undefined) { S.by = t.value; mid(); writeHash(); }
+      if (t.dataset.sel) { S[t.dataset.sel] = t.value; list(); writeHash(); }
+      if (t.dataset.by !== undefined) { S.by = t.value; list(); writeHash(); }
     });
     document.addEventListener('keydown', e => {
       if (!onIndex()) return;
       const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
       if (e.key === '/' && !typing) { e.preventDefault(); $('ixbSearch').focus(); $('ixbSearch').select(); return; }
       if (e.target.id === 'ixbSearch' && e.key === 'Enter' && S.q.trim() && searchFirst) { openCard(searchFirst); return; }
+      if (e.target.id === 'ixbSearch' && e.key === 'ArrowDown') {
+        const first = document.querySelector('#ixbList [data-pick], #ixbMid .ixb-hub button');
+        if (first) { e.preventDefault(); rove(first); first.focus(); }
+        return;
+      }
+      const dd = e.target.closest && e.target.closest('#ixbMid .ixb-dd');
+      if (dd && /^(Arrow(Down|Up)|Home|End)$/.test(e.key)) {
+        e.preventDefault();
+        if (!dd.classList.contains('is-open')) dd.querySelector('.ixb-dd-btn').click();
+        const rows = [...dd.querySelectorAll('.ixb-dd-menu > button:not(:disabled)')], at = rows.indexOf(e.target);
+        const to = e.key === 'Home' ? 0 : e.key === 'End' ? rows.length - 1 : at < 0 ? Math.max(0, rows.findIndex(x => x.classList.contains('is-on'))) : at + (e.key === 'ArrowDown' ? 1 : -1);
+        if (rows[to]) rows[to].focus();
+        return;
+      }
+      if (e.target.closest && e.target.closest('#ixbList [data-pick]') && /^(Arrow\w+|Home|End)$/.test(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        const to = stepRow(e.target.closest('[data-pick]'), e.key);
+        if (to) { e.preventDefault(); rove(to); to.focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); $('ixbSearch').focus(); }
+        return;
+      }
       if (e.key === 'Escape') {
         hideTip();
         const open = document.querySelector('#ixbMid .ixb-dd.is-open');
         if (open) { shutMenu(open); open.querySelector('.ixb-dd-btn').focus(); return; }
-        if (e.target.id === 'ixbSearch' && S.q) { S.q = ''; e.target.value = ''; writeHash(); mid(); railFams(); return; }
+        if (e.target.id === 'ixbSearch' && S.q) { S.q = ''; S.qf = ''; e.target.value = ''; writeHash(); rail(); list(); return; }
         if (S.open && !typing) closeCard();
       }
       // A bundled line is a div: Enter opens it like a button.
       if (e.key === 'Enter' && e.target.matches('div[data-pick]')) openCard(e.target.dataset.pick, e.target);
     });
     wireTip();
-    document.addEventListener('realmindex:card', e => followCard(e.detail.id));
+    let cardAt = '';
+    document.addEventListener('realmindex:card', e => { cardAt = e.detail.id; $('ixCard').dataset.at = cardAt; followCard(cardAt); });
+    $('ixCard').addEventListener('scroll', () => { if (cardAt) cardPlace.set(cardAt, $('ixCard').scrollTop); }, { passive: true });
     document.addEventListener('realmindex:loved', () => rail());
     // RealmEye's archive arrives after the page: places, roles, biomes, dungeon events.
     document.addEventListener('realmindex:realmeye', () => {
       readRecords(); buildDomains();
-      const typing = document.activeElement && document.activeElement.id === 'ixbSearch', top = $('ixbMid').scrollTop;
-      rail(); mid(); card();   // card(): a link to one of RealmEye's own records can be answered now
-      $('ixbMid').scrollTop = top;
-      if (typing) { const q = $('ixbSearch'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+      const top = $('ixbMid').scrollTop, placed = placeOpen();
+      rail(); list(); card();   // card(): a link to one of RealmEye's own records can be answered now
+      if (placed) { writeHash(); reveal(); } else backTo(top);
     });
     // Back and Forward, and a link from another tool (#index?open=...).
     window.addEventListener('hashchange', () => {
       if (!onIndex() || !/^#\/?index\b/.test(location.hash)) return;
+      keepPlaces();
+      const shut = S.open;
       readHash();
-      lastStep = ['f', 's', 'open'].map(k => S[k]).join('|');
-      rail(); mid(); card(); reveal();
+      lastStep = stepNow();
+      writeHash();                                        // a link to a card alone now says its family too
+      if (listKey() === drawnList) {
+        // Only the card changes: the list stays as it is, where it is.
+        holdRow(() => { $('ixBody').classList.toggle('has-card', IX.records.has(S.open)); if (!S.open) card(); });
+        markOpen();
+        if (S.open) card(); else if (shut) rove(document.querySelector('#ixbList [data-pick="' + CSS.escape(shut) + '"]'));
+        const row = S.open && document.querySelector('#ixbList [data-pick="' + CSS.escape(S.open) + '"]');
+        if (S.open && (!row || !inBox(row))) reveal();
+      } else {
+        rail(); list(); card();
+        backTo(listPlace.get(drawnList) || 0);
+        const row = S.open && document.querySelector('#ixbList [data-pick="' + CSS.escape(S.open) + '"]');
+        if (S.open && (!row || !inBox(row))) reveal();
+      }
+      cardBack();
     });
-    // The list's room decides its scale: 1 up to 900px wide, then larger, to half again on a wide screen.
-    new ResizeObserver(([e]) => {
-      if (!S.f && !S.q.trim()) fitStrips();
-      const k = Math.max(1, Math.min(1.5, e.contentRect.width / 900));
-      $('ixbMid').style.setProperty('--k', k.toFixed(3));
-      $('ixbMid').style.setProperty('--kt', (1 + (k - 1) * 0.5).toFixed(3));
-    }).observe($('ixbMid'));
+    new ResizeObserver(() => { if (!S.f && !S.q.trim()) fitStrips(); scaleList(); }).observe($('ixbMid'));
     new ResizeObserver(sizeCard).observe($('ixCard'));
     // The card is drawn and redrawn by its own module: its pictures are fitted once it has settled.
     let fitting = 0;
