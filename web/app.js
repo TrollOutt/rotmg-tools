@@ -4302,8 +4302,7 @@ function addTab() {
   clearResults();
   refresh();
   persistTabs();
-  // A new setup starts on the search over the items.
-  if (wall && !wall.hidden) $('wallSearch').focus();
+  focusWallSearch();
 }
 
 function closeTab(id) {
@@ -4503,6 +4502,11 @@ function clearItem() {
   state.lastCardItem = null;
   clearResults();
   refresh();
+  focusWallSearch();
+}
+/* Nothing chosen: the typing starts on the search. A finger would only get the keyboard over the items. */
+function focusWallSearch() {
+  if (wall && !wall.hidden && !window.matchMedia('(hover: none)').matches) $('wallSearch').focus();
 }
 
 function clearResults() {
