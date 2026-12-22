@@ -55,6 +55,9 @@ const state = {
   itemOptimizeGoal: 'dps',
   itemOptimizeSaid: '',
   itemOptimizeBlocked: '',
+  // What the last search gained, and the slots as they were before it.
+  itemOptimizeGain: null,
+  itemOptimizeUndo: null,
   itemOptimizeRunning: false,
   updateMade: null,   // when the update the data covers went out
   activeTab: null,
@@ -343,9 +346,9 @@ function cfg() {
 const ITEM_OPTIMIZER_GOALS = [
   { id: 'dps', say: 'Damage a second' },
   { id: 'stat:hp', say: 'Life' },
-  { id: 'stat:mp', say: 'Magic' },
+  { id: 'stat:mp', say: 'Mana' },
   { id: 'stat:att', say: 'Attack' },
-  { id: 'stat:def', say: 'Defence' },
+  { id: 'stat:def', say: 'Defense' },
   { id: 'stat:spd', say: 'Speed' },
   { id: 'stat:dex', say: 'Dexterity' },
   { id: 'stat:vit', say: 'Vitality' },
@@ -989,109 +992,76 @@ function renderItemOptimizer(config) {
   if (!card) return;
 
   card.hidden = !config.item;
-
   if (!config.item) return;
 
-  for (const button of
-    $('itemOptimizeGoals')
-      .querySelectorAll('[data-item-goal]')) {
-    button.classList.toggle(
-      'is-on',
-      button.dataset.itemGoal ===
-        state.itemOptimizeGoal
-    );
+  const goals = $('itemOptimizeGoals');
+  if (!goals.childElementCount) {
+    $('itemOptimizeTitle').textContent = 'Optimize for';
+    goals.setAttribute('role', 'group');
+    goals.setAttribute('aria-labelledby', 'itemOptimizeTitle');
+    goals.innerHTML = ITEM_OPTIMIZER_GOALS.map(goal =>
+      `<button type="button" class="tc-goal" data-item-goal="${goal.id}"${goal.id === 'dps'
+        ? ' title="A weapon is measured by its own damage. Other gear is measured by what it adds to a weapon fired with 75 ATT and 75 DEX, at 0 DEF."' : ''}>${tintedName(goal.say)}</button>`).join('');
+    $('itemOptimizeUndo').textContent = 'Undo';
+  }
+  for (const button of goals.children) {
+    const on = button.dataset.itemGoal === state.itemOptimizeGoal;
+    button.classList.toggle('is-on', on);
+    button.setAttribute('aria-pressed', String(on));
   }
 
   const run = $('itemOptimizeRun');
   const hint = $('itemOptimizeHint');
+  const visible = state.slots.slice(0, Number(config.slots) || 0);
+  const openCount = visible.filter(slot => !slot.locked).length;
 
-  const visible =
-    state.slots.slice(
-      0,
-      Number(config.slots) || 0
-    );
+  run.disabled = !config.slots || !config.type || !openCount
+    || state.itemOptimizeRunning || Boolean(state.itemOptimizeBlocked);
+  run.textContent = state.itemOptimizeRunning
+    ? (state.theory ? 'Optimizing...' : 'Loading...')
+    : state.itemOptimizeBlocked ? 'No improvement' : 'Optimize';
+  $('itemOptimizeUndo').hidden = !state.itemOptimizeUndo || state.itemOptimizeRunning;
 
-  const openCount =
-    visible.filter(slot => !slot.locked).length;
+  // One line beside the goals: what stands in the way, or what the search gained.
+  let said = '', warn = false;
+  if (state.itemOptimizeRunning) said = '';
+  else if (state.itemOptimizeSaid) { said = state.itemOptimizeSaid; warn = true; }
+  else if (!config.slots) said = 'Pick the rarity first.';
+  else if (!config.type) said = 'Pick the slot of the item first.';
+  else if (!openCount) { said = 'Every slot is marked On item.'; warn = true; }
+  else if (state.itemOptimizeBlocked) { said = state.itemOptimizeBlocked; warn = true; }
+  hint.classList.toggle('warn', warn);
+  hint.title = said;
+  hint.innerHTML = said ? tintedName(said) : optimizeGainHtml(state.itemOptimizeRunning ? null : state.itemOptimizeGain);
+}
 
-  const lockedCount =
-    visible.length - openCount;
-
-  const impossible =
-    !config.slots ||
-    !config.type ||
-    !openCount;
-
-  run.disabled =
-    impossible ||
-    state.itemOptimizeRunning ||
-    Boolean(state.itemOptimizeBlocked);
-
-  run.textContent =
-    state.itemOptimizeRunning
-      ? (state.theory ? 'Optimizing...' : 'Loading...')
-      : state.itemOptimizeBlocked
-        ? 'No improvement'
-        : 'Optimize';
-
-  hint.classList.remove('warn');
-
-  /*
-   * Optimization feedback reuses the existing hint line instead of adding a
-   * second row under the card. That keeps the whole page fixed vertically.
-   */
-  const optimizeSaid = state.itemOptimizeSaid || '';
-  const showOptimizeSaid =
-    state.itemOptimizeRunning ||
-    /^Selected /.test(optimizeSaid) ||
-    /could not be loaded/.test(optimizeSaid);
-
-  if (showOptimizeSaid) {
-    hint.textContent = optimizeSaid;
-    if (/could not be loaded/.test(optimizeSaid)) {
-      hint.classList.add('warn');
-    }
-
-  } else if (!state.theory) {
-    hint.textContent = '';
-
-  } else if (!config.slots) {
-    hint.textContent =
-      'Choose the rarity first so the optimizer knows how many slots it may fill.';
-
-  } else if (!config.type) {
-    hint.textContent =
-      'The item type is needed before its enchantments can be optimized.';
-
-  } else if (!openCount) {
-    hint.textContent =
-      'All ' +
-      visible.length +
-      ' enchantment slots are marked On item. Unlock at least one slot before optimizing another stat.';
-    hint.classList.add('warn');
-
-  } else if (state.itemOptimizeBlocked) {
-    hint.textContent =
-      state.itemOptimizeBlocked;
-    hint.classList.add('warn');
-
-  } else if (state.itemOptimizeGoal === 'dps') {
-    hint.textContent =
-      'Weapon DPS uses the real weapon. On other gear, DPS measures this item against a neutral 75 ATT / 75 DEX weapon at 0 DEF.';
-
-  } else {
-    hint.textContent =
-      lockedCount
-        ? lockedCount +
-          (lockedCount === 1
-            ? ' enchantment is'
-            : ' enchantments are') +
-          ' kept On item. The optimizer may use the other ' +
-          openCount +
-          (openCount === 1 ? ' slot.' : ' slots.')
-        : 'Only this item is optimized. All available slots may be replaced.';
-  }
-
+/* "1,240 → 1,515 +22%": the item without them, the item with them, at the tier the search counts on. */
+function optimizeGainHtml(gain) {
+  if (!gain) return '';
+  const figure = value => RealmI18n.number(gain.goal === 'dps' ? Math.round(value) : Math.round(value * 10) / 10);
+  return (gain.relative || !gain.from ? '' : `<span>${figure(gain.from)} → <b>${figure(gain.to)}</b></span>`)
+    + `<b class="slot-gain">${gain.said}</b><small>${gain.relative ? tintedName('on a 75 ATT, 75 DEX weapon, ') : ''}at tier IV</small>`;
+}
+/* Damage is a share, a stat is points. */
+function gainSaid(goalId, before, after) {
+  return goalId === 'dps'
+    ? (before > 0 ? `+${RealmI18n.number(Math.round((after / before - 1) * 1000) / 10)}%` : '')
+    : `+${RealmI18n.number(Math.round((after - before) * 10) / 10)}`;
+}
+/* Anything changed by hand: the figures and the way back are no longer true. */
+function forgetOptimize() {
+  state.itemOptimizeSaid = '';
+  state.itemOptimizeBlocked = '';
+  state.itemOptimizeGain = null;
+  state.itemOptimizeUndo = null;
+}
+function undoOptimize() {
+  const before = state.itemOptimizeUndo;
+  if (!before) return;
+  forgetOptimize();
+  before.forEach((slot, index) => Object.assign(state.slots[index], slot));
+  refresh();
+  $('itemOptimizeRun').focus();
 }
 
 function itemOptimizerGoal() {
@@ -1137,7 +1107,7 @@ async function optimizeItemRun(stale) {
 
   if (!state.theory) {
     state.itemOptimizeRunning = true;
-    state.itemOptimizeSaid = 'Loading build mechanics...';
+    state.itemOptimizeSaid = '';
     renderItemOptimizer(config);
 
     const theory = await ensureItemOptimizerTheory();
@@ -1147,7 +1117,7 @@ async function optimizeItemRun(stale) {
 
     if (!theory) {
       state.itemOptimizeSaid =
-        'Build mechanics could not be loaded. Try again.';
+        'The figures could not be loaded. Try again.';
       renderItemOptimizer(config);
       return;
     }
@@ -1175,8 +1145,6 @@ async function optimizeItemRun(stale) {
     lockedSlots.map(slot => slot.name);
 
   if (!openSlots.length) {
-    state.itemOptimizeSaid =
-      'Every slot is already marked On item.';
     renderItemOptimizer(config);
     return;
   }
@@ -1206,7 +1174,7 @@ async function optimizeItemRun(stale) {
   if (!candidates.length) {
     state.itemOptimizeSaid = '';
     state.itemOptimizeBlocked =
-      'No rollable enchantment is compatible with the enchantments marked On item. Unlock one of them, or choose another goal.';
+      'Nothing else can roll beside what is marked On item.';
 
     refresh();
     return;
@@ -1214,8 +1182,7 @@ async function optimizeItemRun(stale) {
 
   state.itemOptimizeBlocked = '';
   state.itemOptimizeRunning = true;
-  state.itemOptimizeSaid =
-    'Trying enchantment combinations...';
+  state.itemOptimizeSaid = '';
   renderItemOptimizer(config);
 
   await yieldToUi();
@@ -1237,7 +1204,6 @@ async function optimizeItemRun(stale) {
   };
 
   let beam = [best];
-  let looked = 1;
 
   /*
    * LIMIT bounds what survives each beam level, not how much work is needed
@@ -1280,7 +1246,6 @@ async function optimizeItemRun(stale) {
           branch.picked.concat(mod.name);
 
         const value = score(picked);
-        looked++;
 
         const next = {
           picked,
@@ -1327,29 +1292,32 @@ async function optimizeItemRun(stale) {
     best.picked
       .map(name => {
         const without =
-          best.picked.filter(
+          score(best.picked.filter(
             other => other !== name
-          );
+          ));
 
         return {
           name,
           loss:
             best.score -
-            score(without)
+            without,
+          said: gainSaid(goal.id, without, best.score)
         };
       })
       .sort((a, b) =>
         b.loss - a.loss ||
         a.name.localeCompare(b.name)
-      )
-      .map(one => one.name);
+      );
+
+  const before = state.slots.map(slot =>
+    ({ name: slot.name, locked: slot.locked, tiers: slot.tiers }));
 
   for (const slot of openSlots) {
     slot.name = '';
     slot.locked = false;
   }
 
-  ordered.forEach((name, index) => {
+  ordered.forEach(({ name }, index) => {
     if (openSlots[index]) {
       openSlots[index].name = name;
     }
@@ -1358,42 +1326,19 @@ async function optimizeItemRun(stale) {
   state.itemOptimizeRunning = false;
 
   if (ordered.length) {
-    state.itemOptimizeBlocked = '';
-    state.itemOptimizeSaid =
-      'Selected ' +
-      plural(
-        ordered.length,
-        'enchantment'
-      ) +
-      ' for ' +
-      goal.say +
-      ' · ' +
-      RealmI18n.number(looked) +
-      ' combinations tried.';
+    forgetOptimize();
+    state.itemOptimizeUndo = before;
+    state.itemOptimizeGain = {
+      from: baseScore, to: best.score, said: gainSaid(goal.id, baseScore, best.score),
+      // Damage of a robe or a ring is only ever a share of a weapon's: the bare figure would mislead.
+      relative: goal.id === 'dps' && !(item && item.hand === 'weapon' && item.shots && item.shots.length),
+      goal: goal.id, shares: new Map(ordered.map(one => [one.name, one.said]))
+    };
   } else {
+    // Nothing was found, so nothing that was asked for is lost.
+    before.forEach((slot, index) => Object.assign(state.slots[index], slot));
     state.itemOptimizeSaid = '';
-
-    const remaining =
-      openSlots.length;
-
-    const fixed =
-      lockedNames.length;
-
-    state.itemOptimizeBlocked =
-      'No compatible rollable enchantment improves ' +
-      goal.say.toLowerCase() +
-      ' in the ' +
-      remaining +
-      (remaining === 1
-        ? ' remaining slot.'
-        : ' remaining slots.') +
-      (fixed
-        ? ' The ' +
-          fixed +
-          (fixed === 1
-            ? ' enchantment marked On item stays fixed; unlock it if you want the optimizer to replace it.'
-            : ' enchantments marked On item stay fixed; unlock one if you want the optimizer to replace it.')
-        : '');
+    state.itemOptimizeBlocked = `Nothing improves ${goal.id === 'dps' ? 'damage' : goal.say} in the ${plural(openSlots.length, 'open slot')}.`;
   }
 
   refresh();
@@ -1518,6 +1463,7 @@ function drawSlots() {
   const config = cfg();
   const list = $('slotList');
   const visible = config.slots;
+  const shares = state.itemOptimizeGain ? state.itemOptimizeGain.shares : null;
   const hint = $('slotHint');
   // Silent unless there is something to say; see the markup.
   hint.hidden = true;
@@ -1554,7 +1500,7 @@ function drawSlots() {
       <button class="slot-pick" type="button" data-pick="${index}">
         ${mod ? enchantIconHtml(mod, 'slot-icon') : '<span class="slot-icon empty">+</span>'}
         <span class="slot-text">
-          <b${mod ? ` title="${html(mod.name)}"` : ''}>${mod ? tintedName(mod.name) : 'Choose an enchantment'}</b>
+          <b${mod ? ` title="${html(mod.name)}"` : ''}>${mod ? tintedName(mod.name) : 'Choose an enchantment'}${mod && shares && shares.get(mod.name) ? ` <i class="slot-gain" title="What it adds">${shares.get(mod.name)}</i>` : ''}</b>
           ${mod ? `<small title="${html(said)}">${tintedName(said)}</small>` : ''}
         </span>
       </button>
@@ -3376,6 +3322,8 @@ function midTabSwap() {
 }
 
 function hideResultCard(card) {
+  // One still waiting to come in must not: it would throw out the card that replaces it.
+  clearTimeout(card.revealTimer);
   if (card.hidden) return false;
   clearTimeout(card.swapTimer);
   if (midTabSwap()) {
@@ -3520,8 +3468,10 @@ function bind() {
     if (!goal) return;
 
     state.itemOptimizeGoal = goal.dataset.itemGoal;
-    state.itemOptimizeSaid = '';
-    state.itemOptimizeBlocked = '';
+    // The way back stays open: another goal changes nothing on the item.
+    const back = state.itemOptimizeUndo;
+    forgetOptimize();
+    state.itemOptimizeUndo = back;
     saveSetup();
     renderItemOptimizer(cfg());
   });
@@ -3529,6 +3479,7 @@ function bind() {
   $('itemOptimizeRun').addEventListener('click', () => {
     optimizeCurrentItem();
   });
+  $('itemOptimizeUndo').addEventListener('click', undoOptimize);
 
   $('slotList').addEventListener('click', event => {
     const pick = event.target.closest('[data-pick]');
@@ -3544,8 +3495,7 @@ function bind() {
     if (or) { openPicker(Number(or.dataset.or), true); return; }
     const drop = event.target.closest('[data-drop-member]');
     if (drop) {
-      state.itemOptimizeSaid = '';
-      state.itemOptimizeBlocked = '';
+      forgetOptimize();
       const slot = state.slots[Number(drop.dataset.dropMember) - 1];
       const keep = EnchantEngine.membersOf(state.data, slot.name).filter(name => name !== drop.dataset.member);
       slot.name = keep.length ? EnchantEngine.choiceGoal(state.data, keep) || '' : '';
@@ -3554,8 +3504,7 @@ function bind() {
     }
     const remove = event.target.closest('[data-remove]');
     if (remove) {
-      state.itemOptimizeSaid = '';
-      state.itemOptimizeBlocked = '';
+      forgetOptimize();
       const slot = state.slots[Number(remove.dataset.remove) - 1];
       slot.name = '';
       slot.locked = false;
@@ -3565,13 +3514,12 @@ function bind() {
     }
     const mode = event.target.closest('[data-mode]');
     if (mode) {
-      state.itemOptimizeSaid = '';
-      state.itemOptimizeBlocked = '';
       const slot = state.slots[Number(mode.dataset.slot) - 1];
       const wantLocked = mode.dataset.mode === 'locked';
       if (slot.locked === wantLocked) return;
       const chosen = state.data.byName.get(slot.name);
       if (wantLocked && chosen && chosen.choice) return;
+      forgetOptimize();
       const previous = slot.locked;
       slot.locked = wantLocked;
       const mod = state.data.byName.get(slot.name);
@@ -3634,8 +3582,7 @@ function bind() {
       return;
     }
     const slot = state.slots[state.picker.index - 1];
-    state.itemOptimizeSaid = '';
-    state.itemOptimizeBlocked = '';
+    forgetOptimize();
     if (state.picker.or) {
       // Ticking adds what the row stands for, unticking takes it out; the
       // dialogue stays open for the next one.
@@ -3994,7 +3941,7 @@ function applySetup(saved) {
     )
       ? saved.optimizeGoal
       : 'dps';
-  state.itemOptimizeSaid = '';
+  forgetOptimize();
   // refresh() drops anything the restored combination no longer allows.
 }
 
@@ -4529,8 +4476,7 @@ function closeGroup(id) {
 }
 
 function clearItem() {
-  state.itemOptimizeSaid = '';
-  state.itemOptimizeBlocked = '';
+  forgetOptimize();
   $('awakenedItem').value = '';
   $('rarity').value = '';
   $('itemType').value = '';
@@ -4548,6 +4494,7 @@ function clearResults() {
   for (const id of RESULT_CARDS) {
     const card = $(id);
     clearTimeout(card.swapTimer);
+    clearTimeout(card.revealTimer);
     card.classList.remove('entering', 'leaving');
   }
   $('artifactCard').hidden = false;
@@ -4589,8 +4536,7 @@ function chooseItem(name) {
 }
 
 function onFieldChange(element) {
-  state.itemOptimizeSaid = '';
-  state.itemOptimizeBlocked = '';
+  forgetOptimize();
   // Naming the item settles its slot, its dust and its alien base. Whatever
   // could not be worked out is left exactly as the user had it.
   if (element.id === 'awakenedItem') {

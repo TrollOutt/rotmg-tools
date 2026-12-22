@@ -362,6 +362,9 @@ html[data-ui-theme="slate"] .fame-tab-name:focus { outline: 2px solid var(--b-bl
 
 /* ---- Theory Crafting: the same furniture, at the page's own tight measure ---- */
 html[data-ui-theme="slate"] .tc-goal { color: var(--muted); }
+html[data-ui-theme="slate"] .tier-key.on { background: var(--b-raised); border-color: var(--b-line-2); }
+/* A stat keeps its colour when chosen, which a light pill would wash out. */
+html[data-ui-theme="slate"] .item-goals .tc-goal.is-on { background: var(--b-raised) !important; border-color: var(--b-ink) !important; color: var(--text-strong) !important; }
 html[data-ui-theme="slate"] .tc-dot { opacity: 1; }
 html[data-ui-theme="slate"] .tc-face { background: var(--b-raised); border: 0; }
 html[data-ui-theme="slate"] .tc-bar { background: var(--b-line); }

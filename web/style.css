@@ -3825,21 +3825,33 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
  * note and Optimize on the right; they wrap under each other when it has not.
  */
 #pageEnchant .layout > .enchant-optimizer { grid-column: 1 / -1; }
-.enchant-optimizer {
-  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 28px;
+.enchant-optimizer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 7px 8px 7px 14px; }
+.enchant-optimizer h2 { margin: 0; font-size: 14px; font-weight: 650; white-space: nowrap; }
+.item-goals { display: flex; flex-wrap: wrap; gap: 5px; }
+.item-goals .tc-goal { --tint: var(--accent); padding: 4px 10px; font-weight: 600; }
+.optimize-said { flex: 1 1 200px; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0 8px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.optimize-said.warn { display: block; text-align: right; font-size: 12.5px; color: var(--locked); }
+.optimize-said b { color: var(--title); }
+.optimize-said small { font-size: 11.5px; }
+.slot-gain, .optimize-said b.slot-gain { font-style: normal; font-weight: 700; font-size: .92em; color: var(--good); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.enchant-optimizer .tc-undo { padding: 5px 11px; }
+.enchant-optimizer .tc-run { padding: 6px 16px; }
+@media (max-width: 1040px) {
+  .item-goals { order: 1; flex: 1 1 100%; }
+  .enchant-optimizer { padding-bottom: 10px; }
 }
-.enchant-optimizer > header { flex: 0 0 100%; margin-bottom: 0; }
-.enchant-optimizer .tc-goals {
-  flex: 1 1 560px; min-width: 0; margin-bottom: 0;
-  flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 8px 22px;
+@media (max-width: 560px) {
+  .enchant-optimizer { padding: 8px 10px 10px; }
+  .enchant-optimizer h2 { flex: 1; }
+  .optimize-said { order: 2; flex: 1 1 100%; justify-content: flex-start; }
+  .optimize-said.warn { text-align: left; }
+  .optimize-said:empty { display: none; }
+  /* The status and the character share one line under the title. */
+  #pageEnchant .masthead-row { flex-wrap: nowrap; gap: 6px; }
+  #pageEnchant .masthead-row :is(.roster-pick-sub, .roster-pick:not(.is-joined) .roster-pick-look, .roster-gear-pick) { display: none; }
+  #pageEnchant .masthead-row .roster-pick { min-width: 0; flex: 0 1 auto; }
+  #pageEnchant .masthead-row .roster-pick-button { min-height: 32px; max-width: 100%; box-sizing: border-box; padding-left: 8px; }
 }
-.enchant-optimizer .tc-goal-row { flex: 0 0 auto; }
-.enchant-optimizer .tc-goal-row:last-child { flex: 1 1 320px; min-width: 0; }
-.enchant-optimizer .tc-calc-row {
-  flex: 1 1 380px; max-width: 620px; margin-top: 0; flex-wrap: nowrap; gap: 14px;
-}
-.enchant-optimizer #itemOptimizeHint { margin: 0; flex: 1 1 auto; min-width: 0; }
-.enchant-optimizer .tc-calc-row .tc-run { flex: none; }
 
 /*
  * What is asked for, the artifacts allowed and Explain these odds, inside the

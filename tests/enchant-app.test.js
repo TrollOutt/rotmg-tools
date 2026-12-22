@@ -81,4 +81,44 @@ const plain = value => JSON.parse(JSON.stringify(value));
   assert.deepEqual(shown([]), [true, true], 'APP-003 nothing to filter: no bar');
 }
 
+/* ------------------------------------------------------------------ *
+ * What a search gained: a share of damage, points of a stat           *
+ * ------------------------------------------------------------------ */
+{
+  const { gainSaid } = run([['function gainSaid(', '/* Anything changed by hand:']], 'gainSaid', { RealmI18n: { number: value => String(value) } });
+  assert.equal(gainSaid('dps', 1240, 1515), '+22.2%', 'APP-004 damage is said as a share');
+  assert.equal(gainSaid('stat:def', 25, 40), '+15', 'APP-004 a stat is said in points');
+  assert.equal(gainSaid('dps', 0, 10), '', 'APP-004 a share of nothing is not said');
+}
+
+/* ------------------------------------------------------------------ *
+ * A card on its way in gives up its turn when the other takes it back *
+ * ------------------------------------------------------------------ */
+{
+  const timers = new Map();
+  let next = 0, now = 1000;
+  const card = hidden => {
+    const has = new Set();
+    return { hidden, classList: { add: name => has.add(name), remove: (...names) => names.forEach(name => has.delete(name)), contains: name => has.has(name) } };
+  };
+  const cards = { artifactCard: card(false), planCard: card(true), buildPlan: {} };
+  const { beginResultSwap } = run([
+    ['const SWAP_OUT = 300;', 'const SWAP_IN = 420;'],
+    ["const RESULT_CARDS = ['artifactCard', 'planCard'];", 'async function runCalculation('],
+  ], 'beginResultSwap', {
+    $: id => cards[id], state: {}, goalCount: config => config.goals, Date: { now: () => now },
+    setTimeout: (what, wait) => { timers.set(++next, { what, at: now + wait }); return next; }, clearTimeout: id => timers.delete(id)
+  });
+  const pass = ms => {
+    now += ms;
+    for (const [id, timer] of [...timers].sort((a, b) => a[1].at - b[1].at)) if (timers.has(id) && timer.at <= now) { timers.delete(id); timer.what(); }
+  };
+  beginResultSwap({ goals: 4 });
+  pass(100);
+  beginResultSwap({ goals: 1 });
+  for (let step = 0; step < 10; step++) pass(100);
+  assert.deepEqual([cards.artifactCard.hidden, cards.planCard.hidden], [false, true],
+    'APP-005 undone while the plan was on its way in: the table is back, and no empty plan over it');
+}
+
 console.log('enchant calculator page contract: ok');
