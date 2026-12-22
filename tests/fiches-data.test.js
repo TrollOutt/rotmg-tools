@@ -181,6 +181,7 @@ function direct(sources, extra = {}) {
   assert.deepEqual(plain(set({ steps: { 2: { ATT: 5, SPD: 10 }, 3: { MAXHP: 30, ATT: 5 }, 4: { MAXHP: 55 } } })),
     { from: 2, full: 4, sum: { ATT: 10, SPD: 10, MAXHP: 85 } });
   assert.deepEqual(plain(set({})), { from: 0, full: 0, sum: {} });
+  assert.deepEqual(plain(set({ pieces: ['a', 'b', 'c'], steps: { 2: { ATT: -20 }, 3: { VIT: -20 }, 4: { DEF: -20 } } })), { from: 2, full: 3, sum: { ATT: -20, VIT: -20 } }, 'three pieces never reach a fourth step');
   // An event's creatures: those with a mark, those of its waves, once each, with or without a card of their own.
   assert.equal(crowd({ spawns: [{ id: 'enemy:a' }, { name: 'No card' }], waves: [{ enemies: [{ id: 'enemy:a' }, { id: 'enemy:b' }] }] }).size, 3);
   const retry = direct(undefined, { fetchForge: () => Promise.resolve(incoming) }); await flush();

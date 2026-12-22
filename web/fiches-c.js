@@ -2344,7 +2344,7 @@
     const card = (into, pic, title, sub, id, piece) => { const one = { pic, title, sub, id, of: piece ? [piece] : [] }; into.push(one); return one; };
     const draw = c => (c.id ? '<button type="button" class="ix-jump pg-src" data-open="' + esc(c.id) + '">' : '<div class="pg-src is-plain">')
       + '<span class="pg-src-pic">' + c.pic + '</span><span class="pg-src-t"><b>' + c.title + '</b>'
-      + (c.of.length ? '<span class="pg-src-who">' + c.of.map(p => art(p, 20)).join('') + '</span>' : '')
+      + (c.of.length ? '<span class="pg-src-who">' + c.of.slice(0, 8).map(p => art(p, 20)).join('') + (c.of.length > 8 ? '<small>+' + (c.of.length - 8) + '</small>' : '') + '</span>' : '')
       + (c.sub && !c.of.length ? '<small>' + c.sub + '</small>' : '') + '</span>' + (c.id ? '</button>' : '</div>');
     const seen = new Map();
     // Said already: not drawn twice, but the piece it was found for is noted.
@@ -2810,7 +2810,9 @@
   /* The steps of a set, added up: from how many worn, up to how many, and what they come to together. */
   const WORN = { 2: 'Two', 3: 'Three', 4: 'Four' };
   function setSteps(r) {
-    const steps = Object.entries(r.steps || {}).sort((a, b) => a[0] - b[0]), sum = {};
+    // A step past the pieces there are is out of reach: the client writes a fourth for the three Heirlooms.
+    const most = (r.pieces || []).length || Infinity;
+    const steps = Object.entries(r.steps || {}).filter(([k]) => +k <= most).sort((a, b) => a[0] - b[0]), sum = {};
     for (const [, adds] of steps) for (const [k, v] of Object.entries(adds)) sum[k] = (sum[k] || 0) + v;
     return { from: steps.length ? +steps[0][0] : 0, full: steps.length ? +steps[steps.length - 1][0] : 0, sum };
   }
