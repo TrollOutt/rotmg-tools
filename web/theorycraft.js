@@ -4259,13 +4259,17 @@ const TINT = {
   }
   /* What was asked for, with that build worn now: the figure, and how far it is from the build on screen. */
   function gainOf(measure, other) {
-    const lead = measure.goals[0].goal;
-    const share = measure.change(other), much = percent(share);
-    return { share, now: sayGoal(lead, scoreOf(other, lead)),
-      tone: Math.abs(share) < 0.0005 ? 'same' : share > 0 ? 'up' : 'down',
-      // From next to nothing, a per cent has four digits and says less than the figure beside it.
-      says: Math.abs(share) < 0.0005 ? '=' : share >= 10 ? '×' + RealmI18n.number(Math.round(share + 1)) : (share > 0 ? '+' : '-') + much };
+    const lead = measure.goals[0].goal, score = scoreOf(other, lead);
+    const share = measure.change(other);
+    return { share, value: reach(lead, score), now: sayGoal(lead, score),
+      tone: Math.abs(share) < 0.0005 ? 'same' : share > 0 ? 'up' : 'down', says: gainSays(measure, share) };
   }
+  // From next to nothing, a per cent has four digits and says less than the figure beside it; from nothing there is none.
+  const gainSays = (measure, share) => (Math.abs(share) < 0.0005 ? '=' : measure.now.every(value => !value) ? 'from 0'
+    : share >= 10 ? '×' + RealmI18n.number(Math.round(share + 1)) : (share > 0 ? '+' : '-') + percent(share));
+  // The better first; of two as far from the build on screen - all of them, from a build that reaches nothing - the higher figure.
+  const byGain = (a, b) => (Math.abs(b.share - a.share) > 1e-9 ? b.share - a.share
+    : Math.abs(b.value - a.value) > 1e-9 ? b.value - a.value : 0);
 
   /* How the list was last read: kept while the page is open, like the folded groups. */
   const pickList = { sort: 'best', kinds: new Set(), mine: false, inside: false };
@@ -4319,16 +4323,14 @@ const TINT = {
       const next = { ...worn, ench: worn.ench.map((id, i) => (i === at ? mine.id : id)) };
       const gain = gainOf(measure, { ...build, gear: { ...build.gear, [hand]: next } });
       const on = mine.id === worn.ench[at];
-      brings.set(mod.name, { says: on ? 'worn' : gain.says, tone: on ? 'worn' : gain.tone, share: gain.share,
+      brings.set(mod.name, { says: on ? 'worn' : gain.says, tone: on ? 'worn' : gain.tone, share: gain.share, value: gain.value,
         title: measure.goals.map(one => one.goal.say).join(' + ') + ' with it in this slot' });
     }
-    const share = mod => (brings.has(mod.name) ? brings.get(mod.name).share : -Infinity);
+    const none = { share: -1e9, value: 0 }, said = mod => brings.get(mod.name) || none;
     // Of two that bring the same, the one in the slot, then the one that does something to a stat.
-    const rank = mod => { const said = brings.get(mod.name), mine = said && charmFor(mod.name, worn.name);
-      return !said ? 3 : said.tone === 'worn' ? 0 : mine.worn ? 1 : 2; };
+    const rank = mod => (!brings.has(mod.name) ? 3 : said(mod).tone === 'worn' ? 0 : charmFor(mod.name, worn.name).worn ? 1 : 2);
     return {
-      candidates: pool.map((mod, i) => [mod, i]).sort((a, b) => (Math.abs(share(b[0]) - share(a[0])) > 1e-9 ? share(b[0]) - share(a[0]) : 0)
-        || rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([mod]) => mod),
+      candidates: pool.map((mod, i) => [mod, i]).sort((a, b) => byGain(said(a[0]), said(b[0])) || rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([mod]) => mod),
       gain: name => brings.get(name)
     };
   }
@@ -4472,8 +4474,7 @@ const TINT = {
       && !(one.ban && build.banned && build.banned[one.id]));
     if (!picking.ranked) return rows;
     return pickList.sort === 'best'
-      ? rows.sort((a, b) => (Math.abs(b.gain.share - a.gain.share) > 1e-9 ? b.gain.share - a.gain.share : 0)
-        || !!b.worn - !!a.worn || b.tier - a.tier || a.order - b.order)
+      ? rows.sort((a, b) => byGain(a.gain, b.gain) || !!b.worn - !!a.worn || b.tier - a.tier || a.order - b.order)
       : rows.sort((a, b) => b.tier - a.tier || a.order - b.order);
   }
 
@@ -5258,17 +5259,17 @@ const TINT = {
       for (const one of searchItems(hand, state.klass, state, lead)) {
         if (one.name === state.gear[hand].name) continue;
         const next = wearing(state, hand, one.name);
-        const share = measure.change(next);
-        if (share > 0.0005) mine.push({ hand, name: one.name, share, state: next, drops: dropZones(one.name).length > 0 });
+        const { share, value, says } = gainOf(measure, next);
+        if (share > 0.0005) mine.push({ hand, name: one.name, share, value, says, drops: dropZones(one.name).length > 0 });
       }
-      mine.sort((a, b) => (Math.abs(b.share - a.share) > 1e-9 ? b.share - a.share : b.drops - a.drops));
+      mine.sort((a, b) => byGain(a, b) || b.drops - a.drops);
       for (const one of mine) {
         const same = found.filter(had => had.hand === hand);
         if (same.length === 2) break;
-        if (!same.some(had => Math.abs(had.share - one.share) < 1e-9)) found.push(one);
+        if (!same.some(had => !byGain(had, one))) found.push(one);
       }
     }
-    return found.sort((a, b) => b.share - a.share);
+    return found.sort(byGain);
   }
 
   /*
@@ -5303,14 +5304,13 @@ const TINT = {
         const worn = build.gear[one.hand].name;
         const zones = dropZones(one.name);
         const slot = (HANDS.find(([hand]) => hand === one.hand) || [])[1] || one.hand;
-        const gain = one.share >= 10 ? '×' + RealmI18n.number(Math.round(one.share + 1)) : '+' + percent(one.share);
         const picture = (name, side) => {
           const item = name && data.byItem[name];
           return (item && item.icon && indexIcon(item.icon, side, '')) || '';
         };
-        return '<span class="tc-next-one"><span class="tc-alts-tag" aria-hidden="true">' + esc(slot) + ' <u>' + gain + '</u></span>'
+        return '<span class="tc-next-one"><span class="tc-alts-tag" aria-hidden="true">' + esc(slot) + ' <u>' + one.says + '</u></span>'
           + '<button type="button" class="tc-next-wear" data-next="' + i + '" title="'
-          + esc(one.name + (worn ? ' in the place of ' + worn : '') + '\nclick to wear it') + '" aria-label="' + esc(slot + ': ' + one.name + ' ' + gain) + '">'
+          + esc(one.name + (worn ? ' in the place of ' + worn : '') + '\nclick to wear it') + '" aria-label="' + esc(slot + ': ' + one.name + ' ' + one.says) + '">'
           + '<span class="tc-alts-cell ' + gradeOf(one.name) + '">' + picture(one.name, 28) + '</span>'
           + (worn ? '<span class="tc-next-was" aria-hidden="true">' + picture(worn, 16) + '</span>' : '')
           + '</button>'
