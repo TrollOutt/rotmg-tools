@@ -450,18 +450,19 @@ async function run() {
       if (page === 'index') head.after(mid);
       const ids = { pageIndex: host, pageTheory: host, pagePets: host, ixbMid: page === 'index' ? mid : null };
       const errors = [];
+      const focused = [];
       let routed = 0;
       const context = {
         PAGES: { index: 'pageIndex', theory: 'pageTheory', pets: 'pagePets', home: 'pageHome' },
         $: id => ids[id] || null,
-        document: { body: { dataset: { page } }, createElement: tag => element(tag) },
+        document: { body: { dataset: { page } }, createElement: tag => Object.assign(element(tag), { focus() { focused.push(tag); } }) },
         console: { error: error => errors.push(error) },
         routeFromHash: () => { routed++; },
         ...here
       };
       vm.createContext(context);
       vm.runInContext(app.slice(begin, end), context);
-      return { context, host, head, waiting, errors, routed: () => routed };
+      return { context, host, head, waiting, errors, focused, routed: () => routed };
     };
 
     for (const [page, name] of [['index', 'The Index'], ['theory', 'Theory Crafting'], ['pets', 'The Pet Fame Calculator']]) {
@@ -481,6 +482,12 @@ async function run() {
       assert.equal(again.textContent, 'Try again');
       again.listeners.click();
       assert.equal(t.routed(), 1, 'Try again asks for the page again');
+      // Refused again: the keyboard is on the new button, not back at the top of the page. An arrival never takes it.
+      t.context.document.activeElement = t.context.document.body;
+      assert.equal(t.focused.length, 0);
+      failed(new Error('again'));
+      failed(new Error('the second route of the same click'));
+      assert.deepEqual(t.focused, ['button']);
       vm.runInContext(`clearLateToolFailure('${page}')`, t.context);
       assert.equal(t.host.querySelector('.late-failed'), null, 'a new attempt puts the note away');
       assert.equal(t.waiting.hidden, false);

@@ -6103,6 +6103,7 @@ const LATE_TOOLS = {
   theory: { name: 'Theory Crafting', here: () => typeof TheoryCraft !== 'undefined' },
   pets: { name: 'The Pet Fame Calculator', here: () => typeof PetFame !== 'undefined' }
 };
+let askedAgain = '';
 function lateToolFailed(page) {
   return error => {
     console.error(error);
@@ -6125,11 +6126,14 @@ function lateToolFailed(page) {
     again.className = 'link-button';
     again.textContent = 'Try again';
     // showPage puts the note away and asks for the scripts again.
-    again.addEventListener('click', () => { if (document.body.dataset.page === page) routeFromHash(); });
+    again.addEventListener('click', () => { if (document.body.dataset.page === page) { askedAgain = page; routeFromHash(); } });
     const still = document.createElement('i');
     still.className = 'late-failed-hero';
     still.setAttribute('aria-hidden', 'true');
     note.replaceChildren(still, tool.name + ' could not be loaded. Check your connection, then ', again, '.');
+    // Asked by keyboard and refused again: the button under the finger is the new one.
+    if (askedAgain === page && document.activeElement === document.body) again.focus();
+    askedAgain = '';
     return false;
   };
 }

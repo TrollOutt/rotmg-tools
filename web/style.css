@@ -342,6 +342,7 @@ body[data-page="home"][data-home="ring"].globe-wide .home-snake { display: none;
   background: rgb(var(--panel-rgb) / .85);
 }
 .late-failed .link-button { font-size: inherit; }
+.late-failed .link-button:not(:hover) { color: var(--text); }   /* what there is to do, brighter than what went wrong */
 /* Whoever was walking (below), stopped where they stood. */
 .late-failed-hero {
   display: inline-block; width: 32px; height: 32px; margin: -6px 10px -6px 0; vertical-align: middle;
