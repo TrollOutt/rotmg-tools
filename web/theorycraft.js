@@ -3302,12 +3302,15 @@ const TINT = {
     let on = mark === null ? 50 : mark;
     const rest = () => { if (mark === null) { dots.innerHTML = ''; tip.hidden = true; } else put(mark, false); };
     rest();
-    svg.addEventListener('pointermove', event => {
+    const pointAt = event => {
       const spot = svg.getBoundingClientRect();
       on = Math.max(0, Math.min(GRAPH_MOST, (event.clientX - spot.left - pad.l) / (wide - pad.l - pad.r) * GRAPH_MOST));
       put(on, true);
-    });
-    svg.addEventListener('pointerleave', rest);
+    };
+    // A finger only touches: what it asked for stays when it leaves, until it touches something else.
+    svg.addEventListener('pointerdown', pointAt);
+    svg.addEventListener('pointermove', pointAt);
+    svg.addEventListener('pointerleave', event => { if (event.pointerType !== 'touch') rest(); });
     svg.addEventListener('focus', () => { if (svg.matches(':focus-visible')) put(on, true); });
     svg.addEventListener('blur', rest);
     svg.addEventListener('keydown', event => {
