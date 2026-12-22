@@ -100,6 +100,19 @@ assert.equal(ambrosia.fp, 5000);
 assert.equal(ambrosia.gold, 1000);
 for (const file of ['pets.png', 'foods.png']) assert(fs.existsSync(path.join(root, 'web', 'assets', 'pets', file)), file + ' is next to the page');
 
+/* The eggs and the yard, under the food on its sheet: node tools/build-pet-yard.js puts them back when a build has not. */
+{
+  const { height } = require(path.join(root, 'tools', 'png.js')).readPng(fs.readFileSync(path.join(root, 'web', 'assets', 'pets', 'foods.png')));
+  const { cell, cols, list } = D.foods, cells = height / cell * cols, Y = D.yard;
+  const there = (bit, name) => assert(Array.isArray(bit) && bit[0] >= list.length && bit[0] < cells && bit[1] <= cell && bit[2] <= cell, name + ' is on the sheet');
+  for (const family of new Set(D.pets.list.map(p => p.f))) {
+    assert.equal(Y.eggs[family].length, 4, family + ' has an egg of each rarity but Divine');
+    Y.eggs[family].forEach((bit, k) => there(bit, E.RARITY[k] + ' ' + family + ' egg'));
+  }
+  there(Y.dummy, 'the dummy'); there(Y.gate, 'the pet yard portal');
+  [...Y.ground, ...Y.props, ...Y.hero.idle, ...Y.hero.walk].forEach((bit, i) => there(bit, 'yard picture ' + i));
+}
+
 /* A fusion eats a second pet, and the road pays for it: sixteen Common eggs under one Divine. */
 {
   const food = { fp: 750, gold: 0 }, from = { k: 0, fp: 0 }, to = { k: 4, fp: road[4].fp };
@@ -115,6 +128,22 @@ for (const file of ['pets.png', 'foods.png']) assert(fs.existsSync(path.join(roo
   const whole = E.bill(road, from, to, { food: exact, all: true }), a = E.bill(road, from, mid, { food: exact, all: true }), b = E.bill(road, mid, to, { food: exact, all: true });
   assert(Math.abs(a.fuse + b.fuse - whole.fuse) < 1 && Math.abs(a.fp + b.fp - whole.fp) < 1);
   assert.equal(E.bill(road, from, to, { food, yard: 4 }).yard, 0, 'a yard already owned is not paid again');
+}
+
+/* A character's own pet starts where it stands: what it has passed costs nothing, its own levels shorten the stage it is in. */
+{
+  const own = E.roadOf(2, [70, 50, 0], 3), food = { fp: 750, gold: 0 }, to = { k: 4, fp: own[4].fp };
+  assert.deepEqual(own.map(g => Boolean(g.past)), [true, true, false, false, false]);
+  assert.deepEqual(own[2].start, [70, 50, 0], 'the road starts from its real levels');
+  assert.equal(own[2].fp, E.fpTo(1, 50, 70), 'only the 2nd ability is left to feed');
+  const alone = E.bill(own, { k: 2, fp: 0 }, to, { food }), all = E.bill(own, { k: 2, fp: 0 }, to, { food, all: true, std: road });
+  assert.equal(alone.fuse, E.FUSE[2].fame + E.FUSE[3].fame);
+  assert.equal(alone.yard, E.YARD[3].fame + E.YARD[4].fame, 'the yard it was fused in is behind it');
+  // The other Rare and the other Legendary still come from Common eggs, four and eight of them: three fusions and seven.
+  assert.equal(all.fuse - alone.fuse, (2 * 525 + 1750) + (4 * 525 + 2 * 1750 + 7000));
+  const maxed = E.roadOf(4, [100, 100, 100], 3);
+  assert.equal(maxed[4].fp, 0, 'a maxed Divine has nothing left');
+  assert.equal(E.bill(road, { k: 0, fp: 0 }, { k: 1, fp: .01 }, { food }).items, Math.ceil(road[0].fp / 750), 'a point just past a fusion is not one more item to buy');
 }
 
 /* The food ranked first in gold is the one that makes the rest of the road cheapest, fees and all. */

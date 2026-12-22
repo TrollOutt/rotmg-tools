@@ -137,7 +137,10 @@ var PetFame = (function () {
   // The scale that draws a pet `target` pixels tall, so an 8, 16 or 32 pixel sprite all come out
   // the same size. A whole number when one is close, so most pixels stay square.
   const petScale = (p, target) => { const k = target / spriteSize(p), w = Math.round(k); return w >= 1 && Math.abs(k - w) / k < .15 ? w : k; };
+  // Drawing a picture that failed to load throws, and would take the whole page down with it: nothing is drawn instead.
+  const drawable = img => img.complete && img.naturalWidth > 0;
   function drawPet(ctx, p, i, x, y, k, flip) {
+    if (!drawable(petSheet)) return;
     const cell = p.c + i, sx = (cell % A.cols) * A.cell, sy = Math.floor(cell / A.cols) * A.cell + (A.cell - p.ht);
     ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (flip) ctx.scale(-1, 1);
     ctx.drawImage(petSheet, sx, sy, p.fw[i], p.ht, Math.round(-body(p) / 2 * k), -p.ht * k, p.fw[i] * k, p.ht * k);
@@ -163,6 +166,7 @@ var PetFame = (function () {
    * each stood at the bottom left of its cell. Drawn by its feet, `k` screen pixels to one of its own.
    */
   function drawBit(g, [i, w, h], x, y, k, flip) {
+    if (!drawable(foodSheet)) return;
     g.save(); g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1);
     g.drawImage(foodSheet, (i % F.cols) * F.cell, Math.floor(i / F.cols) * F.cell + F.cell - h, w, h, Math.round(-w / 2 * k), -h * k, w * k, h * k);
     g.restore();
@@ -282,6 +286,7 @@ var PetFame = (function () {
       });
       list.appendChild(grid);
     });
+    if (!n) list.innerHTML = '<p class="none">No pet matches.</p>';
     markPets();
     const again = held && [...list.querySelectorAll('.fam')].find(b => b.dataset.family === held);
     if (again) again.focus({ preventScroll: true });

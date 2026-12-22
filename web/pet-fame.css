@@ -73,6 +73,7 @@ html[data-ui-nav="menu"] #pagePets:not([hidden]) { padding-top: 60px; }
 #pagePets .fam .tw { flex: none; width: 1em; text-align: center; color: var(--dim); font-size: var(--xs); transition: transform .12s; }
 #pagePets .fam.open .tw { transform: rotate(90deg); }
 #pagePets .fam.cur { color: var(--locked); }
+#pagePets .none { margin: 10px 6px; color: var(--muted); font-size: var(--sm); }
 /* The pets as pictures: the same cell as Theory Crafting's targets (a square well, an amber glow for the one picked). */
 #pagePets .pf-tiles { flex: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; padding: 5px 2px 6px; }
 #pagePets .pf-tile { position: relative; display: inline-flex; align-items: center; justify-content: center; aspect-ratio: 1; padding: 0; cursor: pointer; min-width: 0; overflow: hidden;
