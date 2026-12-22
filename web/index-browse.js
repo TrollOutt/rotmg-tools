@@ -85,6 +85,7 @@
   };
 
   function readRecords() {
+    narrowWords = null;
     IX.records = D.all;
     IX.list = [...D.all.values()].filter(r => !r.folded);
     IX.slots = D.slots || {};
@@ -332,12 +333,40 @@
   const isKind = families.isKind;
 
   /* Search owns its name cache; the catalogue and classifiers stay live here. */
-  IX.search = IndexSearch.createSearch({
+  const searcher = IndexSearch.createSearch({
     getRecords: () => IX.list,
     isTechnical: r => IX.isTechnical(r),
     kindSay: r => IX.kindSay(r),
-    isGear: r => IX.isGear(r)
-  }).search;
+    isGear: r => IX.isGear(r),
+    getNarrows: () => narrows(),
+    compare: (a, b) => (handAt(a) - handAt(b)) || (a.slot || 99) - (b.slot || 99) || bestTier(b) - bestTier(a) || String(a.name).localeCompare(b.name)
+  });
+  IX.search = searcher.search;
+  // What the page asks: the same matching, with the words that name a tier, a kind of gear or a class read as such.
+  IX.ask = searcher.ask;
+  const handAt = r => ['weapon', 'ability', 'armor', 'ring'].indexOf(r.hand) + 1 || 9;
+  const bestTier = r => (r.tier !== undefined ? r.tier : L(r).includes('UT') ? 15 : L(r).includes('ST') ? 16 : 0);
+  /** The words a player types for a property: "ut", "t14", "ring", "armour", "wizard". */
+  let narrowWords = null;
+  function narrows() {
+    if (narrowWords) return narrowWords;
+    const out = new Map(), gear = test => r => IX.isGear(r) && test(r);
+    for (const t of TIERS) out.set(/\d/.test(t) ? 't' + t : t.toLowerCase(), { say: tierSay(t), sort: 'tier', id: t, test: r => (IX.isGear(r) && tierOf(r) === t) || (t === 'ST' && r.kind === 'set') });
+    for (const [slot, [say]] of Object.entries(IX.slots)) {
+      const one = { say, sort: 'slot', id: slot, test: gear(r => String(r.slot) === slot) };
+      out.set(say.toLowerCase().split(' ')[0], one);
+    }
+    for (const [other, word] of [['staves', 'staff'], ['helmet', 'helm']]) if (out.has(word)) out.set(other, out.get(word));
+    for (const [hand, words] of [['weapon', ['weapon']], ['ability', ['ability', 'abilities']], ['armor', ['armor', 'armour']]]) {
+      const one = { say: HAND_SAY[hand], sort: 'hand', id: hand, test: gear(r => r.hand === hand) };
+      for (const w of words) out.set(w, one);
+    }
+    for (const id of IX.domain('classes').ids) {
+      const c = IX.records.get(id);
+      out.set(String(c.name).toLowerCase(), { say: c.name, sort: 'class', id, test: r => r.kind === 'set' ? setClass(r) === id : IX.isGear(r) && classHolds(id, r) });
+    }
+    return narrowWords = out;
+  }
 
   /* Shared display classifiers remain live; selection and options own no UI state. */
   const filterModel = IndexFilter.createFilter({
@@ -607,26 +636,53 @@
     const box = $('ixbRail');
     const searching = Boolean(S.q.trim());
     const fav = [...loved()].filter(id => IX.records.has(id));
-    box.innerHTML = '<input class="ixb-find" id="ixbSearch" type="search" aria-label="Search" aria-keyshortcuts="/" placeholder="Search everything…  ( / )" value="' + esc(S.q) + '" autocomplete="off">'
-      + '<div class="ixb-fams"><button type="button" class="ixb-fam is-home' + (!S.f && !searching ? ' is-on' : '') + '" data-home title="Every family at a glance">'
-      + '<span class="ixb-homeglyph">⌂</span><b>Overview</b><small></small></button>'
-      + ORDER.map(id => IX.domain(id)).map(d => {
-        const on = S.f === d.id && !searching;
-        return '<button type="button" class="ixb-fam' + (on ? (S.s ? ' is-in' : ' is-on') : '') + '" data-f="' + d.id + '">' + IX.art(IX.records.get(d.pic), 26)
-          + '<b>' + esc(d.title) + '</b><small>' + n0(d.ids.length) + '</small></button>'
-          + (on && d.groups.length > 1 ? subsOf(d) : '');
-      }).join('') + '</div>'
-      + (fav.length ? '<div class="ixb-foot"><div class="ixb-h">★ Favourites <small>' + fav.length + '</small></div><div class="ixb-mini">'
-        + fav.map(id => { const r = IX.records.get(id); return '<button type="button" data-pick="' + esc(id) + '" title="' + esc(r.said || r.name) + '">' + IX.art(r, 16) + '<span>' + esc(r.said || r.name) + '</span></button>'; }).join('')
-        + '</div></div>' : '');
+    refocus(box, () => {
+      const open = !searching && S.f && IX.domain(S.f), subs = open && open.groups.length > 1 ? subsOf(open) : '';
+      box.innerHTML = '<input class="ixb-find" id="ixbSearch" type="search" aria-label="Search" aria-keyshortcuts="/" placeholder="Search everything…' + (innerWidth > 760 ? '  ( / )' : '') + '" value="' + esc(S.q) + '" autocomplete="off">'
+        + '<div class="ixb-fams"><button type="button" class="ixb-fam is-home" data-home title="Every family at a glance">'
+        + '<span class="ixb-homeglyph">⌂</span><b>Overview</b><small></small></button>'
+        + ORDER.map(id => IX.domain(id)).map(d => '<button type="button" class="ixb-fam" data-f="' + d.id + '">' + IX.art(IX.records.get(d.pic), 26)
+          + '<b>' + esc(d.title) + '</b><small></small></button>' + (d === open ? subs : '')).join('')
+        // What matches a search and belongs to no family: shown while there is some.
+        + '<button type="button" class="ixb-fam is-rest" data-f="tech" hidden><span class="ixb-homeglyph">⚙</span><b>Technical objects</b><small></small></button>'
+        + '<button type="button" class="ixb-fam is-rest" data-f="other" hidden><span class="ixb-homeglyph">…</span><b>Other</b><small></small></button></div>'
+        // On a phone the families are a strip, and the open one's sections a second strip under it.
+        + (subs ? '<div class="ixb-strip2">' + subs + '</div>' : '')
+        + (fav.length ? '<div class="ixb-foot"><div class="ixb-h">★ Favourites <small>' + fav.length + '</small></div><div class="ixb-mini">'
+          + fav.map(id => { const r = IX.records.get(id); return '<button type="button" data-pick="' + esc(id) + '" title="' + esc(r.said || r.name) + '">' + IX.art(r, 16) + '<span>' + esc(r.said || r.name) + '</span></button>'; }).join('')
+          + '</div></div>' : '');
+    });
     const q = $('ixbSearch');
-    q.addEventListener('input', () => { S.q = q.value; S.qf = ''; writeHash(); mid(); railFams(); });
+    q.addEventListener('input', () => { S.q = q.value; S.qf = ''; writeHash(); list(); $('ixbMid').scrollTop = 0; });
+    railFams();
+    // A strip starts at its left edge: the open family is brought into it.
+    if (innerWidth <= 760) for (const strip of box.querySelectorAll('.ixb-fams, .ixb-strip2 .ixb-subs')) {
+      const on = strip.querySelector(':scope > .is-on, :scope > .is-in, :scope .ixb-sub.is-on');
+      if (on) strip.scrollLeft = on.offsetLeft - strip.offsetLeft - 40;
+    }
   }
-  // While typing, only the family highlight changes: the box keeps its focus.
+  /*
+   * The families as they stand: how many each holds, or - while something is
+   * typed - how many of its members match, the ones with none faded. Written
+   * in place, so the box being typed in keeps its focus.
+   */
   function railFams() {
-    const searching = Boolean(S.q.trim());
-    document.querySelectorAll('#ixbRail .ixb-fam').forEach(b => b.classList.toggle('is-on', !searching && (b.dataset.home !== undefined ? !S.f : b.dataset.f === S.f && !S.s)));
-    document.querySelectorAll('#ixbRail .ixb-subs').forEach(x => { x.hidden = searching; });
+    const searching = Boolean(S.q.trim()), box = $('ixbRail');
+    box.classList.toggle('is-searching', searching);
+    for (const b of box.querySelectorAll('.ixb-fam')) {
+      const id = b.dataset.f || '', d = id && ORDER.includes(id) ? IX.domain(id) : null, small = b.querySelector('small');
+      const n = searching ? (id ? found.per.get(id) || 0 : found.all) : d ? d.ids.length : 0;
+      const lost = d && !searching && !d.ids.length && missingOf(id);
+      small.textContent = id || searching ? lost ? '–' : n0(n) : '';
+      if (!id) b.querySelector('b').textContent = searching ? 'All matches' : 'Overview';
+      if (b.classList.contains('is-rest')) b.hidden = !searching || !n;
+      b.disabled = searching && !n;
+      const on = searching ? S.qf === id : S.f === id;
+      b.classList.toggle('is-on', on && (searching || !S.s));
+      b.classList.toggle('is-in', on && !searching && Boolean(S.s));
+      if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    }
+    box.querySelectorAll('.ixb-subs').forEach(x => { x.hidden = searching; });
   }
   /*
    * A family's sections. Gear's twenty-nine slots sit under four hands that
@@ -657,7 +713,7 @@
   }
 
   /* ---------------- middle ---------------- */
-  let pending = [], ctxNow = { d: null }, viewNow = 'rows', searchFirst = '';
+  let pending = [], ctxNow = { d: null }, viewNow = 'rows', searchFirst = '', found = { all: 0, per: new Map() };
   function mid() {
     const box = $('ixbMid');
     hideTip();
@@ -859,26 +915,32 @@
   function search(box) {
     box.dataset.fam = '';
     const familyOf = families.familyMembership();
-    const hits = IX.search(S.q, 800);
+    const asked = IX.ask(S.q, 800), hits = asked.hits;
     const fam = r => familyOf.get(r.id) || (IX.isTechnical(r) ? 'tech' : 'other');
     const per = count(hits.map(fam));
     const shownHits = S.qf ? hits.filter(r => fam(r) === S.qf) : hits;
     const title = id => id === 'tech' ? 'Technical objects' : id === 'other' ? 'Other' : IX.domain(id).title;
     const fams = [...per.keys()];
-    box.innerHTML = '<div class="ixb-head"><div><h2>“' + esc(S.q.trim()) + '”</h2><p>' + (hits.length ? (hits.length >= 800 ? 'The first 800 matches' : n0(hits.length) + (hits.length === 1 ? ' match' : ' matches')) + '. Enter opens the first.' : 'Nothing has that name.') + '</p></div></div>'
-      + (fams.length > 1 ? '<div class="ixb-tools"><button type="button" class="ixb-chip' + (S.qf ? '' : ' is-on') + '" data-qf="">All <small>' + hits.length + '</small></button>'
-        + fams.map(id => '<button type="button" class="ixb-chip' + (S.qf === id ? ' is-on' : '') + '" data-qf="' + id + '">' + esc(title(id)) + ' <small>' + per.get(id) + '</small></button>').join('') + '</div>' : '')
+    found = { all: hits.length, per };
+    // The words read as a property are shown as one, so nobody wonders why a ring without "ring" in its name is there.
+    const meant = asked.narrows.map(n => '<span class="ixb-meant">' + (n.sort === 'tier' ? '<span class="ixb-tier is-' + n.id.toLowerCase() + '">' + esc(n.say) + '</span>'
+      : (n.sort === 'class' ? IX.art(IX.records.get(n.id), 18) : n.sort === 'slot' ? IX.art(IX.records.get(IX.slots[n.id][1]), 16) : '') + esc(n.say)) + '</span>').join('');
+    const many = shownHits.length < hits.length ? n0(shownHits.length) + ' of ' + n0(hits.length) : hits.length >= 800 ? 'The first 800' : n0(hits.length);
+    box.innerHTML = '<div class="ixb-head"><div><h2>“' + esc(S.q.trim()) + '”' + (S.qf && fams.includes(S.qf) ? ' <small>in ' + esc(title(S.qf)) + '</small>' : '') + '</h2><p>'
+      + (hits.length ? meant + '<span>' + many + (hits.length === 1 ? ' match' : ' matches') + '</span><span class="ixb-keys"> <kbd>Enter</kbd> opens the first, <kbd>↓</kbd> walks them</span>' : 'Nothing has that name.' + (asked.near.length ? ' The nearest:' : '')) + '</p></div>'
+      + '<div class="ixb-right"><button type="button" class="ixb-chip" data-unsearch>Clear</button></div></div>'
       + '<div id="ixbList"></div><div class="ixb-sentinel" id="ixbSentinel"></div>';
     const parts = new Map();
     for (const r of shownHits) { const k = fam(r); (parts.get(k) || parts.set(k, []).get(k)).push(r); }
     // A group of one kind (all dungeons) does not say the kind on every line.
     pending = [...parts].map(([k, rows]) => ({ title: title(k), rows, mixed: new Set(rows.map(IX.kindSay)).size > 1 }));
     if (pending.length === 1) pending[0].bare = true;
+    if (!hits.length && asked.near.length) pending = [{ title: '', rows: asked.near, bare: true }];
     const ctx = { d: null };
     ctxNow = ctx; viewNow = 'rows';
     more('rows', ctx);
     observe('rows', ctx);
-    searchFirst = shownHits[0] ? shownHits[0].id : '';
+    searchFirst = (shownHits[0] || asked.near[0] || { id: '' }).id;
   }
 
   // A family's taste: one picture per section, then its most telling members, no sprite twice.

@@ -52,6 +52,42 @@ async function run() {
     assert.deepEqual(summary(ids(ctx.rows)), expected, JSON.stringify(state));
   }
   assert.equal(api.creations(), 1, 'all searches and selections reuse one factory');
+
+  // What the search page answers with. The matching above stays as it was; ask() reads it the way a player means it.
+  const asked = q => { const a = api.IX.ask(q, 800); return { rows: Array.from(a.hits), said: Array.from(a.narrows, n => n.say), near: Array.from(a.near) }; };
+  const crown = asked('crown').rows;
+  assert(crown.length && crown.every(r => /crown/i.test(r.said || r.name)), '"crown" is not one letter off Brown when things are called crown');
+  assert(api.IX.isGear(crown[0]), 'a piece of gear holding the word comes before a dye or a pet skin starting with it: ' + crown[0].id);
+  const doom = asked('doom').rows, gearAt = doom.findIndex(r => api.IX.isGear(r)), bagAt = doom.findIndex(r => r.kind === 'item' && !api.IX.isGear(r));
+  assert(gearAt === 0 && (bagAt < 0 || bagAt > gearAt), '"doom" opens on gear');
+  const tierIs = (r, t) => t === 'UT' || t === 'ST' ? (r.labels || []).includes(t) : r.tier === +t.slice(1);
+  const rings = asked('ut ring');
+  assert(rings.rows.length > 50 && rings.rows.every(r => api.IX.isGear(r) && tierIs(r, 'UT') && r.hand === 'ring'), '"ut ring" is every untiered ring and nothing else');
+  assert.deepEqual(rings.said, ['UT', 'Ring'], 'the words read as properties are given back');
+  for (const q of ['t14 sword', 'tier 14 sword', 'sword t14']) {
+    const { rows } = asked(q);
+    assert(rows.length && rows.every(r => r.slot === 1 && tierIs(r, 'T14')), q);
+  }
+  assert.equal(asked('hp ring').rows[0].name, 'Ring of Health', 'hp is read as health');
+  assert(asked('ut').rows.every(r => tierIs(r, 'UT')), '"ut" is a tier, not three letters inside Brute');
+  assert.equal(asked('wizard').rows[0].id, 'class:Wizard', 'a class alone is still a name');
+  assert.equal(asked('wizrad').rows[0].id, 'class:Wizard', 'two letters swapped');
+  const none = asked('t99 ring');
+  assert(!none.rows.length || none.rows.every(r => /ring/i.test(r.name)), 'no tier of that number');
+  assert(asked('zzzzqqq').rows.length === 0 && asked('zzzzqqq').near.length === 0, 'nothing near a word that looks like none');
+  const lost = asked('dooom ringg swrd');
+  assert(!lost.rows.length && lost.near.length <= 12, 'the nearest names are few');
+  // The site-wide search box (web/site-nav.js) hands over light records: a name and a kind, no classifier beyond that.
+  const light = IndexSearch.createSearch({ getRecords: () => [{ id: 'a', name: 'Doom Bow', say: 'Bow', kind: 'item' }, { id: 'b', name: 'Doombringer Dye', say: 'Dye', kind: 'item' }],
+    isTechnical: () => false, kindSay: r => r.say, isGear: r => r.say === 'Bow' });
+  assert.deepEqual(ids(light.ask('doom').hits), ['a', 'b']);
+  assert.deepEqual(ids(light.ask('ut ring').hits), [], 'no property word without getNarrows');
+
+  // A link that names only a card opens in the card's own family, at its section.
+  const placed = id => ({ ...api.place(id) });
+  assert.deepEqual(placed('item:Doom Bow'), { found: true, f: 'gear', s: 'slot3' });
+  assert.deepEqual(placed('class:Wizard'), { found: true, f: 'classes', s: '' });
+  assert.equal(placed('enemy:no such thing').found, false);
   const adapted = { id: 'live-adapter', kind: 'enemy', name: 'Same' };
   api.IX.list = [adapted];
   api.IX.isTechnical = () => false; api.IX.kindSay = () => 'Boss';

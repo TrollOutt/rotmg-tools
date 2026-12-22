@@ -6804,8 +6804,10 @@ button.tc-fx { cursor: pointer; }
 .ixb-glyph { display: inline-flex; flex: none; align-items: center; justify-content: center; border-radius: 6px; font-family: var(--ixb-pixel); color: #fff; background: #3a3448; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); vertical-align: middle; }
 .ixb-glyph.is-good { background: #2d5a33; } .ixb-glyph.is-bad { background: #6a2a2a; }
 /* Rail */
-.ixb-find { width: 100%; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--line); background: rgb(var(--bg-2-rgb) / .8); color: var(--text); font: inherit; font-size: clamp(13.5px, .5vw + 5px, 15.5px); margin-bottom: 10px; box-sizing: border-box; }
-.ixb-find:focus { outline: none; border-color: var(--accent); }
+/* "input." for the site's own rule on search fields (input[type="search"]), which is as strong as a class and comes with no frame. */
+input.ixb-find { width: 100%; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--line); background: rgb(var(--bg-2-rgb) / .8); color: var(--text); font: inherit; font-size: clamp(13.5px, .5vw + 5px, 15.5px); margin-bottom: 10px; box-sizing: border-box; }
+input.ixb-find:hover { border-color: var(--muted); }
+input.ixb-find:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .ixb-fams { display: grid; gap: 1px; }
 .ixb-fam { display: grid; grid-template-columns: 28px 1fr auto; gap: 9px; align-items: center; width: 100%; text-align: left; padding: 5px 8px; border-radius: 9px; border: 1px solid transparent; background: none; cursor: pointer; font: inherit; color: var(--text); }
 .ixb-fam:hover { background: rgb(var(--text-rgb) / .05); }
@@ -6813,6 +6815,11 @@ button.tc-fx { cursor: pointer; }
 .ixb-fam.is-in { background: rgb(var(--text-rgb) / .04); }
 .ixb-fam b { font-weight: 650; font-size: clamp(14px, .62vw + 4px, 17px); }
 .ixb-fam small { color: var(--dim); font: clamp(11px, .4vw + 4px, 13px) var(--mono); }
+/* While something is typed the menu counts what matches: a family with nothing steps back. */
+.ixb-fam:disabled { cursor: default; background: none; }
+.ixb-fam:disabled > * { opacity: .38; }
+.ixb-rail.is-searching .ixb-fam:not(:disabled) small { color: var(--accent); }
+.ixb-strip2 { display: none; }
 .ixb-subs { margin: 1px 0 6px 33px; display: grid; gap: 1px; border-left: 1px solid var(--line-soft); padding-left: 6px; }
 .ixb-subs.is-two { grid-template-columns: 1fr 1fr; column-gap: 2px; }
 .ixb-subs.is-two .ixb-sub small { display: none; }
@@ -6842,7 +6849,12 @@ button.tc-fx { cursor: pointer; }
 .ixb-head h2 { margin: 0; font-family: var(--ixb-pixel); font-weight: 400; font-size: 32px; line-height: 1; color: var(--title); }
 .ixb-up { font-size: 20px; color: var(--dim); cursor: pointer; background: none; border: 0; padding: 0; font-family: inherit; }
 .ixb-up:hover { color: var(--accent); }
+.ixb-head h2 small { font-size: .72em; color: var(--dim); }
 .ixb-head p { margin: 2px 0 0; color: var(--dim); font-size: 12.5px; }
+.ixb-head p kbd { font: 11px var(--mono); color: var(--muted); padding: 0 4px; border: 1px solid var(--line); border-radius: 5px; background: rgb(var(--bg-2-rgb) / .8); }
+.ixb-head p .ixb-meant { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; padding: 1px 8px 1px 5px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); vertical-align: middle; }
+.ixb-meant .ixb-tier { font-size: 11px; }
+.ixb-lost { color: var(--dim); }
 .ixb-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .ixb-count { font: 12px var(--mono); color: var(--dim); white-space: nowrap; }
 .ixb-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }
