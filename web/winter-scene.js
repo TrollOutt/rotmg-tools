@@ -791,6 +791,12 @@
     document.addEventListener('visibilitychange', sync);
     host.addEventListener('hashchange', sync);
     if (reduced.addEventListener) reduced.addEventListener('change', sync);
+    // With less motion the scene is drawn once: a note that takes its pictures
+    // later, or a name its letters, would be left with the snow of its old edge.
+    if (host.ResizeObserver) {
+      const edges = new host.ResizeObserver(() => { if (reduced.matches && started && active()) still(); });
+      for (const el of document.querySelectorAll('.news-bell, .home-card, .corner-button, .home-plate')) edges.observe(el);
+    }
     new host.MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-page', 'data-home'] });
     if (toggle) {
       toggle.addEventListener('click', () => {
