@@ -253,8 +253,9 @@
   /** Look at what snow can rest on; cheap, run a few times a second. @param {number} now */
   function measure(now) {
     const entry = document.body.dataset.ring === 'wheel' && !mapOpen() && document.querySelector('.training-entry');
-    card = entry ? entry.getBoundingClientRect() : null;
-    if (entry) cardRound = parseFloat(host.getComputedStyle(entry).borderTopLeftRadius) || 0;
+    const look = entry && host.getComputedStyle(entry);
+    card = look && look.visibility !== 'hidden' ? entry.getBoundingClientRect() : null;
+    if (card) cardRound = parseFloat(look.borderTopLeftRadius) || 0;
     const live = new Set();
     // The page scrolling moves everything at once and shakes nothing.
     const scroll = host.scrollY || 0, scrolled = scroll !== scrolledAt;
