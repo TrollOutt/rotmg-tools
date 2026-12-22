@@ -100,6 +100,23 @@ assert.equal(ambrosia.fp, 5000);
 assert.equal(ambrosia.gold, 1000);
 for (const file of ['pets.png', 'foods.png']) assert(fs.existsSync(path.join(root, 'web', 'assets', 'pets', file)), file + ' is next to the page');
 
+/* A fusion eats a second pet, and the road pays for it: sixteen Common eggs under one Divine. */
+{
+  const food = { fp: 750, gold: 0 }, from = { k: 0, fp: 0 }, to = { k: 4, fp: road[4].fp };
+  const one = E.bill(road, from, to, { food }), all = E.bill(road, from, to, { food, all: true });
+  const items = road.map(g => Math.ceil(g.fp / 750)), many = k => Math.pow(2, 4 - k);
+  assert.equal(one.feed, items.reduce((s, n, k) => s + n * E.FEED[k].fame, 0));
+  assert.equal(all.feed, items.reduce((s, n, k) => s + many(k) * n * E.FEED[k].fame, 0), 'every one of the sixteen is fed');
+  assert.equal(all.fuse, E.FUSE.reduce((s, f, k) => s + many(k + 1) * f.fame, 0), 'fifteen fusions');
+  assert.equal(all.items, items.reduce((s, n, k) => s + many(k) * n, 0));
+  assert.equal(one.yard, all.yard, 'the yard is bought once');
+  // Any point cuts the road in two without losing or paying anything twice (a food that divides each stage).
+  const exact = { fp: 1e-3, gold: 0 }, mid = { k: 2, fp: road[2].fp / 2 };
+  const whole = E.bill(road, from, to, { food: exact, all: true }), a = E.bill(road, from, mid, { food: exact, all: true }), b = E.bill(road, mid, to, { food: exact, all: true });
+  assert(Math.abs(a.fuse + b.fuse - whole.fuse) < 1 && Math.abs(a.fp + b.fp - whole.fp) < 1);
+  assert.equal(E.bill(road, from, to, { food, yard: 4 }).yard, 0, 'a yard already owned is not paid again');
+}
+
 /* The food ranked first in gold is the one that makes the rest of the road cheapest, fees and all. */
 for (const all of [false, true]) for (let k = 0; k < 5; k++) {
   const options = { pay: 'gold', all }, gold = f => E.bill(road, { k, fp: 0 }, { k: 4, fp: road[4].fp }, { pay: 'gold', all, food: f }).feed;

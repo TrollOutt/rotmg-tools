@@ -15,6 +15,9 @@ var PetFame = (function () {
   const petSheet = new Image(), foodSheet = new Image();   // set in start(), so nobody pays for them before the page is opened
   const GEM = ['', 'uncommon', 'rare', 'legendary', 'divine'];
   const gem = k => GEM[k] ? '<img class="gem" src="' + asset('GUI Files', 'Item Rarities', GEM[k] + '_scaled_8x.png') + '" alt="">' : '';
+  // A padlock drawn on the same eight pixels as the game's items, shut or open.
+  const padlock = shut => '<svg class="padlock" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 4h6v4H1z' +
+    (shut ? 'M2 1h1v3H2zM5 1h1v3H5zM3 0h2v1H3z' : 'M2 1h1v3H2zM5 1h1v1H5zM3 0h2v1H3z') + '"/><path class="hole" d="M3.5 5h1v2h-1z"/></svg>';
   const LOOK = { Common: 0, Rare: 2, Divine: 4 };
   const ORD = ['1st', '2nd', '3rd'];
   const RCOL = k => 'var(--' + PE.RARITY[k].toLowerCase() + ')';
@@ -36,6 +39,7 @@ var PetFame = (function () {
     fam: 'Feline', open: new Set(),                // the family followed, and the families unfolded in the list: none, at first
     abil: ['Heal', 'Magic Heal', 'Electric'],
     fp: 0, upTo: 3, pay: 'fame', mode: 'action', yard: 0,   // yard: the tier already bought
+    all: true,                                     // whether the pets eaten by the fusions are paid for too, or this one alone
     tab: 'calc',                                   // calc: the calculator; cheap: the cheapest Legendary
     // The food the whole road is priced with: a 750 feed power item to begin with (Cloak of the Planewalker).
     food: F.items.find(f => f.name === 'Cloak of the Planewalker') || F.items.find(f => f.fp === 750) || F.items[0]
@@ -67,12 +71,14 @@ var PetFame = (function () {
     for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (at(mid).lv[n] >= L) hi = mid; else lo = mid; }
     return hi;
   }
+  // Where a stage begins: a hair past the end of the one before, which is that stage still, fed and ready to fuse.
+  const stageStart = k => segs.slice(0, k).reduce((s, g) => s + g.fp, 0) + (k ? .01 : 0);
   const cur = () => S.pay;
   // Getting to stage k (k > 0): fusing two pets of the stage before, in a yard one tier up.
   const fuseInto = k => PE.FUSE[k - 1][S.pay];
   const yardFor = k => (k <= S.yard ? 0 : PE.YARD[k][S.pay]);
   // What the road costs between two points of it, with a food (the chosen one): PE.bill.
-  const pricing = () => ({ pay: S.pay, food: S.food, yard: S.yard });
+  const pricing = () => ({ pay: S.pay, food: S.food, yard: S.yard, all: S.all });
   const bill = (a, b) => PE.bill(segs, a, b, pricing());
   const roadEnd = () => ({ k: 4, fp: segs[4].fp });
 
@@ -122,7 +128,7 @@ var PetFame = (function () {
       PE.RARITY[k] + (k === 1 ? ' (the Common looks)' : '') + '">' + gem(k) + '</button>').join('');
     // And a padlock of its own, apart from the gems: the pets that cannot be hatched or fused, which the game
     // only gives as skins. Lit, the list is those only; it works on top of a rarity.
-    $('pfRarity').insertAdjacentHTML('beforeend', '<button type="button" class="filter-chip gembtn skinbtn" data-lock="1" aria-pressed="false" title="Locked: the pets that cannot be hatched or fused, only unlocked as skins. Click to show them; without it, a rarity shows only the pets that can be hatched.">🔒</button>');
+    $('pfRarity').insertAdjacentHTML('beforeend', '<button type="button" class="filter-chip gembtn skinbtn" data-lock="1" aria-pressed="false" title="Locked: the pets that cannot be hatched or fused, only unlocked as skins. Click to show them; without it, a rarity shows only the pets that can be hatched.">' + padlock(true) + '</button>');
     $('pfRarity').onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.lock) {
@@ -194,7 +200,7 @@ var PetFame = (function () {
         tile.appendChild(petThumb(p, 40));
         // In the corner, what kind of pet it is: a padlock when it can only be had as a skin (it cannot be hatched or
         // fused), otherwise the gem of its rarity. Which one is picked is said by the ring, not by a padlock.
-        const mark = p.h ? gem(LOOK[p.r]) : '🔒';
+        const mark = p.h ? gem(LOOK[p.r]) : padlock(true);
         if (mark) tile.insertAdjacentHTML('beforeend', '<span class="kind">' + mark + '</span>');
         // Picking changes the marks on the tiles, not the list: nothing is rebuilt, so nothing moves.
         tile.onclick = () => {
@@ -218,8 +224,9 @@ var PetFame = (function () {
     S.abil.forEach((name, n) => {
       const row = document.createElement('div');
       row.className = 'ab'; row.style.setProperty('--c', 'var(--s' + (n + 1) + ')');
-      row.innerHTML = '<span class="ord">' + ORD[n] + '</span><select>' + PE.ABILITIES.map(a => '<option' + (a === name ? ' selected' : '') + (S.abil.includes(a) && a !== name ? ' disabled' : '') + '>' + a + '</option>').join('') + '</select>' +
-        '<input type="range" min="0" max="100" value="0"><input type="number" min="0" max="100" value="0"><span class="cap"></span>';
+      row.innerHTML = '<span class="ord">' + ORD[n] + '</span><select aria-label="' + ORD[n] + ' ability">' + PE.ABILITIES.map(a => '<option' + (a === name ? ' selected' : '') + (S.abil.includes(a) && a !== name ? ' disabled' : '') + '>' + a + '</option>').join('') + '</select>' +
+        '<input type="range" min="0" max="100" value="0" aria-label="' + ORD[n] + ' ability, level">' +
+        '<span class="lv"><input type="number" min="0" max="100" value="0" aria-label="' + ORD[n] + ' ability, level"><span class="cap"></span></span>';
       row.querySelector('select').onchange = e => { S.abil[n] = e.target.value; buildAbilities(); render(); };
       row.querySelectorAll('input[type=range]').forEach(i => {
         i.addEventListener('pointerdown', () => { document.body.classList.add('pets-dragging'); getSelection().removeAllRanges(); });
@@ -238,27 +245,33 @@ var PetFame = (function () {
       const l = h.lv[n], open = n < PE.unlocked(h.k);
       row.classList.toggle('closed', !open);
       row.querySelectorAll('input').forEach(i => { if (document.activeElement !== i || i.type === 'range') i.value = l; });
-      row.querySelector('.cap').textContent = open ? 'cap ' + PE.CAP[h.k] + ' at ' + PE.RARITY[h.k] : 'opens at ' + PE.RARITY[PE.UNLOCK[n]] + ' — drag to jump there';
+      // What the level is out of; a slot still shut wears the gem of the rarity that opens it.
+      const opens = PE.UNLOCK[n], cap = row.querySelector('.cap');
+      put(cap, open ? '/ ' + PE.CAP[h.k] : gem(opens));
+      cap.title = open ? 'Capped at ' + PE.CAP[h.k] + ' while ' + PE.RARITY[h.k] : 'Opens at ' + PE.RARITY[opens];
     });
   }
   let whoKey = '';
   function renderWho(h) {
-    const p = shownPet(), key = [p.n, h.k, S.locked].join('|');
+    const p = shownPet(), key = [p.n, h.k, S.locked].join('|'), box = $('pfWho');
     if (key !== whoKey) {
       whoKey = key;
-      $('pfWho').innerHTML = '';
-      $('pfWho').appendChild(petThumb(p, 48));
+      const held = box.contains(document.activeElement) ? document.activeElement.className : '';
+      box.innerHTML = '';
+      box.appendChild(petThumb(p, 48));
       const n = (looks[h.k] || []).length;
-      $('pfWho').insertAdjacentHTML('beforeend', '<div><b>' + p.n + '</b><i>' + S.fam + ' family' + (S.locked ? '' : ' · ' + (n > 1 ? 'one of ' + n + ' looks' : 'the look') + ' at ' + PE.RARITY[h.k]) + '</i></div>' +
-        '<button type="button" class="lockbtn' + (S.locked ? ' on' : '') + '" title="' + (S.locked ? 'Unlock: the road picks the look of each stage' : 'Lock this look everywhere') + '">' + (S.locked ? '🔒 locked' : '🔓 follows the road') + '</button>' +
-        '<span class="rar" style="--c:' + RCOL(h.k) + '">' + gem(h.k) + PE.RARITY[h.k] + '</span>');
-      $('pfWho').querySelector('.lockbtn').onclick = () => {
+      box.insertAdjacentHTML('beforeend', '<div><b title="' + p.n + '">' + p.n + '</b><i>' + (p.f || '?') + (S.locked || n < 2 ? '' : ' · 1 of ' + n + ' looks') + '</i></div>' +
+        '<button type="button" class="lockbtn' + (S.locked ? ' on' : '') + '" aria-pressed="' + S.locked + '" title="' + (S.locked ? 'This look is kept at every stage. Click to let the road pick them' : 'The road picks the look of each stage. Click to keep this one everywhere') + '">' + padlock(S.locked) + '</button>' +
+        '<span class="rar" style="--c:' + RCOL(h.k) + '">' + gem(h.k) + '<select class="rarsel" aria-label="Rarity of the pet">' + PE.RARITY.map((r, k) => '<option value="' + k + '"' + (k === h.k ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></span>');
+      box.querySelector('.lockbtn').onclick = () => {
         if (!S.locked) { S.pet = shownPet(); S.fam = S.pet.f || '?'; }
         S.locked = !S.locked; markPets(); render();
       };
+      box.querySelector('.rarsel').onchange = e => { S.fp = stageStart(+e.target.value); render(); };
+      if (held) box.querySelector('.' + held.split(' ')[0]).focus();
     }
     const g = segs[h.k], done = g.fp ? Math.round(100 * h.fpIn / g.fp) : 100;
-    $('pfHint').textContent = PE.RARITY[h.k] + ' stage ' + done + '% fed' + (h.k < 4 && done >= 100 ? ' — next: fuse into ' + PE.RARITY[h.k + 1] : '') + '.';
+    put($('pfHint'), '<i style="--p:' + done + '%;--c:' + RCOL(h.k) + '"></i>' + (done < 100 ? done + '% fed' : h.k < 4 ? 'Fed: fuse into ' + PE.RARITY[h.k + 1] : 'Maxed'));
   }
 
   /* ---------- 3 · road ---------- */
@@ -302,20 +315,20 @@ var PetFame = (function () {
   let curH = null;
   const shownPet = () => (S.locked || !curH ? S.pet : lookAt(curH.k));
   let roadKey = '';
-  // The stage the line is in counts down as it moves: what is left of it, not the whole of it.
+  // How many pets of a stage one Divine stands on, when the ones the fusions eat are counted.
+  const petsAt = k => (S.all ? Math.pow(2, 4 - k) : 1);
   // Two lines, and only one of them moves: the first is the feed power the whole phase takes, whatever the line does;
   // the second, on the phase the line is in, is what is left of it.
-  const totalLine = k => PE.short(segs[k].fp) + ' FP total';
   function updateNow(h) {
     const node = $('pfRoad').querySelector('.node.here');
     if (!node) return;
     const g = segs[h.k], left = Math.max(0, g.fp - h.fpIn);
     const c = node.querySelector('.costnow');
-    const b = left ? PE.short(left) + ' FP left' : 'fed · ready to fuse';
+    const b = left >= 1 ? PE.short(left) + ' FP left' : h.k < 4 ? 'ready to fuse' : 'maxed';
     if (c && c.textContent !== b) c.textContent = b;
   }
   function renderRoad(h) {
-    const key = [h.k, S.pay, S.food.name, S.upTo, S.yard, S.pet.n, S.locked, S.fam].join('|');
+    const key = [h.k, S.pay, S.food.name, S.upTo, S.yard, S.pet.n, S.locked, S.fam, S.all].join('|');
     if (key === roadKey) { updateNow(h); return; }
     roadKey = key;
     buildLooks();
@@ -332,16 +345,19 @@ var PetFame = (function () {
       if (k === h.k && looks[k].length > 1) { pad.style.cursor = 'pointer'; pad.title = 'This look is kept while the line is here — click for the next one'; pad.onclick = () => { stage.i = (stage.i + 1) % looks[k].length; renderWho(curH); }; }
       // Every phase has this line, even with one look only, so no phase is taller than another and the chart below never moves.
       d.insertAdjacentHTML('afterbegin', '<span class="looks" title="' + looks[k].map(p => p.n).join(', ') + '">' + (looks[k].length > 1 ? '1 of ' + looks[k].length : looks[k][0].n) + '</span>');
-      const items = Math.ceil(g.fp / S.food.fp), gc = S.pay === 'gold' ? ' g' : '';
-      const unlock = k ? '<span class="unlock' + gc + '">fuse <em>' + PE.short(fuseInto(k)) + '</em> · yard <em>' + (yardFor(k) ? PE.short(yardFor(k)) : 'owned') + '</em></span>' : '<span class="unlock">from an egg</span>';
-      d.insertAdjacentHTML('beforeend', '<b>' + gem(k) + name + '</b>' + unlock + '<span class="whole' + gc + '">' + (k < h.k ? '✓ done · ' : '') + totalLine(k) + '</span>' + (k === h.k ? '<span class="cost' + gc + ' costnow"></span>' : '<span class="cost">&nbsp;</span>'));
+      const gc = S.pay === 'gold' ? ' g' : '', n = petsAt(k);
+      if (n > 1) pad.insertAdjacentHTML('beforeend', '<span class="many" title="' + n + ' ' + name + ' pets go into one Divine">×' + n + '</span>');
+      const unlock = k ? '<span class="unlock' + gc + '"><span title="' + (n > 1 ? n + ' fusions, ' + PE.fmt(fuseInto(k)) + ' each' : 'One fusion') + '">fuse <em>' + PE.short(n * fuseInto(k)) + '</em></span> <span>yard <em>' + (yardFor(k) ? PE.short(yardFor(k)) : 'owned') + '</em></span></span>'
+        : '<span class="unlock"><span>from an egg</span></span>';
+      d.insertAdjacentHTML('beforeend', '<b>' + gem(k) + '<span>' + name + '</span></b>' + unlock + '<span class="whole">' + (n > 1 ? '<i>' + n + ' × </i>' : '') + PE.short(g.fp) + ' FP</span>' +
+        (k === h.k ? '<span class="cost costnow"></span>' : '<span class="cost">' + (k < h.k ? 'done' : '&nbsp;') + '</span>'));
       $('pfRoad').appendChild(d);
     });
     updateNow(h);
   }
   let chartKey = '', chartSize = { w: 600, h: 200 };
   function renderChart(h) {
-    const svg = $('pfChart'), W = chartSize.w, H = chartSize.h, T = 16, B = 16;
+    const svg = $('pfChart'), W = chartSize.w, H = chartSize.h, T = 16, B = 10;
     const cw = W / 5, y = l => T + (H - T - B) * (1 - l / 100);
     const key = [W, H, S.upTo, h.k].join('|');
     if (key !== chartKey) { chartKey = key; svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = '<g>' + chartCurves(h, W, H, T, B, cw, y) + '</g><g></g>'; }
@@ -361,7 +377,6 @@ var PetFame = (function () {
       s += '<line x1="' + x0 + '" x2="' + (x0 + cw) + '" y1="' + y(PE.CAP[k]) + '" y2="' + y(PE.CAP[k]) + '" stroke="' + c + '" stroke-dasharray="4 4" opacity=".6"/>';
       s += '<text x="' + (x0 + 4) + '" y="' + (y(PE.CAP[k]) - 3) + '" style="fill:' + c + '">' + PE.CAP[k] + '</text>';
       if (k) s += '<line x1="' + x0 + '" x2="' + x0 + '" y1="' + T + '" y2="' + (H - B) + '" stroke="rgb(255 255 255 / .12)"/>';
-      s += '<text x="' + (x0 + cw / 2) + '" y="' + (H - 3) + '" text-anchor="middle">' + PE.short(g.fp) + ' FP</text>';
       for (let n = 0; n < g.open; n++) {
         const pts = [];
         for (let i = 0; i <= 40; i++) pts.push((x0 + cw * i / 40).toFixed(1) + ',' + y(PE.levelAfter(n, g.start[n], g.fp * i / 40, PE.CAP[k])).toFixed(1));
@@ -384,18 +399,14 @@ var PetFame = (function () {
   $('pfChart').addEventListener('selectstart', e => e.preventDefault());
 
   function renderReadout() {
-    const h = at(S.fp), spent = bill({ k: 0, fp: 0 }, { k: h.k, fp: h.fpIn }), all = bill({ k: 0, fp: 0 }, roadEnd()), cls = S.pay === 'gold' ? 'g' : 'f';
-    const left = { feed: all.feed - spent.feed, fuse: all.fuse - spent.fuse, yard: all.yard - spent.yard };
-    const split = o => 'feeding ' + PE.short(o.feed) + ' · fuses ' + PE.short(o.fuse) + ' · yard ' + PE.short(o.yard);
-    put($('pfReadout'),
-      '<div><b>' + PE.short(S.fp) + '</b><span>FP fed since the egg</span></div>' +
-      '<div><b class="' + cls + '">' + PE.short(spent.all) + '</b><span>' + cur() + ' spent: ' + split(spent) + '</span></div>' +
-      '<div><b>' + PE.short(total - S.fp) + '</b><span>FP left · ' + PE.fmt(Math.ceil((total - S.fp) / S.food.fp)) + '× ' + S.food.name + '</span></div>' +
-      '<div><b class="' + cls + '">' + PE.short(left.feed + left.fuse + left.yard) + '</b><span>' + cur() + ' left: ' + split(left) + '</span></div>');
-    put($('pfLegend'), S.abil.map((a, n) => '<span style="--c:' + PE.SLOT_COLOR[n] + '"><i></i>' + ORD[n] + ' ' + a + (n >= S.upTo ? ' (not maxed)' : '') + '</span>').join('') +
-      '<span style="margin-left:auto">priced with <b class="usedfood">' + S.food.name + ' · ' + PE.fmt(S.food.fp) + ' FP</b> · one item feeds every open ability at once</span>');
-    // What is cut off to keep the line short is still there to read.
-    $('pfReadout').querySelectorAll('span').forEach(s => { s.title = s.textContent; });
+    const h = at(S.fp), spent = bill({ k: 0, fp: 0 }, { k: h.k, fp: h.fpIn }), whole = bill({ k: 0, fp: 0 }, roadEnd()), left = {};
+    for (const part of Object.keys(whole)) left[part] = Math.max(0, whole[part] - spent[part]);
+    // One sum: what it costs and how that splits on the left, what is fed for it on the right.
+    const sum = (name, o) => '<div class="sum"><span>' + name + '</span><i>' + PE.short(o.fp) + ' FP</i>' +
+      '<b class="' + (S.pay === 'gold' ? 'g' : 'f') + '">' + PE.short(o.all) + ' <small>' + cur() + '</small></b><i>' + PE.fmt(o.items) + ' × <em>' + S.food.name + '</em></i>' +
+      '<span class="split"><span>feeding <em>' + PE.short(o.feed) + '</em></span><span>fusing <em>' + PE.short(o.fuse) + '</em></span><span>yard <em>' + PE.short(o.yard) + '</em></span></span></div>';
+    put($('pfReadout'), sum('Spent so far', spent) + sum('Left to Divine', left));
+    put($('pfLegend'), S.abil.map((a, n) => '<span style="--c:' + PE.SLOT_COLOR[n] + '"><i></i>' + a + (n >= S.upTo ? ' (not maxed)' : '') + '</span>').join(''));
   }
 
   /* ---------- 4 · effects ---------- */
@@ -424,7 +435,7 @@ var PetFame = (function () {
   const worth = f => PE.worth(f, segs, curH ? curH.k : 0, pricing());
   const fmtWorth = v => (v >= 100 ? Math.round(v).toLocaleString('en-US') : v >= 10 ? v.toFixed(1) : v.toFixed(2));
   function renderFood(h) {
-    const key = [S.pay, S.food.name, S.foodSort, h.k, S.upTo].join('|');
+    const key = [S.pay, S.food.name, S.foodSort, h.k, S.upTo, S.all].join('|');
     if (key === foodKey) return;
     foodKey = key;
     $('pfFoodHead').textContent = '';
@@ -600,7 +611,7 @@ var PetFame = (function () {
         drawPet(g, q, fr[Math.floor(Y.t * 6 + k) % fr.length], 32, 60, petScale(q, 48), false);
         const badge = list.length > 1 && c.closest('.node').querySelector('.looks');
         const here = curH && k === curH.k;
-        if (badge && badge.dataset.n !== n + '|' + here) { badge.dataset.n = n + '|' + here; badge.textContent = (n + 1) + ' / ' + list.length + ' · ' + q.n + (here ? ' 🔒' : ''); }
+        if (badge && badge.dataset.n !== n + '|' + here) { badge.dataset.n = n + '|' + here; badge.textContent = (n + 1) + ' / ' + list.length + ' · ' + q.n; }
       });
     }
     if (!S.locked && curH && whoKey.split('|')[0] !== shownPet().n) renderWho(curH);
@@ -757,6 +768,7 @@ var PetFame = (function () {
     syncAbilities(h); renderRoad(h); renderWho(h); renderChart(h); renderReadout(); renderEffects(h); renderFood(h);
     [...$('pfUpTo').children].forEach(b => b.classList.toggle('on', +b.dataset.v === S.upTo));
     [...$('pfPay').children].forEach(b => b.classList.toggle('on', b.dataset.v === S.pay));
+    [...$('pfCount').children].forEach(b => { const on = (b.dataset.v === 'all') === S.all; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     // At a stage you have at least that stage's yard, so the list shows the higher of the two
     // and cannot go below it; what you pick is the yard you had before this pet.
     // On the Cheapest Legendary tab there is no pet on the road: the yard is only the one you own.
@@ -767,6 +779,11 @@ var PetFame = (function () {
   }
   // Changing the goal changes the road: keep the 1st ability where it was.
   $('pfUpTo').onclick = e => { if (!e.target.dataset.v) return; const l1 = at(S.fp).lv[0]; S.upTo = +e.target.dataset.v; build(); S.fp = fpForLevel(0, l1); render(); };
+  // Which pets the road pays for: this one alone, or the fifteen others its fusions eat on the way to Divine as well.
+  $('pfCount').innerHTML = '<button type="button" class="filter-chip" data-v="one" title="Only what is fed to this pet">This pet</button>' +
+    '<button type="button" class="filter-chip" data-v="all" title="A fusion eats a second pet: sixteen Common eggs for one Divine, each one fed and fused">All 16 pets</button>';
+  $('pfCount').setAttribute('aria-label', 'Pets the road pays for');
+  $('pfCount').onclick = e => { const v = e.target.dataset.v; if (!v) return; S.all = v === 'all'; render(); };
   $('pfYard').onchange = e => { S.yard = +e.target.value; render(); };
   $('pfFoodSort').onclick = e => { if (e.target.dataset.s) { S.foodSort = e.target.dataset.s; scrollToFood = true; render(); } };
   $('pfPay').onclick = e => { if (!e.target.dataset.v) return; S.pay = e.target.dataset.v; if (S.pay === 'gold' && !S.food.gold) S.food = nearestSold(S.food.fp); scrollToFood = true; render(); };

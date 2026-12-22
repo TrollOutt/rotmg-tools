@@ -354,17 +354,17 @@
     <h1>Pet Fame Calculator</h1>
     <span class="fame-avail pf-tabs" id="pfTabs" role="tablist"><button type="button" class="filter-chip on" role="tab" aria-selected="true" data-t="calc">Calculator</button><button type="button" class="filter-chip" role="tab" aria-selected="false" data-t="cheap">Cheapest Legendary</button></span>
     <div class="masthead-row">
-      <span class="lbl calc-only">Level to max</span>
-    <span class="fame-avail calc-only" id="pfUpTo"><button class="filter-chip" data-v="1">1st ability</button><button class="filter-chip" data-v="2">1st + 2nd</button><button class="filter-chip on" data-v="3">All 3</button></span>
-    <span class="lbl calc-only">Your yard</span>
-    <select id="pfYard" class="yard-sel calc-only" title="The yard you already own. It rises with the road: fusing into a rarity needs that rarity's yard."><option value="0">Common</option><option value="1">Uncommon</option><option value="2">Rare</option><option value="3">Legendary</option><option value="4">Divine</option></select>
-    <span class="lbl">Pay with</span>
-    <span class="fame-avail" id="pfPay"><button class="filter-chip on" data-v="fame">Fame</button><button class="filter-chip" data-v="gold">Gold</button></span>
+      <span class="pf-set" id="pfUpToSet"><span class="lbl">Level to max</span>
+    <span class="fame-avail" id="pfUpTo"><button class="filter-chip" data-v="1">1st ability</button><button class="filter-chip" data-v="2">1st + 2nd</button><button class="filter-chip on" data-v="3">All 3</button></span></span>
+    <span class="pf-set"><span class="lbl">Your yard</span>
+    <select id="pfYard" class="yard-sel" aria-label="Your yard" title="The yard you already own. It rises with the road: fusing into a rarity needs that rarity's yard."><option value="0">Common</option><option value="1">Uncommon</option><option value="2">Rare</option><option value="3">Legendary</option><option value="4">Divine</option></select></span>
+    <span class="pf-set"><span class="lbl">Pay with</span>
+    <span class="fame-avail" id="pfPay"><button class="filter-chip on" data-v="fame">Fame</button><button class="filter-chip" data-v="gold">Gold</button></span></span>
     </div>
   </header>
   <div class="pf-grid">
     <div class="pf-main">
-    <section class="card">
+    <section class="card pf-c-pets">
       <header><span class="step-badge">1</span><h2>Pets</h2><span class="header-aside" id="pfPetCount"></span></header>
       <div class="pf-body">
         <div class="gems" id="pfRarity" role="group" aria-label="Narrow the pets to a rarity"></div>
@@ -376,36 +376,34 @@
 
     <div class="pf-col pf-center">
       <div class="pf-top">
-        <section class="card">
+        <section class="card pf-c-yard">
           <header><h2>In the yard</h2><span class="fame-avail" id="pfModes" style="margin-left:auto"><button class="filter-chip on" data-m="action">Action</button><button class="filter-chip" data-m="walk">Walk</button><button class="filter-chip" data-m="attack">Attack</button></span></header>
-          <div class="arena"><canvas id="pfArena"></canvas><span class="tag" id="pfArenaTag"></span></div>
+          <div class="arena"><canvas id="pfArena"></canvas><span class="caps" id="pfArenaTag"></span></div>
         </section>
-        <section class="card">
-          <header><span class="step-badge">2</span><h2>Your pet</h2><span class="header-aside">drag a level — the road follows</span></header>
+        <section class="card pf-c-pet">
+          <header><span class="step-badge">2</span><h2>Your pet</h2><p class="hint" id="pfHint"></p></header>
           <div class="pf-body">
             <div class="who" id="pfWho"></div>
-            <div id="pfAbs" style="display:grid;gap:4px"></div>
-            <p class="hint" id="pfHint"></p>
+            <div id="pfAbs" class="abs"></div>
           </div>
         </section>
       </div>
-      <section class="card">
-        <header><span class="step-badge">3</span><h2>Road to Divine</h2><span class="header-aside">drag the white line — the levels follow</span></header>
+      <section class="card pf-c-road">
+        <header><span class="step-badge">3</span><h2>Road to Divine</h2><span class="fame-avail" id="pfCount" role="group"></span></header>
         <div class="pf-body">
           <div class="road" id="pfRoad"></div>
-          <div class="chart"><svg id="pfChart"></svg></div>
-          <div class="legend" id="pfLegend"></div>
-          <div class="readout" id="pfReadout"></div>
+          <div class="chart"><svg id="pfChart"></svg><div class="legend" id="pfLegend"></div></div>
+          <div class="readout" id="pfReadout" data-i18n-skip></div>
         </div>
       </section>
     </div>
 
     <div class="pf-col pf-right">
-      <section class="card">
+      <section class="card pf-c-eff">
         <header><span class="step-badge">4</span><h2>What it does</h2><span class="header-aside">at your level · at level 100</span></header>
         <div class="eff" id="pfEff"></div>
       </section>
-      <section class="card">
+      <section class="card pf-c-food">
         <header><span class="step-badge">5</span><h2>Food</h2><span class="header-aside" id="pfFoodHead"></span></header>
         <div class="pf-body">
           <div class="used" id="pfUsed"></div>
