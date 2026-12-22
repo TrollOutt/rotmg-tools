@@ -329,9 +329,20 @@ var TheoryEngine = (function () {
      * top-level projectile. Each channel has its own projectile, rate and
      * burst. They fire together and their damage must be added.
      */
-    const channels = !swaps.length
-      ? item.shots.filter(one => one.subattack)
-      : [];
+    const own = item.shots.filter(one => one.subattack);
+    /*
+     * One shot swapped for another brings its own rate of fire: a Doom Bow's
+     * soul arrow lands for 1111, at 18% of the usual pace. It takes the place
+     * of the only shot there is, or of the one that hits as hard: the Rapier
+     * keeps its slash when its lunge comes more often. Of a swap that lists
+     * several shots, the catalogue does not say which ones are fired.
+     */
+    const swap = swaps[swaps.length - 1];
+    const place = !swap || swap.shots.length > 1 ? -1
+      : own.length === 1 ? 0
+        : own.findIndex(one => one.low === swap.shots[0].low && one.high === swap.shots[0].high);
+    const channels = !swap ? own
+      : place < 0 ? [] : own.map((one, i) => i === place ? swap.shots[0] : one);
 
     if (channels.length) {
       let dps = 0;
