@@ -253,12 +253,93 @@ assert(Buffer.from(offline.data.theorySheet.split(',')[1], 'base64').equals(fs.r
 assert(!served.data.whatsNew.art['realm-tools.png'], 'the served page leaves its name beside itself');
 assert(Buffer.from(offline.data.whatsNew.art['realm-tools.png'].split(',')[1], 'base64')
   .equals(fs.readFileSync(path.join(root, 'docs/assets/ring/realm-tools.png'))), 'the name beside the served page is the kept copy\'s');
-assert(served.html.includes('<link rel="preload" as="image" href="assets/ring/realm-tools.png">'), 'the served page asks for its name early');
+const servedName = (/<link rel="preload" as="image" href="(assets\/ring\/realm-tools\.(?:webp|png)\?v=[0-9a-f]{10})">/.exec(served.html) || [])[1];
+assert(servedName, 'the served page asks for its name early');
+assert(served.html.includes('<img class="ring-drift" src="' + servedName + '"'),
+  'the name asked for early is the one its picture shows, so it comes down once');
 assert(!offline.html.includes('rel="preload" as="image" href="assets/ring/'), 'the kept copy has nothing beside it to ask for');
-assert.equal(Object.keys(served.data.whatsNew.art).length + 1, Object.keys(offline.data.whatsNew.art).length,
-  'nothing else left the served page');
+/*
+ * What left the served page stands beside it, and the kept copy still has all
+ * of it inside: no picture, text or table may be in neither.
+ */
+{
+  const digest = file => require('crypto').createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex').slice(0, 10);
+  const beside = (url, what) => {
+    const [, file, version] = /^([^?]+)\?v=([0-9a-f]{10})$/.exec(url) || [];
+    assert(file, what + ': an address with the digest of its bytes: ' + url);
+    assert.equal(digest('docs/' + decodeURIComponent(file)), version, what + ': the file beside the page is the one it names');
+    return file;
+  };
+  const named = Object.entries(served.data.assets).filter(([, url]) => !url.startsWith('data:'));
+  assert.deepEqual(Object.keys(served.data.assets), Object.keys(offline.data.assets), 'both copies know the same pictures');
+  assert(named.length > 80, 'the front page\'s and the dungeons\' pictures are files beside the served page');
+  for (const [key, url] of named) beside(url, key);
+  for (const [key, url] of Object.entries(offline.data.assets)) assert(url.startsWith('data:'), key + ' is inside the kept copy');
+  for (const [key, url] of Object.entries(served.data.beside)) beside(url, key);
+  beside(served.data.indexSheet, 'the Index sheet');
+  assert.equal(served.data.itemArt, null, 'the table of item pictures is read by the tools that draw items');
+  assert(Object.keys(offline.data.itemArt.art).length > 1000, 'and is inside the kept copy');
+  assert.deepEqual(JSON.parse(read('docs/assets/index/item-art.json')), offline.data.itemArt);
+
+  /* A lighter copy is served only while it was made from the picture as it is
+     today; a client update that redraws one is served the original until
+     `npm run pack-pictures` is run again. */
+  const lighter = JSON.parse(read('web/assets/home/lighter.json'));
+  const addresses = [...named.map(([, url]) => url), ...Object.values(served.data.beside), served.data.indexSheet].map(url => url.split('?')[0]);
+  for (const [source, one] of Object.entries(lighter)) {
+    assert.equal(addresses.includes(one.file), digest(source) === one.of, source + ': its lighter copy stands for it only while it is the same picture');
+  }
+
+  // What's New: the bell's three lines here, the update and its pictures beside.
+  const news = offline.data.whatsNew;
+  assert.equal(served.data.whatsNew.index, null);
+  assert.deepEqual(served.data.whatsNew.bell, { made: news.index.made,
+    notes: { date: news.index.notes.date, title: news.index.notes.title, subtitle: news.index.notes.subtitle } });
+  const { archiveDocs, ...latest } = news.index;
+  assert.deepEqual(JSON.parse(read('docs/assets/whats-new/index.json')), latest, 'the update beside the page is the kept copy\'s');
+  for (const [date, doc] of Object.entries(archiveDocs)) {
+    assert.deepEqual(JSON.parse(read('docs/assets/whats-new/archive/' + date + '/index.json')), doc, date + ': the frozen update stands beside the served page');
+  }
+  assert.deepEqual(served.data.whatsNew.art, {});
+  for (const [file, url] of Object.entries(news.art)) {
+    if (file === 'realm-tools.png') continue;
+    assert(Buffer.from(url.split(',')[1], 'base64').equals(fs.readFileSync(path.join(root, 'docs/assets/whats-new', file))), file + ' stands beside the served page');
+  }
+
+  // The site is read in English (web/i18n.js fixes it): only that catalogue travels with the served page.
+  assert(read('web/i18n.js').includes("const locale = 'en';"), 'another language would have to reach the served page');
+  const languages = html => Object.keys(JSON.parse(/window\.REALM_TOOLS_LOCALES=(\{.*\});?\s*$/m.exec(html)[1]));
+  assert.deepEqual(languages(served.html), ['en']);
+  assert.deepEqual(languages(offline.html).sort(), fs.readdirSync(path.join(root, 'web/locales')).sort());
+
+  // The first frame is settled for the page with an atlas beside it, and only there.
+  assert.equal((served.html.match(/<script data-first-frame>/g) || []).length, 2);
+  assert(!offline.html.includes('<script data-first-frame'), 'the kept copy has no ring to make room for');
+
+  // How much a tool waits for, as its loading picture says it.
+  for (const [url, size] of Object.entries(served.data.sizes)) assert.equal(fs.statSync(path.join(root, 'docs', url)).size, size, url + ': size given to the loading picture');
+}
+/* Theory Crafting's own small file says exactly what the whole Index and RealmEye's archive would have. */
+{
+  const P = require('../web/progression.js');
+  const text = read('docs/assets/theory/access.json'), got = P.unpack(JSON.parse(text)), from = offline.data.sources;
+  assert.equal(from.theoryAccessText, text, 'the kept copy carries the same');
+  assert(!served.data.sources.theoryAccessText, 'the served page leaves it beside itself');
+  assert(Buffer.byteLength(text) < 400000, 'it is small, which is the reason for it');
+  const index = JSON.parse(from.indexText), items = JSON.parse(from.theoryText).items, community = JSON.parse(from.realmeyeEnrichmentText);
+  const whole = P.catalogue(index, JSON.parse(from.wikiText), items, JSON.parse(from.realmLootText), from.dungeonText, community);
+  assert.deepEqual(got.catalogue.zones, JSON.parse(JSON.stringify(whole.zones)));
+  assert.deepEqual(got.catalogue.sources, whole.sources);
+  assert.deepEqual(got.catalogue.starter, whole.starter);
+  const aliases = P.itemAliases(index), limited = P.limitedFrom(community);
+  for (const { name } of items) {
+    assert.deepEqual(got.aliases.get(name), aliases.get(name), name + ': what else the client calls it');
+    assert.equal(got.limited.has(name), limited.has(name), name + ': Limited or not');
+  }
+}
 assert(offline.data.indexSheet.startsWith('data:image/png;base64,'));
 assert(Buffer.byteLength(served.html) <= 5256587, 'Calculator startup exceeds the measured pre-migration size');
+assert(Buffer.byteLength(served.html) <= 2600000, 'The served page is read whole before anything runs: what one tool needs belongs beside it');
 
 /*
  * The Skin Viewer is served and not downloaded.

@@ -26,6 +26,12 @@ const TABS_KEY = 'rotmg-enchant-calculator/tabs/v1';
  * files from disk, which is what the local dev server serves.
  */
 const BUNDLE = typeof window !== 'undefined' && window.ROTMG_BUNDLE ? window.ROTMG_BUNDLE : null;
+/*
+ * The served page names the Index's sheet by its address, marked with its
+ * bytes, so every reader asks for the same file. Written out in full: the
+ * atlas, a page in a folder of its own, reads it here too.
+ */
+if (BUNDLE && /^assets\//.test(BUNDLE.indexSheet || '')) BUNDLE.indexSheet = new URL(BUNDLE.indexSheet, document.baseURI).href;
 
 const $ = id => document.getElementById(id);
 const esc = value => encodeURI(String(value)).replace(/#/g, '%23');
@@ -4161,8 +4167,10 @@ function initVoucher() {
 
 async function loadUpdateMade() {
   if (BUNDLE) {
-    state.updateMade = newsMadeOn((BUNDLE.whatsNew || {}).index);
-    dressNewsBell((BUNDLE.whatsNew || {}).index);
+    // The served page carries the headline alone (tools/build-standalone.js); the kept copy, the whole of it.
+    const news = (BUNDLE.whatsNew || {}).bell || (BUNDLE.whatsNew || {}).index;
+    state.updateMade = newsMadeOn(news);
+    dressNewsBell(news);
     return;
   }
   try {
@@ -4702,13 +4710,16 @@ function pointAtAtlas() {
          stored preference and would nearly always agree on its own; the one
          case it cannot is a page being shown in a language by its address,
          which the frame's own address knows nothing about. */
-      const src = base + 'index.html'
-        + (window.RealmI18n ? '?lang=' + encodeURIComponent(RealmI18n.locale) : '');
+      const marked = BUNDLE && BUNDLE.beside && BUNDLE.beside[base + 'index.html'];
+      const src = (marked || base + 'index.html')
+        + (window.RealmI18n ? (marked ? '&' : '?') + 'lang=' + encodeURIComponent(RealmI18n.locale) : '');
       /* Asked of the server first, so a changed atlas is the one loaded
          rather than the copy the browser kept from an earlier visit - a
          frame given its address late is otherwise handed that copy even
-         after a hard reload. "Not modified" costs nothing. */
-      const served = /^https?:$/.test(location.protocol);
+         after a hard reload. "Not modified" costs nothing. The built page
+         names the atlas with a digest of its bytes, so a changed one has a
+         new address already, and asking first only downloaded it twice. */
+      const served = !marked && /^https?:$/.test(location.protocol);
       (served ? fetch(src, { cache: 'no-cache' }).catch(() => {}) : Promise.resolve())
         .then(() => { frame.src = src; });
     })
@@ -6664,10 +6675,11 @@ function dressArt(image) {
     /* Beside the page. Most of those are carried across by the build and can
        simply be asked for; the odd one is a creature's frame that only ever
        travelled inside the bundle, under its own file name, so that is looked
-       at first and the path stands as the answer when it is not there. */
+       at first and the path stands as the answer when it is not there. The
+       served page may know a lighter copy of it by another address. */
     const file = path.slice(path.lastIndexOf('/') + 1);
     const kept = BUNDLE && BUNDLE.whatsNew && BUNDLE.whatsNew.art;
-    src = (kept && kept[file]) || path;
+    src = (kept && kept[file]) || (BUNDLE && BUNDLE.beside && BUNDLE.beside[path]) || path;
   } else {
     const [folder, file] = path.split('/');
     src = folder && file ? asset('GUI Files', folder, file) : '';
