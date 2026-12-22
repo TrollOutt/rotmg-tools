@@ -47,7 +47,7 @@
 
 :host([data-integrated="true"]) { border-top: 1px solid var(--sk-line); }
 :host([data-integrated="true"]) .viewer-head { display: none; }
-:host([data-integrated="true"]) main { height: calc(100vh - 126px); min-height: 620px; }
+:host([data-integrated="true"]) main { height: calc(100vh - var(--viewer-top, var(--page-head, 118px))); min-height: 480px; }
 
 * { box-sizing: border-box; }
 
@@ -63,23 +63,23 @@
 
 /*
  * Three cards, side by side, each one taking the height it is given and
- * scrolling inside itself. They were three flat panels butted together with a
- * hairline between them, which is not how any other panel on this site is
- * drawn. The middle one is the only one that must not scroll: the stage
- * inside it is sized to whatever is left.
+ * scrolling inside itself. The middle one must not scroll: the stage inside it
+ * is sized to whatever is left. The two boundaries can be dragged; until they
+ * are, each list has a little under a third of the page.
  */
 main {
   display: grid;
   grid-template-columns:
-    minmax(210px, clamp(230px, 20vw, 330px))
-    minmax(320px, 1fr)
-    minmax(230px, clamp(240px, 21vw, 340px));
-  gap: clamp(8px, .9vw, 16px);
-  padding: clamp(8px, .9vw, 16px);
+    minmax(210px, var(--skin-browser-width, clamp(260px, 28.5vw, 620px)))
+    minmax(300px, 1fr)
+    minmax(230px, var(--dye-browser-width, clamp(260px, 28.5vw, 620px)));
+  gap: clamp(8px, .8vw, 14px);
+  padding: clamp(8px, .7vw, 12px) clamp(8px, .9vw, 16px);
   height: calc(100vh - 48px); min-width: 0;
 }
 
 .panel {
+  position: relative;
   display: flex; flex-direction: column;
   min-width: 0; min-height: 0;
   background: linear-gradient(180deg, rgb(var(--panel-rgb, 26 24 36) / .76) 0%, rgb(var(--bg-2-rgb, 19 18 27) / .84) 100%);
@@ -94,3033 +94,125 @@ main {
   .panel { background: linear-gradient(180deg, rgb(var(--panel-rgb, 26 24 36) / .95) 0%, rgb(var(--bg-2-rgb, 19 18 27) / .97) 100%); }
 }
 
-/* Only the two lists scroll; the stage is sized, not scrolled. */
-.panel-body {
-  flex: 1 1 auto; min-height: 0; overflow: auto;
-  padding: 0 12px 12px;
-  display: flex; flex-direction: column;
-  scrollbar-color: var(--sk-line) transparent;
-}
-
 .panel-title {
   flex: none;
   display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
-  padding: 12px 14px 10px;
+  padding: 8px 12px 7px;
   border-bottom: 1px solid var(--sk-line-soft);
 }
-.panel-title b { font-size: 16px; font-weight: 650; letter-spacing: .3px; }
-.panel-title span, .muted { color: var(--sk-muted); font-size: 11px; }
+.panel-title b { font-size: 15px; font-weight: 650; letter-spacing: .3px; }
+.panel-title span { color: var(--sk-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 
-/* The heading over a group of choices, in the same small upright capitals
-   the index uses over a field. */
-.section-label {
-  margin: 12px 0 6px; color: var(--sk-dim);
-  font-size: 11.5px; font-weight: 600;
-  text-transform: uppercase; letter-spacing: .7px;
+/* In a list's column everything above the list keeps its own size and the list takes the rest. */
+.panel-body {
+  flex: 1 1 auto; min-height: 0;
+  display: flex; flex-direction: column; gap: 7px;
+  padding: 8px 10px 10px;
 }
-.list-head { margin: 10px 2px 6px; color: var(--sk-muted); font-size: 12px; }
-
-/* ---------------- the controls ---------------- *
- * One box to type in, one chip, one row: the same three the index is built
- * from, so a reader crossing from one to the other is not learning a second
- * interface.
- */
-
-input, button {
-  background: rgb(var(--shade, 0 0 0) / calc(.3 * var(--shade-k, 1))); color: inherit;
-  border: 1px solid var(--sk-line); border-radius: var(--sk-radius-sm);
-  padding: 7px; font: inherit;
-}
-button { cursor: pointer; }
-input:focus, button:focus-visible { outline: none; border-color: var(--sk-accent); }
-.panel-search, .dye-tools input { width: 100%; margin: 0; }
-
-/*
- * In a column that scrolls, everything above the list keeps its own size and
- * the list takes the rest. Without this the chips were squeezed to a sliver
- * because they are the one part willing to shrink.
- */
 .panel-body > * { flex: none; }
 .panel-body > .card-list { flex: 1 1 auto; min-height: 0; }
 
-.filter-chips { display: flex; flex-wrap: wrap; gap: 5px; min-height: 27px; }
-.filter-chip {
-  margin: 0; padding: 4px 10px;
-  font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
-  color: var(--sk-dim); background: rgb(var(--hi-rgb, 255 255 255) / .04);
-  border: 1px solid var(--sk-line); border-radius: 999px;
-}
-.filter-chip:hover { color: var(--sk-text); }
-.filter-chip.chosen {
-  color: var(--sk-on-accent); background: var(--sk-accent); border-color: var(--sk-accent);
-}
-
-/* A class, with its sprite over its name. */
-.class-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-.class-pick {
-  min-width: 0; height: 58px; margin: 0; padding: 4px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  background: transparent; border: 1px solid var(--sk-line);
-  border-radius: var(--sk-radius-sm); color: var(--sk-muted); cursor: pointer;
-}
-.class-pick span:last-child {
-  max-width: 100%; font-size: 10px; line-height: 1.05;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.all-pick .all-glyph { height: 34px; font-size: 24px; line-height: 34px; color: var(--sk-accent); }
-
-/*
- * Folded: one row saying what was chosen, and how to change it. The grid of
- * nineteen is not what a reader is looking at once they have picked one.
- */
-.class-grid.is-folded { display: block; }
-.class-pick.class-folded {
-  width: 100%; height: auto; min-height: 44px;
-  flex-direction: row; justify-content: flex-start; gap: 9px;
-  padding: 5px 10px;
-  color: var(--sk-text);
-  background: rgba(121, 197, 232, .12);
-  border-color: var(--sk-accent);
-}
-.class-pick.class-folded > span:not(.all-glyph) { font-size: 13px; }
-.class-pick.class-folded .all-glyph { height: auto; font-size: 20px; line-height: 1; }
-.class-pick.class-folded em {
-  margin-left: auto; font-style: normal; font-size: 11px; color: var(--sk-muted);
-}
-.class-pick.class-folded:hover em { color: var(--sk-accent); }
-
-/* Hover says where the cursor is; chosen says what the list is showing. The
-   index draws the second as a wash of the interface blue behind an accent
-   edge rather than as a solid block, so the sprite on it still reads. */
-.class-pick:hover, .card:hover, .dye-slot:hover {
-  color: var(--sk-text); border-color: var(--sk-accent); background: rgb(var(--hi-rgb, 255 255 255) / .05);
-}
-.class-pick.chosen, .card.chosen, .dye-slot.active {
-  color: var(--sk-text);
-  background: rgba(121, 197, 232, .12);
-  border-color: var(--sk-accent);
-}
-
-.card-list { display: flex; flex-direction: column; gap: 3px; }
-.card {
-  display: flex; width: 100%; min-height: 48px; margin: 0;
-  align-items: center; text-align: left; padding: 4px 7px; gap: 8px;
-  color: var(--sk-text); background: transparent;
-  border: 1px solid transparent; border-radius: var(--sk-radius-sm);
-}
-.card-copy { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: 2px; }
-.card-copy b { white-space: normal; line-height: 1.12; overflow-wrap: anywhere; }
-.card-copy small {
-  color: var(--sk-muted); font-size: 11px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-
-.thumb {
-  width: 40px; height: 40px; flex: 0 0 40px; image-rendering: pixelated;
-  background: var(--sk-bg); border: 1px solid var(--sk-line-soft); border-radius: 6px;
-}
-.class-thumb { width: 34px; height: 34px; flex-basis: 34px; border: 0; background: transparent; }
-.dye-thumb { width: 38px; height: 38px; flex-basis: 38px; }
-.color-dot {
-  width: 12px; height: 12px; border-radius: 50%;
-  border: 1px solid var(--sk-line); flex: 0 0 12px;
-}
-
-/* ---------------- the sandbox ---------------- *
- * The stage is the one place that keeps colours of its own: what is behind
- * the character is ground out of the game, not interface.
- */
-
-/* ---------------- the stage ---------------- */
-
-.stage-panel { overflow: hidden; }
-.stage-title { align-items: center; flex-wrap: wrap; }
-.stage-named { min-width: 0; display: flex; align-items: baseline; gap: 9px; flex: 1 1 auto; }
-.stage-named b {
-  font-size: clamp(15px, 1.2vw, 19px); font-weight: 650;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.stage-named small { color: var(--sk-muted); font-size: 11px; white-space: nowrap; }
-.stage-tools { display: flex; align-items: center; gap: 6px; flex: none; }
-.stage-tools #worldModeHint { font-size: 10px; color: var(--sk-dim); white-space: nowrap; }
-.stage-zoom { font: 11px var(--sk-mono); color: var(--sk-muted); min-width: 44px; text-align: right; }
-.stage-tools button { padding: 3px 10px; font-size: 11px; white-space: nowrap; }
-
-/*
- * The stage is whatever is left after the header, the bar and the index
- * block - and the canvases are resized to match it rather than being 640 by
- * 420 for ever. `min-height: 0` is what lets a flex child actually shrink.
- */
-/*
- * The stage is the reason for the card, so it gets the room first and the
- * blocks under it are capped at a share of the window rather than taking
- * whatever they want. On a short screen that is what keeps the character
- * visible instead of squeezed between two lists.
- */
-.stage-body { flex: 1 1 auto; min-height: clamp(150px, 30vh, 460px); padding: 12px 14px 0; }
-
-.sandbox-stack {
-  position: relative; width: 100%; height: 100%; overflow: hidden;
-  border: 1px solid var(--sk-line); border-radius: var(--sk-radius-sm);
-  background: #10151a;
-}
-.sandbox-stack canvas {
-  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
-  border: 0; border-radius: 0; outline: none;
-  background: none; image-rendering: pixelated;
-}
-#worldBg { z-index: 1; pointer-events: none; background: #10151a; }
-#canvas { z-index: 2; pointer-events: auto; }
-#fxCanvas { z-index: 3; pointer-events: none; }
-#missing {
-  position: absolute; left: 0; right: 0; top: 46%; z-index: 5;
-  color: var(--sk-bad); font-size: 18px; pointer-events: none;
-}
-
-/*
- * The one thing still laid over the stage: what it is drawing, when it
- * cannot. Everything else that floated in a corner - the keys, the attack
- * speed, the background switch - now has a place: the switch is in the card's
- * header and the rest is on one bar below.
- */
-#missing {
-  position: absolute; left: 0; right: 0; top: 46%; z-index: 5;
-  color: var(--sk-bad); font-size: 16px; text-align: center; pointer-events: none;
-}
-
-.sandbox-bar {
-  flex: none;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 7px 14px;
-  margin: 10px 14px 0; padding: 8px 11px;
-  border: 1px solid var(--sk-line-soft); border-radius: var(--sk-radius-sm);
-  background: rgb(var(--shade, 0 0 0) / calc(.22 * var(--shade-k, 1))); color: var(--sk-muted); font-size: 11px;
-}
-.sandbox-help { flex: 1 1 230px; min-width: 180px; margin: 0; }
-.sandbox-help b { color: var(--sk-text); font-weight: 650; }
-.sandbox-speed { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
-.sandbox-speed strong { color: var(--sk-text); font-weight: 650; }
-.sandbox-speed input {
-  width: clamp(72px, 8vw, 118px); padding: 0; margin: 0; border: 0;
-  background: transparent; accent-color: var(--sk-accent);
-}
-.sandbox-speed output {
-  min-width: 78px; color: var(--sk-muted);
-  font-family: var(--sk-mono); font-variant-numeric: tabular-nums;
-}
-.sandbox-modes { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-wrap: wrap; }
-.sandbox-modes button {
-  min-height: 26px; padding: 0 10px;
-  border: 1px solid var(--sk-line); border-radius: 999px;
-  background: rgb(var(--hi-rgb, 255 255 255) / .04); color: var(--sk-dim);
-  font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
-}
-.sandbox-modes button:hover { color: var(--sk-text); border-color: var(--sk-accent); }
-.sandbox-modes button.is-on {
-  border-color: var(--sk-accent); background: var(--sk-accent); color: var(--sk-on-accent);
-}
-.mode-count {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px;
-  background: rgb(var(--shade, 0 0 0) / calc(.35 * var(--shade-k, 1))); color: var(--sk-muted); font-size: 10px;
-}
-.sandbox-modes .save-combo { color: var(--sk-gold); }
-.sandbox-modes .save-combo:hover { border-color: var(--sk-gold); background: rgba(255, 208, 38, .11); }
-
-/* Where in the realm the pocket of ground was taken from. */
-.sandbox-place { font-size: 11px; color: var(--sk-gold); letter-spacing: .04em; }
-
-
-/* Segmented switches: Studio/Beach, the studio's two lights, skins or
-   favourites. All three are the site's one segmented control. */
-.world-mode, .studio-theme-controls, .library-modes {
-  display: inline-flex; gap: 0; padding: 0;
-  border: 1px solid var(--sk-line); border-radius: 999px;
-  background: transparent; overflow: hidden;
-}
-.world-mode button, .studio-theme-controls button, .library-modes button {
-  padding: 3px 10px; border: 0; border-radius: 0; background: transparent;
-  color: var(--sk-dim); font: inherit; font-size: 11px; white-space: nowrap; cursor: pointer;
-}
-.world-mode button:hover, .studio-theme-controls button:hover, .library-modes button:hover {
-  color: var(--sk-text); background: transparent;
-}
-.world-mode button.selected,
-.studio-theme-controls button.selected,
-.library-modes button.selected {
-  background: var(--sk-accent); color: var(--sk-on-accent); font-weight: 650;
-}
-.studio-theme-controls[hidden] { display: none; }
-#worldModeHint { font-size: 10px; color: var(--sk-dim); white-space: nowrap; }
-
-/* ---------------- dyes ---------------- */
-
-.dye-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-.dye-slot {
-  margin: 0; min-width: 0; display: flex; align-items: center; gap: 7px;
-  text-align: left; padding: 5px;
-  color: var(--sk-text); background: transparent;
-  border: 1px solid var(--sk-line); border-radius: var(--sk-radius-sm);
-}
-.slot-copy { min-width: 0; display: flex; flex-direction: column; }
-.slot-copy small {
-  max-width: 120px; overflow: hidden; text-overflow: ellipsis;
-  white-space: nowrap; color: var(--sk-muted);
-}
-.empty-dye {
-  width: 32px; height: 32px; display: grid; place-items: center; flex: 0 0 32px;
-  border: 1px dashed var(--sk-line); border-radius: 6px; color: var(--sk-dim);
-}
-.dye-tools { display: grid; grid-template-columns: 1fr auto; gap: 5px; margin-top: 8px; }
-.dye-tools button { white-space: nowrap; }
-.dye-tools button:disabled { opacity: .45; cursor: default; }
-
-/* A dye is shown as the client's own item sprite, with what it does to a
-   character badged onto it: the colour it lays down, or that it moves. */
-.dye-preview {
-  position: relative; width: 40px; height: 40px; flex: 0 0 40px;
-  display: grid; place-items: center;
-}
-.dye-preview > .dye-effect { width: 38px; height: 38px; flex: 0 0 38px; }
-.dye-item-icon { background: var(--sk-bg); }
-.dye-icon-badge {
-  position: absolute; right: -3px; bottom: -3px;
-  width: 18px !important; height: 18px !important; flex: 0 0 18px !important;
-  border: 1px solid var(--sk-line) !important; border-radius: 4px;
-  background: var(--sk-bg); box-shadow: 0 1px 3px rgb(var(--shade, 0 0 0) / calc(.7 * var(--shade-k, 1)));
-}
-.color-preview-swatch {
-  position: absolute; right: -3px; bottom: -3px; width: 17px; height: 17px;
-  border: 2px solid var(--sk-text); border-radius: 4px;
-  box-shadow: 0 1px 3px rgb(var(--shade, 0 0 0) / calc(.8 * var(--shade-k, 1)));
-}
-.anim-mark {
-  position: absolute; left: -3px; top: -4px; width: 17px; height: 17px;
-  display: grid; place-items: center; border-radius: 50%;
-  background: rgba(121, 197, 232, .18); border: 1px solid var(--sk-accent);
-  color: var(--sk-accent); font-size: 11px; line-height: 1;
-}
-
-/* ---------------- saved combinations ---------------- */
-
-.library-controls { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin: 0 0 10px; }
-.save-combo {
-  border: 1px solid var(--sk-line); border-radius: 999px;
-  background: transparent; color: var(--sk-gold);
-  font: inherit; font-size: 11px; font-weight: 600;
-  padding: 4px 10px; white-space: nowrap; cursor: pointer;
-}
-.save-combo:hover { border-color: var(--sk-gold); background: rgba(255, 208, 38, .11); }
-
-.favorite-card {
-  position: relative; display: flex; margin: 0 0 6px;
-  border: 1px solid var(--sk-line); border-radius: var(--sk-radius-sm);
-  background: transparent; overflow: hidden;
-}
-.favorite-main {
-  min-width: 0; flex: 1; display: flex; align-items: center; gap: 8px;
-  border: 0; background: transparent; color: var(--sk-text);
-  text-align: left; padding: 7px 30px 7px 7px; cursor: pointer;
-}
-.favorite-main:hover { background: rgb(var(--hi-rgb, 255 255 255) / .05); }
-.favorite-skin-thumb {
-  width: 44px; height: 44px; image-rendering: pixelated;
-  background: var(--sk-bg); border-radius: 6px; flex: none;
-}
-.favorite-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.favorite-info b { font-size: 12px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; }
-.favorite-info small {
-  font-size: 10px; color: var(--sk-muted);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.favorite-dyes { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
-.favorite-dye-summary {
-  display: flex; align-items: center; gap: 3px;
-  font-size: 9px; color: var(--sk-muted); max-width: 112px;
-}
-.favorite-dye-summary > .dye-preview {
-  transform: scale(.72); transform-origin: left center; margin-right: -7px;
-}
-.favorite-dye-summary > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.favorite-remove {
-  position: absolute; right: 4px; top: 4px; width: 23px; height: 23px;
-  border: 1px solid transparent; border-radius: 6px; background: transparent;
-  color: var(--sk-dim); cursor: pointer; font-size: 17px; line-height: 1; padding: 0;
-}
-.favorite-remove:hover {
-  color: var(--sk-bad); border-color: rgba(255, 69, 66, .4); background: rgba(255, 69, 66, .08);
-}
-.favorite-empty { padding: 14px 9px; color: var(--sk-dim); font-size: 11px; line-height: 1.45; }
-
-/* While the shortlist is what the left panel is showing, the two ways of
-   narrowing the whole catalogue have nothing to narrow. */
-:host(.favorites-mode) #classes,
-:host(.favorites-mode) #families { opacity: .35; pointer-events: none; filter: saturate(.5); }
-
-#families { max-height: clamp(58px, 14vh, 150px); overflow: auto; align-content: flex-start; scrollbar-width: thin; }
-
-/*
- * What the index holds about the three things chosen right now, in a row that
- * reflows rather than three fixed columns: this panel is as wide as the window
- * lets it be.
- */
-.selected-index {
-  flex: none; margin: 10px 14px 14px; padding-top: 0;
-  max-height: clamp(96px, 24vh, 320px); overflow: auto;
-  scrollbar-color: var(--sk-line) transparent;
-}
-.chosen-head {
-  display: flex; align-items: center; gap: 10px; margin: 0 0 8px;
-  color: var(--sk-dim); font-size: 11.5px; font-weight: 600;
-  letter-spacing: .7px; text-transform: uppercase;
-}
-.chosen-head:after { content: ""; height: 1px; flex: 1; background: var(--sk-line-soft); }
-.chosen-grid {
-  display: grid; gap: 8px;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-}
-.chosen-card {
-  min-width: 0; padding: 9px;
-  border: 1px solid var(--sk-line); border-radius: var(--sk-radius-sm);
-  background: rgb(var(--shade, 0 0 0) / calc(.22 * var(--shade-k, 1)));
-}
-.chosen-top { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 9px; align-items: center; }
-.chosen-art {
-  width: 44px; height: 44px; display: grid; place-items: center; overflow: hidden;
-  border: 1px solid var(--sk-line-soft); border-radius: 6px; background: var(--sk-bg);
-}
-.chosen-art .thumb, .chosen-art canvas { max-width: 42px; max-height: 42px; }
-.chosen-empty-art { font-size: 22px; color: var(--sk-dim); }
-.chosen-kind {
-  font-size: 10px; color: var(--sk-dim);
-  text-transform: uppercase; letter-spacing: .08em; font-weight: 600;
-}
-.chosen-name {
-  margin-top: 2px; color: var(--sk-text); font-size: 12.5px; font-weight: 650;
-  line-height: 1.15; overflow-wrap: anywhere;
-}
-.chosen-sub { margin-top: 3px; color: var(--sk-muted); font-size: 10px; line-height: 1.25; }
-.chosen-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
-.chosen-open {
-  display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px;
-  border: 1px solid var(--sk-accent); border-radius: 999px;
-  background: var(--sk-accent); color: var(--sk-on-accent);
-  text-decoration: none; font-size: 11px; font-weight: 650;
-}
-.chosen-open:hover { filter: brightness(1.12); }
-.chosen-missing { font-size: 10px; color: var(--sk-dim); line-height: 1.25; }
-.chosen-row {
-  display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 6px;
-  margin-top: 8px; padding-top: 7px;
-  border-top: 1px solid var(--sk-line-soft); font-size: 10px;
-}
-.chosen-row > span:first-child { color: var(--sk-dim); font-weight: 600; }
-.chosen-chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
-.chosen-chip {
-  display: inline-flex; max-width: 100%; padding: 2px 7px;
-  border: 1px solid var(--sk-line); border-radius: 999px;
-  background: rgb(var(--hi-rgb, 255 255 255) / .04); color: var(--sk-muted);
-  text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-a.chosen-chip:hover { border-color: var(--sk-accent); color: var(--sk-text); }
-
-/* ---------------- saving a combination ---------------- */
-.combo-dialog-backdrop {
-  position: fixed; inset: 0; z-index: 10000;
-  display: grid; place-items: center; padding: 20px; box-sizing: border-box;
-  background: rgb(var(--well-2-rgb, 8 7 13) / .8); backdrop-filter: blur(5px);
-}
-.combo-dialog {
-  width: min(92vw, 390px); padding: 18px; box-sizing: border-box;
-  border: 1px solid var(--sk-line); border-radius: var(--sk-radius);
-  background: var(--sk-panel); color: var(--sk-text);
-  box-shadow: 0 24px 90px rgb(var(--shade, 0 0 0) / calc(.6 * var(--shade-k, 1)));
-}
-.combo-dialog h2 { margin: 0 0 14px; font-size: 18px; }
-.combo-dialog label {
-  display: grid; gap: 6px; color: var(--sk-dim);
-  font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .7px;
-}
-.combo-dialog input {
-  box-sizing: border-box; width: 100%; height: 38px; padding: 0 11px;
-  border: 1px solid var(--sk-line); border-radius: var(--sk-radius-sm); outline: none;
-  background: rgb(var(--shade, 0 0 0) / calc(.3 * var(--shade-k, 1))); color: var(--sk-text);
-  font: inherit; text-transform: none; letter-spacing: normal;
-}
-.combo-dialog input:focus { border-color: var(--sk-accent); box-shadow: 0 0 0 3px rgba(121, 197, 232, .14); }
-.combo-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-.combo-dialog-actions button {
-  min-height: 32px; padding: 0 14px;
-  border: 1px solid var(--sk-line); border-radius: var(--sk-radius-sm);
-  background: transparent; color: var(--sk-muted); font: inherit; font-size: 13px; cursor: pointer;
-}
-.combo-dialog-actions button:hover { color: var(--sk-text); border-color: var(--sk-accent); }
-.combo-dialog-actions .combo-dialog-save {
-  border-color: var(--sk-accent); background: var(--sk-accent);
-  color: var(--sk-on-accent); font-weight: 650;
-}
-
-/* ---------------- narrower windows ---------------- *
- *
- * Everything above is already elastic - the columns are clamped shares of the
- * window, the stage is whatever is left of its card, the chips and the cards
- * of the index block reflow on their own. These are the two points where
- * elastic stops being enough and the shape has to change.
- */
-
-@media (max-width: 1040px) {
-  #worldModeHint { display: none; }
-  .stage-tools button { padding: 3px 8px; }
-  .sandbox-speed output { min-width: 62px; font-size: 10px; }
-}
-
-@media (max-width: 960px) {
-  .viewer-head { padding-left: 12px; padding-right: 12px; }
-  .viewer-head small { display: none; }
-  .class-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .class-pick { height: 54px; }
-  .dye-slots, .dye-tools { grid-template-columns: 1fr; }
-  .dye-tools button { width: 100%; }
-}
-
-/*
- * Below this the three columns cannot each hold a list, so they stack and the
- * page scrolls. The stage keeps a height of its own rather than collapsing to
- * nothing between two lists.
- */
-@media (max-width: 820px) {
-  :host { overflow: auto; }
-  main, :host([data-integrated="true"]) main {
-    display: flex; flex-direction: column; height: auto; min-height: 0;
-  }
-  .panel { min-height: 0; }
-  .catalogue .panel-body, .dyes .panel-body { max-height: 60vh; }
-  .stage-panel { min-height: 62vh; }
-  .class-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-
-/* -------------------------------------------------------------------------
- * Skin Viewer rework V1 — browsing gets the space.
- *
- * Class and Family are alternate catalogue views rather than two filters
- * stacked on top of one another. Clothing and Accessory work the same way.
- * The freed height belongs to the actual skins and dyes.
- * ---------------------------------------------------------------------- */
-
-.browse-mode-head,
-.dye-category-row {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 10px 0 7px;
-}
-
-.browse-mode-head > span,
-.dye-category-row > span {
-  color: var(--sk-dim);
-  font-size: 10.5px;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: .7px;
-  white-space: nowrap;
-}
-
-.browse-mode-switch,
-.dye-target-switch {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  min-width: 0;
-  border: 1px solid var(--sk-line);
-  border-radius: 999px;
-  overflow: hidden;
-  background: rgb(var(--shade, 0 0 0) / calc(.18 * var(--shade-k, 1)));
-}
-
-.browse-mode-switch button,
-.dye-target-tab {
-  min-width: 0;
-  min-height: 30px;
-  margin: 0;
-  padding: 4px 12px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--sk-muted);
-  font-size: 11px;
-  font-weight: 650;
-}
-
-.browse-mode-switch button + button,
-.dye-target-tab + .dye-target-tab {
-  border-left: 1px solid var(--sk-line);
-}
-
-.browse-mode-switch button:hover,
-.dye-target-tab:hover {
-  color: var(--sk-text);
-  background: rgb(var(--hi-rgb, 255 255 255) / .04);
-}
-
-.browse-mode-switch button.selected,
-.dye-target-tab.active {
-  background: var(--sk-accent);
-  color: var(--sk-on-accent);
-}
-
-.skin-filter-panel {
-  flex: none;
-  min-height: 0;
-}
-
-.skin-filter-panel[hidden] {
-  display: none !important;
-}
-
-/* Family is now allowed to use a compact scrolling strip rather than sharing
-   permanent vertical space with all nineteen classes. */
-#skinFamilyFilter #families {
-  max-height: clamp(74px, 15vh, 150px);
-  padding-right: 2px;
-}
-
-/* The content, not the filters, is now the dominant part of both side rails. */
-#skins.browse-grid,
-#dyeList.browse-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  grid-auto-rows: max-content;
-  align-content: start;
-  gap: 6px;
-  overflow: auto;
-  padding-top: 2px;
-}
-
-#skins .skin.card,
-#dyeList .dye.card {
-  position: relative;
-  min-width: 0;
-  min-height: 100px;
-  padding: 8px 5px 7px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: center;
-  gap: 5px;
-  text-align: center;
-  border-color: var(--sk-line-soft);
-  background: rgb(var(--hi-rgb, 255 255 255) / .018);
-}
-
-#skins .skin.card:hover,
-#dyeList .dye.card:hover {
-  transform: translateY(-1px);
-}
-
-#skins .skin.card .thumb {
-  width: 52px;
-  height: 52px;
-  flex: 0 0 52px;
-}
-
-#dyeList .dye.card .dye-preview {
-  width: 48px;
-  height: 48px;
-  flex: 0 0 48px;
-}
-
-#dyeList .dye.card .dye-effect {
-  width: 46px;
-  height: 46px;
-}
-
-#skins .skin.card .card-copy,
-#dyeList .dye.card .card-copy {
-  width: 100%;
-  align-items: center;
-  gap: 3px;
-}
-
-#skins .skin.card .card-copy b,
-#dyeList .dye.card .card-copy b {
-  width: 100%;
-  font-size: 11px;
-  line-height: 1.12;
-  text-align: center;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-#skins .skin.card .card-copy small,
-#dyeList .dye.card .card-copy small {
-  width: 100%;
-  font-size: 9.5px;
-  text-align: center;
-}
-
-#dyeList .dye.card > .color-dot {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-}
-
-.dye-mode-head {
-  align-items: stretch;
-}
-
-.dye-mode-head > span {
-  display: flex;
-  align-items: center;
-}
-
-.dye-target-switch {
-  flex: 1;
-}
-
-.dye-target-tab {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  line-height: 1.05;
-}
-
-.dye-target-tab small {
-  max-width: 110px;
-  margin-top: 2px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: inherit;
-  opacity: .75;
-  font-size: 9px;
-  font-weight: 500;
-}
-
-.dye-category-row {
-  align-items: flex-start;
-}
-
-.dye-category-row #dyeCategories {
-  justify-content: flex-end;
-}
-
-/* Favorites keep their current list layout until the dedicated Saved Looks
-   pass. This prevents V1 from accidentally redesigning two systems at once. */
-:host(.favorites-mode) #skins.browse-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-/* On medium widths, a minimum tile stays useful instead of collapsing into
-   unreadable narrow cards. */
-@media (max-width: 960px) {
-  #skins.browse-grid,
-  #dyeList.browse-grid {
-    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-  }
-}
-
-/* -------------------------------------------------------------------------
- * Skin Viewer rework V2
- * Folded Family / Dye Type choices + temporary rail expansion.
- * ---------------------------------------------------------------------- */
-
-.panel-title-tools {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-}
-
-.panel-title-tools > span {
-  white-space: nowrap;
-}
-
-.panel-expand {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 7px;
-  background: rgb(var(--hi-rgb, 255 255 255) / .035);
-  color: var(--sk-muted);
-  font-size: 17px;
-  line-height: 1;
-}
-
-.panel-expand:hover,
-.panel-expand[aria-pressed="true"] {
-  color: var(--sk-accent);
-  border-color: var(--sk-accent);
-  background: rgba(121, 197, 232, .09);
-}
-
-/* A selected Family or Dye type becomes one compact row, like Class. */
-.filter-chips.is-folded {
-  display: block;
-  min-height: 0;
-  max-height: none !important;
-  overflow: visible !important;
-}
-
-.filter-choice-folded {
-  width: 100%;
-  min-height: 44px;
-  padding: 6px 10px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-align: left;
-  color: var(--sk-text);
-  border-color: var(--sk-accent);
-  background: rgba(121, 197, 232, .12);
-}
-
-.filter-choice-copy {
-  min-width: 0;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.filter-choice-copy strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.filter-choice-copy small {
-  color: var(--sk-muted);
-  font-size: 9.5px;
-}
-
-.filter-choice-folded em {
-  margin-left: auto;
-  color: var(--sk-muted);
-  font-size: 10px;
-  font-style: normal;
-}
-
-.filter-choice-folded:hover em {
-  color: var(--sk-accent);
-}
-
-/*
- * Temporary browsing space.
- *
- * Normal:
- *   catalogue | sandbox | dyes
- *
- * Expanded:
- *   a rail borrows part of the sandbox, but the preview remains visible.
- */
-main {
-  transition: grid-template-columns .18s ease;
-}
-
-:host(.skins-expanded) main {
-  grid-template-columns:
-    minmax(420px, clamp(440px, 38vw, 680px))
-    minmax(280px, 1fr)
-    minmax(230px, clamp(240px, 21vw, 340px));
-}
-
-:host(.dyes-expanded) main {
-  grid-template-columns:
-    minmax(210px, clamp(230px, 20vw, 330px))
-    minmax(280px, 1fr)
-    minmax(420px, clamp(440px, 38vw, 680px));
-}
-
-:host(.skins-expanded) .catalogue,
-:host(.dyes-expanded) .dyes {
-  box-shadow:
-    inset 0 1px 0 rgb(var(--text-rgb, 236 231 220) / .06),
-    0 5px 30px rgb(var(--shade, 0 0 0) / calc(.52 * var(--shade-k, 1)));
-}
-
-/* The extra width immediately becomes more visible choices. */
-:host(.skins-expanded) #skins.browse-grid,
-:host(.dyes-expanded) #dyeList.browse-grid {
-  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-}
-
-@media (max-width: 1040px) {
-  :host(.skins-expanded) main {
-    grid-template-columns:
-      minmax(340px, 42vw)
-      minmax(260px, 1fr)
-      minmax(210px, 24vw);
-  }
-
-  :host(.dyes-expanded) main {
-    grid-template-columns:
-      minmax(210px, 24vw)
-      minmax(260px, 1fr)
-      minmax(340px, 42vw);
-  }
-}
-
-@media (max-width: 820px) {
-  .panel-expand {
-    display: none;
-  }
-}
-
-/* -------------------------------------------------------------------------
- * Skin Viewer rework V3
- * Side-edge expansion handles + permanent Saved Combos shelf.
- * ---------------------------------------------------------------------- */
-
-.catalogue,
-.dyes {
-  position: relative;
-}
-
-/*
- * The expand control lives on the physical border between the browser and
- * the sandbox. It is deliberately taller than a normal button so its purpose
- * reads as "pull this panel" rather than "run an action".
- */
-.panel-expand {
-  position: absolute;
-  top: 50%;
-  z-index: 30;
-
-  width: 36px;
-  height: 68px;
-  padding: 0;
-
-  display: grid;
-  place-items: center;
-
-  transform: translateY(-50%);
-
-  border: 1px solid var(--sk-accent);
-  background:
-    linear-gradient(
-      180deg,
-      rgb(var(--panel-rgb, 26 24 36) / .98),
-      rgb(var(--bg-2-rgb, 19 18 27) / .98)
-    );
-
-  color: var(--sk-accent);
-  font-size: 25px;
-  font-weight: 700;
-  line-height: 1;
-
-  box-shadow:
-    0 5px 18px rgb(var(--shade, 0 0 0) / calc(.55 * var(--shade-k, 1))),
-    inset 0 1px 0 rgb(var(--text-rgb, 236 231 220) / .08);
-
-  transition:
-    background .15s ease,
-    transform .15s ease,
-    box-shadow .15s ease;
-}
-
-.panel-expand-skins {
-  right: -19px;
-  border-radius: 0 11px 11px 0;
-}
-
-.panel-expand-dyes {
-  left: -19px;
-  border-radius: 11px 0 0 11px;
-}
-
-.panel-expand:hover {
-  background: var(--sk-accent);
-  color: var(--sk-on-accent);
-  transform: translateY(-50%) scale(1.05);
-  box-shadow:
-    0 7px 24px rgb(var(--shade, 0 0 0) / calc(.7 * var(--shade-k, 1))),
-    0 0 0 3px rgba(121, 197, 232, .12);
-}
-
-.panel-expand[aria-pressed="true"] {
-  background: rgba(121, 197, 232, .18);
-}
-
-/* Small explanation when discovering the control. */
-.panel-expand:after {
-  content: attr(data-tip);
-  position: absolute;
-  top: 50%;
-  width: max-content;
-  max-width: 150px;
-  padding: 5px 8px;
-
-  transform: translateY(-50%);
-  opacity: 0;
-  pointer-events: none;
-
-  border: 1px solid var(--sk-line);
-  border-radius: 6px;
-
-  background: var(--sk-panel);
-  color: var(--sk-text);
-
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1.2;
-
-  box-shadow: 0 5px 20px rgb(var(--shade, 0 0 0) / calc(.55 * var(--shade-k, 1)));
-
-  transition: opacity .12s ease;
-}
-
-.panel-expand-skins:after {
-  left: calc(100% + 8px);
-}
-
-.panel-expand-dyes:after {
-  right: calc(100% + 8px);
-}
-
-.panel-expand:hover:after {
-  opacity: 1;
-}
-
-
-/* ---------------- permanent saved combos ---------------- */
-
-.combo-workbench {
-  flex: none;
-  min-width: 0;
-
-  margin: 10px 14px 0;
-  padding: 8px 10px 9px;
-
-  border: 1px solid var(--sk-line-soft);
-  border-radius: var(--sk-radius-sm);
-
-  background:
-    rgb(var(--shade, 0 0 0) / calc(.2 * var(--shade-k, 1)));
-}
-
-.combo-workbench-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-
-  margin-bottom: 7px;
-}
-
-.combo-workbench-title {
-  min-width: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.combo-workbench-title strong {
-  color: var(--sk-text);
-  font-size: 11.5px;
-  font-weight: 650;
-}
-
-.combo-workbench-title small {
-  color: var(--sk-dim);
-  font-size: 9.5px;
-}
-
-.combo-save-main {
-  flex: none;
-  min-height: 28px;
-  padding: 0 11px;
-}
-
-.combo-shelf {
-  min-width: 0;
-
-  display: flex;
-  gap: 7px;
-
-  overflow-x: auto;
-  overflow-y: hidden;
-
-  padding-bottom: 2px;
-
-  scrollbar-width: thin;
-  scrollbar-color: var(--sk-line) transparent;
-}
-
-.combo-shelf-empty {
-  width: 100%;
-  padding: 7px 4px;
-
-  color: var(--sk-dim);
-  font-size: 10.5px;
-}
-
-.combo-saved-card {
-  flex: 0 0 245px;
-  min-width: 0;
-
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  gap: 5px 8px;
-
-  padding: 7px;
-
-  border: 1px solid var(--sk-line);
-  border-radius: 7px;
-
-  background: rgb(var(--hi-rgb, 255 255 255) / .025);
-}
-
-.combo-saved-card.current {
-  border-color: var(--sk-accent);
-  background: rgba(121, 197, 232, .08);
-}
-
-.combo-saved-preview {
-  grid-row: 1 / 3;
-
-  width: 42px;
-  height: 42px;
-
-  display: grid;
-  place-items: center;
-
-  border: 1px solid var(--sk-line-soft);
-  border-radius: 6px;
-
-  overflow: hidden;
-  background: var(--sk-bg);
-}
-
-.combo-saved-preview canvas {
-  width: 42px;
-  height: 42px;
-}
-
-.combo-saved-copy {
-  min-width: 0;
-
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.combo-saved-copy strong,
-.combo-saved-copy small,
-.combo-saved-dyes span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.combo-saved-copy strong {
-  color: var(--sk-text);
-  font-size: 11px;
-  line-height: 1.15;
-}
-
-.combo-saved-copy small {
-  color: var(--sk-muted);
-  font-size: 9.5px;
-}
-
-.combo-saved-dyes {
-  min-width: 0;
-
-  display: flex;
-  align-items: center;
-  gap: 4px;
-
-  color: var(--sk-dim);
-  font-size: 9px;
-}
-
-.combo-saved-dyes span {
-  max-width: 90px;
-}
-
-.combo-saved-dyes i {
-  flex: none;
-  font-style: normal;
-}
-
-.combo-saved-actions {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.combo-saved-actions button {
-  min-height: 23px;
-  padding: 0 8px;
-
-  border-radius: 999px;
-
-  font-size: 9.5px;
-  font-weight: 600;
-}
-
-.combo-use {
-  border-color: var(--sk-accent);
-  color: var(--sk-accent);
-}
-
-.combo-use:disabled {
-  opacity: 1;
-  background: rgba(121, 197, 232, .12);
-  cursor: default;
-}
-
-.combo-delete {
-  color: var(--sk-dim);
-}
-
-.combo-delete:hover {
-  color: var(--sk-bad);
-  border-color: rgba(255, 69, 66, .45);
-  background: rgba(255, 69, 66, .08);
-}
-
-/* The old Favorites mode no longer exists. */
-:host(.favorites-mode) #classes,
-:host(.favorites-mode) #families {
-  opacity: 1;
-  pointer-events: auto;
-  filter: none;
-}
-
-@media (max-width: 820px) {
-  .panel-expand {
-    display: none;
-  }
-
-  .combo-saved-card {
-    flex-basis: 220px;
-  }
-}
-
-/* -------------------------------------------------------------------------
- * Skin Viewer rework V3b
- *
- * Skin and Dye browsers are independent drawers. Either can stay expanded,
- * including both at once, until its own handle is clicked again.
- * ---------------------------------------------------------------------- */
-
-:host(.skins-expanded.dyes-expanded) main {
-  grid-template-columns:
-    minmax(360px, clamp(380px, 31vw, 600px))
-    minmax(240px, 1fr)
-    minmax(360px, clamp(380px, 31vw, 600px));
-}
-
-@media (max-width: 1040px) {
-  :host(.skins-expanded.dyes-expanded) main {
-    grid-template-columns:
-      minmax(300px, 34vw)
-      minmax(220px, 1fr)
-      minmax(300px, 34vw);
-  }
-}
-
-/* -------------------------------------------------------------------------
- * Skin Viewer — draggable side rails.
- *
- * Same visual language as the Atlas resize grip: the boundary is the
- * control. No button, no arrow, just a generous invisible hit area with a
- * small centre mark when the pointer reaches it.
- * ---------------------------------------------------------------------- */
-
-main {
-  grid-template-columns:
-    minmax(210px, var(--skin-browser-width, clamp(260px, 28.5vw, 620px)))
-    minmax(300px, 1fr)
-    minmax(230px, var(--dye-browser-width, clamp(260px, 28.5vw, 620px)));
-
-  transition: none;
-}
-
-.catalogue,
-.dyes {
-  position: relative;
-}
-
-/* Old experimental arrow controls are dead even if stale CSS remains above. */
-.panel-expand {
-  display: none !important;
-}
-
+/* The boundary is the control, as on the Atlas: a wide strip nobody sees, and a small mark when the pointer is on it. */
 .panel-resize-grip {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 50;
-
-  width: 12px;
-
-  cursor: col-resize;
-  touch-action: none;
-  user-select: none;
-
-  background: transparent;
-  outline: none;
+  position: absolute; top: 0; bottom: 0; z-index: 50; width: 12px;
+  cursor: col-resize; touch-action: none; user-select: none; outline: none;
 }
-
-/* The hit area straddles the real panel boundary. */
-.panel-resize-grip-skins {
-  right: -7px;
-}
-
-.panel-resize-grip-dyes {
-  left: -7px;
-}
-
-/*
- * The Atlas-style centre marker is deliberately subtle until used.
- * The whole 12 px vertical strip remains draggable.
- */
+.panel-resize-grip-skins { right: -7px; }
+.panel-resize-grip-dyes { left: -7px; }
 .panel-resize-grip::after {
-  content: "";
-
-  position: absolute;
-  top: 50%;
-  left: 50%;
-
-  width: 3px;
-  height: 48px;
-
-  border-radius: 999px;
-
-  background: var(--sk-line);
-
-  transform: translate(-50%, -50%);
-
-  transition:
-    height .12s ease,
-    background .12s ease,
-    box-shadow .12s ease;
+  content: ""; position: absolute; top: 50%; left: 50%; width: 3px; height: 48px;
+  border-radius: 999px; background: var(--sk-line);
+  transform: translate(-50%, -50%); transition: height .12s ease, background .12s ease;
 }
-
 .panel-resize-grip:hover::after,
 .panel-resize-grip:focus-visible::after,
-.panel-resize-grip.is-sizing::after {
-  height: 64px;
-  background: var(--sk-accent);
-  box-shadow: 0 0 0 3px rgba(121, 197, 232, .10);
-}
-
-.panel-resize-grip.is-sizing {
-  cursor: col-resize;
-}
-
-/*
- * The old experimental expanded classes no longer have a job. Neutralise
- * them so a stale class from a live development tab cannot affect layout.
- */
-:host(.skins-expanded) main,
-:host(.dyes-expanded) main,
-:host(.skins-expanded.dyes-expanded) main {
-  grid-template-columns:
-    minmax(210px, var(--skin-browser-width, clamp(260px, 28.5vw, 620px)))
-    minmax(300px, 1fr)
-    minmax(230px, var(--dye-browser-width, clamp(260px, 28.5vw, 620px)));
-}
-
-@media (max-width: 820px) {
-  .panel-resize-grip {
-    display: none;
-  }
-}
-
-/* -------------------------------------------------------------------------
- * Saved combos — the whole card is the selector.
- * No Use / Current action: selected state is visual only.
- * ---------------------------------------------------------------------- */
-
-.combo-saved-card {
-  grid-template-columns: 42px minmax(0, 1fr) auto;
-  grid-template-rows: 1fr;
-  align-items: center;
-
-  cursor: pointer;
-
-  transition:
-    border-color .12s ease,
-    background .12s ease,
-    box-shadow .12s ease,
-    transform .12s ease;
-}
-
-.combo-saved-card:hover {
-  border-color: var(--sk-accent);
-  background: rgb(var(--hi-rgb, 255 255 255) / .045);
-  transform: translateY(-1px);
-}
-
-.combo-saved-card:focus-visible {
-  outline: none;
-  border-color: var(--sk-accent);
-  box-shadow: 0 0 0 3px rgba(121, 197, 232, .12);
-}
-
-.combo-saved-card.current {
-  border-color: var(--sk-accent);
-  background: rgba(121, 197, 232, .12);
-
-  box-shadow: inset 0 1px 0 rgb(var(--text-rgb, 236 231 220) / .05);
-}
-
-.combo-saved-preview {
-  grid-row: auto;
-}
-
-.combo-saved-actions {
-  grid-column: 3;
-  grid-row: 1;
-
-  display: flex;
-  align-items: center;
-  align-self: center;
-}
-
-.combo-delete {
-  min-height: 25px;
-  padding: 0 8px;
-
-  color: var(--sk-dim);
-  background: transparent;
-  border-color: transparent;
-}
-
-.combo-delete:hover {
-  color: var(--sk-bad);
-  border-color: rgba(255, 69, 66, .45);
-  background: rgba(255, 69, 66, .08);
-}
-
-/* Obsolete button from the previous prototype. */
-.combo-use {
-  display: none !important;
-}
-
-/* -------------------------------------------------------------------------
- * Skin Viewer rework — filter boxes
- *
- * Filters belong to the same visual hierarchy as the rest of Realm Tools:
- * quiet panels, soft boundaries and an accent only for the active choice.
- * ---------------------------------------------------------------------- */
-
-.filter-box {
-  flex: none;
-
-  display: grid;
-  gap: 8px;
-
-  width: 100%;
-  min-width: 0;
-
-  margin-top: 9px;
-  padding: 8px;
-
-  border: 1px solid var(--sk-line-soft);
-  border-radius: var(--sk-radius-sm);
-
-  background:
-    linear-gradient(
-      180deg,
-      rgb(var(--hi-rgb, 255 255 255) / .025),
-      rgb(var(--shade, 0 0 0) / calc(.12 * var(--shade-k, 1)))
-    );
-
-  box-shadow:
-    inset 0 1px 0
-      rgb(var(--text-rgb, 236 231 220) / .035);
-}
-
-.filter-box-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-
-  min-width: 0;
-}
-
-.filter-box-head > span {
-  color: var(--sk-dim);
-
-  font-size: 10.5px;
-  font-weight: 650;
-
-  text-transform: uppercase;
-  letter-spacing: .7px;
-
-  white-space: nowrap;
-}
-
-
-/* ---------------- Class / Family box ---------------- */
-
-.skin-browse-box {
-  gap: 7px;
-}
-
-.skin-browse-box .browse-mode-switch {
-  min-width: 150px;
-  margin-left: auto;
-}
-
-.skin-browse-box .skin-filter-panel {
-  width: 100%;
-  min-width: 0;
-}
-
-.skin-browse-box #families {
-  width: 100%;
-  max-height: clamp(72px, 14vh, 150px);
-
-  margin: 0;
-
-  overflow: auto;
-
-  scrollbar-width: thin;
-  scrollbar-color: var(--sk-line) transparent;
-}
-
-
-/*
- * Secondary filters are quieter than the main Class / Family switch.
- * Active still reads immediately, but without a huge solid-blue pill.
- */
-.skin-browse-box .filter-chip,
-.dye-type-box .filter-chip {
-  color: var(--sk-muted);
-
-  background:
-    rgb(var(--hi-rgb, 255 255 255) / .025);
-
-  border-color: var(--sk-line);
-}
-
-.skin-browse-box .filter-chip:hover,
-.dye-type-box .filter-chip:hover {
-  color: var(--sk-text);
-
-  border-color: var(--sk-accent);
-
-  background:
-    rgb(var(--hi-rgb, 255 255 255) / .045);
-}
-
-.skin-browse-box .filter-chip.chosen,
-.dye-type-box .filter-chip.chosen {
-  color: var(--sk-text);
-
-  border-color: var(--sk-accent);
-
-  background:
-    rgba(121, 197, 232, .11);
-
-  box-shadow:
-    inset 0 0 0 1px
-      rgba(121, 197, 232, .05);
-}
-
-
-/* ---------------- Apply to ---------------- */
-
-.dye-target-box {
-  gap: 7px;
-}
-
-.dye-target-box .dye-target-switch {
-  width: 100%;
-}
-
-.dye-target-box .dye-target-tab {
-  min-height: 34px;
-}
-
-
-/* ---------------- Dye Type ---------------- */
-
-/*
- * TYPE owns its entire line.
- *
- * Open:
- *   All | Colors | Textiles | Animated
- *
- * Folded:
- *   [ Textiles       184 dyes                 change ]
- */
-.dye-type-box {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 7px;
-}
-
-.dye-type-box .filter-box-head {
-  width: 100%;
-}
-
-.dye-type-box #dyeCategories {
-  width: 100%;
-  min-width: 0;
-}
-
-.dye-type-box #dyeCategories:not(.is-folded) {
-  display: grid;
-
-  grid-template-columns:
-    repeat(4, minmax(0, 1fr));
-
-  gap: 5px;
-}
-
-.dye-type-box #dyeCategories:not(.is-folded) .filter-chip {
-  width: 100%;
-  min-width: 0;
-
-  margin: 0;
-  padding: 6px 5px;
-
-  text-align: center;
-
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dye-type-box #dyeCategories.is-folded {
-  display: block;
-
-  width: 100%;
-
-  max-height: none !important;
-  overflow: visible !important;
-}
-
-.dye-type-box .filter-choice-folded {
-  position: relative;
-
-  width: 100%;
-  min-height: 44px;
-
-  padding: 6px 10px 6px 13px;
-
-  border: 1px solid var(--sk-line);
-  border-radius: var(--sk-radius-sm);
-
-  color: var(--sk-text);
-
-  background:
-    rgb(var(--hi-rgb, 255 255 255) / .025);
-}
-
-.dye-type-box .filter-choice-folded:hover {
-  border-color: var(--sk-accent);
-
-  background:
-    rgba(121, 197, 232, .06);
-}
-
-.dye-type-box .filter-choice-copy strong {
-  color: var(--sk-text);
-}
-
-.dye-type-box .filter-choice-copy small {
-  color: var(--sk-muted);
-}
-
-.dye-type-box .filter-choice-folded em {
-  padding: 3px 7px;
-
-  border-radius: 999px;
-
-  color: var(--sk-muted);
-
-  background:
-    rgb(var(--hi-rgb, 255 255 255) / .035);
-}
-
-.dye-type-box .filter-choice-folded:hover em {
-  color: var(--sk-accent);
-}
-
-
-/* Previous experimental row no longer owns layout. */
-.dye-category-row,
-.browse-mode-head.dye-mode-head {
-  margin: 0;
-}
-
-
-/* On genuinely narrow panels, two rows are clearer than crushed text. */
-@media (max-width: 960px) {
-  .dye-type-box #dyeCategories:not(.is-folded) {
-    grid-template-columns:
-      repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* -------------------------------------------------------------------------
- * Skin Viewer — filter layout correction.
- *
- * TYPE is a complete section, never a label beside a floating selection box.
- * ---------------------------------------------------------------------- */
-
-.dye-type-box {
-  display: flex !important;
-  flex-direction: column;
-  align-items: stretch;
-
-  width: 100%;
-  min-width: 0;
-}
-
-.dye-type-box .filter-box-head {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-
-  justify-content: flex-start;
-}
-
-.dye-type-box #dyeCategories {
-  display: block;
-  width: 100%;
-  min-width: 0;
-}
-
-.dye-type-box #dyeCategories:not(.is-folded) {
-  display: grid;
-
-  width: 100%;
-
-  grid-template-columns:
-    repeat(4, minmax(0, 1fr));
-
-  gap: 6px;
-}
-
-.dye-type-box #dyeCategories.is-folded {
-  display: block;
-  width: 100%;
-}
-
-.dye-type-box .filter-choice-folded {
-  width: 100%;
-  max-width: none;
-
-  margin: 0;
-}
-
-
-
-/* Remove a selected Clothing / Accessory dye directly from Index · Selected. */
-.chosen-remove {
-  display: inline-flex;
-  align-items: center;
-
-  min-height: 26px;
-  padding: 0 10px;
-
-  border: 1px solid rgba(255, 69, 66, .35);
-  border-radius: 999px;
-
-  background: rgba(255, 69, 66, .055);
-  color: var(--sk-muted);
-
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.chosen-remove:hover,
-.chosen-remove:focus-visible {
-  color: var(--sk-bad);
-  border-color: var(--sk-bad);
-  background: rgba(255, 69, 66, .10);
-}
-
-
-/* PERF_V3_CATALOGUE_CONTAINMENT
- *
- * Two containment boundaries, not one boundary / visibility observer for
- * every card. The lists remain ordinary scrolling DOM.
- */
-#skins,
-#dyeList {
-  contain: layout;
-}
-
-/* PERF_V4_WINDOWED_CATALOGUES
- *
- * The two list containers keep their existing grid. Only lightweight
- * full-width spacer rows stand in for off-screen rows.
- */
-#skins,
-#dyeList {
-  overflow-anchor: none;
-  contain: layout;
-}
-
-.catalogue-window-spacer {
-  grid-column: 1 / -1;
-  min-width: 0;
-  width: 100%;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-/* -------------------------------------------------------------------------
- * Compact Saved Combos — final layout.
- * ---------------------------------------------------------------------- */
-
-.combo-workbench.combo-workbench-top {
-  flex: none;
-
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  min-width: 0;
-
-  margin: 6px 14px 0;
-  padding: 5px 7px;
-
-  border: 1px solid var(--sk-line-soft);
-  border-radius: var(--sk-radius-sm);
-
-  background:
-    rgb(var(--shade, 0 0 0) / calc(.16 * var(--shade-k, 1)));
-}
-
-.combo-workbench-top .combo-workbench-title {
-  flex: none;
-
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-
-  min-width: 58px;
-}
-
-.combo-workbench-top .combo-workbench-title strong {
-  font-size: 9.5px;
-  line-height: 1.15;
-}
-
-.combo-workbench-top .combo-workbench-title small {
-  font-size: 8.5px;
-  line-height: 1.15;
-}
-
-.combo-workbench-top .combo-shelf {
-  flex: 1 1 auto;
-
-  display: flex;
-  align-items: center;
-  gap: 5px;
-
-  min-width: 0;
-
-  overflow-x: auto;
-  overflow-y: hidden;
-
-  padding: 0;
-}
-
-
-/* Old large combo-card layout is completely overridden. */
-.combo-saved-card.combo-saved-skin-only {
-  position: relative;
-
-  flex: 0 0 50px;
-
-  width: 50px;
-  min-width: 50px;
-  height: 50px;
-  min-height: 50px;
-
-  display: grid;
-  place-items: center;
-
-  margin: 0;
-  padding: 3px;
-
-  border: 1px solid var(--sk-line);
-  border-radius: 6px;
-
-  background:
-    rgb(var(--hi-rgb, 255 255 255) / .02);
-
-  cursor: pointer;
-}
-
-.combo-saved-card.combo-saved-skin-only:hover {
-  border-color: var(--sk-accent);
-
-  background:
-    rgb(var(--hi-rgb, 255 255 255) / .055);
-}
-
-.combo-saved-card.combo-saved-skin-only.current {
-  border-color: var(--sk-accent);
-
-  background:
-    rgba(121, 197, 232, .10);
-
-  box-shadow:
-    inset 0 0 0 1px
-      rgba(121, 197, 232, .12);
-}
-
-.combo-saved-skin-only .combo-saved-preview {
-  grid-row: auto;
-
-  width: 42px;
-  height: 42px;
-
-  margin: 0;
-
-  border: 0;
-  border-radius: 4px;
-
-  background: transparent;
-}
-
-.combo-saved-skin-only .combo-saved-preview canvas {
-  width: 42px;
-  height: 42px;
-}
-
-
-/* Tiny delete control over the thumbnail. */
-.combo-saved-skin-only .combo-delete-compact {
-  position: absolute;
-  top: -3px;
-  right: -3px;
-
-  width: 16px;
-  min-width: 16px;
-  height: 16px;
-  min-height: 16px;
-
-  display: grid;
-  place-items: center;
-
-  margin: 0;
-  padding: 0 !important;
-
-  border-radius: 50%;
-
-  color: var(--sk-muted);
-  background: var(--sk-bg);
-
-  font-size: 11px;
-  line-height: 1;
-
-  opacity: .45;
-}
-
-.combo-saved-skin-only:hover .combo-delete-compact,
-.combo-saved-skin-only:focus-within .combo-delete-compact {
-  opacity: 1;
-}
-
-
-/* Save combo belongs to the help line, immediately after wheel zoom. */
-.sandbox-help {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.sandbox-help > span {
-  min-width: 0;
-}
-
-.sandbox-save-combo {
-  flex: none;
-
-  min-height: 22px;
-
-  margin: 0;
-  padding: 1px 7px;
-
-  color: var(--sk-gold);
-
-  font-size: 9.5px;
-  font-weight: 650;
-}
-
-.sandbox-save-combo:hover {
-  color: var(--sk-gold);
-  border-color: var(--sk-gold);
-
-  background:
-    rgba(255, 208, 38, .10);
-}
-
-/* -------------------------------------------------------------------------
- * Final centre-column hierarchy:
- *
- *   selected Index
- *   saved combos
- *   sandbox
- *
- * The currently selected objects are useful reference information, so they
- * stay visible above the playground rather than below it.
- * ---------------------------------------------------------------------- */
-
-.selected-index.selected-index-top {
-  flex: none;
-
-  margin: 6px 14px 0;
-  padding: 0;
-}
-
-
-/*
- * Keep the selected row compact enough that moving it above the sandbox does
- * not steal unnecessary preview height.
- */
-.selected-index-top .chosen-head {
-  margin-top: 0;
-}
-
-.selected-index-top .chosen-grid {
-  gap: 7px;
-}
-
-.selected-index-top .chosen-card {
-  min-height: 0;
-}
-
-
-/* -------------------------------------------------------------------------
- * Saved combo thumbnails need to be visually recognizable.
- * ---------------------------------------------------------------------- */
-
-.combo-workbench-top {
-  margin-top: 6px;
-}
-
-.combo-workbench-top .combo-shelf {
-  min-height: 76px;
-  gap: 7px;
-}
-
-
-/*
- * Override the previous 50px compact prototype.
- * Only the skin remains visible, but now at a useful inspection size.
- */
-.combo-saved-card.combo-saved-skin-only {
-  flex: 0 0 76px;
-
-  width: 76px;
-  min-width: 76px;
-  height: 76px;
-  min-height: 76px;
-
-  padding: 5px;
-
-  border-radius: 8px;
-}
-
-.combo-saved-skin-only .combo-saved-preview {
-  width: 64px;
-  height: 64px;
-
-  border-radius: 6px;
-}
-
-.combo-saved-skin-only .combo-saved-preview canvas {
-  width: 64px;
-  height: 64px;
-}
-
-
-/* Delete remains available without covering a significant part of the skin. */
-.combo-saved-skin-only .combo-delete-compact {
-  top: 2px;
-  right: 2px;
-
-  width: 17px;
-  min-width: 17px;
-  height: 17px;
-  min-height: 17px;
-
-  background:
-    rgb(var(--bg-rgb, 10 10 16) / .88);
-
-  opacity: .35;
-}
-
-.combo-saved-skin-only:hover .combo-delete-compact,
-.combo-saved-skin-only:focus-within .combo-delete-compact {
-  opacity: .95;
-}
-
-/* -------------------------------------------------------------------------
- * Saved combos — polished compact rail.
- *
- * Clear hierarchy:
- *   SAVED COMBOS  1 saved
- *   [ skin ][×]  [ skin ][×] ...
- *
- * Selection and deletion never overlap.
- * ---------------------------------------------------------------------- */
-
-.combo-workbench.combo-workbench-top {
-  flex: none;
-
-  display: block;
-
-  min-width: 0;
-
-  margin: 7px 14px 0;
-  padding: 0;
-
-  border: 0;
-  border-radius: 0;
-
-  background: transparent;
-}
-
-
-/* Heading follows the same language as INDEX · SELECTED. */
-.combo-workbench-top .combo-workbench-title {
-  width: 100%;
-  min-width: 0;
-
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 7px;
-
-  margin: 0 0 6px;
-
-  color: var(--sk-dim);
-
-  text-transform: uppercase;
-  letter-spacing: .55px;
-}
-
-.combo-workbench-top .combo-workbench-title::after {
-  content: "";
-
-  flex: 1 1 auto;
-  height: 1px;
-
-  background: var(--sk-line-soft);
-}
-
-.combo-workbench-top .combo-workbench-title strong {
-  flex: none;
-
-  color: var(--sk-dim);
-
-  font-size: 10px;
-  font-weight: 650;
-  line-height: 1;
-}
-
-.combo-workbench-top .combo-workbench-title small {
-  flex: none;
-
-  color: var(--sk-muted);
-
-  font-size: 9px;
-  line-height: 1;
-
-  text-transform: none;
-  letter-spacing: 0;
-}
-
-
-/* Horizontal rail. */
-.combo-workbench-top .combo-shelf {
-  display: flex;
-  align-items: stretch;
-  gap: 7px;
-
-  width: 100%;
-  min-width: 0;
-  min-height: 76px;
-
-  padding: 0 1px 2px;
-
-  overflow-x: auto;
-  overflow-y: hidden;
-
-  scrollbar-width: thin;
-  scrollbar-color: var(--sk-line) transparent;
-}
-
-
-/*
- * Wrapper is deliberately non-interactive.
- *
- * 64px skin + a reserved 20px delete rail.
- * No absolute positioning, no hover collision.
- */
-.combo-saved-card.combo-saved-skin-only {
-  position: static;
-
-  flex: 0 0 auto;
-
-  width: auto;
-  min-width: 0;
-  height: 76px;
-  min-height: 76px;
-
-  display: grid;
-  grid-template-columns: 68px 20px;
-  align-items: stretch;
-  gap: 3px;
-
-  margin: 0;
-  padding: 3px;
-
-  border: 1px solid var(--sk-line-soft);
-  border-radius: 8px;
-
-  background:
-    rgb(var(--hi-rgb, 255 255 255) / .018);
-
-  box-shadow: none;
-
-  cursor: default;
-}
-
-
-/* Current combo is communicated by the wrapper, not by fighting hover styles. */
-.combo-saved-card.combo-saved-skin-only.current {
-  border-color:
-    color-mix(
-      in srgb,
-      var(--sk-accent) 70%,
-      var(--sk-line)
-    );
-
-  background:
-    rgba(121, 197, 232, .055);
-}
-
-
-/* Main selection target. */
-.combo-saved-select {
-  width: 68px;
-  min-width: 68px;
-  height: 68px;
-
-  display: grid;
-  place-items: center;
-
-  margin: 0;
+.panel-resize-grip.is-sizing::after { height: 64px; background: var(--sk-accent); }
+
+/* ---------------- the controls ---------------- */
+
+input, button {
+  margin: 0; padding: 6px 9px;
+  background: rgb(var(--shade, 0 0 0) / calc(.3 * var(--shade-k, 1))); color: inherit;
+  border: 1px solid var(--sk-line); border-radius: var(--sk-radius-sm);
+  font: inherit;
+}
+button { cursor: pointer; }
+input:focus { outline: none; border-color: var(--sk-accent); }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--sk-accent); outline-offset: 1px; }
+[hidden] { display: none !important; }
+.panel-search, .dye-tools input { width: 100%; font-size: 13px; }
+
+.filter-box { display: grid; gap: 6px; width: 100%; min-width: 0; }
+.filter-box-head > span { color: var(--sk-dim); font-size: 11.5px; font-weight: 600; }
+
+.filter-chips { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; }
+.filter-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 24px; padding: 2px 8px;
+  color: var(--sk-muted); background: rgb(var(--hi-rgb, 255 255 255) / .025);
+  border: 1px solid var(--sk-line); border-radius: 6px;
+  font-size: 11.5px; font-weight: 600; white-space: nowrap;
+}
+.filter-chip small { color: var(--sk-dim); font-size: 10.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.filter-chip:hover { color: var(--sk-text); border-color: var(--sk-accent); }
+.filter-chip.chosen {
+  color: var(--sk-text); border-color: var(--sk-accent);
+  background: rgb(var(--ui-hi, 121 197 232) / .13);
+}
+.filter-chip.chosen small { color: var(--sk-muted); }
+/* Three lines of families, and the top of a fourth where there are more. */
+#families {
+  max-height: 91px; margin-right: -4px; padding-right: 4px;
+  overflow: auto; scrollbar-width: thin; scrollbar-color: var(--sk-line) transparent;
+}
+
+/* The classes, by the sprite a player knows them by; their names where there is the height for them. */
+.class-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 4px; }
+.class-pick {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-width: 0; height: 36px; padding: 1px;
+  color: var(--sk-muted); border: 1px solid var(--sk-line); border-radius: 6px;
+}
+.class-name { display: none; max-width: 100%; overflow: hidden; font-size: 10px; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
+.class-pick.is-none .class-thumb { opacity: .28; filter: grayscale(1); }
+.all-glyph { display: grid; grid-template: 14px 14px / 16px 16px; flex: none; }
+.all-glyph .thumb { width: 20px; height: 20px; margin: -3px -2px; border-radius: 0; }
+@media (min-height: 820px) and (min-width: 1041px) {
+  .class-grid { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
+  .class-pick { height: 45px; }
+  .class-name { display: block; }
+}
+
+/* ---------------- the two lists ---------------- */
+
+.card-list { overflow: auto; scrollbar-color: var(--sk-line) transparent; }
+#skins.browse-grid,
+#dyeList.browse-grid {
+  display: grid; align-content: start; gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  grid-auto-rows: max-content;
   padding: 2px;
-
-  border: 1px solid transparent;
-  border-radius: 6px;
-
-  color: inherit;
-
-  background: transparent;
-
-  cursor: pointer;
-
-  transition:
-    background 90ms ease,
-    border-color 90ms ease;
 }
-
-.combo-saved-select:hover {
-  border-color: var(--sk-accent);
-
-  background:
-    rgba(121, 197, 232, .07);
-}
-
-.combo-saved-select:focus-visible {
-  outline: none;
-
-  border-color: var(--sk-accent);
-
-  box-shadow:
-    inset 0 0 0 1px
-      rgba(121, 197, 232, .18);
-}
-
-
-/*
- * No movement on hover.
- * This is important here: neighbouring saved looks should never visually
- * collide or jump into one another.
- */
-.combo-saved-card.combo-saved-skin-only:hover {
-  transform: none;
-
-  background:
-    rgb(var(--hi-rgb, 255 255 255) / .018);
-}
-
-
-/* Skin presentation. */
-.combo-saved-skin-only .combo-saved-preview {
-  width: 64px;
-  height: 64px;
-
-  display: grid;
-  place-items: center;
-
-  margin: 0;
-
-  border: 0;
-  border-radius: 5px;
-
-  overflow: hidden;
-
-  background: var(--sk-bg);
-}
-
-.combo-saved-skin-only .combo-saved-preview canvas {
-  display: block;
-
-  width: 64px;
-  height: 64px;
-}
-
-
-/*
- * Delete owns an actual column instead of floating over the skin.
- * It stays deliberately quiet until hovered.
- */
-.combo-saved-skin-only .combo-delete-compact {
-  position: static;
-
-  align-self: center;
-
-  width: 20px;
-  min-width: 20px;
-  height: 30px;
-  min-height: 30px;
-
-  display: grid;
-  place-items: center;
-
-  margin: 0;
-  padding: 0 !important;
-
-  border: 1px solid transparent;
-  border-radius: 5px;
-
-  color: var(--sk-dim);
-
-  background: transparent;
-
-  font-size: 13px;
-  line-height: 1;
-
-  opacity: .58;
-
-  transition:
-    opacity 90ms ease,
-    color 90ms ease,
-    background 90ms ease,
-    border-color 90ms ease;
-}
-
-.combo-saved-skin-only .combo-delete-compact:hover,
-.combo-saved-skin-only .combo-delete-compact:focus-visible {
-  opacity: 1;
-
-  color: var(--sk-bad);
-
-  border-color:
-    rgba(255, 69, 66, .32);
-
-  background:
-    rgba(255, 69, 66, .07);
-}
-
-
-/* Empty state should not reserve the same height as a thumbnail card. */
-.combo-workbench-top .combo-shelf-empty {
-  min-height: 30px;
-
-  display: flex;
-  align-items: center;
-
-  padding: 3px 1px;
-
-  color: var(--sk-dim);
-}
-
-/* The Index summary is the first information layer under the skin title. */
-.selected-index.selected-index-top {
-  margin: 7px 14px 0;
-}
-
-.selected-index-top .chosen-head {
-  margin: 0 0 6px;
-}
-
-.selected-index-top .chosen-grid {
-  gap: 7px;
-}
-
-.selected-index-top .chosen-card {
-  border-color: var(--sk-line-soft);
-
-  background:
-    rgb(var(--hi-rgb, 255 255 255) / .014);
-}
-
-/* -------------------------------------------------------------------------
- * Saved combos — one interaction outline only.
- *
- * The article is layout-only. The skin button is the only selectable surface,
- * therefore it owns the only visible border/hover/current state.
- * ---------------------------------------------------------------------- */
-
-/* Wrapper: absolutely no visual frame. */
-.combo-saved-card.combo-saved-skin-only,
-.combo-saved-card.combo-saved-skin-only:hover,
-.combo-saved-card.combo-saved-skin-only.current {
-  padding: 0;
-
-  border: 0;
-  border-color: transparent;
-  border-radius: 0;
-
-  background: transparent;
-
-  box-shadow: none;
-
-  transform: none;
-}
-
-
-/* The skin itself is the one and only framed/selectable object. */
-.combo-saved-skin-only .combo-saved-select {
-  width: 68px;
-  min-width: 68px;
-  height: 68px;
-  min-height: 68px;
-
-  margin: 0;
-  padding: 2px;
-
-  border: 1px solid var(--sk-line);
-  border-radius: 7px;
-
-  background:
-    rgb(var(--hi-rgb, 255 255 255) / .025);
-
-  box-shadow: none;
-
-  transform: none;
-}
-
-
-/* One blue frame on hover. */
-.combo-saved-skin-only .combo-saved-select:hover {
-  border-color: var(--sk-accent);
-
-  background:
-    rgba(121, 197, 232, .065);
-
-  box-shadow: none;
-
-  transform: none;
-}
-
-
-/* One blue frame for the currently applied combo. */
-.combo-saved-card.current .combo-saved-select {
-  border-color: var(--sk-accent);
-
-  background:
-    rgba(121, 197, 232, .085);
-
-  box-shadow: none;
-}
-
-
-/* Keyboard focus uses the same frame instead of adding a second outline. */
-.combo-saved-skin-only .combo-saved-select:focus-visible {
-  outline: none;
-
-  border-color: var(--sk-accent);
-
-  background:
-    rgba(121, 197, 232, .085);
-
-  box-shadow: none;
-}
-
-
-/* Sprite itself has no second frame. */
-.combo-saved-skin-only .combo-saved-preview {
-  border: 0;
-  outline: 0;
-
-  background: transparent;
-
-  box-shadow: none;
-}
-
-
-/* Delete stays outside the selectable skin frame. */
-.combo-saved-card.combo-saved-skin-only {
-  grid-template-columns: 68px 20px;
-  gap: 4px;
-}
-
-/* -------------------------------------------------------------------------
- * Saved combos — final interaction frame.
- *
- * One frame only, around the COMPLETE combo:
- * skin + delete column.
- *
- * The inner skin button has no frame of its own.
- * ---------------------------------------------------------------------- */
-
-.combo-saved-card.combo-saved-skin-only {
+.card {
   position: relative;
-
-  padding: 3px;
-
-  border: 1px solid var(--sk-line);
-  border-radius: 8px;
-
-  background:
-    rgb(var(--hi-rgb, 255 255 255) / .022);
-
-  box-shadow: none;
-
-  transition:
-    border-color 90ms ease,
-    background 90ms ease;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px;
+  width: 100%; min-width: 0; min-height: 100px; padding: 8px 5px 7px;
+  color: var(--sk-text); text-align: center;
+  border: 1px solid var(--sk-line-soft); border-radius: var(--sk-radius-sm);
 }
-
-
-/* Hovering the selectable skin lights the outer combo frame. */
-.combo-saved-card.combo-saved-skin-only:has(.combo-saved-select:hover) {
-  border-color: var(--sk-accent);
-
-  background:
-    rgba(121, 197, 232, .055);
+.card-copy { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; min-width: 0; }
+.card-copy b {
+  display: -webkit-box; width: 100%; overflow: hidden;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  font-size: 11px; line-height: 1.12; overflow-wrap: anywhere;
 }
-
-
-/* Keyboard focus uses that same outer frame. */
-.combo-saved-card.combo-saved-skin-only:has(.combo-saved-select:focus-visible) {
-  border-color: var(--sk-accent);
-
-  background:
-    rgba(121, 197, 232, .07);
+.card-copy small {
+  width: 100%; overflow: hidden; color: var(--sk-muted);
+  font-size: 10px; text-overflow: ellipsis; white-space: nowrap;
 }
-
-
-/* Current combo: the SAME outer frame, not another nested one. */
-.combo-saved-card.combo-saved-skin-only.current {
-  border-color: var(--sk-accent);
-
-  background:
-    rgba(121, 197, 232, .07);
-
-  box-shadow: none;
-}
-
-
-/* The skin button itself is visually frameless. */
-.combo-saved-skin-only .combo-saved-select,
-.combo-saved-skin-only .combo-saved-select:hover,
-.combo-saved-skin-only .combo-saved-select:focus-visible,
-.combo-saved-card.current .combo-saved-select {
-  border: 0;
-  outline: 0;
-
-  background: transparent;
-
-  box-shadow: none;
-
-  transform: none;
-}
-
-
-/* Sprite preview also stays completely frameless. */
-.combo-saved-skin-only .combo-saved-preview {
-  border: 0;
-  outline: 0;
-
-  background: transparent;
-
-  box-shadow: none;
-}
-
-
-/* Delete remains inside the same outer combo box. */
-.combo-saved-skin-only .combo-delete-compact {
-  position: static;
-
-  border: 0;
-
-  background: transparent;
-
-  box-shadow: none;
-}
-
-/* -------------------------------------------------------------------------
- * Saved combos — FINAL single-tile model.
- *
- *      ┌──────────────────────┐
- *      │   64px skin       ×  │
- *      └──────────────────────┘
- *
- * One surface, one outline. No separate delete column, no inner tile.
- * ---------------------------------------------------------------------- */
-
-.combo-workbench-top .combo-shelf {
-  min-height: 78px;
-  gap: 8px;
-}
-
-
-/* Wrapper has ZERO visual styling. */
-.combo-saved-card.combo-saved-skin-only,
-.combo-saved-card.combo-saved-skin-only:hover,
-.combo-saved-card.combo-saved-skin-only.current {
-  position: relative;
-
-  flex: 0 0 86px;
-
-  width: 86px;
-  min-width: 86px;
-  height: 76px;
-  min-height: 76px;
-
-  display: block;
-
-  margin: 0;
-  padding: 0;
-
-  border: 0;
-  border-radius: 0;
-
-  background: transparent;
-
-  box-shadow: none;
-  transform: none;
-
-  cursor: default;
-}
-
-
-/*
- * This button IS the complete visible combo.
- * It owns the only outline.
- */
-.combo-saved-skin-only .combo-saved-select {
-  box-sizing: border-box;
-
-  width: 86px;
-  min-width: 86px;
-  height: 76px;
-  min-height: 76px;
-
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-
-  margin: 0;
-
-  /*
-   * 5px left + 64px sprite + 17px reserved right gutter = 86px.
-   * The × therefore never sits over the sprite.
-   */
-  padding: 5px 17px 5px 5px;
-
-  border: 1px solid var(--sk-line);
-  border-radius: 8px;
-
-  outline: 0;
-
-  color: inherit;
-
-  background:
-    rgb(var(--hi-rgb, 255 255 255) / .018);
-
-  box-shadow: none;
-  transform: none;
-
-  cursor: pointer;
-
-  transition:
-    border-color 90ms ease,
-    background 90ms ease;
-}
-
-
-/* One outline on hover. */
-.combo-saved-skin-only .combo-saved-select:hover {
-  border-color: var(--sk-accent);
-
-  background:
-    rgba(121, 197, 232, .055);
-
-  box-shadow: none;
-  transform: none;
-}
-
-
-/* Same outline for keyboard navigation. */
-.combo-saved-skin-only .combo-saved-select:focus-visible {
-  border-color: var(--sk-accent);
-
-  outline: 0;
-
-  background:
-    rgba(121, 197, 232, .07);
-
-  box-shadow: none;
-}
-
-
-/* Active combo uses the SAME border. */
-.combo-saved-card.current .combo-saved-select {
-  border-color: var(--sk-accent);
-
-  background:
-    rgba(121, 197, 232, .065);
-
-  box-shadow: none;
-}
-
-
-/*
- * If the pointer goes onto ×, keep the same outer card highlighted rather
- * than making the frame blink off.
- */
-.combo-saved-card:has(.combo-delete-compact:hover) .combo-saved-select,
-.combo-saved-card:has(.combo-delete-compact:focus-visible) .combo-saved-select {
-  border-color: var(--sk-accent);
-
-  background:
-    rgba(121, 197, 232, .055);
-}
-
-
-/* Absolutely no visual sub-card around the sprite. */
-.combo-saved-skin-only .combo-saved-preview {
-  flex: 0 0 64px;
-
-  width: 64px;
-  height: 64px;
-
-  display: block;
-
-  margin: 0;
-  padding: 0;
-
-  border: 0;
-  border-radius: 0;
-
-  outline: 0;
-
-  overflow: visible;
-
-  background: transparent;
-
-  box-shadow: none;
-}
-
-.combo-saved-skin-only .combo-saved-preview canvas {
-  display: block;
-
-  width: 64px;
-  height: 64px;
-
-  margin: 0;
-
-  border: 0;
-  outline: 0;
-
-  background: transparent;
-
-  box-shadow: none;
-}
-
-
-/*
- * Delete is text only.
- *
- * It occupies the reserved right gutter but draws no box of its own.
- */
-.combo-saved-skin-only .combo-delete-compact,
-.combo-saved-skin-only .combo-delete-compact:hover,
-.combo-saved-skin-only .combo-delete-compact:focus-visible {
-  position: absolute;
-
-  top: 5px;
-  right: 4px;
-
-  width: 13px;
-  min-width: 13px;
-  height: 16px;
-  min-height: 16px;
-
-  display: grid;
-  place-items: center;
-
-  margin: 0;
-  padding: 0 !important;
-
-  border: 0;
-  border-radius: 0;
-
-  outline: 0;
-
-  background: transparent;
-
-  box-shadow: none;
-
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
-
-  transform: none;
-}
-
-.combo-saved-skin-only .combo-delete-compact {
-  color: var(--sk-dim);
-  opacity: .55;
-}
-
-.combo-saved-skin-only .combo-delete-compact:hover,
-.combo-saved-skin-only .combo-delete-compact:focus-visible {
-  color: var(--sk-bad);
-  opacity: 1;
-}
-
-/* -------------------------------------------------------------------------
- * FINAL_COMBO_SINGLE_OUTER_FRAME
- *
- * ONE frame around the complete saved combo: skin + delete.
- * The skin/select element itself is completely frameless.
- * ---------------------------------------------------------------------- */
-
-.combo-workbench-top .combo-saved-card.combo-saved-skin-only {
-  box-sizing: border-box !important;
-  position: relative !important;
-
-  flex: 0 0 92px !important;
-
-  width: 92px !important;
-  min-width: 92px !important;
-  height: 76px !important;
-  min-height: 76px !important;
-
-  display: block !important;
-
-  margin: 0 !important;
-  padding: 5px 22px 5px 5px !important;
-
-  border: 1px solid var(--sk-line) !important;
-  border-radius: 8px !important;
-
-  background:
-    rgb(var(--hi-rgb, 255 255 255) / .025) !important;
-
-  outline: 0 !important;
-  box-shadow: none !important;
-  transform: none !important;
-
-  transition:
-    border-color 90ms ease,
-    background 90ms ease !important;
-}
-
-
-/* THIS is the hover frame. */
-.combo-workbench-top .combo-saved-card.combo-saved-skin-only:hover {
-  border-color: var(--sk-accent) !important;
-
-  background:
-    rgba(121, 197, 232, .055) !important;
-
-  box-shadow: none !important;
-}
-
-
-/* Current combo uses that exact same outer frame. */
-.combo-workbench-top .combo-saved-card.combo-saved-skin-only.current {
-  border-color: var(--sk-accent) !important;
-
-  background:
-    rgba(121, 197, 232, .065) !important;
-
-  box-shadow: none !important;
-}
-
-
-/*
- * Inner skin button:
- * absolutely NO frame, NO background, NO hover styling.
- */
-.combo-workbench-top
-.combo-saved-card.combo-saved-skin-only
-.combo-saved-select,
-.combo-workbench-top
-.combo-saved-card.combo-saved-skin-only
-.combo-saved-select:hover,
-.combo-workbench-top
-.combo-saved-card.combo-saved-skin-only
-.combo-saved-select:focus-visible,
-.combo-workbench-top
-.combo-saved-card.combo-saved-skin-only.current
-.combo-saved-select {
-  box-sizing: border-box !important;
-
-  width: 64px !important;
-  min-width: 64px !important;
-  height: 64px !important;
-  min-height: 64px !important;
-
-  display: block !important;
-
-  margin: 0 !important;
-  padding: 0 !important;
-
-  border: 0 !important;
-  border-radius: 0 !important;
-
-  outline: 0 !important;
-
-  background: transparent !important;
-
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-
-/* Sprite itself is equally frameless. */
-.combo-workbench-top
-.combo-saved-card.combo-saved-skin-only
-.combo-saved-preview {
-  width: 64px !important;
-  height: 64px !important;
-
-  display: block !important;
-
-  margin: 0 !important;
-  padding: 0 !important;
-
-  border: 0 !important;
-  border-radius: 0 !important;
-
-  outline: 0 !important;
-
-  overflow: visible !important;
-
-  background: transparent !important;
-
-  box-shadow: none !important;
-}
-
-.combo-workbench-top
-.combo-saved-card.combo-saved-skin-only
-.combo-saved-preview canvas {
-  display: block !important;
-
-  width: 64px !important;
-  height: 64px !important;
-
-  margin: 0 !important;
-  padding: 0 !important;
-
-  border: 0 !important;
-  outline: 0 !important;
-
-  background: transparent !important;
-
-  box-shadow: none !important;
-}
-
-
-/*
- * × lives INSIDE the outer frame.
- * It has no box of its own.
- */
-.combo-workbench-top
-.combo-saved-card.combo-saved-skin-only
-.combo-delete-compact,
-.combo-workbench-top
-.combo-saved-card.combo-saved-skin-only
-.combo-delete-compact:hover,
-.combo-workbench-top
-.combo-saved-card.combo-saved-skin-only
-.combo-delete-compact:focus-visible {
-  position: absolute !important;
-
-  top: 4px !important;
-  right: 4px !important;
-
-  width: 14px !important;
-  min-width: 14px !important;
-  height: 16px !important;
-  min-height: 16px !important;
-
-  display: grid !important;
-  place-items: center !important;
-
-  margin: 0 !important;
-  padding: 0 !important;
-
-  border: 0 !important;
-  border-radius: 0 !important;
-
-  outline: 0 !important;
-
-  background: transparent !important;
-
-  box-shadow: none !important;
-  transform: none !important;
-
-  font-size: 12px !important;
-  line-height: 1 !important;
-}
-
-.combo-workbench-top
-.combo-saved-card.combo-saved-skin-only
-.combo-delete-compact {
-  color: var(--sk-dim) !important;
-  opacity: .55 !important;
-}
-
-.combo-workbench-top
-.combo-saved-card.combo-saved-skin-only
-.combo-delete-compact:hover,
-.combo-workbench-top
-.combo-saved-card.combo-saved-skin-only
-.combo-delete-compact:focus-visible {
-  color: var(--sk-bad) !important;
-  opacity: 1 !important;
-}
+.thumb { flex: none; image-rendering: pixelated; background: var(--sk-bg); border: 1px solid var(--sk-line-soft); border-radius: 6px; }
+.class-thumb { border: 0; background: transparent; }
+.skin.card .thumb { width: 52px; height: 52px; }
 
 /*
  * The small cards wear the chosen look, lighter than the panels round them:
@@ -3137,28 +229,369 @@ main {
 .class-pick:hover,
 #skins .skin.card:hover,
 #dyeList .dye.card:hover {
+  color: var(--sk-text);
   border-color: rgb(var(--ui-hi, 121 197 232) / .85);
   box-shadow: inset 0 1px 0 rgb(var(--ui-hi, 121 197 232) / .16), 0 0 12px rgb(var(--ui-glow, 96 170 214) / .25);
 }
 /* Chosen: lit in the same colour, so what the list is showing still stands out. */
 .class-pick.chosen,
 #skins .skin.card.chosen,
-#dyeList .dye.card.chosen,
-.dye-slot.active {
+#dyeList .dye.card.chosen {
+  color: var(--sk-text);
   border-color: rgb(var(--ui-hi, 121 197 232));
   background: radial-gradient(ellipse 90% 40px at 50% 0%, rgb(var(--ui-glow, 96 170 214) / .2), transparent 80%), rgb(var(--ui-hi, 121 197 232) / .1);
   box-shadow: inset 0 0 0 1px rgb(var(--ui-hi, 121 197 232) / .5);
 }
 
+.list-empty { grid-column: 1 / -1; margin: 18px 0; color: var(--sk-muted); font-size: 12.5px; text-align: center; }
+.list-empty button { display: block; margin: 10px auto 0; padding: 5px 12px; color: var(--sk-text); font-size: 12px; font-weight: 600; }
+.list-empty button:hover { border-color: var(--sk-accent); }
+
+/* PERF_V3_CATALOGUE_CONTAINMENT, PERF_V4_WINDOWED_CATALOGUES
+ *
+ * Two containment boundaries, not one for every card. Only the rows round
+ * the scroll are mounted, and two spacers stand in for the rest.
+ */
+#skins,
+#dyeList {
+  contain: layout;
+}
+#skins, #dyeList { overflow-anchor: none; }
+.catalogue-window-spacer { width: 100%; min-width: 0; visibility: hidden; pointer-events: none; }
+
+/* ---------------- the dyes ---------------- */
+
+.dye-target-box { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.dye-target-switch {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; min-width: 0; overflow: hidden;
+  border: 1px solid var(--sk-line); border-radius: var(--sk-radius-sm);
+  background: rgb(var(--shade, 0 0 0) / calc(.18 * var(--shade-k, 1)));
+}
+.dye-target-tab {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 0; min-height: 34px; padding: 3px 8px;
+  border: 0; border-radius: 0; background: transparent; color: var(--sk-muted);
+  font-size: 12px; line-height: 1.1;
+}
+.dye-target-tab small { max-width: 100%; margin-top: 2px; overflow: hidden; opacity: .8; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.dye-target-tab:hover { color: var(--sk-text); background: rgb(var(--hi-rgb, 255 255 255) / .04); }
+.dye-target-tab.active { background: var(--sk-accent); color: var(--sk-on-accent); }
+.dye-target-tab:focus-visible { outline-offset: -3px; }
+
+.dye-tools { display: grid; grid-template-columns: 1fr auto; gap: 5px; }
+.dye-tools button { font-size: 12px; white-space: nowrap; }
+.dye-tools button:hover:not(:disabled) { border-color: var(--sk-accent); }
+.dye-tools button:disabled { opacity: .45; cursor: default; }
+
+/* Type has a line to itself: All, Colors, Textiles, Animated. */
+.dye-type-box .filter-box-head { display: none; }
+.dye-type-box #dyeCategories { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.dye-type-box .filter-chip { justify-content: center; min-width: 0; padding: 2px 4px; }
+
+/* A dye is shown as the client's own item sprite, with what it does to a
+   character badged onto it: the colour it lays down, or that it moves. */
+.dye-preview { position: relative; display: grid; place-items: center; flex: none; width: 48px; height: 48px; }
+.dye-preview > .dye-effect { width: 46px; height: 46px; }
+.dye-icon-badge {
+  position: absolute; right: -3px; bottom: -3px; width: 18px; height: 18px;
+  border: 1px solid var(--sk-line); border-radius: 4px;
+  background: var(--sk-bg); box-shadow: 0 1px 3px rgb(var(--shade, 0 0 0) / calc(.7 * var(--shade-k, 1)));
+}
+.color-preview-swatch {
+  position: absolute; right: -3px; bottom: -3px; width: 17px; height: 17px;
+  border: 2px solid var(--sk-text); border-radius: 4px;
+  box-shadow: 0 1px 3px rgb(var(--shade, 0 0 0) / calc(.8 * var(--shade-k, 1)));
+}
+.anim-mark {
+  position: absolute; left: -3px; top: -4px; width: 17px; height: 17px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--sk-bg); border: 1px solid var(--sk-accent);
+  color: var(--sk-accent); font-size: 11px; line-height: 1;
+}
+
+/* ---------------- what is worn ---------------- *
+ * The skin and its two dyes in one row over the stage, as slots.
+ */
+.stage-panel { overflow: hidden; container: stage / inline-size; }
+.selected-index-top {
+  flex: none;
+  display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 1fr); gap: 6px;
+  padding: 8px 10px 6px;
+}
+.chosen-card {
+  position: relative; display: flex; align-items: center; min-width: 0; height: 58px; overflow: hidden;
+  border: 1px solid var(--sk-line-soft); border-radius: var(--sk-radius-sm);
+  background: rgb(var(--shade, 0 0 0) / calc(.24 * var(--shade-k, 1)));
+}
+.chosen-main {
+  display: flex; flex: 1; align-items: center; gap: 9px; min-width: 0; height: 100%;
+  padding: 0 4px; border: 0; border-radius: inherit; background: transparent; text-align: left;
+}
+button.chosen-main:hover { background: rgb(var(--hi-rgb, 255 255 255) / .045); }
+button.chosen-main:focus-visible { outline-offset: -2px; }
+.chosen-art { display: grid; place-items: center; flex: none; width: 48px; height: 48px; }
+.chosen-art > .thumb { border: 0; background: transparent; }
+.chosen-art .dye-preview, .chosen-art .dye-effect { width: 40px; height: 40px; }
+.chosen-card.is-empty .chosen-art { width: 40px; height: 40px; margin: 0 2px; border: 1px dashed var(--sk-line); border-radius: 6px; }
+.chosen-copy { display: flex; flex-direction: column; flex: 1; gap: 2px; min-width: 0; }
+.chosen-kind, .chosen-sub { overflow: hidden; color: var(--sk-muted); font-size: 11px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.chosen-name {
+  display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  font-size: 12px; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere;
+}
+.chosen-card[data-kind="skin"] .chosen-name { font-size: 15px; font-weight: 650; }
+.is-empty .chosen-name { color: var(--sk-dim); font-weight: 500; }
+.chosen-actions { display: flex; flex-direction: column; align-self: stretch; justify-content: center; flex: none; gap: 2px; padding-right: 3px; }
+.chosen-card[data-kind="skin"] .chosen-actions { padding-right: 6px; }
+.chosen-actions button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border-color: transparent; border-radius: 6px; background: transparent; }
+.chosen-actions button:hover { border-color: var(--sk-accent); background: rgb(var(--hi-rgb, 255 255 255) / .06); }
+/* The Index's own book, off the menu's strip. */
+.chosen-open::before { content: ""; width: 20px; height: 20px; background: url("../assets/ui/nav.png") 0 0 / auto 20px no-repeat; opacity: .85; }
+.chosen-open:hover::before { opacity: 1; }
+/* Remove a selected Clothing / Accessory dye directly from Index · Selected. */
+.chosen-remove { color: var(--sk-muted); font-size: 17px; line-height: 1; }
+.chosen-remove:hover { color: var(--sk-bad); border-color: var(--sk-bad); }
+
+/* ---------------- where the skin comes from ---------------- */
+.skin-ways {
+  flex: none; display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 10px 4px;
+  overflow: auto hidden; scrollbar-width: none;
+  -webkit-mask: linear-gradient(90deg, #000 calc(100% - 18px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+}
+.skin-ways::-webkit-scrollbar { display: none; }
+.skin-ways > :last-child { margin-right: 14px; }
+.ways-head { flex: none; color: var(--sk-dim); font-size: 11.5px; font-weight: 600; }
+.way {
+  display: flex; align-items: center; flex: none; gap: 6px; height: 38px; max-width: 250px; padding: 0 9px 0 3px;
+  border: 1px solid var(--sk-line-soft); border-radius: 6px;
+  background: rgb(var(--shade, 0 0 0) / calc(.24 * var(--shade-k, 1))); color: var(--sk-text);
+  font-size: 11.5px; line-height: 1.18; text-align: left; text-decoration: none;
+}
+.way > .way-said:first-child, .way-trades, .way-from { padding-left: 7px; }
+span.way-said { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+button.way:hover, a.way:hover, .way-set button:hover { border-color: var(--sk-accent); color: var(--sk-text); }
+.way small { color: var(--sk-dim); font-size: 10.5px; white-space: nowrap; }
+.way .thumb { border: 0; background: transparent; }
+.way-trades { color: var(--sk-muted); }
+a.way-from { color: var(--sk-dim); border-color: transparent; background: transparent; }
+a.way-from:hover { border-color: transparent; text-decoration: underline; }
+.way-none { color: var(--sk-dim); font-size: 12px; }
+.way-set { max-width: none; gap: 2px; padding: 0 2px; }
+.way-set button { border-color: transparent; background: transparent; }
+.way-piece { display: grid; padding: 0; border-radius: 5px; }
+.way-set .way-said { display: flex; flex-direction: column; padding: 2px 7px; border-radius: 5px; font-size: 11.5px; line-height: 1.15; text-align: left; white-space: nowrap; }
+.way-set .way-said b { font-weight: 600; }
+.index-thumb { width: 36px; height: 36px; image-rendering: pixelated; }
+
+/* ---------------- saved combos ---------------- */
+.combo-workbench { flex: none; display: flex; align-items: center; gap: 10px; padding: 0 10px 6px; }
+.combo-workbench-title { display: flex; flex-direction: column; flex: none; line-height: 1.2; }
+.combo-workbench-title strong { color: var(--sk-dim); font-size: 11.5px; font-weight: 600; }
+.combo-workbench-title small { color: var(--sk-dim); font-size: 10.5px; }
+.combo-shelf { display: flex; gap: 4px; min-width: 0; overflow: auto hidden; scrollbar-width: thin; scrollbar-color: var(--sk-line) transparent; }
+.combo-saved-card { position: relative; flex: none; }
+.combo-saved-select {
+  display: grid; width: 46px; height: 46px; padding: 0; overflow: hidden;
+  border: 1px solid var(--sk-line-soft); border-radius: 6px;
+  background: rgb(var(--shade, 0 0 0) / calc(.24 * var(--shade-k, 1)));
+}
+.combo-saved-select > .thumb { border: 0; background: transparent; }
+.combo-saved-select:hover { border-color: var(--sk-accent); }
+.combo-saved-card.current .combo-saved-select { border-color: var(--sk-accent); background: rgb(var(--ui-hi, 121 197 232) / .13); }
+.combo-saved-select:focus-visible { outline-offset: -2px; }
+.combo-delete {
+  position: absolute; top: 1px; right: 1px; display: grid; place-items: center; width: 17px; height: 17px; padding: 0;
+  border-color: transparent; border-radius: 5px; background: var(--sk-bg); color: var(--sk-muted);
+  font-size: 13px; line-height: 1; opacity: 0;
+}
+.combo-saved-card:hover .combo-delete, .combo-delete:focus-visible { opacity: 1; }
+.combo-delete:hover { color: var(--sk-bad); border-color: var(--sk-bad); }
+@media (hover: none) { .combo-delete { opacity: .85; } }
+
+/* ---------------- the stage ---------------- *
+ * The reason for the page, so it has all the height the rows round it leave.
+ * It keeps colours of its own: what is behind the character is ground out of
+ * the game, not interface.
+ */
+.stage-body { flex: 1 1 auto; min-height: 0; padding: 0 10px; }
+.sandbox-stack {
+  position: relative; width: 100%; height: 100%; overflow: hidden;
+  border: 1px solid var(--sk-line); border-radius: var(--sk-radius-sm);
+  background: #10151a;
+}
+.sandbox-stack canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  outline: none; image-rendering: pixelated;
+}
+#worldBg { z-index: 1; pointer-events: none; }
+#canvas { z-index: 2; touch-action: pan-y; }
+#fxCanvas { z-index: 3; pointer-events: none; }
+.sandbox-stack:has(#canvas:focus-visible) { border-color: var(--sk-accent); }
+#missing {
+  position: absolute; left: 0; right: 0; top: 46%; z-index: 5;
+  color: var(--sk-bad); font-size: 16px; text-align: center; pointer-events: none;
+}
+
+/* What stands on the stage: the ground it is on, how near, and what the keys do. */
+.stage-tools, .sandbox-help { position: absolute; left: 8px; right: 8px; z-index: 4; display: flex; gap: 6px; pointer-events: none; }
+.stage-tools { top: 8px; }
+.stage-tools > * { pointer-events: auto; }
+.world-mode, .studio-theme-controls, .stage-camera {
+  display: inline-flex; align-items: center; overflow: hidden;
+  border: 1px solid rgb(0 0 0 / .55); border-radius: 7px; background: rgb(18 16 22 / .82); color: #ddd6ca;
+}
+.stage-camera { margin-left: auto; }
+.stage-tools button {
+  min-height: 26px; padding: 2px 9px; border: 0; border-radius: 0; background: transparent; color: inherit;
+  font-size: 11.5px; font-weight: 600; white-space: nowrap;
+}
+.stage-tools button:hover { background: rgb(255 255 255 / .1); }
+.stage-tools button:focus-visible { outline-offset: -2px; }
+.stage-tools button.selected { background: var(--sk-accent); color: var(--sk-on-accent); }
+.stage-tools .zoom-step { width: 28px; padding: 0; font-size: 16px; line-height: 1; }
+.stage-zoom { min-width: 34px; font: 11px var(--sk-mono); text-align: center; }
+.sandbox-help { bottom: 8px; justify-content: center; color: #ddd6ca; font-size: 11.5px; transition: opacity .4s ease; }
+.sandbox-help span { padding: 3px 10px; border-radius: 7px; background: rgb(18 16 22 / .72); }
+.sandbox-help b { color: #fff; font-weight: 650; }
+.sandbox-help.is-learnt { opacity: 0; }
+
+/* Under it: how fast it swings, and what to do with the look. */
+.sandbox-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 10px; }
+.sandbox-speed { display: flex; align-items: center; gap: 8px; color: var(--sk-muted); font-size: 11.5px; white-space: nowrap; }
+.sandbox-speed strong { font-weight: 600; }
+.sandbox-speed input { width: clamp(72px, 8vw, 130px); padding: 0; border: 0; background: transparent; accent-color: var(--sk-accent); }
+.sandbox-speed input:focus-visible { outline: 2px solid var(--sk-accent); outline-offset: 3px; }
+.sandbox-speed output { font: 11.5px var(--sk-mono); font-variant-numeric: tabular-nums; }
+.look-actions { position: relative; display: flex; gap: 6px; margin-left: auto; }
+.look-actions > button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 11px;
+  border-radius: 7px; background: rgb(var(--shade, 0 0 0) / calc(.24 * var(--shade-k, 1)));
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.look-actions > button:hover:not(:disabled) { border-color: var(--sk-accent); }
+.look-actions > button:disabled { opacity: .45; cursor: default; }
+.save-combo { color: var(--sk-gold); }
+.give-look small { color: var(--sk-dim); font-size: 10.5px; font-weight: 500; }
+.give-look.is-given { border-color: var(--good, #6fce7a); color: var(--good, #6fce7a); }
+
+@container stage (max-width: 545px) {
+  .chosen-main { gap: 6px; }
+  .chosen-card:not([data-kind="skin"]) .chosen-main { padding-left: 1px; }
+  .chosen-card:not([data-kind="skin"]) .chosen-art { width: 42px; }
+  .chosen-card:not([data-kind="skin"]) .chosen-name { font-size: 11.5px; }
+  .sandbox-bar { gap: 6px 8px; }
+  .sandbox-speed { gap: 6px; }
+  .sandbox-speed input { width: 60px; }
+  .sandbox-speed output { font-size: 11px; letter-spacing: -.3px; }
+  .look-actions { gap: 5px; }
+  .look-actions > button { padding: 4px 8px; }
+}
+
+/* The characters of the skin's class, as they look now. */
+.give-menu {
+  position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 20;
+  display: grid; gap: 2px; width: max-content; min-width: 210px; max-width: min(300px, 84vw); max-height: 300px; padding: 5px; overflow: auto;
+  border: 1px solid var(--sk-line); border-radius: var(--sk-radius-sm); background: var(--sk-panel);
+  box-shadow: 0 10px 30px rgb(var(--shade, 0 0 0) / calc(.6 * var(--shade-k, 1)));
+}
+.give-row { display: flex; align-items: center; gap: 9px; padding: 3px 10px 3px 4px; border-color: transparent; border-radius: 6px; background: transparent; text-align: left; }
+.give-row:hover, .give-row:focus-visible { background: rgb(var(--ui-hi, 121 197 232) / .13); }
+.give-row[aria-disabled] { cursor: default; background: transparent; opacity: .6; }
+.give-row:last-child:not(:first-child) { margin-top: 3px; }
+.give-face .thumb { display: block; width: 36px; height: 36px; border: 0; background: transparent; }
+.give-copy { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.give-copy b { overflow: hidden; font-size: 12.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.give-copy small { overflow: hidden; color: var(--sk-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------------- saving a combination ---------------- */
+.combo-dialog-backdrop {
+  position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 18px;
+  background: rgb(var(--shade, 0 0 0) / calc(.6 * var(--shade-k, 1)));
+}
+.combo-dialog {
+  width: min(400px, 100%); padding: 16px;
+  border: 1px solid var(--sk-line); border-radius: var(--sk-radius); background: var(--sk-panel);
+  box-shadow: 0 18px 50px rgb(var(--shade, 0 0 0) / calc(.6 * var(--shade-k, 1)));
+}
+.combo-dialog h2 { margin: 0 0 10px; font-size: 16px; }
+.combo-dialog label { display: grid; gap: 5px; color: var(--sk-muted); font-size: 12px; }
+.combo-dialog input { width: 100%; padding: 8px 10px; color: var(--sk-text); font-size: 13.5px; }
+.combo-dialog-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 13px; }
+.combo-dialog-actions button { padding: 6px 13px; font-size: 12.5px; font-weight: 600; }
+.combo-dialog-actions button:hover { border-color: var(--sk-accent); }
+.combo-dialog-actions .combo-dialog-save { border-color: var(--sk-accent); background: var(--sk-accent); color: var(--sk-on-accent); }
+
+.list-tabs { display: none; }
+
+/* ---------------- narrower windows ---------------- *
+ * A tablet: the stage across the top, the two lists side by side under it.
+ */
+@media (max-width: 1040px) {
+  .viewer-head small { display: none; }
+  main, :host([data-integrated="true"]) main {
+    grid-template: "stage stage" minmax(400px, 46%) "skins dyes" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+    height: calc(100vh - var(--viewer-top, var(--page-head, 118px))); min-height: 1080px;
+  }
+  .stage-panel { grid-area: stage; }
+  .catalogue { grid-area: skins; }
+  .dyes { grid-area: dyes; }
+  .panel-resize-grip { display: none; }
+}
+
+/*
+ * A phone: one column. The page scrolls, and the stage stays under the bar
+ * while it does, so a skin picked further down is seen on it at once.
+ */
+@media (max-width: 700px) {
+  :host { --stage-high: clamp(210px, 29vh, 320px); overflow: clip; }
+  main, :host([data-integrated="true"]) main {
+    display: flex; flex-direction: column; gap: 8px; height: auto; min-height: 0; padding: 8px;
+  }
+  .stage-panel { display: contents; }
+  .selected-index-top { order: 1; grid-template-columns: 1fr 1fr; padding: 0; }
+  .chosen-card[data-kind="skin"] { grid-column: 1 / -1; }
+  .chosen-card:not([data-kind="skin"]) { height: 48px; }
+  .chosen-card:not([data-kind="skin"]) .chosen-actions { flex-direction: row; }
+  .skin-ways { order: 2; padding: 0; }
+  .combo-workbench { order: 3; padding: 0; }
+  .stage-body { order: 4; position: sticky; top: var(--nav-top, 46px); z-index: 6; flex: none; height: var(--stage-high); padding: 0; }
+  .sandbox-bar { order: 5; padding: 0; }
+  .sandbox-speed { flex: 1 1 100%; }
+  .sandbox-speed input { flex: 1; }
+  .look-actions { flex: 1; margin: 0; }
+  .look-actions > button { flex: 1; justify-content: center; min-height: 36px; }
+  .list-tabs { order: 6; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .list-tabs button { height: 38px; padding: 0 8px; color: var(--sk-muted); font-size: 13px; font-weight: 600; }
+  .list-tabs button.selected { color: var(--sk-text); border-color: var(--sk-accent); background: rgb(var(--ui-hi, 121 197 232) / .13); }
+  /* Scrolled to the end, the stage, the two tabs and the list fill the screen. */
+  .catalogue, .dyes { order: 7; height: calc(100vh - var(--stage-high) - var(--nav-top, 46px) - 68px); min-height: 380px; }
+  .panel-title { display: none; }
+  main[data-list="skins"] .dyes, main[data-list="dyes"] .catalogue { display: none; }
+  .class-grid { grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); }
+  #families { flex-wrap: nowrap; max-height: none; overflow: auto hidden; scrollbar-width: none; }
+  .filter-chip { flex: none; min-height: 30px; }
+  /* Sixteen pixels keep a phone from zooming into the field. */
+  .panel-search, .dye-tools input, .combo-dialog input { font-size: 16px; }
+  .stage-tools button { min-height: 32px; }
+  .stage-tools .zoom-step { width: 36px; }
+}
+/* No keys and no mouse to speak of. */
+@media (hover: none) and (pointer: coarse) { .sandbox-help { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
 /* Only the stage, for a place that lets someone try one skin and nothing else. */
 :host([data-stage-only]) .viewer-head,
 :host([data-stage-only]) .panel.catalogue,
 :host([data-stage-only]) .panel.dyes,
-:host([data-stage-only]) .selected-index,
+:host([data-stage-only]) .chosen-card:not([data-kind="skin"]),
+:host([data-stage-only]) .chosen-actions,
+:host([data-stage-only]) .skin-ways,
 :host([data-stage-only]) .combo-workbench,
-:host([data-stage-only]) .sandbox-save-combo { display: none !important; }
+:host([data-stage-only]) .list-tabs,
+:host([data-stage-only]) .look-actions { display: none !important; }
 :host([data-stage-only]) { display: block; height: min(64vh, 500px); }
 :host([data-stage-only]) main { display: block !important; height: 100% !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; }
 :host([data-stage-only]) .stage-panel { display: flex !important; flex-direction: column !important; min-height: 0 !important; height: 100% !important; width: 100% !important; max-width: none !important; margin: 0 !important; }
-:host([data-stage-only]) .stage-body { flex: 1 1 auto !important; min-height: 0 !important; }
-:host([data-stage-only]) .sandbox-stack { height: 100% !important; }
+:host([data-stage-only]) .selected-index-top { grid-template-columns: minmax(0, 1fr); order: 0; padding: 8px 10px 6px; }
+:host([data-stage-only]) .stage-body { position: relative; top: 0; order: 0; flex: 1 1 auto !important; min-height: 0 !important; padding: 0 10px; }
+:host([data-stage-only]) .sandbox-bar { order: 0; padding: 8px 10px; }

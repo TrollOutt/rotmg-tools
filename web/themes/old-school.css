@@ -213,3 +213,8 @@ html[data-ui-theme="old-school"] .ring-core b { letter-spacing: .08em; font-weig
   box-shadow: inset 1px 1px 0 rgb(255 255 255 / .16), inset -1px -1px 0 rgb(0 0 0 / .4), 4px 4px 0 rgb(0 0 0 / .5);
 }
 :host([data-ui-theme="old-school"]) :is(h2, h3, button, .panel-title) { text-shadow: 1px 1px 0 #000; }
+/* Dark words on gold carry no shadow of their own. */
+:host([data-ui-theme="old-school"]) :is(.stage-tools button.selected, .dye-target-tab.active, .combo-dialog-save) { text-shadow: none; }
+/* The page's gold, which the sheets each panel carries its own colours in would otherwise keep out. */
+:host([data-ui-theme="old-school"]) .ui-host { --ui-hi: 255 210 74 !important; --ui-lo: 150 118 30 !important; --ui-glow: 255 210 74 !important; }
+:host([data-ui-theme="old-school"]) :is(.give-menu, .combo-dialog) { background: #2b2b2b; border-color: #111; }
