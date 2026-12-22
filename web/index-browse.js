@@ -1183,13 +1183,13 @@
    * the one just picked, or the open one when it is in sight, or the first
    * that is.
    */
-  function holdRow(act, picked) {
+  function holdRow(act, picked, stood) {
     const box = $('ixbMid'), inSight = one => { const a = one.getBoundingClientRect(), b = box.getBoundingClientRect(); return a.bottom > b.top + 8 && a.top < b.bottom - 8; };
     const rows = [...document.querySelectorAll('#ixbList :is(.ixb-row, .ixb-tile)')];
     const row = getComputedStyle(box).overflowY === 'visible' ? null
       : picked || rows.find(one => one.classList.contains('is-on') && inSight(one)) || rows.find(inSight);
     const at = () => row.getBoundingClientRect().top - box.getBoundingClientRect().top;
-    const was = row && at();
+    const was = row && (stood === undefined ? at() : stood);
     act();
     if (!row || !row.isConnected) return;
     scaleList();
@@ -1425,6 +1425,16 @@
       rail(); list(); card();   // card(): a link to one of RealmEye's own records can be answered now
       if (placed) { writeHash(); reveal(); } else backTo(top);
     });
+    // Where the row of a card stands before the address opens or shuts it: the site's own reading of the address comes
+    // first and gives the card its room, so on hashchange the row has already moved.
+    let stood = null;
+    window.addEventListener('popstate', () => {
+      stood = null;
+      if (!onIndex()) return;
+      const id = new URLSearchParams(location.hash.split('?')[1] || '').get('open') || S.open;
+      const lit = id && document.querySelector('#ixbList [data-pick="' + CSS.escape(id) + '"]'), row = lit && lit.closest('.ixb-row,.ixb-tile');
+      if (row && inBox(row)) stood = { row, top: row.getBoundingClientRect().top - $('ixbMid').getBoundingClientRect().top };
+    });
     // Back and Forward, and a link from another tool (#index?open=...).
     window.addEventListener('hashchange', () => {
       if (!onIndex() || !/^#\/?index\b/.test(location.hash)) return;
@@ -1435,7 +1445,8 @@
       writeHash();                                        // a link to a card alone now says its family too
       if (listKey() === drawnList) {
         // Only the card changes: the list stays as it is, where it is.
-        holdRow(() => { $('ixBody').classList.toggle('has-card', IX.records.has(S.open)); if (!S.open) card(); });
+        const { row: held, top } = stood || {};
+        holdRow(() => { $('ixBody').classList.toggle('has-card', IX.records.has(S.open)); if (!S.open) card(); }, held, top);
         markOpen();
         if (S.open) card(); else if (shut) rove(document.querySelector('#ixbList [data-pick="' + CSS.escape(shut) + '"]'));
         const row = S.open && document.querySelector('#ixbList [data-pick="' + CSS.escape(S.open) + '"]');
