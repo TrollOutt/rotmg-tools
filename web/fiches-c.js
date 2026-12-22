@@ -650,7 +650,7 @@
     const used = STAT_ORDER.filter(k => ks.some(n => set.steps[n][k] !== undefined) || (withPieces && total[k]));
     const cell = (k, v) => '<td style="--tint:' + TINT[k] + '">' + (v ? signed(v) : '') + '</td>';
     return '<div class="ix-realm-table"><table><thead><tr><th></th>' + used.map(k => '<th style="--tint:' + TINT[k] + '">' + STAT_SHORT_FR[k] + '</th>').join('')
-      + '</tr></thead><tbody>' + ks.map(n => '<tr><td>' + (penalty ? (n === '4' ? 'Four worn' : (n === '2' ? 'Two' : 'Three') + ' worn') : n === '4' ? 'Full set' : n + ' pieces') + '</td>' + used.map(k => cell(k, set.steps[n][k])).join('') + '</tr>').join('')
+      + '</tr></thead><tbody>' + ks.map(n => '<tr><td>' + (penalty ? (n === '4' ? 'Four worn' : (n === '2' ? 'Two' : 'Three') + ' worn') : n === '4' && (set.pieces || []).length <= 4 ? 'Full set' : n + ' pieces') + '</td>' + used.map(k => cell(k, set.steps[n][k])).join('') + '</tr>').join('')
       + (withPieces ? '<tr class="fc2-settotal"><td>Full set + pieces</td>' + used.map(k => cell(k, total[k])).join('') + '</tr>' : '')
       + '</tbody></table></div>'
       + (penalty ? '<p class="fc2-note">Not a bonus: wearing more than one costs these stats, and each line adds to the one above it.</p>' : '');
@@ -2297,12 +2297,20 @@
     [/^forge$/i, 'item:Forge Chest Unlocker', 'made at the Forge'],
     [/exaltation/i, 'item:Exaltation Banner of Attack', 'a reward for exalting a class'],
   ];
-  function gearSource(r) {
-    const rel = relations(r), f = facts(r), cx = extra(r);
+  // For a set, `pieces`: it comes from wherever its pieces do, and is never one of its own sources.
+  function gearSource(r, pieces = []) {
+    const own = new Set(pieces.map(p => p.id)), f = facts(r), cx = extra(r);
+    const rel = relations(r).concat(pieces.flatMap(p => relations(p).filter(x => !x.type.startsWith('blueprint_')).map(x => ({ ...x, piece: p }))));
+    // Each source once: its picture, its name, what it does, and - for a set - which of the pieces it gives.
     const cards = [], blue = [];
-    const card = (into, pic, title, sub, id) => into.push((id ? '<button type="button" class="ix-jump pg-src" data-open="' + esc(id) + '">' : '<div class="pg-src is-plain">')
-      + '<span class="pg-src-pic">' + pic + '</span><span class="pg-src-t"><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (id ? '</button>' : '</div>'));
-    const seenNames = new Set();
+    const card = (into, pic, title, sub, id, piece) => { const one = { pic, title, sub, id, of: piece ? [piece] : [] }; into.push(one); return one; };
+    const draw = c => (c.id ? '<button type="button" class="ix-jump pg-src" data-open="' + esc(c.id) + '">' : '<div class="pg-src is-plain">')
+      + '<span class="pg-src-pic">' + c.pic + '</span><span class="pg-src-t"><b>' + c.title + '</b>'
+      + (c.of.length ? '<span class="pg-src-who">' + c.of.map(p => art(p, 20)).join('') + '</span>' : '')
+      + (c.sub && !c.of.length ? '<small>' + c.sub + '</small>' : '') + '</span>' + (c.id ? '</button>' : '</div>');
+    const seen = new Map();
+    // Said already: not drawn twice, but the piece it was found for is noted.
+    const again = (key, piece) => { const c = seen.get(key); if (c && piece && !c.of.includes(piece)) c.of.push(piece); return Boolean(c); };
     const places = new Map();
     for (const x of rel) {
       const blueprint = x.type.startsWith('blueprint_');
@@ -2311,50 +2319,51 @@
       const into = blueprint ? blue : cards;
       const o = x.to && rec(x.to);
       if (o) {
-        const base = String(o.name).replace(/^Heroic /, '');
-        if (seenNames.has(base + blueprint)) continue;
-        seenNames.add(base + blueprint);
+        const key = String(o.name).replace(/^Heroic /, '') + blueprint;
+        if (again(key, x.piece)) continue;
         if (o.kind === 'enemy') {
           // Gathered by the place they live in: a player farms a dungeon, not a creature.
-          const home = homeOf(o), key = (home ? home.id : o.id) + '|' + blueprint;
-          const at = places.get(key) || places.set(key, { home, into, who: [] }).get(key);
-          at.who.push(o);
+          const home = homeOf(o), at = (home ? home.id : o.id) + '|' + blueprint;
+          const one = places.get(at) || places.set(at, { home, into, who: [], of: [] }).get(at);
+          if (!one.who.includes(o)) one.who.push(o);
+          if (x.piece && !one.of.includes(x.piece)) one.of.push(x.piece);
         } else if (o.kind === 'portal' && /Nexus/.test(o.name) && f.obtained_through) {
           // "Nexus Portal" stands for the Nexus's shop: RealmEye's sentence says what is bought there.
           const box = [...D.all.values()].find(it => it.kind === 'item' && f.obtained_through.indexOf(it.name) === 0);
-          if (box) card(into, art(box, 40), esc(box.name), 'bought in the Nexus, it can hold this', box.id);
-          else card(into, art(o, 40), 'The Nexus', esc(f.obtained_through), o.id);
-        } else card(into, art(o, 40), esc(o.said || o.name), kind === 'dropped_by' ? 'drops it' : 'gives it', o.id);
+          seen.set(key, box ? card(into, art(box, 40), esc(box.name), 'bought in the Nexus, it can hold this', box.id, x.piece)
+            : card(into, art(o, 40), 'The Nexus', esc(f.obtained_through), o.id, x.piece));
+        } else seen.set(key, card(into, art(o, 40), esc(o.said || o.name), kind === 'dropped_by' ? 'drops it' : 'gives it', o.id, x.piece));
       } else if (x.toRealmEye && recNamed(pretty(x.toRealmEye))) {
         // A page RealmEye links by name only: the client's own record of that name, with its picture.
         const o2 = recNamed(pretty(x.toRealmEye));
-        if (seenNames.has(o2.name + blueprint)) continue;
-        seenNames.add(o2.name + blueprint);
-        card(into, art(o2, 40), esc(o2.said || o2.name), /chest/i.test(o2.name) ? 'a reward chest that can hold it' : kind === 'dropped_by' ? 'drops it' : 'gives it', o2.id);
+        if (own.has(o2.id) || again(o2.name + blueprint, x.piece)) continue;
+        seen.set(o2.name + blueprint, card(into, art(o2, 40), esc(o2.said || o2.name), /chest/i.test(o2.name) ? 'a reward chest that can hold it' : kind === 'dropped_by' ? 'drops it' : 'gives it', o2.id, x.piece));
       } else if (x.toRealmEye) {
         const word = pretty(x.toRealmEye);
-        if (seenNames.has(word + blueprint)) continue;
-        seenNames.add(word + blueprint);
+        if (again(word + blueprint, x.piece)) continue;
         // A part of the game rather than a thing in it: the client's own picture that players know it by.
         const said = STANDS.find(([rx]) => rx.test(word));
         const stand = said && rec(said[1]);
-        card(into, stand ? art(stand, 40) : '<span class="pg-src-glyph">' + (/chest/i.test(word) ? '▣' : '✦') + '</span>', esc(word.replace(/ And /, ' and ')), stand ? said[2] : /chest/i.test(word) ? 'a reward chest' : '', null);
+        seen.set(word + blueprint, card(into, stand ? art(stand, 40) : '<span class="pg-src-glyph">' + (/chest/i.test(word) ? '▣' : '✦') + '</span>', esc(word.replace(/ And /, ' and ')), stand ? said[2] : /chest/i.test(word) ? 'a reward chest' : '', null, x.piece));
       }
     }
-    for (const { home, into, who } of places.values()) {
+    for (const { home, into, who, of } of places.values()) {
+    // "Shop, bought with Realm Gold" says what a second card, "Realm Gold gives it", would.
+    const shop = rel.some(x => x.toRealmEye && /^shop$/i.test(pretty(x.toRealmEye)));
       const names = who.map(e => e.name);
       const sub = '<span class="pg-src-who">' + who.filter(hasFace).slice(0, 4).map(e => alive(e, 20)).join('') + '</span>' + esc(names.slice(0, 2).join(', ') + (names.length > 2 ? ' +' + (names.length - 2) : ''));
-      if (home) card(into, art(home, 40), esc(home.said || home.name), sub, home.id);
-      else card(into, alive(who[0], 40), esc(who[0].name), 'drops it', who[0].id);
+      const one = home ? card(into, art(home, 40), esc(home.said || home.name), sub, home.id) : card(into, alive(who[0], 40), esc(who[0].name), 'drops it', who[0].id);
+      one.of = of;
     }
     // Places first, the creatures with no known home after, chests last.
+      if (o && (own.has(o.id) || (shop && o.name === 'Realm Gold'))) continue;
     if (!cards.length) return '';
     const MAX = 8, more = cards.length - MAX;
     const bagName = cx.bag === undefined ? '' : BAG_SAY[cx.bag] === 'Egg' ? 'an egg basket' : ('a' + (/^[AEIOU]/.test(BAG_SAY[cx.bag]) ? 'n ' : ' ') + BAG_SAY[cx.bag].toLowerCase() + ' bag');
     return '<section class="pg-sec pg-source"><h3>Where it comes from</h3>'
       + (bagName ? '<p class="pg-bagsay">' + bagArt(cx.bag, 32) + '<span>Drops in <b>' + bagName + '</b></span></p>' : '')
-      + '<div class="pg-srcs">' + cards.slice(0, MAX).join('')
-      + cards.slice(MAX).map(c => c.replace(/^<(button|div) /, '<$1 hidden ')).join('')
+      + '<div class="pg-srcs">' + cards.slice(0, MAX).map(draw).join('')
+      + cards.slice(MAX).map(c => draw(c).replace(/^<(button|div) /, '<$1 hidden ')).join('')
       + (more > 0 ? '<button type="button" class="pg-src is-more pg-more">+' + more + ' more</button>' : '') + '</div>'
       + '</section>';
   }
@@ -2385,6 +2394,8 @@
     const recipes = [];
     if (cost) {
       const bp = [...cost.querySelectorAll('.ix-jump[data-open]')].map(b => thing(b.dataset.open)).join('');
+    // A set is farmed where most of its pieces are.
+    if (pieces.length) cards.sort((a, b) => b.of.length - a.of.length);
       recipes.push('<div class="pc-recipe"><span class="pc-recipe-say">Forged from</span><div class="pc-recipe-line">' + mats(cost) + (bp ? '<span class="pc-keep">' + plus + bp + '</span>' : '') + '<span class="pc-keep">' + gives + thing(r.id, 40) + '</span></div></div>');
     }
     if (fam) {
@@ -2796,10 +2807,26 @@
       if (deals && rowsOf(deals).some(row => !/immune/i.test(row.label))) parts.push(deals);
       return { eyebrow: ['Enemy'].concat(role ? [role] : []), chips, figs, parts, keep: [/^Links|^Tags|^Drops|^Where to find it|^Combat|^Status effects/] };
     },
+  /* The steps of a set, added up: from how many worn, up to how many, and what they come to together. */
+  const WORN = { 2: 'Two', 3: 'Three', 4: 'Four' };
+  function setSteps(r) {
+    const steps = Object.entries(r.steps || {}).sort((a, b) => a[0] - b[0]), sum = {};
+    for (const [, adds] of steps) for (const [k, v] of Object.entries(adds)) sum[k] = (sum[k] || 0) + v;
+    return { from: steps.length ? +steps[0][0] : 0, full: steps.length ? +steps[steps.length - 1][0] : 0, sum };
+  }
+  // Everybody an event brings out: those it calls at a mark of the realm's score, and those of its waves.
+  const crowdOf = e => new Set([...e.spawns.map(s => s.id || s.name), ...(e.waves || []).flatMap(w => w.enemies.map(x => x.id))].filter(Boolean));
+
+  // The lists of the Index rank and describe gear by the card's own sums (web/index-browse.js).
+  Object.assign(window.RealmCardExtras, { dps: dpsOf, shots: shotsOf, set: setSteps, crowd: crowdOf });
+
     set(r, root, blocks) {
       const f = facts(r), pieces = (r.pieces || []).map(p => rec('item:' + p)).filter(Boolean);
       const cls = linkIds(blocks, /^Class/i).filter(x => x.kind === 'class');
-      const figs = [statFigure('Full set adds', r.worn), figure('Pieces', String(pieces.length), pieces.length ? 'bonuses from 2 worn' : '')];
+      // What wearing the set adds is its own steps, which add up; what the pieces give by themselves is on the pieces.
+      const { from, full, sum } = setSteps(r), costs = full && Object.values(sum).every(v => v <= 0);
+      const figs = [full ? statFigure(costs ? (WORN[full] || full) + ' worn cost' : full < pieces.length ? 'Any ' + full + ' add' : 'Full set adds', sum) : '',
+        figure('Pieces', String(pieces.length), !full ? '' : full < pieces.length ? 'any ' + full + ' of them give it all' : costs ? '' : 'bonuses from ' + from + ' worn')];
       if (f.total_xp_bonus) figs.push(figure('XP bonus', esc(f.total_xp_bonus), 'with every piece worn'));
       const parts = [];
       parts.push(sec('Its pieces', '<div class="pd-tiles">' + pieces.map(it => itemTile(it, 48)).join('') + '</div>'));
@@ -2837,7 +2864,7 @@
       const t = tierOf(r);
       const parts = [];
       const special = gearSpecial(r, root, blocks); if (special) parts.push(node(special).firstElementChild);
-      const src = gearSource(r); if (src) parts.push(node(src).firstElementChild);
+      const src = gearSource(r, pieces); if (src) parts.push(node(src).firstElementChild);
       const craft = gearCraft(r, root, null);
       if (craft && /pc-recipe|pc-slot/.test(craft)) { const el = node(craft).firstElementChild; const figs = el.querySelector('.pc-figs'); if (figs) figs.remove(); parts.push(el); }
       for (const b of blocks.values()) if (/^Facts/.test(titleOf(b))) parts.push(b);
