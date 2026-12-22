@@ -312,7 +312,7 @@ var TheoryEngine = (function () {
     if (!aim || typeof aim !== 'object' || !(aim.d > 0) || !(many > 1)) return many;
     let hit = 0;
     for (let i = 0; i < many; i++) {
-      let angle = round ? (i / many) * 2 * Math.PI : (i - (many - 1) / 2) * (fan || 12) * Math.PI / 180;
+      let angle = round ? (i / many) * 2 * Math.PI : (i - (many - 1) / 2) * (fan === undefined || fan === null ? 12 : fan) * Math.PI / 180;
       angle = Math.abs(((angle + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI);
       if (angle < Math.PI / 2 && aim.d * Math.tan(angle) <= aim.radius) hit++;
     }

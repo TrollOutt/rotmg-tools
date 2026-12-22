@@ -226,7 +226,7 @@ assert.equal(kinds('BAR_BRAWLER').length, 1, 'a combo is one kind, and its blank
   /* ---------------- every one of them, against the client itself ---------------- */
   const oracle = require('./theory-oracle');
   let pairs = 0;
-  if (oracle.available) {
+  if (oracle.available()) {
     const bodies = oracle.load(), { tag, CLIENT } = require('../tools/client-objects');
     const mutators = new Map([...fs.readFileSync(path.join(CLIENT, 'Enchantments.xml'), 'utf8').matchAll(/<Enchantment id="([^"]+)"[^>]*>([\s\S]*?)<\/Enchantment>/g)].map(m => [m[1], m[2]]));
     const labels = said => String(said || '').split(',').map(one => one.trim()).filter(Boolean);
@@ -246,5 +246,5 @@ assert.equal(kinds('BAR_BRAWLER').length, 1, 'a combo is one kind, and its blank
     }
     assert(pairs > 90, 'only ' + pairs + ' weapon and enchantment pairs were checked');
   }
-  console.log(`Enchantment shot tests passed (${HAND.length} figures by hand; ${oracle.available ? pairs + ' pairs against the client' : 'no client data here'}).`);
+  console.log(`Enchantment shot tests passed (${HAND.length} figures by hand; ${pairs ? pairs + ' pairs against the client' : 'no client data here'}).`);
 })().catch(error => { console.error(error); process.exit(1); });
