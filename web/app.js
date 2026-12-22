@@ -1753,6 +1753,8 @@ function scheduleCalculation() {
  */
 function loadTierValues() {
   if (state.theory || !state.slots.some(slot => slot.name && isTiered(slot.name))) return;
+  // Behind another tool nobody reads them: a megabyte the front page has no use for.
+  if (document.body.dataset.page !== 'enchant') { state.calcStale = true; return; }
   ensureItemOptimizerTheory().then(theory => { if (theory) { renderSlots(); renderItemOptimizer(cfg()); } });
 }
 
