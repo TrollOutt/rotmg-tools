@@ -854,15 +854,21 @@ var CharactersPage = (function () {
       try { edit(at.dataset.character, field, event.target.value); } finally { quiet = false; }
       if (late) settle();
     });
+    let named = '';
+    root.addEventListener('focusin', (/** @type {any} */ event) => {
+      const at = event.target.closest('[data-character]');
+      const one = at && event.target.dataset.field === 'name' && Roster.store().get(at.dataset.character);
+      if (one) named = one.name;
+    });
     root.addEventListener('input', (/** @type {any} */ event) => {
       if (event.target.dataset.search === 'pet') { petSearch = event.target.value; render(); return; }
       if (event.target.dataset.search === 'skin') { skinSearch = event.target.value; render(); return; }
       const at = event.target.closest('[data-character]');
-      // The name is kept as it is typed, without drawing the page again under the cursor.
+      // The name is kept as it is typed, without drawing the page again under the cursor; emptied, it is the one it had.
       if (at && event.target.dataset.field === 'name') {
         const one = Roster.store().get(at.dataset.character);
         if (!one) return;
-        if (event.target.value.trim()) edit(one.id, 'name', event.target.value);
+        edit(one.id, 'name', event.target.value.trim() ? event.target.value : named);
         for (const label of root.querySelectorAll(`[data-show="${host.CSS.escape(one.id)}"] .roster-tile-name, .form-remove [data-name]`)) label.textContent = one.name;
       }
     });
