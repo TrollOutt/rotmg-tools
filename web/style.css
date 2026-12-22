@@ -6854,6 +6854,7 @@ input.ixb-find:focus { outline: none; border-color: var(--accent); box-shadow: 0
 .ixb-head p kbd { font: 11px var(--mono); color: var(--muted); padding: 0 4px; border: 1px solid var(--line); border-radius: 5px; background: rgb(var(--bg-2-rgb) / .8); }
 .ixb-head p .ixb-meant { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; padding: 1px 8px 1px 5px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); vertical-align: middle; }
 .ixb-meant .ixb-tier { font-size: 11px; }
+.ixb-keys { white-space: nowrap; }
 .ixb-lost { color: var(--dim); }
 .ixb-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .ixb-count { font: 12px var(--mono); color: var(--dim); white-space: nowrap; }
@@ -6910,10 +6911,10 @@ input.ixb-find:focus { outline: none; border-color: var(--accent); box-shadow: 0
 .ixb-row b { font-weight: 600; font-size: calc(13.5px * var(--kt, 1)); display: block; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; }
 .ixb-sub-l { display: block; color: var(--dim); font-size: 11.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* What a piece of gear does, under its name; whose an ability is, by a face; the figure a list is ranked by. */
-.ixb-line { display: flex; align-items: center; gap: 0 8px; font-size: calc(11.5px * var(--kt, 1)); line-height: 1.4; }
-.ixb-line > span { flex: none; }
-.ixb-line > span:last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.ixb-line b { display: inline; font-size: inherit; font-weight: 600; }
+/* What does not fit goes to a second line: half a figure says nothing. */
+.ixb-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; font-size: calc(11.5px * var(--kt, 1)); line-height: 1.35; white-space: normal; }
+.ixb-line > span { min-width: 0; }
+.ixb-line b { display: inline; font-size: inherit; font-weight: 600; white-space: nowrap; }
 .ixb-line .ixb-holder { display: inline-flex; margin-right: -3px; }
 .ixb-fig { font: 700 calc(12px * var(--kt, 1)) var(--mono); color: var(--text); white-space: nowrap; }
 .ixb-fig b { display: inline !important; font-size: inherit !important; font-weight: inherit !important; }
@@ -7121,7 +7122,8 @@ input.ixb-find:focus { outline: none; border-color: var(--accent); box-shadow: 0
   .ixb-push { margin-left: 0; }
   .ixb-keys { display: none; }
   .ixb-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -12px; padding-inline: 12px; }
-  .ixb-tools:has(.ixb-dd.is-open) { overflow: visible; flex-wrap: wrap; }
+  .ixb-tools { mask-image: linear-gradient(90deg, transparent, #000 12px calc(100% - 28px), transparent); }
+  .ixb-tools:has(.ixb-dd.is-open) { overflow: visible; flex-wrap: wrap; mask-image: none; }
   .ixb-push .ixb-dd-menu { right: auto; left: 0; }
   .ixb-chip, .ixb-dd-btn, .ixb-tools select { min-height: 32px; }
   .ixb-head p:not(:has(span)) { display: none; }
