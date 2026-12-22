@@ -121,7 +121,8 @@ function drawGearHud(under){
  cx.fillStyle='rgba(14,16,22,.82)';cx.beginPath();cx.roundRect(12,y-6,wide+28,lines.length*step+12,8);cx.fill();
  lines.forEach((line,i)=>{let x=26;for(const [word,color] of line){drawText(x,y+i*step+4,word,{sc,color});x+=textW(word,sc)}});
  if(g.invuln>0)drawText(GW/2,GH/2-90,'INVULNERABLE '+(g.invuln/60).toFixed(1)+' s',{sc:.42,h:'c',v:'m',color:'#7fe9ff'});
- const from=SETTINGS.controls==='touch'?y+lines.length*step+34:120;
+ // Upright, the arena has room for them under that box; on its side they would land on the word INVULNERABLE.
+ const from=SETTINGS.controls==='touch'&&GH>GW?y+lines.length*step+34:120;
  toasts.slice(-2).forEach((t,i)=>drawText(GW/2,from+i*35,t.text,{sc:.29,h:'c',v:'m',color:'#f2c14e'}));
 }
 function drawInvulnHalo(x=g.px,y=g.py){if(g.invuln<=0)return;cx.save();cx.strokeStyle='#7fe9ff';cx.lineWidth=.9;cx.beginPath();cx.arc(x,y,8,0,Math.PI*2);cx.stroke();cx.restore()}
