@@ -372,11 +372,31 @@ body[data-page="home"][data-home="ring"].globe-wide .home-snake { display: none;
 .load-picture p b { color: var(--text); font-weight: 600; }
 /* Nobody said how much there is to come: no bar to fill, only what has. */
 .load-picture.is-uncounted .load-bar::before { display: none; }
-/* The bench's empty frames, at about the size they will have, while what goes in them is on its way. */
+/* A tool's empty frames, at about the size they will have, while what goes in them is on its way. */
 body[data-loading="theory"] #tcBody[hidden] { display: grid !important; pointer-events: none; }
-body[data-loading="theory"] #tcBody .card { min-height: 380px; }
-body[data-loading="theory"] #tcBody .tc-char { min-height: 102px; }
+body[data-loading="theory"] #tcTabs[hidden] { display: flex !important; }
+body[data-loading="theory"] #tcBody .card { min-height: 395px; }
+body[data-loading="theory"] #tcBody .tc-char { min-height: 113px; }
 body[data-loading="theory"] #tcBody .card > * { visibility: hidden; }
+#ixBuilt:empty { visibility: hidden; min-height: 30px; }
+/* Over the list that is coming, not across the gap beside it. */
+@media (min-width: 761px) { body[data-loading="index"]:not(:has(> .ring-sheet)) .load-picture { left: calc(50% + 133px); } }
+@media (max-width: 900px) {
+  body[data-loading="theory"] #tcBody .tc-char { min-height: 206px; }
+  body[data-loading="theory"] #tcBody .tc-target { min-height: 320px; }
+  body[data-loading="theory"] #tcBody .tc-gear-card { min-height: 646px; }
+}
+@media (max-width: 760px) {
+  body[data-loading="index"] .ixb-layout > .card { min-height: 260px; }
+  body[data-loading="index"] .ixb-layout > .ixb-mid { min-height: 70vh; }
+  body[data-loading="index"]:not(:has(> .ring-sheet)) .load-picture { top: max(50%, 520px); }
+}
+@media (max-width: 560px) {
+  body[data-loading="theory"] #tcTabs { min-height: 71px; flex: 0 0 100%; }
+  body[data-loading="theory"] #tcBody .tc-char { min-height: 386px; }
+  body[data-loading="theory"] #tcBody .tc-gear-card { min-height: 1180px; }
+  #ixBuilt:empty { min-height: 51px; width: 100%; }
+}
 @keyframes load-walk { to { background-position-x: calc((var(--who, 0) + 1) * -576px); } }
 @keyframes load-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
