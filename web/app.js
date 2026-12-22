@@ -2484,7 +2484,7 @@ function renderWallShelf() {
     const all = state.data.artifacts.filter(one => artifactKind(one) === kind).sort((a, b) => a.name.localeCompare(b.name));
     const on = state.filters[kind];
     return `<button type="button" class="filter-chip${on ? ' on' : ''}" data-shelf-kind="${kind}" aria-pressed="${on}">${KIND_LABEL[kind]} <b>${all.length}</b></button>${on
-      ? `<div class="shelf-items">${all.map(one => `<button type="button" class="shelf-item" data-shelf="${html(one.name)}" aria-pressed="${!missing.has(one.name)}"
+      ? `<div class="shelf-items">${all.map(one => `<button type="button" class="shelf-item" data-shelf="${html(one.name)}" aria-label="${html(one.name)}, ${artifactFavours(one).replace(/<[^>]+>/g, '')}" aria-pressed="${!missing.has(one.name)}"
           title="${html(missing.has(one.name) ? `${one.name}: you don't have it` : one.name)}">${artifactIconHtml(one.name, 'artifact-icon')}<span>${artifactFavours(one)}</span></button>`).join('')}</div>` : ''}`;
   }).join('')}`;
 }
@@ -2999,7 +2999,7 @@ function showAudit(stepIndex) {
           <dt>Exact chance over ${plural(rolls, 'slot')}</dt><dd><b>${percent(exact.odds)}</b>${exact.exact === false ? ' <span class="muted">(sampled)</span>' : ''}</dd>
           <dt>Naive 1 − (1 − p)<sup>${rolls}</sup></dt><dd class="muted">${percent(naive)} — ${naive > exact.odds ? 'too optimistic' : 'too pessimistic'}, because the pool shrinks between slots</dd>
           <dt>Tree size</dt><dd class="muted">${count(exact.nodes)} states enumerated</dd>
-          ${step ? `<dt>Worth locking at this step</dt><dd><b>${percent(wantedOdds)}</b> <span class="muted">with the tiers you accept, and the pairs that come up together</span></dd>` : ''}
+          ${step && percent(wantedOdds) !== percent(exact.odds) ? `<dt>Worth locking at this step</dt><dd><b>${percent(wantedOdds)}</b> <span class="muted">in a tier you accept</span></dd>` : ''}
           ${tierShare !== 1 ? `<dt>In a tier you accept</dt><dd>× ${RealmI18n.number(tierShare, { maximumSignificantDigits: 4 })} = <b>${percent(wantedOdds)}</b></dd>` : ''}
         </dl>
       </li>
