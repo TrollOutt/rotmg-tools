@@ -228,9 +228,10 @@ RealmEye's Forgotten King page says, does not attack and cannot be hurt; he is d
 `training/bosses/` is [Dodge Hell Training](https://github.com/raphaelbp12/dodge-hell-training)
 by Raphael Parreira, the way the Test of Patience is Mxple's TPGsim: his game,
 built as Realm Tools hosts it and credited here. Its repository has no licence
-file and its README gives no reuse licence, as with TPGsim. Its
-fights, phases, phase picker, gear and pet rules are his and are not changed
-here.
+file and its README gives no reuse licence, as with TPGsim. Its phase picker,
+gear and pet rules are his. The ten fights the hall shows have since been
+corrected here against recordings, the client and RealmEye: see "The ten fights
+of the hall" below.
 
 `tools/vendor-dodge-hell.js` builds a local clone (default
 `../dodge-hell-training/app`) with `VITE_HOST=realm-tools` and a relative base,
@@ -293,8 +294,7 @@ washed pale.
 In both Nests the liquid is now the room's own tiles, cell by cell from the
 recording (the outer ring and the centre pond, client speed 0.75): standing in
 it hurts and slows as his honey did, and the circle and diamond he drew over it
-are no longer drawn, the room's picture showing it. His Nest fight's rules
-version is raised for it (v27).
+are no longer drawn, the room's picture showing it.
 
 The Plagued Nest is added here, in the clone, as a variant of his Nest: the same
 Queen (client `EH King Bee`) and the same eight phases, changed where the 18
@@ -310,10 +310,38 @@ the Nest's two arms; the green sub-phase of phase 7 (rings of 8 large green
 stingers, a spiral of Hive Green Shots, a fast spiral of slow Green Balls); and
 the rings of 10 Small Yellow Stingers and 10 Blue Glaives of phase 8. Phase 5's
 red and yellow and phase 7's red, blue and yellow went by too fast to show and
-keep the Nest's; the fourth, green hive of phase 6 is not modelled (the trainer
-has no green nest). Rules version plagued-nest-v2; the fight stays marked
-"Still being tuned". The large green stingers curve in the client and fly
-straight here. The private server
+keep the Nest's. The private server
 `exalted-sanctum` (AGPL-3.0) was read only to compare: its Nest thresholds
 match these phases, it has no plagued fight, and none of its code or data is
 used.
+
+## The ten fights of the hall
+
+On 22 December 2026 each fight the hall shows was compared, phase by phase, with
+its best source, and corrected in the clone: where everything stands and moves,
+the rhythm, turn, speed and life of every shot, and what ends each phase. Where
+a recording exists the corrected fight was played along the recorded path and
+its volleys matched with the recorded ones. A phase in which the boss cannot be
+hurt now ends as in the game, when its guards are dead, and not on a clock; the
+recorded length is only the longest it can last. The life of guards and minions
+is reduced for one player.
+
+| Fight | Where it comes from now |
+| --- | --- |
+| Plagued Nest | A recording of the whole fight, checked against the client; RealmEye for what that run did not show. |
+| The Nest | The hives, bees and Beehemoths of the Plagued recording, which it shares; the rest from the author's video study and RealmEye. Which corner has no hive is not known: the three colours keep their recorded corners. |
+| Moonlight Village | A recording of the whole fight: places, walks, beats, turns and curved shots of all eleven phases, the yellow and red signs that announce a shot, and the bosses' five trials, which end when the active one's life runs out. |
+| Kitsune Umi | Not recorded. Shots from the client and RealmEye; room, lantern and clock from the recorded bosses of the same dungeon; positions and rhythms from a fan simulator used with its author's permission. Her Damage phases and True Umi are missing: nothing describes them well enough. |
+| Oryx: Celestial | A recording that holds the attack twice; the silence from RealmEye. |
+| Oryx: Miasma | Not recorded. The red portals follow the same objects recorded in another phase of the same boss, the shots the client; the rhythms stay the author's. |
+| Archbishop Leucoryx | Not recorded. RealmEye's description and the client's shots; the time between bursts, the spacing of the rays and the order of the gaps are approximate. |
+| The Forgotten King: Patience | Not recorded. RealmEye's length, chases and conditions and the client's shots; the number of tendrils and their rate stay the author's. |
+| Crystal Worm Mother | A recording of the whole fight: thirteen phases, one body that follows her head, the Father, the Child, the bombs and the rising water; two bomb damages from RealmEye. |
+| Crystal Cavern | A recording of the whole fight; the Cyclops' third stand from RealmEye. |
+
+What the game draws at random (the order of attacks, the side of a rain) is
+played in the recorded order or drawn by the fight's own seed. Rules versions:
+killer-bee-queen-nest-paladin-v28, plagued-nest-v3, moonlight-triad-v2,
+kitsune-umi-paladin-v7, celestial-paladin-v5, miasma-paladin-v4,
+leucoryx-paladin-v10, patience-paladin-v5, crystal-worm-mother-v3,
+crystal-cavern-v2.
