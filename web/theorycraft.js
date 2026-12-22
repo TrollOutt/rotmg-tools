@@ -4435,10 +4435,10 @@ const TINT = {
         if (pickSort) pickList.sort = pickSort;
         else if (pickKind) { if (!pickList.kinds.delete(pickKind)) pickList.kinds.add(pickKind); }
         else if (pickOnly) pickList[pickOnly] = !pickList[pickOnly];
+        const back = holdFocus();
         drawPickerTools(); paintPicker();
         el('tcPicker').scrollTop = 0;
-        const again = [...box.querySelectorAll('button')].find(one => one.textContent === node.textContent);
-        if (again) again.focus();
+        back();
       });
     }
     const chip = (attr, on, say) => '<button type="button" class="tc-search-filter' + (on ? ' is-on' : '') + '" ' + attr
@@ -4446,6 +4446,8 @@ const TINT = {
     const kinds = [['tier', 'Tiered'], ['ut', 'Untiered'], ['set', 'Set']]
       .filter(([kind]) => picking.rows.some(one => one.kind === kind));
     const mine = !!build.owned && picking.rows.some(one => one.own && build.owned[one.id]);
+    // A chip that is not over this list does not narrow it.
+    if (!mine) pickList.mine = false;
     const personal = picking.rows.some(one => one.inside === false);
     const clear = picking.clear ? '<button type="button" class="tc-picker-off" data-choose="">' + esc(picking.clear) + '</button>' : '';
     box.hidden = !picking.ranked && !clear;
@@ -4469,7 +4471,7 @@ const TINT = {
     const rows = picking.rows.filter(one => (!want || RealmI18n.canonicalSearch(
       one.search || (one.name + ' ' + (one.says || ''))).includes(want))
       && (!picking.ranked || ((!kinds.size || kinds.has(one.kind))
-        && (!pickList.mine || !build.owned || build.owned[one.id])
+        && (!pickList.mine || (build.owned && build.owned[one.id]))
         && (!pickList.inside || one.inside !== false)))
       && !(one.ban && build.banned && build.banned[one.id]));
     if (!picking.ranked) return rows;
@@ -5749,7 +5751,9 @@ const TINT = {
         own.setAttribute('aria-pressed', String(mine));
         own.textContent = mine ? '★' : '☆';
         own.title = mine ? 'One of my items - click to unmark it' : 'I have this - compare it with my other items';
+        const narrowed = pickList.mine;
         drawPickerTools();
+        if (narrowed && !pickList.mine) paintPicker();
         drawSearch();
         return;
       }
