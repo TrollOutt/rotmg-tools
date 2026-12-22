@@ -147,8 +147,25 @@ var PetFame = (function () {
     return c;
   }
 
+  /*
+   * The eggs and what stands in the yard, on the rows under the food (tools/build-pet-yard.js): [cell, width, height],
+   * each stood at the bottom left of its cell. Drawn by its feet, `k` screen pixels to one of its own.
+   */
+  function drawBit(g, [i, w, h], x, y, k, flip) {
+    g.save(); g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1);
+    g.drawImage(foodSheet, (i % F.cols) * F.cell, Math.floor(i / F.cols) * F.cell + F.cell - h, w, h, Math.round(-w / 2 * k), -h * k, w * k, h * k);
+    g.restore();
+  }
+
   /* ---------- 1 · pets by family ---------- */
-  const fams = [...new Set(A.pets.map(p => p.f || '?'))].sort((a, b) => a.localeCompare(b));
+  // By name, and the family the client never named ('? ? ? ?', a hundred odd skins) after the ones a player knows.
+  const unnamed = f => !/[a-z]/i.test(f);
+  const fams = [...new Set(A.pets.map(p => p.f || '?'))].sort((a, b) => unnamed(a) - unnamed(b) || a.localeCompare(b));
+  // What a family looks like: its first Common, Rare and Divine pets, one that can be hatched if there is one.
+  const FACE = Object.fromEntries(fams.map(f => [f, Object.keys(LOOK).map(r => {
+    const own = A.pets.filter(p => (p.f || '?') === f && p.r === r).sort((a, b) => a.n.localeCompare(b.n));
+    return own.find(p => p.h) || own[0];
+  }).filter(Boolean)]));
   fams.forEach(f => $('pfFam').add(new Option(f, f)));
   /*
    * The list of pets, always by family. The gems above it are filters: click one to keep only the
@@ -225,7 +242,8 @@ var PetFame = (function () {
       head.className = 'fam' + (open ? ' open' : '') + (f === S.fam ? ' cur' : '');
       head.dataset.family = f;
       head.setAttribute('aria-expanded', String(open));
-      head.innerHTML = '<span><span class="tw">▸</span>' + f + '</span><b>' + pets.length + '</b>';
+      head.innerHTML = '<span class="tw">▸</span><span class="nm">' + f + '</span><span class="face"></span><b>' + pets.length + '</b>';
+      FACE[f].forEach(p => head.querySelector('.face').appendChild(petThumb(p, 36)));
       head.onclick = () => { const set = narrowed ? S.folded : S.open, wasOpen = narrowed ? !S.folded.has(f) : S.open.has(f); wasOpen === narrowed ? set.add(f) : set.delete(f); renderPets(); };
       list.appendChild(head);
       if (!open) return;
@@ -573,19 +591,61 @@ var PetFame = (function () {
     t: 0, pl: { x: 0, y: 0, leg: 0, wait: WAIT, from: null }, trail: [], fx: [], hits: [], timers: [0, 0, 0],
     pet: { x: 0, y: 0, vx: 0, vy: 0, face: 1, moving: false, act: 0, dash: null, charge: 0, cd: 0 }
   };
-  let AW = 200, AH = 120, TILE = 12, yardLv = [1, 0, 0];
-  const dummy = () => ({ x: AW * .5, y: AH * .55 });
-  const stopAt = i => { const d = dummy(), s = STOPS[i % STOPS.length]; return { x: d.x + s[0] * TILE, y: d.y + s[1] * TILE }; };
+  // TILE is whole sprite pixels (the client's tiles are 8 of them), so the grass stays square; BODY is how tall you, the dummy and the pet stand.
+  const BODY = 24;
+  let hero = null;                                         // the character it belongs to, if one is open
+  let AW = 200, AH = 120, TILE = 16, yardLv = [1, 0, 0], sharp = 1;
+  const grass = document.createElement('canvas');
+  const dummy = () => ({ x: Math.round(AW * .5), y: Math.round(AH * .56) });
+  // A small yard brings the far stops in, so that you and the pet a tile behind you are never cut by its edge.
+  const stopAt = i => {
+    const d = dummy(), s = STOPS[i % STOPS.length], wide = Math.min(1, (AW / 2 - TILE - BODY) / (6 * TILE)), deep = Math.min(1, (AH * .44 - 32) / (2.2 * TILE));
+    return { x: d.x + s[0] * TILE * wide, y: d.y + s[1] * TILE * deep };
+  };
   function fit() {
     const b = cv.parentElement.getBoundingClientRect();
-    AW = cv.width = Math.max(160, Math.floor(b.width)); AH = cv.height = Math.max(100, Math.floor(b.height));
-    // Wide enough for the longest reach (Attack Far, 9 tiles) to show between a stop and the dummy.
-    TILE = Math.max(10, Math.min(Math.round(AH / 7), Math.round(AW / 15)));
+    if (!b.width) return;                                    // the other tab is on show
+    AW = Math.max(160, Math.floor(b.width)); AH = Math.max(100, Math.floor(b.height)); sharp = Math.min(3, Math.ceil(devicePixelRatio || 1));
+    cv.width = AW * sharp; cv.height = AH * sharp;
+    TILE = AW >= 300 && AH >= 140 ? 24 : 16;
+    ctx.setTransform(sharp, 0, 0, sharp, 0, 0);
     ctx.imageSmoothingEnabled = false;
+    layGrass();
     const s = stopAt(Y.pl.leg); Object.assign(Y.pl, s); Y.pl.from = s;
-    if (!Y.pet.x) { Y.pet.x = s.x - TILE; Y.pet.y = s.y + TILE * .3; }
+    Object.assign(Y.pet, { x: s.x - TILE, y: s.y + 2, vx: 0, vy: 0, dash: null });
     Y.trail = [];
   }
+  // The ground, drawn once for a size: the client's own forest grass, with trees along the back and flowers where nobody walks.
+  const PLANTS = [[5, .3, 1.3], [2, .76, 1.7], [1, .2, 2.05], [0, .08, 2.2], [0, .93, 2.35], [3, .6, 1.2], [4, .85, 4.3], [6, .36, 2.6], [5, .67, 5.1], [3, .27, 5.6]];   // which, across, tiles down
+  function layGrass() {
+    if (!foodSheet.naturalWidth) return;
+    const k = TILE / 8, g = grass.getContext('2d');
+    grass.width = AW; grass.height = AH; g.imageSmoothingEnabled = false;
+    for (let y = TILE; y < AH + TILE; y += TILE) for (let x = TILE / 2; x < AW + TILE; x += TILE) drawBit(g, D.yard.ground[0], x, y, k);
+    g.fillStyle = 'rgb(6 20 10 / .3)'; g.fillRect(0, 0, AW, AH);        // darker, so the pets and the numbers stand out
+    for (const [i, across, down] of PLANTS) drawBit(g, D.yard.props[i], AW * across, TILE * down, k);
+  }
+  /*
+   * Who walks the yard: the character the pet belongs to, as it looks on the Characters page, or the Wizard.
+   * A character's picture is a few cells of a sheet the page may not have read yet: the Wizard stands in until then.
+   */
+  const heroSheets = {};
+  function drawHero(x, y, walking, flip) {
+    const pic = hero && hero.art && hero.art.hero, step = Math.floor(Y.t * 7);
+    if (pic) {
+      const url = Roster.sheetUrl(pic), img = heroSheets[url] || (heroSheets[url] = Object.assign(new Image(), { src: url }));
+      if (img.naturalWidth) {
+        const [sx, sy, w, h] = pic.f[walking ? step % pic.f.length : 0], k = Math.max(1, Math.round(BODY / h));
+        ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (flip) ctx.scale(-1, 1);
+        ctx.drawImage(img, sx, sy, w, h, -Math.round(w / 2 * k), -h * k, w * k, h * k);
+        ctx.restore();
+        return;
+      }
+    }
+    const pose = D.yard.hero[walking ? 'walk' : 'idle'];
+    drawBit(ctx, pose[step % pose.length], x + (flip ? -1 : 1) * (pose[0][1] - 8) * BODY / 16, y, BODY / 8, flip);      // his staff reaches past his own tile
+  }
+  const shade = (x, y, r) => { ctx.fillStyle = 'rgb(0 0 0 / .32)'; ctx.beginPath(); ctx.ellipse(x, y, r, r * .32, 0, 0, 7); ctx.fill(); };
   const markMode = () => [...$('pfModes').children].forEach(b => { const on = b.dataset.m === S.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   $('pfModes').onclick = e => { const m = e.target.dataset.m; if (!m) return; S.mode = m; markMode(); keep(); };
 
@@ -667,14 +727,14 @@ var PetFame = (function () {
      * first frame and never ran again.
      */
     const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; Y.t += dt;
-    for (let x = 0; x < AW; x += TILE) for (let yy = 0; yy < AH; yy += TILE) { ctx.fillStyle = ((x + yy) / TILE) % 2 ? '#1f3a1d' : '#24421f'; ctx.fillRect(x, yy, TILE, TILE); }
+    if (grass.width) ctx.drawImage(grass, 0, 0, AW, AH); else { ctx.fillStyle = '#1b4a29'; ctx.fillRect(0, 0, AW, AH); }
     const p = shownPet();
     if (petSheet.complete && petSheet.naturalWidth) {   // loaded, and not a picture that failed
       if (S.mode !== 'action') {
         const act = S.mode === 'walk' ? 1 : 2;
         let fr = framesOf(p, act); if (!fr.length) fr = framesOf(p, 1).length ? framesOf(p, 1) : [0];
         const k = petScale(p, AH * .5);
-        ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(AW / 2, AH * .82, body(p) * k * .45, 3, 0, 0, 7); ctx.fill();
+        shade(AW / 2, AH * .82, body(p) * k * .45);
         drawPet(ctx, p, fr[Math.floor(Y.t * (act === 2 ? 4 : 6)) % fr.length], AW / 2, AH * .82, k, false);
         put($('pfArenaTag'), '<span>' + fr.length + ' ' + S.mode + ' frame' + (fr.length > 1 ? 's' : '') + '</span>');
       } else yard(dt);
@@ -691,6 +751,12 @@ var PetFame = (function () {
     }
     if (!S.locked && curH && whoKey.split('|')[0] !== shownPet().n) renderWho(curH);
     requestAnimationFrame(frame);
+  }
+  // Words over the grass: the game's way, in their colour with a black line round them.
+  function say(text, x, y, color, size) {
+    ctx.font = 'bold ' + size + 'px "Segoe UI", system-ui, sans-serif';
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgb(0 0 0 / .85)'; ctx.strokeText(text, x, y);
+    ctx.fillStyle = color; ctx.fillText(text, x, y);
   }
   function walk(dt) {
     const pl = Y.pl, to = stopAt(pl.leg + 1);
@@ -734,15 +800,11 @@ var PetFame = (function () {
     });
     if (pet.act > 0) pet.act -= dt;
 
-    // the dummy, and what it has taken over the last four seconds
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(d.x, d.y, TILE * .5, 3, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#7b4a2a'; ctx.fillRect(d.x - TILE * .1, d.y - TILE * 1.2, TILE * .2, TILE * 1.2);
-    ctx.fillStyle = '#d6b37a'; ctx.fillRect(d.x - TILE * .45, d.y - TILE * 1.3, TILE * .9, TILE * .7);
+    // what the dummy has taken over the last four seconds, under its feet
     Y.hits = Y.hits.filter(h => h.t > Y.t - 4);
     const span = Math.min(4, Y.t), dps = span > .5 ? Y.hits.reduce((s, h) => s + h.dmg, 0) / span : 0;
-    ctx.textAlign = 'center'; ctx.font = 'bold ' + Math.max(9, Math.round(TILE * .55)) + 'px Segoe UI';
-    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(d.x - TILE * 1.4, d.y + TILE * .2, TILE * 2.8, TILE * .7);
-    ctx.fillStyle = dps ? '#ffb4a8' : '#9a948a'; ctx.fillText(dps ? Math.round(dps) + ' dmg/s' : 'dummy', d.x, d.y + TILE * .72);
+    ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    if (dps) say(Math.round(dps) + ' dmg/s', d.x, d.y + 14, '#ffb4a8', 11);
 
     // the Rising Fury charge, growing under the pet while it stands still
     const furyN = S.abil.findIndex(a => PE.EFFECT[a].fx === 'fury');
@@ -751,22 +813,22 @@ var PetFame = (function () {
       ctx.strokeStyle = 'rgba(255,123,74,' + (.3 + .5 * part) + ')'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(pet.x, pet.y - TILE * .3, stat(S.abil[furyN], lv[furyN], 'Radius') * TILE * part, 0, 7); ctx.stroke();
     }
-    // you
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(pl.x, pl.y, TILE * .4, 2, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#f2e6c9'; ctx.fillRect(pl.x - TILE * .3, pl.y - TILE * .9, TILE * .6, TILE * .9);
-    ctx.fillStyle = '#3a6fd8'; ctx.fillRect(pl.x - TILE * .3, pl.y - TILE * .45, TILE * .6, TILE * .45);
-    // the pet
+    // the pet, you and the dummy: whoever stands lower is in front
     const fr = pet.act > 0 ? framesOf(p, 2) : pet.moving ? framesOf(p, 1) : framesOf(p, 0);
     const use = fr.length ? fr : (framesOf(p, 1).length ? framesOf(p, 1) : [0]);
     const i = pet.act > 0 ? use[Math.min(use.length - 1, Math.floor((.3 - pet.act) / .3 * use.length))] : use[Math.floor(Y.t * (pet.moving ? 7 : 2)) % use.length];
-    const k = petScale(p, TILE * 1.5);
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(pet.x, pet.y, body(p) * k * .4, 2, 0, 0, 7); ctx.fill();
-    drawPet(ctx, p, i, pet.x, pet.y, k, pet.face < 0);
+    const k = petScale(p, BODY), going = pl.wait <= 0, to = stopAt(pl.leg + 1);
+    if (going) pl.face = to.x >= pl.x ? 1 : -1;
+    [
+      { y: d.y, r: BODY * .34, x: d.x, draw: () => drawBit(ctx, D.yard.dummy, d.x, d.y, BODY / 8) },
+      { y: pl.y, r: BODY * .36, x: pl.x, draw: () => drawHero(pl.x, pl.y, going, pl.face < 0) },
+      { y: pet.y, r: body(p) * k * .4, x: pet.x, draw: () => drawPet(ctx, p, i, pet.x, pet.y, k, pet.face < 0) }
+    ].sort((a, b) => a.y - b.y).forEach(one => { shade(one.x, one.y, one.r); one.draw(); });
     // what the abilities did
     Y.fx = Y.fx.filter(f => (f.t += dt) < f.life);
     Y.fx.forEach(f => {
       const t = f.t / f.life;
-      if (f.k === 'text') { ctx.globalAlpha = 1 - t * t; ctx.font = 'bold ' + Math.max(9, Math.round(TILE * .62)) + 'px Segoe UI'; ctx.fillStyle = '#000'; ctx.fillText(f.text, f.x + 1, f.y - t * TILE + 1); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y - t * TILE); ctx.globalAlpha = 1; }
+      if (f.k === 'text') { ctx.globalAlpha = 1 - t * t; say(f.text, f.x, Math.max(12, f.y - t * TILE), f.color, 13); ctx.globalAlpha = 1; }
       if (f.k === 'ring') { ctx.globalAlpha = 1 - t; ctx.strokeStyle = f.color; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(f.x, f.y, f.r0 + (f.r1 - f.r0) * Math.min(1, t * 2), 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
       if (f.k === 'shot') { ctx.fillStyle = '#ffe08a'; ctx.fillRect(f.x + (f.tx - f.x) * t - 2, f.y + (f.ty - f.y) * t - 2, 4, 4); if (f.t + dt >= f.life) hit(f.dmg); }
     });
@@ -893,7 +955,7 @@ var PetFame = (function () {
       showTab(); markMode();
       buildRarityFilter(); renderPets(); buildAbilities(); fit(); render();
       started = ready.then(() => {
-        render(); renderPets();
+        layGrass(); render(); renderPets();
         // The list moves, and only the list: on a phone the page would have jumped past its own header.
         const list = $('pfPetList'), on = list.querySelector('.pf-tile.is-on') || list.querySelector('.fam.cur');
         if (on && on.offsetTop - list.offsetTop + on.offsetHeight > list.clientHeight) list.scrollTop = on.offsetTop - list.offsetTop - 60;

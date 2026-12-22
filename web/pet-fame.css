@@ -52,14 +52,20 @@ html[data-ui-nav="menu"] #pagePets:not([hidden]) { padding-top: 60px; }
 #pagePets .gembtn .gem { height: calc(var(--u) * 1.5); }
 #pagePets .gembtn.skinbtn { margin-left: 8px; padding: 4px 12px; position: relative; }
 #pagePets .gembtn.skinbtn::before { content: ''; position: absolute; left: -7px; top: 15%; bottom: 15%; border-left: 1px solid var(--line); }
-#pagePets .fam { width: 100%; box-sizing: border-box; font: inherit; text-align: left; border: 0; cursor: pointer; user-select: none; position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; padding: 3px 6px; font-size: var(--sm); letter-spacing: .4px; text-transform: uppercase; color: var(--accent); background: rgb(var(--bg-2-rgb) / .96); border-bottom: 1px solid var(--line-soft); }
-#pagePets .fam b { color: var(--dim); }
-#pagePets .fam:hover { color: var(--text); }
-#pagePets .fam .tw { display: inline-block; width: 1em; transition: transform .12s; }
+/* A family is a row with a face: its first Common, Rare and Divine pets. Folded, the rows share the height of the column. */
+#pagePets #pfPetList { display: flex; flex-direction: column; }
+#pagePets .fam { flex: 1 0 auto; max-height: 48px; width: 100%; box-sizing: border-box; font: inherit; text-align: left; border: 0; cursor: pointer; user-select: none; position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 4px; padding: 1px 6px 1px 4px; font-size: calc(var(--u) * .96); color: var(--text); background: rgb(var(--bg-2-rgb) / .96); border-bottom: 1px solid var(--line-soft); }
+#pagePets .fam .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pagePets .fam .face { display: flex; gap: 1px; }
+#pagePets .fam canvas { width: 36px; height: 36px; image-rendering: pixelated; opacity: .85; }
+#pagePets .fam b { min-width: 1.9em; text-align: right; font-size: var(--sm); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--dim); }
+#pagePets .fam:hover { background: rgb(var(--chip-rgb)); }
+#pagePets .fam:is(:hover, .cur, .open) canvas { opacity: 1; }
+#pagePets .fam .tw { flex: none; width: 1em; text-align: center; color: var(--dim); font-size: var(--xs); transition: transform .12s; }
 #pagePets .fam.open .tw { transform: rotate(90deg); }
 #pagePets .fam.cur { color: var(--locked); }
 /* The pets as pictures: the same cell as Theory Crafting's targets (a square well, an amber glow for the one picked). */
-#pagePets .pf-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; padding: 5px 2px 6px; }
+#pagePets .pf-tiles { flex: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; padding: 5px 2px 6px; }
 #pagePets .pf-tile { position: relative; display: inline-flex; align-items: center; justify-content: center; aspect-ratio: 1; padding: 0; cursor: pointer; min-width: 0; overflow: hidden;
   background: linear-gradient(180deg, rgb(var(--hi-rgb) / .04), rgb(var(--shade) / calc(.16 * var(--shade-k)))), rgb(var(--well-rgb) / .6);
   border: 1px solid rgb(var(--hi-rgb) / .08); border-radius: 4px;
@@ -232,6 +238,9 @@ body.pets-dragging, body.pets-dragging * { user-select: none !important; -webkit
 
 /* ---------------- smaller windows ---------------- */
 /* Too short for a whole calculator: the page keeps a height it can be read at, and scrolls. */
+@media (max-height: 860px) and (min-width: 1181px) {
+  #pagePets .fam canvas { width: 27px; height: 27px; }
+}
 @media (max-height: 760px) and (min-width: 1181px) {
   #pagePets .node > span.looks:not(.tagx) { display: none; }
 }
