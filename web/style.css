@@ -2595,8 +2595,9 @@ body.globe-wide .voucher-note::before { animation: none !important; }
 .pn-stat { color: var(--tint); border-color: color-mix(in srgb, var(--tint) 55%, transparent); background: color-mix(in srgb, var(--tint) 12%, transparent); }
 .pn-stat.is-cut { border-style: dashed; }
 .pn-fig { font-size: .84em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pn-fig i, .pn-diff i { font-style: normal; opacity: .55; }
-.pn-diff { font-size: .84em; }
+.pn-fig i, .pn-diff i { font-style: normal; opacity: .65; }
+.pn-diffs { display: flex; flex-wrap: wrap; gap: 4px 5px; }
+.pn-diff { display: inline-flex; align-items: center; gap: .35em; font-size: .82em; line-height: 1.5; padding: 0 .55em; border-radius: 6px; border: 1px solid rgb(var(--hi-rgb) / .13); background: rgb(0 0 0 / .2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pn-diff s { opacity: .5; }
 .pn-diff b { color: #8ff0b5; font-weight: 600; }
 .pn-why { white-space: nowrap; font-style: normal; font-size: .62em; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; margin-left: .6em; vertical-align: middle; font-weight: 600; }

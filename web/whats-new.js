@@ -59,6 +59,7 @@ var WhatsNew = (function () {
   let byN = new Map();
   let fx = new Map();                    // status effects by name, for the rules' icons
   let fxRx = null;
+  let wakes = new Map();                 // a label -> the awakened enchantments that ask for it
   let thing = () => null;                // any Index record by name, as an item of its own
 
   const bundle = () => (typeof window !== 'undefined' && window.ROTMG_BUNDLE) || null;
@@ -157,6 +158,10 @@ var WhatsNew = (function () {
     const label = Object.fromEntries(GROUPS.map(g => [g[0], g[1]]));
     const look = ix ? indexLookups(ix) : null;
     items = [];
+    wakes = new Map();
+    if (ix) for (const r of ix.all.values()) if (r.kind === 'enchant' && (r.labels || []).includes('AWAKENED')) {
+      for (const l of setOf(r.fits)) wakes.set(l, (wakes.get(l) || []).concat(r.said || r.name));
+    }
     const folded = new Map();
     let n = 0;
     walks = new Map();
@@ -303,6 +308,7 @@ var WhatsNew = (function () {
   };
   const pills = t => worn(t).map(([tag, v]) =>
     '<span class="pn-pill pn-stat' + (v < 0 ? ' is-cut' : '') + '" style="--tint:' + TINT[tag] + '"><b>' + (v > 0 ? '+' : '') + v + '</b> ' + tag + '</span>').join('');
+  const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
   const dmg = v => String(v).replace('-', '–').replace(/^(\d+(?:\.\d+)?)–\1$/, '$1');
   const figures = t => {
     const f = t.facts || {}, out = [];
@@ -317,28 +323,53 @@ var WhatsNew = (function () {
   const flags = t => { const f = t.facts || {}; return [f.pierces && 'Pierces', f['passes cover'] && 'Passes cover', f.soulbound && 'Soulbound'].filter(Boolean); };
   const figureHtml = t => figures(t).map(([k, v]) => '<span class="pn-fig"><i>' + tint(k) + '</i> <b>' + esc(v) + '</b></span>').join('');
 
-  /* What a rework changed, in a few plain words. */
+  /* What a rework changed, in a few plain words: [what, was, now], or [what, null, now] when there is only one side to tell. */
+  const PLAIN = /^(EQUIPMENT|STATMOD|XPBONUS|MPCOST|COOLDOWN|LOOTABLE|SUMMONPOWERED|RESKIN|PROC|ONHIT|(TAB|ST|SET|HAS|NUMPROJ|STGEN|CAUSE|APPLY)_.*|.*_ENCHANTABLE)$/;
+  const YES = { pierces: ['Pierces', 'No longer pierces'], 'passes cover': ['Passes cover', 'No longer passes cover'], soulbound: ['Soulbound', 'No longer soulbound'] };
+  const setOf = x => new Set(String(x || '').split(',').filter(Boolean));
+  const labelSay = l => title(l.replace(/^(?!LOOT)([A-Z]+)DROP$/, '$1_DROP').replace(/^REALMWHITE$/, 'REALM_WHITE'));
+  function labelDiff(m) {
+    const out = [], a = setOf(m.was), b = setOf(m.now);
+    const only = (from, not, rx) => [...from].filter(l => !not.has(l) && rx.test(l));
+    const pair = (say, rx, cut) => {
+      const was = only(a, b, rx).map(l => title(l.slice(cut))).join(', '), now = only(b, a, rx).map(l => title(l.slice(cut))).join(', ');
+      if (was || now) out.push([say, was || '—', now || '—']);
+    };
+    pair('Power tier', /^POWERTIER_/, 10);
+    // ORG_ names the dungeon the client files a piece under: a change of origin, not a label to read out.
+    pair('Origin', /^ORG_/, 4);
+    const told = l => /^(POWERTIER|ORG)_/.test(l) || PLAIN.test(l);
+    // A label an awakened enchantment asks for is that enchantment's way onto the piece.
+    for (const l of b) if (!a.has(l) && !told(l)) out.push(...(wakes.has(l) ? wakes.get(l).map(n => ['Can awaken', null, n]) : [['Now', null, labelSay(l)]]));
+    for (const l of a) if (!b.has(l) && !told(l)) out.push(...(wakes.has(l) ? wakes.get(l).map(n => ['Can no longer awaken', null, n]) : [['No longer', null, labelSay(l)]]));
+    return out;
+  }
+  const factSay = (k, v) => k === 'rate of fire' ? Math.round(v * 100) + '%' : k === 'damage' ? dmg(v) : String(v);
   const diff = t => {
     const out = [];
     for (const m of t.moved || []) {
-      if (m.fact === 'labels') {
-        const a = new Set(String(m.was || '').split(',')), b = new Set(String(m.now || '').split(','));
-        const tier = x => (String(x).split(',').find(l => /^POWERTIER_/.test(l)) || '').replace('POWERTIER_', '');
-        if (tier(m.was) !== tier(m.now)) out.push(['Power tier', tier(m.was) || '—', tier(m.now) || '—']);
-        // ORG_ names the dungeon the client files a piece under: a change of origin, not a label to read out.
-        const origin = x => String(x).split(',').filter(l => /^ORG_/.test(l)).map(l => title(l.slice(4))).join(', ');
-        if (origin(m.was) !== origin(m.now)) out.push(['Origin', origin(m.was) || '—', origin(m.now) || '—']);
-        const told = l => /^(POWERTIER|ORG)_/.test(l);
-        for (const l of b) if (!a.has(l) && !told(l)) out.push(['Now', null, title(l)]);
-        for (const l of a) if (!b.has(l) && !told(l)) out.push(['No longer', null, title(l)]);
-      } else if (m.fact === 'soulbound' && m.now === null) out.push(['No longer', null, 'soulbound']);
-      else out.push([m.fact.charAt(0).toUpperCase() + m.fact.slice(1), m.was === null ? '—' : String(m.was), m.now === null ? '—' : String(m.now)]);
+      const k = m.fact, stat = k.startsWith('on equip ') && (TAG[k.slice(9)] || k.slice(9));
+      if (k === 'labels') out.push(...labelDiff(m));
+      else if (YES[k]) out.push([YES[k][m.now ? 0 : 1], null, '']);
+      else if (stat) out.push([stat, signed(m.was || 0), signed(m.now || 0)]);
+      else if (k === 'bag') out.push(['Bag', m.was, m.now]);
+      else if (k === 'shots' && m.now === null) { if (data === live && f.shots) out.push(['Shots', String(m.was), String(f.shots)]); }
+      // The same shots, counted another way.
+      else if (k === 'subattacks' && out.some(x => x[0] === 'Shots')) continue;
+      // Nothing before and zero now is nothing twice.
+      else if (m.was === null && m.now === 0) continue;
+      else out.push([k.charAt(0).toUpperCase() + k.slice(1), m.was === null ? null : factSay(k, m.was), m.now === null ? '—' : factSay(k, m.now)]);
     }
     return out;
   };
-  const diffHtml = t => diff(t).map(([k, was, now]) => was === null
-    ? '<span class="pn-diff"><i>' + esc(k) + '</i> <b>' + esc(now) + '</b></span>'
-    : '<span class="pn-diff"><i>' + esc(k) + '</i> <s>' + esc(was) + '</s> → <b>' + esc(now) + '</b></span>').join('');
+  /* A loot bag by its number, as the client numbers them. */
+  const BAG = ['Brown', 'Pink', 'Purple', 'Egg', 'Cyan', 'Blue', 'White', 'Gold', 'Orange', 'Red'];
+  const bagHtml = i => BAG[i] ? '<span class="pc-bag" style="--i:' + i + ';--px:16px" role="img" aria-label="' + BAG[i] + ' bag" title="' + BAG[i] + ' bag"></span>' : esc(i);
+  const diffHtml = t => diff(t).map(([k, was, now]) => {
+    const say = k === 'Bag' ? bagHtml : esc;
+    return '<span class="pn-diff">' + (TINT[k] ? '<b style="color:' + TINT[k] + '">' + k + '</b>' : '<i>' + esc(k) + '</i>')
+      + (was === null ? '' : ' <s>' + say(was) + '</s> →') + (now === '' ? '' : ' <b>' + say(now) + '</b>') + '</span>';
+  }).join('');
   const whyBadge = why => '<em class="pn-why is-' + why + '">' + WHY[why] + '</em>';
 
   /* The full detail of one thing, as a table row opens it. */
@@ -346,7 +377,7 @@ var WhatsNew = (function () {
     const t = i.t, fl = flags(t);
     return '<article class="pn-detail">'
       + (t.description ? '<p class="pn-desc">' + esc(t.description) + '</p>' : '')
-      + (i.why === 'changed' && diff(t).length ? '<p class="pn-line pn-diffs">' + diffHtml(t) + '</p>' : '')
+      + (i.why === 'changed' && diff(t).length ? '<p class="pn-diffs">' + diffHtml(t) + '</p>' : '')
       + (figures(t).length ? '<div class="pn-figs">' + figures(t).map(([k, v]) => '<span><i>' + tint(k) + '</i><b>' + esc(v) + '</b></span>').join('') + '</div>' : '')
       + (worn(t).length ? '<p class="pn-line">' + pills(t) + '</p>' : '')
       + (fl.length ? '<p class="pn-line">' + fl.map(f => '<span class="pn-pill">' + esc(f) + '</span>').join('') + '</p>' : '')
@@ -636,7 +667,6 @@ var WhatsNew = (function () {
 
   /* ---------------- the Crucible and the Blood Ritual ---------------- */
   const bonusHtml = u => ['loot', 'bxp', 'xp'].filter(k => (u.bonuses || {})[k] !== undefined).map(k => '<span class="pc-fig"><b>+' + u.bonuses[k] + '%</b><i>' + BONUS[k] + '</i></span>').join('');
-  const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
   /* What a mode gives, in chips; what it takes, beside them in its own colour; what it pays, in figures. */
   function crucibleBlock(u) {
     if (!u.season) return '';
@@ -896,7 +926,7 @@ var WhatsNew = (function () {
     const rows = list.map(i => {
       return '<tr class="pl-row pn-row' + (i.t.__id ? ' has-card' : '') + (i.why === 'gone' ? ' is-gone' : '') + '" data-n="' + i.n + '"><td class="art"><span class="cellart">' + picture(i.t, 40, 5) + '</span></td>'
         + '<td class="l"><span class="pl-name"><b class="nm">' + esc(nameOf(i.t)) + (i.why === 'added' ? '' : whyBadge(i.why)) + '</b><span class="pn-kind">' + esc(kindOf(i.t)) + '</span>'
-        + (i.why === 'changed' ? '<span>' + diffHtml(i.t) + '</span>' : '') + '</span></td>' + cols.map(k => cell(k, i.t)).join('') + '</tr>'
+        + (i.why === 'changed' ? '<span class="pn-diffs">' + diffHtml(i.t) + '</span>' : '') + '</span></td>' + cols.map(k => cell(k, i.t)).join('') + '</tr>'
         ;
     }).join('');
     return '<section class="card pm-card"><div class="pl-tools">' + (['added', 'changed', 'gone'].filter(k => count[k]).length > 1 ? '<span class="pn-seg">' + [['all', 'All'], ['added', 'New'], ['changed', 'Changed'], ['gone', 'Gone']].filter(([k]) => k === 'all' || count[k]).map(([k, say]) =>
