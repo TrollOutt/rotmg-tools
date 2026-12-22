@@ -6225,8 +6225,9 @@ function openTrainingOverlay(href, arrived) {
     clearTimeout(fallback);
     layer.remove();
     leaveLayer('training');
-    const entry = document.querySelector('a.training-entry');
-    const back = from && from !== document.body && from.isConnected && from.getClientRects().length ? from : entry;
+    // To what opened it; or to its card, or the menu's own button when the panel it was chosen in has folded.
+    const back = [from, document.querySelector('a.training-entry'), document.querySelector('.site-nav-open')]
+      .find(one => one && one !== document.body && one.getClientRects().length);
     if (back) back.focus({ preventScroll: true });
   };
   // The hall sinks its windows first, then says close; the veil lifts while they sink.
