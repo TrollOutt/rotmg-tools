@@ -311,10 +311,6 @@
       <iframe id="realmFrame" title="Realm Atlas" loading="lazy"></iframe>
       <span class="globe-glass" aria-hidden="true"></span>
       <span class="globe-name"><b>Realm Atlas</b></span>
-      <!-- The clouds, put away and brought back. Shown by app.js only while the
-           atlas says there is weather in the way at the zoom it is at. -->
-      <button type="button" id="globeSky" class="globe-sky" aria-pressed="false"
-        aria-label="Hide the clouds" title="Hide the clouds" hidden><span class="globe-sky-art struck" aria-hidden="true"></span></button>
       <button type="button" id="globeShut" class="globe-shut" aria-label="Close the atlas">✕</button>
       <!-- A thing the atlas's panel points at, shown from the Index over that
            panel rather than by leaving the map. Filled by app.js. -->
@@ -322,7 +318,7 @@
         <!-- The same handle the atlas panel has, since the record lies over it. -->
         <div id="atlasIndexGrip" class="atlas-index-grip" title="drag to widen · double-click to reset"></div>
         <header class="atlas-index-head">
-          <button type="button" id="atlasIndexBack" class="atlas-index-back"><span aria-hidden="true">←</span> <span data-back="zone">Back to the zone</span><span data-back="record" hidden>Back</span></button>
+          <button type="button" id="atlasIndexBack" class="atlas-index-back"><span aria-hidden="true">×</span></button>
           <button type="button" id="atlasIndexFull" class="atlas-index-full" title="Leave the atlas for this record's Index page">Open in the Index <span aria-hidden="true">→</span></button>
         </header>
         <p id="atlasIndexWait" class="atlas-index-wait" hidden>Reading the Index…</p>

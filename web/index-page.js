@@ -2711,10 +2711,7 @@ const RealmIndex = (function () {
       window.enchantThis({ item: one.name, slots: [] });
       return;
     }
-    if (where === 'atlas') {
-      location.hash = 'realm';
-      window.dispatchEvent(new HashChangeEvent('hashchange'));
-    }
+    if (where === 'atlas') window.findOnAtlas(one.name);
   }
 
   function drawKinds() {
