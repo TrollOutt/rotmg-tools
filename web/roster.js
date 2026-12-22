@@ -401,7 +401,7 @@
   let clock = null;
   function tick() {
     const doc = world.document;
-    if (!doc || doc.hidden) return;
+    if (!doc || doc.hidden || (world.matchMedia && world.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
     beat++;
     for (const node of doc.querySelectorAll('[data-anim]')) {
       if (!node.offsetParent) continue;
