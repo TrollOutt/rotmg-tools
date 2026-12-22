@@ -2783,14 +2783,20 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .pm-count b { font-family: "Jersey 10", var(--mono); font-weight: 400; font-size: 1.6em; color: #ffcb70; margin-right: .15em; }
 
 /* A season mode: a small heading, then what it does, never more than two lines of it. */
-.pc-mode { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid rgb(var(--s-lo) / .35); }
-.pc-mode h3 { margin: 0; font-family: var(--mono); font-size: .7em; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); font-weight: 400; }
-.pc-line { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
-.pc-line .pn-bigstat { font-size: .95em; }
-.pc-cost { font-size: .88em; line-height: 1.35; padding: .2em .7em; border-radius: 999px; color: #f19aa5; background: rgb(221 75 90 / .1); border: 1px solid rgb(221 75 90 / .32); }
-.pc-mode .pc-figs { gap: 2px 18px; }
-.pc-mode .pc-fig b { font-size: 1.35em; }
-.pc-say { margin: 0; font-size: .9em; line-height: 1.45; }
+.cr-mode { display: flex; flex-direction: column; gap: 9px; padding-top: 12px; border-top: 1px solid rgb(var(--s-lo) / .35); }
+.cr-mode h3 { margin: 0; font-family: var(--mono); font-size: .7em; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); font-weight: 400; }
+.cr-line { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.cr-line .pn-bigstat { font-size: 1em; }
+.cr-line .pn-bigstat b { font-weight: 700; }
+.cr-rule { font-size: .9em; line-height: 1.45; padding: .25em .75em; border-radius: 10px; color: var(--text); background: rgb(var(--hi-rgb) / .05); border: 1px solid rgb(var(--hi-rgb) / .18); }
+.cr-rule.is-cost { color: #f19aa5; background: rgb(221 75 90 / .1); border-color: rgb(221 75 90 / .32); }
+.cr-rule.is-gain { color: #8ff0b5; background: rgb(143 240 181 / .08); border-color: rgb(143 240 181 / .3); }
+.cr-figs { gap: 6px 20px; }
+.cr-fig { display: inline-flex; align-items: center; gap: .45em; font-variant-numeric: tabular-nums; }
+.cr-fig .pic { display: grid; place-items: center; width: 24px; height: 24px; }
+.cr-fig b { font-size: 1.15em; font-weight: 700; color: #ffcb70; }
+.cr-fig i { font-style: normal; font-size: .9em; color: var(--muted); }
+.cr-say { margin: 0; font-size: .9em; line-height: 1.45; }
 
 /* The Blood Ritual: eleven choices in a strip, each cell as strong as its number. */
 .rc-strip { display: grid; grid-template-columns: 4.6em repeat(11, minmax(0, 1fr)); gap: 2px; max-width: 34em; font-variant-numeric: tabular-nums; }
@@ -2982,10 +2988,6 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .pc-gearrow .pn-stage { min-width: 0; min-height: 0; padding: 2px; cursor: pointer; border-radius: 8px; }
 .pc-gearrow .pn-stage:hover { box-shadow: 0 0 0 1px rgb(var(--s-hi) / .9); }
 .pc-gearrow .pn-stage.is-on { box-shadow: 0 0 0 2px rgb(var(--s-hi)); background: rgb(var(--s-hi) / .16); }
-.pc-figs { display: flex; gap: 2px 20px; flex-wrap: wrap; }
-.pc-fig { display: inline-flex; align-items: baseline; gap: .4em; }
-.pc-fig b { font-family: "Jersey 10", var(--mono); font-weight: 400; font-size: 1.6em; line-height: 1; color: #ffcb70; }
-.pc-fig i { font-style: normal; font-size: .78em; opacity: .7; }
 .pc-rules p { line-height: 1.75; max-width: 46em; }
 .pc-none { opacity: .5; }
 .pc-since { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .88em; }
@@ -6460,7 +6462,7 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
 :root[data-theme="light"] .chip.is-pierce { color: #b8332d; }
 :root[data-theme="light"] .pn-why.is-changed,
 :root[data-theme="light"] .pn-numbers b,
-:root[data-theme="light"] .pc-fig b,
+:root[data-theme="light"] .cr-fig b,
 :root[data-theme="light"] .pl-story nav em,
 :root[data-theme="light"] .tc-index-open:hover { color: #a0660a; }
 :root[data-theme="light"] .pn-why.is-added,

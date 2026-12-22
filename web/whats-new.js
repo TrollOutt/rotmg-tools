@@ -480,7 +480,10 @@ var WhatsNew = (function () {
     const v = (s.value > 0 ? '+' : '−') + Math.abs(s.value) + (s.pct ? '%' : '');
     return '<span class="pn-pill pn-stat pn-bigstat' + (s.value < 0 ? ' is-cut' : '') + '" style="--tint:' + TINT[s.stat] + '"><b>' + v + '</b> ' + s.stat + '</span>';
   };
-  const BONUS = { loot: 'Loot', bxp: 'Bonus XP', xp: 'XP' };
+  /* What a season pays more of, with the game's own picture for it. */
+  const BONUS = { loot: ['Loot', 'Loot Drop Potion'], bxp: ['Bonus XP', 'BXP Boost Potion (20%)'], xp: ['XP', 'XP Booster'] };
+  /* A rule that helps, one that costs, or one that only says what drops. */
+  const toneOf = r => /can drop|retaliate/i.test(r) ? '' : /^\+[^·]*heal|Berserk|Energized|extra [^·]*damage/i.test(r) ? ' is-gain' : ' is-cost';
 
   /* ================================================================== *
    * The page                                                            *
@@ -666,13 +669,17 @@ var WhatsNew = (function () {
   }
 
   /* ---------------- the Crucible and the Blood Ritual ---------------- */
-  const bonusHtml = u => ['loot', 'bxp', 'xp'].filter(k => (u.bonuses || {})[k] !== undefined).map(k => '<span class="pc-fig"><b>+' + u.bonuses[k] + '%</b><i>' + BONUS[k] + '</i></span>').join('');
-  /* What a mode gives, in chips; what it takes, beside them in its own colour; what it pays, in figures. */
+  const bonusHtml = u => ['loot', 'bxp', 'xp'].filter(k => (u.bonuses || {})[k] !== undefined).map(k => {
+    const i = named(BONUS[k][1]);
+    return '<span class="cr-fig">' + (i ? '<span class="pic" aria-hidden="true">' + picture(i.t, 24, 3) + '</span>' : '') + '<b>+' + u.bonuses[k] + '%</b><i>' + BONUS[k][0] + '</i></span>';
+  }).join('');
+  /* What a mode gives, in chips; the rules it sets, each in the colour of what it does to you; what it pays, in figures. */
   function crucibleBlock(u) {
     if (!u.season) return '';
-    return '<section class="pc-mode pc-crucible"><h3>Crucible</h3>'
-      + '<div class="pc-line">' + (u.stats || []).map(statChip).join('') + (u.rules || []).map(r => '<span class="pc-cost">' + rule(r) + '</span>').join('') + '</div>'
-      + '<div class="pc-figs">' + bonusHtml(u) + '</div></section>';
+    const row = (cls, html) => html && '<div class="' + cls + '">' + html + '</div>';
+    return '<section class="cr-mode"><h3>Crucible</h3>' + row('cr-line', (u.stats || []).map(statChip).join(''))
+      + row('cr-line', (u.rules || []).map(r => '<span class="cr-rule' + toneOf(r) + '">' + rule(r) + '</span>').join(''))
+      + row('cr-line cr-figs', bonusHtml(u)) + '</section>';
   }
   /*
    * The Blood Ritual's trade, as one strip of eleven choices: the health each
@@ -682,7 +689,7 @@ var WhatsNew = (function () {
    */
   function ritualChart(r) {
     const rows = r.choices || [];
-    if (!rows.length) return (r.rules || []).map(x => '<p class="pc-say">' + rule(x) + '</p>').join('');
+    if (!rows.length) return (r.rules || []).map(x => '<p class="cr-say">' + rule(x) + '</p>').join('');
     const most = k => Math.max(...rows.map(c => Math.abs(c[k]))) || 1;
     const hpTop = most('hp'), dmgTop = most('damage'), lootTop = most('loot');
     const cell = (v, top, good, text) => '<span class="rc-c' + (v === 0 ? ' is-zero' : v > 0 === good ? ' is-good' : ' is-bad') + '" style="--a:' + (Math.abs(v) / top).toFixed(2) + '">' + text + '</span>';
@@ -695,7 +702,7 @@ var WhatsNew = (function () {
   }
   function ritualBlock(u) {
     const r = u.season && data.ritual ? ritualOf(u) : null;
-    return r ? '<section class="pc-mode pc-ritual"><h3>Blood Ritual</h3>' + ritualChart(r) + '</section>' : '';
+    return r ? '<section class="cr-mode"><h3>Blood Ritual</h3>' + ritualChart(r) + '</section>' : '';
   }
 
   /* The announcement's own pictures stand in for the game's until the client has been read. */

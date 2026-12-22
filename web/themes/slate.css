@@ -460,7 +460,7 @@ html[data-ui-theme="slate"] .ixb-bar button { border-radius: 8px; }
  * #ffcb70 was the page's second accent: its big figures, its kickers, its
  * steps. There is one accent here and these are not actions, so they are ink.
  * The gold of fame, of what is kept and of Divine is another gold and stays. */
-html[data-ui-theme="slate"] :is(.pn-numbers b, .pm-count b, .pc-fig b, .rc-say.is-dmg, .pg-ico),
+html[data-ui-theme="slate"] :is(.pn-numbers b, .pm-count b, .cr-fig b, .rc-say.is-dmg, .pg-ico),
 html[data-ui-theme="slate"] .st-card em,
 html[data-ui-theme="slate"] .st-steps li::before,
 html[data-ui-theme="slate"] .st-pair > i,
@@ -473,7 +473,7 @@ html[data-ui-theme="slate"] :is(.news-bell-kick, .pd-eyebrow),
 html[data-ui-theme="slate"] .st-week h4,
 html[data-ui-theme="slate"] .voucher-panel h3,
 html[data-ui-theme="slate"] .st-place .st-pays { color: var(--muted); }
-html[data-ui-theme="slate"] :is(.pn-numbers b, .pm-count b, .pc-fig b),
+html[data-ui-theme="slate"] :is(.pn-numbers b, .pm-count b, .cr-fig b),
 html[data-ui-theme="slate"] .st-card em { font-weight: 600; }
 html[data-ui-theme="slate"] .pn-why.is-changed { background: var(--b-lit); color: var(--text); }
 html[data-ui-theme="slate"] :is(.st-track, .fc2-track) i { background: var(--b-ink); }
