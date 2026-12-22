@@ -4031,7 +4031,7 @@ function sharedIndexText() {
   const requests = shared.requests || (shared.requests = {});
   const url = 'assets/index/index.json';
   if (!requests[url]) {
-    const asked = requests[url] = fetch(url, { cache: 'no-cache' }).then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)));
+    const asked = requests[url] = readCounted(url, { cache: 'no-cache' });
     asked.catch(() => { if (requests[url] === asked) delete requests[url]; });
   }
   return requests[url];
@@ -5986,9 +5986,100 @@ function loadLateScript(placeholder, onload, onerror) {
 }
 
 /*
- * A tool whose own scripts could not be fetched says so, with a way to ask
- * again, instead of standing on "Loading" for good. Only when the tool really
- * is missing: an error from a tool that did load keeps to the console.
+ * What a tool shows while its files come in.
+ *
+ * Somebody from the game, walking along a bar as it fills, and how much has
+ * arrived under them. In the middle of the window, over whatever is there: the
+ * tool's empty frames when its address was opened, the dark when it was
+ * reached from the front page (.ring-sheet, which stays shut until the tool is
+ * ready). Only once there is a wait worth showing - a tool that opens at once
+ * never does - and put away with it, by hide() where the dark opens.
+ *
+ * `LOADS` is the files a tool cannot open without. Their sizes come from the
+ * build (BUNDLE.sizes): the server compresses them, so what it says of their
+ * length is not what arrives here. The page read from web/ has no sizes, and
+ * says only what has come.
+ */
+const LOADS = {
+  index: ['assets/index/index.json'],
+  theory: ['assets/theory/theorycraft.json', 'assets/theory/access.json']
+};
+const LOAD_AFTER = 250;                  // ms a tool may take before there is anything to show
+const loadingPicture = (() => {
+  const got = new Map();                 // bytes in, by file
+  let box = null, timer = 0, files = [];
+  /*
+   * The character played here if its picture has already come down for the
+   * front page, never one to be fetched ahead of the tool's own files; else
+   * one of the dozen that walk past the Skin Viewer's module.
+   */
+  function walker() {
+    const roster = typeof Roster !== 'undefined' ? Roster.store() : null;
+    const look = roster ? Roster.lookHtml(roster.active() || roster.list()[0], 96) : '';
+    const sheets = [...look.matchAll(/url\('([^']+)'\)/g)].map(match => new URL(match[1], document.baseURI).href);
+    return sheets.length && sheets.every(url => performance.getEntriesByName(url).length) ? look
+      : '<i class="load-hero" style="--who:' + Math.floor(Math.random() * 12) + '"></i>';
+  }
+  const mb = bytes => (bytes / 1048576).toFixed(1);
+  function say() {
+    if (!box) return;
+    const sum = of => files.reduce((all, file) => all + (of(file) || 0), 0);
+    const sizes = (BUNDLE && BUNDLE.sizes) || {}, all = sum(file => sizes[file]), here = sum(file => got.get(file));
+    box.classList.toggle('is-uncounted', !all);
+    box.style.setProperty('--at', all ? Math.min(1, here / all).toFixed(3) : '.5');
+    box.lastChild.innerHTML = '<b>' + mb(here) + '</b>' + (all ? ' / ' + mb(all) : '') + ' MB';
+  }
+  function hide() {
+    clearTimeout(timer);
+    delete document.body.dataset.loading;
+    if (box) box.remove();
+    box = null;
+  }
+  function show(page, until) {
+    hide();
+    // The kept copy has everything inside it: nothing comes in.
+    if (BUNDLE && BUNDLE.cardImages) return;
+    files = LOADS[page];
+    document.body.dataset.loading = page;
+    const waiting = lateToolWaiting(page);
+    if (waiting) waiting.hidden = true;
+    const mine = timer = setTimeout(() => {
+      box = document.createElement('div');
+      box.className = 'load-picture';
+      box.setAttribute('role', 'status');
+      box.setAttribute('aria-label', 'Loading ' + LATE_TOOLS[page].name);
+      box.innerHTML = '<div class="load-who" aria-hidden="true">' + walker() + '</div><div class="load-bar"></div><p></p>';
+      document.body.append(box);
+      say();
+    }, LOAD_AFTER);
+    // Behind the dark there may be pictures still to come: it takes this away itself when it opens (Ring).
+    Promise.resolve(until).finally(() => { if (timer === mine && !document.querySelector('.ring-sheet')) hide(); });
+  }
+  return { show, hide, count(file, bytes) { got.set(file, bytes); say(); } };
+})();
+/* A file as text, counted while it comes in. */
+async function readCounted(url, options) {
+  loadingPicture.count(url, 0);
+  const answer = await fetch(url, options);
+  if (!answer.ok) throw new Error('HTTP ' + answer.status);
+  if (!answer.body || !answer.body.getReader) return answer.text();
+  const reader = answer.body.getReader(), letters = new TextDecoder();
+  let text = '', here = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + letters.decode();
+    text += letters.decode(value, { stream: true });
+    here += value.length;
+    loadingPicture.count(url, here);
+  }
+}
+window.readCounted = readCounted;
+
+/*
+ * A tool that could not be fetched says so, with a way to ask again, instead
+ * of standing on "Loading" for good. Only when the tool really is missing -
+ * its scripts, or the data it said it cannot open without (missingData): any
+ * other error from a tool that did load keeps to the console.
  */
 const LATE_TOOLS = {
   index: { name: 'The Index', here: () => typeof RealmIndex !== 'undefined' && typeof RealmIndexBrowse !== 'undefined' },
@@ -6000,7 +6091,7 @@ function lateToolFailed(page) {
     console.error(error);
     const tool = LATE_TOOLS[page];
     const host = $(PAGES[page]);
-    if (!tool || tool.here() || !host || document.body.dataset.page !== page) return false;
+    if (!tool || (tool.here() && !(error && error.missingData)) || !host || document.body.dataset.page !== page) return false;
     let note = host.querySelector('.late-failed');
     if (!note) {
       note = document.createElement('p');
@@ -6018,7 +6109,10 @@ function lateToolFailed(page) {
     again.textContent = 'Try again';
     // showPage puts the note away and asks for the scripts again.
     again.addEventListener('click', () => { if (document.body.dataset.page === page) routeFromHash(); });
-    note.replaceChildren(tool.name + ' could not be loaded. Check your connection, then ', again, '.');
+    const still = document.createElement('i');
+    still.className = 'late-failed-hero';
+    still.setAttribute('aria-hidden', 'true');
+    note.replaceChildren(still, tool.name + ' could not be loaded. Check your connection, then ', again, '.');
     return false;
   };
 }
@@ -6218,7 +6312,16 @@ function ensureIndexPage(open) {
   // The cards' own data (web/fiches-c.js) is read from here on, beside the Index, not by the home page.
   const cards = typeof window !== 'undefined' ? window.RealmCardExtras : null;
   if (cards && typeof cards.warm === 'function') cards.warm();
-  const run = () => {
+  /*
+   * The records are asked for beside the scripts that read them rather than
+   * after, and without them there is no page to draw: the built site says so
+   * here, before anything has been written on it.
+   */
+  const records = typeof BUNDLE !== 'undefined' && BUNDLE && !BUNDLE.sources.indexText && document.body.dataset.page === 'index'
+    ? sharedIndexText().catch(error => { error.missingData = true; throw error; }) : null;
+  if (records) records.catch(() => {});
+  const run = async () => {
+    await records;
     if (typeof RealmIndex === 'undefined') return false;
     if (document.body.dataset.page !== 'index') return true;
     // Both APIs expose the whole first-start promise. Keep that promise
@@ -6342,6 +6445,7 @@ function showPage(name) {
   // finished downloading, so expose its own promise to the black cover.
   pageLoading = Promise.resolve();
   clearLateToolFailure(page);
+  loadingPicture.hide();
   if (page === 'enchant') {
     pageLoading = ensureEnchantPage().then(ok => {
       if (ok) openWantedSetup();
@@ -6411,6 +6515,7 @@ function showPage(name) {
   } else if (window.SkinViewer) {
     window.SkinViewer.unmount();
   }
+  if (LOADS[page]) loadingPicture.show(page, pageLoading);
   /*
    * The frame is asked for while the browser is idle, and only on the page
    * that holds it. Anything else that was open is put away.
@@ -6495,6 +6600,7 @@ function routeFromHash() {
   showPage(route.page);
   if (route.page === 'index' && route.open) {
     pageLoading = ensureIndexPage(route.open).catch(lateToolFailed('index'));
+    loadingPicture.show('index', pageLoading);
   }
   return pageLoading;
 }
@@ -7769,7 +7875,7 @@ function chose(go) {
     // Once it has run, settled() takes over and waits for the fetches/images
     // that page started before the cover opens again.
     Promise.resolve(ready).finally(() => {
-      settled(() => veil(go, 1, 0, shed));
+      settled(() => { loadingPicture.hide(); veil(go, 1, 0, shed); });
     });
   });
 }

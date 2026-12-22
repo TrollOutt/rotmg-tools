@@ -342,6 +342,46 @@ body[data-page="home"][data-home="ring"].globe-wide .home-snake { display: none;
   background: rgb(var(--panel-rgb) / .85);
 }
 .late-failed .link-button { font-size: inherit; }
+/* Whoever was walking (below), stopped where they stood. */
+.late-failed-hero {
+  display: inline-block; width: 32px; height: 32px; margin: -6px 10px -6px 0; vertical-align: middle;
+  background: url(assets/skins/generated/walk.png) 0 0 / auto 32px no-repeat; image-rendering: pixelated; filter: grayscale(1) brightness(.75);
+}
+/*
+ * What a tool shows while its files come in (app.js, loadingPicture): somebody
+ * from the game walking along a bar, as far along it as the files are. Above
+ * the dark a module opens out of (.ring-sheet), which is where most of the
+ * waiting is done.
+ */
+.load-picture {
+  --bar: 260px; position: fixed; left: 50%; top: 50%; z-index: 71; width: var(--bar); transform: translate(-50%, -50%);
+  text-align: center; pointer-events: none; animation: load-in .25s ease-out;
+}
+.load-who {
+  display: flex; width: 96px; height: 96px; align-items: flex-end; justify-content: center;
+  transform: translateX(calc(var(--at, 0) * (var(--bar) - 96px))); transition: transform .35s linear;
+}
+.load-hero {
+  width: 96px; height: 96px; image-rendering: pixelated;
+  background: url(assets/skins/generated/walk.png) calc(var(--who, 0) * -576px) 0 / auto 96px no-repeat; animation: load-walk 1s steps(6) infinite;
+}
+.load-bar { height: 8px; border: 1px solid var(--line); background: rgb(var(--panel-rgb)); }
+.load-bar::before { content: ""; display: block; height: 100%; width: calc(var(--at, 0) * 100%); background: var(--accent); transition: width .35s linear; }
+.load-picture p { margin: 8px 0 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.load-picture p b { color: var(--text); font-weight: 600; }
+/* Nobody said how much there is to come: no bar to fill, only what has. */
+.load-picture.is-uncounted .load-bar::before { display: none; }
+/* The bench's empty frames, at about the size they will have, while what goes in them is on its way. */
+body[data-loading="theory"] #tcBody[hidden] { display: grid !important; pointer-events: none; }
+body[data-loading="theory"] #tcBody .card { min-height: 380px; }
+body[data-loading="theory"] #tcBody .tc-char { min-height: 102px; }
+body[data-loading="theory"] #tcBody .card > * { visibility: hidden; }
+@keyframes load-walk { to { background-position-x: calc((var(--who, 0) + 1) * -576px); } }
+@keyframes load-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .load-picture, .load-hero { animation: none; }
+  .load-who, .load-bar::before { transition: none; }
+}
 
 /*
  * The corner row: the only thing up there with a position of its own.
