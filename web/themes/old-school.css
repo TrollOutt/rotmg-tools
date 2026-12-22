@@ -262,3 +262,6 @@ html[data-ui-theme="old-school"][data-ui-nav="bar"] .site-nav-item { padding: 4p
 /* The page's gold, which the sheets each panel carries its own colours in would otherwise keep out. */
 :host([data-ui-theme="old-school"]) .ui-host { --ui-hi: 255 210 74 !important; --ui-lo: 150 118 30 !important; --ui-glow: 255 210 74 !important; }
 :host([data-ui-theme="old-school"]) :is(.give-menu, .combo-dialog) { background: #2b2b2b; border-color: #111; }
+
+/* On this theme's lighter grey a stat's own colour needs the dark under it. */
+html[data-ui-theme="old-school"] .pn-stat { background: color-mix(in srgb, var(--tint) 10%, #171717); }

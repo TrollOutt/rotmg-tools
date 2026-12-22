@@ -2769,7 +2769,7 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .pm-tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 6px; border-radius: 999px; cursor: pointer; border: 1px solid rgb(var(--s-lo) / .5); background: rgb(0 0 0 / .25); font-size: .92em; }
 .pm-tabs button:hover { border-color: rgb(var(--s-hi) / .85); }
 .pm-tabs button.is-on { border-color: rgb(var(--s-hi)); background: rgb(var(--s-hi) / .18); font-weight: 650; }
-.pm-tabs small { opacity: .6; font-variant-numeric: tabular-nums; }
+.pm-tabs small { opacity: .78; font-variant-numeric: tabular-nums; }
 .pm-tabs .pic { display: inline-grid; place-items: center; width: 24px; height: 24px; overflow: hidden; }
 .pm-tabs button.story { padding-left: 12px; }
 .pm-tabs button.home { padding-left: 12px; }
@@ -3109,7 +3109,9 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .pm-nav .arrow:hover:not(:disabled) { border-color: rgb(var(--s-hi)); background: rgb(var(--s-hi) / .14); }
 .pm-nav .arrow:disabled { opacity: .25; cursor: default; }
 .pm-dots { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; justify-content: center; }
-.pm-dots button { width: 10px; height: 10px; padding: 0; border-radius: 50%; border: 1px solid rgb(var(--hi-rgb) / .35); background: none; cursor: pointer; }
+.pm-dots button { position: relative; width: 10px; height: 10px; padding: 0; border-radius: 50%; border: 1px solid rgb(var(--hi-rgb) / .35); background: none; cursor: pointer; }
+/* A dot is small to look at and not to press. */
+.pm-dots button::after { content: ""; position: absolute; inset: -11px -4px; }
 .pm-dots button.gap { margin-left: 10px; }
 .pm-dots button:hover { border-color: rgb(var(--s-hi)); }
 .pm-dots button.is-on { background: rgb(var(--s-hi)); border-color: rgb(var(--s-hi)); transform: scale(1.35); }
@@ -5653,7 +5655,7 @@ body[data-ring="list"] .ring-item {
 }
 body[data-ring="list"] .ring-item:hover,
 body[data-ring="list"] .ring-item:focus-visible {
-  border-color: var(--accent); background: rgb(var(--panel-2-rgb) / .95); outline: none;
+  border-color: var(--accent); background: rgb(var(--panel-2-rgb) / .95); outline: 2px solid var(--accent); outline-offset: -1px;
 }
 body[data-ring="list"] .ring-copy .d { margin-top: 6px; }
 
@@ -8030,3 +8032,12 @@ body[data-home="cards"] #pageHome .home-head { padding-top: calc(var(--corner-h,
   font: inherit; font-size: 11px; color: var(--muted);
 }
 .roster-gear-item:hover { border-color: var(--accent); }
+
+/*
+ * Where the keyboard stands, on the fields that dress themselves by name: a
+ * rule written on an id beats the shared one, and the field looked the same
+ * with the cursor in it and without.
+ */
+:is(#pageEnchant, #pageTheory, #pageFame, #pageIndex, #pageCharacters) :is(input:not([type="range"], [type="checkbox"], [type="radio"]), select, textarea):focus-visible {
+  outline: 2px solid rgb(var(--s-hi)) !important; outline-offset: 1px;
+}

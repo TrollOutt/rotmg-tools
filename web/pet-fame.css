@@ -134,7 +134,7 @@ html[data-ui-nav="menu"] #pagePets:not([hidden]) { padding-top: 60px; }
 #pagePets .node { display: grid; justify-items: center; align-content: start; gap: 0; text-align: center; position: relative; min-width: 0; padding: 0 2px; }
 #pagePets .node .pad { order: -1; position: relative; width: clamp(40px, 7vh, 76px); aspect-ratio: 1; margin: 2px 0 3px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--c) 22%, transparent), rgb(var(--well-rgb) / .9) 70%); border: 2px solid color-mix(in srgb, var(--c) 50%, transparent); }
 #pagePets .node.here .pad { box-shadow: 0 0 0 3px rgb(var(--bg-rgb)), 0 0 0 5px var(--c), 0 0 22px color-mix(in srgb, var(--c) 45%, transparent); }
-#pagePets .node.done { opacity: .6; }
+#pagePets .node.done { opacity: .75; }
 #pagePets .node .pad canvas { width: 72%; height: 72%; image-rendering: pixelated; }
 /* How many such pets one Divine stands on. */
 #pagePets .node .many { position: absolute; right: -14px; bottom: -2px; padding: 0 5px; border-radius: 6px; border: 1px solid var(--c); background: rgb(var(--bg-rgb)); color: var(--c); font-size: var(--xs); font-weight: 700; line-height: 1.45; }
@@ -178,7 +178,7 @@ body.pets-dragging, body.pets-dragging * { user-select: none !important; -webkit
 /* ---------------- 4 · what it does ---------------- */
 #pagePets .eff { display: grid; gap: 5px; }
 #pagePets .eff > div { border: 1px solid color-mix(in srgb, var(--c) 55%, var(--line-soft)); border-radius: 8px; padding: 3px 9px 4px; background: rgb(var(--well-rgb) / .45); min-width: 0; }
-#pagePets .eff > div.off { opacity: .55; }
+#pagePets .eff > div.off { opacity: .72; }
 #pagePets .eff h3 { margin: 0 0 2px; font-size: var(--u); display: flex; gap: 6px; }
 #pagePets .eff h3 em { font-style: normal; color: var(--muted); font-weight: 500; font-size: var(--sm); margin-left: auto; }
 #pagePets .eff h3 em i { font-style: normal; }
@@ -325,6 +325,12 @@ body.pets-dragging, body.pets-dragging * { user-select: none !important; -webkit
 @media (max-width: 900px) {
   #pagePets .lc-tree .head i:last-child, #pagePets .lc-table .egg small { display: none; }
   #pagePets .lc-table :is(th, td) { padding-left: 6px; padding-right: 6px; }
+}
+@media (max-width: 900px) {
+  /* A finger's size: the chips, and a slider's own strip. */
+  #pagePets .filter-chip { min-height: 32px; }
+  #pagePets .rarsel { min-height: 32px; }
+  #pagePets .ab input[type="range"] { height: 28px; }
 }
 @media (max-width: 640px) {
   #pagePets .masthead-row { margin-left: 0; }
