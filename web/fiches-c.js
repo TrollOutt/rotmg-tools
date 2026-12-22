@@ -673,7 +673,11 @@
     return steps.length > 0 && steps.every(w => Object.values(w).length && Object.values(w).every(v => v < 0));
   };
 
-  /* Les bonus du set palier par palier, puis ce que le set complet donne avec les stats de ses pièces. */
+  /*
+   * Les bonus du set palier par palier, puis ce que le set complet donne avec les stats de ses pièces.
+   * The client gives what each piece more adds; a row says what so many pieces give, all told, as the
+   * head of the card and Theory do. The price of a costly set stays line by line, as its note says.
+   */
   function setTable(set) {
     const ks = Object.keys(set.steps || {});
     if (!ks.length) return '';
@@ -683,9 +687,11 @@
     const total = {};
     if (withPieces) { pieces.forEach(o => addStats(total, o.worn)); ks.forEach(n => addStats(total, set.steps[n])); }
     const used = STAT_ORDER.filter(k => ks.some(n => set.steps[n][k] !== undefined) || (withPieces && total[k]));
+    const sum = {}, given = {};
+    for (const n of ks) given[n] = penalty ? set.steps[n] : { ...addStats(sum, set.steps[n]) };
     const cell = (k, v) => '<td style="--tint:' + TINT[k] + '">' + (v ? signed(v) : '') + '</td>';
     return '<div class="ix-realm-table"><table><thead><tr><th></th>' + used.map(k => '<th style="--tint:' + TINT[k] + '">' + STAT_SHORT_FR[k] + '</th>').join('')
-      + '</tr></thead><tbody>' + ks.map(n => '<tr><td>' + (penalty ? (n === '4' ? 'Four worn' : (n === '2' ? 'Two' : 'Three') + ' worn') : n === '4' && (set.pieces || []).length <= 4 ? 'Full set' : n + ' pieces') + '</td>' + used.map(k => cell(k, set.steps[n][k])).join('') + '</tr>').join('')
+      + '</tr></thead><tbody>' + ks.map(n => '<tr><td>' + (penalty ? (n === '4' ? 'Four worn' : (n === '2' ? 'Two' : 'Three') + ' worn') : n === '4' && (set.pieces || []).length <= 4 ? 'Full set' : n + ' pieces') + '</td>' + used.map(k => cell(k, given[n][k])).join('') + '</tr>').join('')
       + (withPieces ? '<tr class="fc2-settotal"><td>Full set + pieces</td>' + used.map(k => cell(k, total[k])).join('') + '</tr>' : '')
       + '</tbody></table></div>'
       + (penalty ? '<p class="fc2-note">Not a bonus: wearing more than one costs these stats, and each line adds to the one above it.</p>' : '');
