@@ -4654,15 +4654,22 @@ const PAGES = { home: 'pageHome', enchant: 'pageEnchant', fame: 'pageFame',
  * since by then it is the thing people came for.
  */
 let atlasAsked = false;
+let atlasFailed = false;                 // it was asked for and did not come
 function pointAtAtlas() {
   if (atlasAsked) return;
   atlasAsked = true;
   const frame = document.getElementById('realmFrame');
   if (!frame || frame.src) return;
-  const unavailable = () => {
+  const missing = document.getElementById('realmMissing');
+  frame.hidden = false;
+  if (missing) missing.hidden = true;
+  const unavailable = again => {
     frame.hidden = true;
-    const missing = document.getElementById('realmMissing');
     if (missing) missing.hidden = false;
+    // Not for good: the next time the atlas is wanted it is asked for again, and so does the button.
+    if (again) { atlasAsked = false; atlasFailed = true; offerAtlasAgain(missing); }
+    // Said where the world would be while that is what is on the screen: the arrangement is seen to once it is closed.
+    if (again && globeWide()) return;
     /*
      * And with no world, there is nothing to arrange round one.
      *
@@ -4674,11 +4681,25 @@ function pointAtAtlas() {
     if (typeof Ring !== 'undefined') Ring.set(false, false);
   };
   // The kept HTML deliberately omits the Atlas; use its normal missing-map view.
-  if (BUNDLE && BUNDLE.cardImages) { unavailable(); return; }
+  if (BUNDLE && BUNDLE.cardImages) { unavailable(false); return; }
   const base = (window.ATLAS_BASE || 'assets/atlas/');
-  fetch(base + 'atlas.json', { method: 'HEAD' })
+  /* A server that says no is believed. One that does not answer, or trips over
+     itself, is asked twice more: a single lost request used to take the world
+     off the page until it was reloaded. */
+  const ask = left => fetch(base + 'atlas.json', { method: 'HEAD' })
+    .then(response => { if (response.status >= 500) throw new Error('HTTP ' + response.status); return response; })
+    .catch(error => {
+      if (!left) throw error;
+      return new Promise(wait => setTimeout(wait, 1200)).then(() => ask(left - 1));
+    });
+  ask(2)
     .then(response => {
       if (!response.ok) throw new Error('no atlas');
+      if (atlasFailed) {
+        atlasFailed = false;
+        // The cards stood in for it; the front page goes back round the world.
+        if (typeof Ring !== 'undefined' && document.body.dataset.page === 'home') { Ring.wanted(); Ring.aside(globeWide()); }
+      }
       frame.addEventListener('load', () => {
         atlasPace = '';                  // a fresh document knows nothing yet
         paceAtlas();
@@ -4712,7 +4733,16 @@ function pointAtAtlas() {
       (served ? fetch(src, { cache: 'no-cache' }).catch(() => {}) : Promise.resolve())
         .then(() => { frame.src = src; });
     })
-    .catch(unavailable);
+    .catch(() => unavailable(true));
+}
+function offerAtlasAgain(missing) {
+  if (!missing || missing.querySelector('button')) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'realm-again';
+  button.textContent = 'Try again';
+  button.addEventListener('click', event => { event.stopPropagation(); pointAtAtlas(); });
+  missing.append(button);
 }
 
 /*

@@ -39,14 +39,26 @@ async function main() {
   assert.equal(picture(null, 44), '');
 
   const atlas = app.slice(app.indexOf('let atlasAsked = false;'), app.indexOf('const GLOBE_TAKES'));
-  async function probe(bundle, ok) {
-    const frame = { src: '', hidden: false, addEventListener() {} }, missing = { hidden: true }, calls = [], ring = [];
-    const ctx = { BUNDLE: bundle, window: {}, document: { getElementById: id => id === 'realmFrame' ? frame : missing },
-      Ring: { set: (...args) => ring.push(args) }, location: { protocol: 'file:' },
-      fetch: async (...args) => { calls.push(args); return { ok }; } };
+  /* `answers` is one reply for every request, or one for each in turn; a reply that is an error is a request lost. */
+  async function probe(bundle, answers, wide = false) {
+    const buttons = [];
+    const frame = { src: '', hidden: false, addEventListener() {} }, calls = [], ring = [];
+    const missing = { hidden: true, querySelector: () => buttons[0] || null, append: one => buttons.push(one) };
+    const ctx = { BUNDLE: bundle, window: {}, globeWide: () => wide, setTimeout: run => { run(); return 0; },
+      document: { getElementById: id => id === 'realmFrame' ? frame : missing, body: { dataset: { page: 'home' } },
+        createElement: () => ({ addEventListener(kind, run) { this.press = () => run({ stopPropagation() {} }); } }) },
+      Ring: { set: (...args) => ring.push(args), wanted: () => ring.push('wanted'), aside: on => ring.push(['aside', on]) },
+      location: { protocol: 'file:' },
+      fetch: async (...args) => {
+        const answer = Array.isArray(answers) ? answers[Math.min(calls.length, answers.length - 1)] : answers;
+        calls.push(args);
+        if (answer instanceof Error) throw answer;
+        return typeof answer === 'number' ? { ok: answer < 400, status: answer } : { ok: answer };
+      } };
     vm.runInNewContext(atlas + '\npointAtAtlas(); pointAtAtlas();', ctx);
-    for (let i = 0; i < 8; i++) await Promise.resolve();
-    return { frame, missing, calls, ring };
+    const settle = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); };
+    await settle();
+    return { frame, missing, calls, ring, buttons, settle };
   }
   const offline = await probe({ cardImages: {} }, false);
   assert.equal(offline.calls.length, 0, 'The kept HTML never probes the omitted Atlas');
@@ -62,6 +74,30 @@ async function main() {
   const served = await probe({ sources: {} }, true);
   assert.equal(served.frame.src, 'assets/atlas/index.html', 'Served Atlas still loads normally');
   assert.equal(served.frame.hidden, false);
+
+  // One request lost, or a server that tripped, does not take the world off the page.
+  const lost = await probe({ sources: {} }, [new Error('lost'), 503, true]);
+  assert.equal(lost.calls.length, 3, 'A lost request and a 5xx are each asked again');
+  assert.equal(lost.frame.src, 'assets/atlas/index.html');
+  assert.equal(lost.missing.hidden, true);
+  assert.equal(lost.ring.length, 0, 'and the front page is left as it is');
+  // Down for good: said once, with a way to ask again that brings everything back.
+  const down = await probe({ sources: {} }, [new Error('1'), new Error('2'), new Error('3'), true]);
+  assert.equal(down.calls.length, 3);
+  assert.equal(down.missing.hidden, false);
+  assert.equal(down.buttons.length, 1);
+  down.buttons[0].press();
+  await down.settle();
+  assert.equal(down.frame.src, 'assets/atlas/index.html', 'Try again loads the Atlas without reloading the page');
+  assert.equal(down.frame.hidden, false);
+  assert.equal(down.missing.hidden, true);
+  assert.equal(down.ring[1], 'wanted', 'and the front page goes back round the world');
+  // While the Atlas is what is open, the arrangement behind it is not pulled out from under it.
+  const open = await probe({ sources: {} }, new Error('down'), true);
+  assert.equal(open.missing.hidden, false);
+  assert.equal(open.ring.length, 0);
+  assert.equal(offline.buttons.length, 0, 'The kept copy has no Atlas to ask for');
+
   console.log('Standalone zones: shared exact PNG, unchanged served URLs, identical missing-Atlas fallback.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
