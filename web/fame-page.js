@@ -370,9 +370,35 @@ var FamePage = (function () {
   /* ---------------------------------------------------------------- *
    * The collections, one of which you can be going for                *
    * ---------------------------------------------------------------- */
-  // One wording for a row's tooltip, whether the row is drawn or updated in place.
-  const collectionTitle = entry => `${entry.name} — ${entry.have} of ${entry.wanted.length} done, worth ${
-    count(entry.absolute)} plus ${entry.relative}% of your base fame`;
+  const collectionTitle = entry => `${entry.name}: ${entry.have} of ${entry.wanted.length} done, worth ${
+    count(entry.absolute)} plus ${entry.relative}% of your base fame${
+    entry.done ? '' : '\nMissing: ' + entry.missing.map(shown).join(', ')}`;
+
+  /*
+   * What a row says besides its name, written on the row that is there: how
+   * far along it is, the portals still missing, cheapest first, and what each
+   * of those runs is worth - the whole gain of finishing it, the other
+   * collections it finishes on the way included, over the runs it takes.
+   */
+  const stripShown = new WeakMap();
+  function dressCollection(row, entry) {
+    const on = state.focus.has(entry.id);
+    row.classList.toggle('is-done', entry.done);
+    row.classList.toggle('is-focus', on);
+    row.setAttribute('aria-pressed', String(on));
+    row.style.setProperty('--fill', Math.round(entry.have / entry.wanted.length * 100) + '%');
+    row.title = collectionTitle(entry);
+    row.querySelector('.fame-coll-left').textContent = entry.done ? '✓' : entry.missing.length;
+    const each = entry.done ? 0
+      : EnchantFame.gainFrom(state.data, state.done, state.base, entry.missing).fame / entry.missing.length;
+    row.querySelector('.fame-coll-each').textContent = entry.done ? `${count(entry.value)} earned` : `${count(each)} a run`;
+    const strip = row.querySelector('.fame-coll-strip');
+    const key = entry.missing.join('|');
+    if (stripShown.get(strip) === key) return;
+    stripShown.set(strip, key);
+    const price = name => EnchantFame.firstCompletion(state.data.byName.get(name));
+    strip.innerHTML = [...entry.missing].sort((a, b) => price(a) - price(b)).map(name => tile(name, 'fame-coll-art')).join('');
+  }
 
   function renderCollections(view) {
     const rows = view.collections.filter(reachable);
@@ -397,13 +423,7 @@ var FamePage = (function () {
       const byId = new Map(rows.map(entry => [entry.id, entry]));
       for (const row of list.children) {
         const entry = byId.get(row.dataset.collection);
-        if (!entry) continue;
-        row.classList.toggle('is-done', entry.done);
-        row.classList.toggle('is-focus', state.focus.has(entry.id));
-        row.setAttribute('aria-pressed', String(state.focus.has(entry.id)));
-        row.style.setProperty('--fill', Math.round(entry.have / entry.wanted.length * 100) + '%');
-        row.title = collectionTitle(entry);
-        row.lastElementChild.textContent = entry.done ? '✓' : entry.missing.length;
+        if (entry) dressCollection(row, entry);
       }
       return;
     }
@@ -424,21 +444,17 @@ var FamePage = (function () {
       return a.missing.length - b.missing.length || b.value - a.value;
     });
 
-    // One line each. The progress is the row itself, filled from the left,
-    // so thirteen collections fit in the space four used to take.
-    paint('fameCollections', rows.map((entry, index) => {
-      const pct = Math.round(entry.have / entry.wanted.length * 100);
-      return `
-      <button type="button" class="fame-coll${entry.done ? ' is-done' : ''}${
-        state.focus.has(entry.id) ? ' is-focus' : ''}" data-collection="${html(entry.id)}"
-        aria-pressed="${state.focus.has(entry.id)}"
-        style="--fill:${pct}%; --i:${index}"
-        title="${html(collectionTitle(entry))}">
+    // The progress is the row itself, filled from the left, so thirteen
+    // collections fit in the space four used to take.
+    paint('fameCollections', rows.map((entry, index) => `
+      <button type="button" class="fame-coll" data-collection="${html(entry.id)}" style="--i:${index}">
         <span class="fame-coll-name">${html(entry.name)}</span>
+        <span class="fame-coll-strip" aria-hidden="true"></span>
         <span class="fame-coll-worth">${count(entry.absolute)}<small>+${entry.relative}%</small></span>
-        <span class="fame-coll-left">${entry.done ? '✓' : entry.missing.length}</span>
-      </button>`;
-    }).join(''), signature);
+        <span class="fame-coll-each"></span>
+        <span class="fame-coll-left"></span>
+      </button>`).join(''), signature);
+    [...list.children].forEach((row, index) => dressCollection(row, rows[index]));
   }
 
   function renderNext(view) {
@@ -565,35 +581,35 @@ var FamePage = (function () {
      */
     const signature = rows.map(dungeon => dungeon.name).join('|');
     const grid = $('fameGrid');
-    if (rows.length && alreadyShowing('fameGrid', signature)) {
-      for (const tile of grid.children) {
-        const name = tile.dataset.dungeon;
-        if (!name) continue;
-        const on = state.done.has(name);
-        const needed = wanted ? wanted.has(name) : false;
-        tile.classList.toggle('is-done', on);
-        tile.classList.toggle('is-wanted', needed);
-        tile.classList.toggle('is-dim', Boolean(wanted) && !needed && !on);
-        tile.setAttribute('aria-pressed', String(on));
-      }
-      return;
-    }
-
-    paint('fameGrid', rows.length ? rows.map((dungeon, index) => {
-      const on = state.done.has(dungeon.name);
-      const needed = wanted ? wanted.has(dungeon.name) : false;
-      const dimmed = wanted && !needed && !on;
-      return `
-        <button type="button" class="fame-tile${on ? ' is-done' : ''}${needed ? ' is-wanted' : ''}${
-          dimmed ? ' is-dim' : ''}" data-dungeon="${html(dungeon.name)}" style="--i:${index}"
-          aria-pressed="${on}" title="${html(shown(dungeon.name))} — ${
-            count(EnchantFame.firstCompletion(dungeon))} fame the first time${difficultyOf(dungeon.name)
-            ? `, rated ${difficultyOf(dungeon.name)} out of 10` : ''}">
+    if (!rows.length || !alreadyShowing('fameGrid', signature)) {
+      paint('fameGrid', rows.length ? rows.map((dungeon, index) => `
+        <button type="button" class="fame-tile" data-dungeon="${html(dungeon.name)}" style="--i:${index}">
           ${tile(dungeon.name, 'fame-tile-art')}
           <span class="fame-tile-name${shown(dungeon.name).length > 26 ? ' is-tight' : ''}">${html(shown(dungeon.name))}</span>
+          <span class="fame-tile-worth"></span>
           <span class="fame-tile-check">✓</span>
-        </button>`;
-    }).join('') : '<p class="note">No dungeon matches that.</p>', signature);
+        </button>`).join('') : '<p class="note">No dungeon matches that.</p>', signature);
+    }
+    if (rows.length) [...grid.children].forEach((cell, index) => dressTile(cell, rows[index], wanted));
+  }
+
+  /*
+   * What a tile says besides its portal and its name. The figure is the one
+   * the grid is ordered by: the fame it pays, or how hard it is out of ten.
+   */
+  function dressTile(cell, dungeon, wanted) {
+    const on = state.done.has(dungeon.name);
+    const needed = wanted ? wanted.has(dungeon.name) : false;
+    const hard = difficultyOf(dungeon.name);
+    const fame = EnchantFame.firstCompletion(dungeon);
+    cell.classList.toggle('is-done', on);
+    cell.classList.toggle('is-wanted', needed);
+    cell.classList.toggle('is-dim', Boolean(wanted) && !needed && !on);
+    cell.setAttribute('aria-pressed', String(on));
+    cell.title = `${shown(dungeon.name)}: ${count(fame)} fame the first time${hard ? `, rated ${hard} out of 10` : ''}`;
+    const worth = cell.querySelector('.fame-tile-worth');
+    worth.classList.toggle('is-hard', state.sort === 'hard');
+    worth.innerHTML = state.sort === 'hard' ? hard ? `${hard}<small>/10</small>` : '?' : count(fame);
   }
 
   /* ---------------------------------------------------------------- *
