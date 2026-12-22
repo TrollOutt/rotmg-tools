@@ -151,12 +151,11 @@ html[data-ui-theme="slate"] :is(h2, h3, h4) { font-weight: 600; }
 html[data-ui-theme="slate"] body :is(b, strong, th, summary) { font-weight: 600; }
 /* A few small labels were written in lower case and put in capitals by the
    stylesheet; said plainly they still start with a capital. */
-html[data-ui-theme="slate"] :is(.tc-take, .tc-index-open, .tc-hold, .pn-why, .slot-state, .or-lead)::first-letter,
+html[data-ui-theme="slate"] :is(.tc-take, .tc-index-open, .tc-hold, .pn-why, .or-lead)::first-letter,
 html[data-ui-theme="slate"] #pagePets .node .tagx::first-letter { text-transform: uppercase; }
 html[data-ui-theme="slate"] .card > header h2 { font-weight: 600; color: var(--title); }
-html[data-ui-theme="slate"] :is(.field-label, .slot-state, .or-lead, .filter-caption, .ui-style-label),
-html[data-ui-theme="slate"] thead th,
-html[data-ui-theme="slate"] .tiers legend {
+html[data-ui-theme="slate"] :is(.field-label, .or-lead, .filter-caption, .ui-style-label),
+html[data-ui-theme="slate"] thead th {
   font-weight: 600; color: var(--muted);
 }
 
@@ -280,6 +279,7 @@ html[data-ui-theme="slate"] .tab-group {
   padding: 3px; align-items: center;
 }
 html[data-ui-theme="slate"] .tab-group.is-collapsed { border-radius: 999px; }
+@media (max-width: 1040px) { html[data-ui-theme="slate"] #tabBar .tab-group:not(.is-collapsed) { border-radius: 18px; } }
 
 /* ---- somewhere to type: the raised fill, a hairline, a ring when it has the cursor ---- */
 html[data-ui-theme="slate"] :is(.field-control, .ixb-find, .pn-find, .fame-sort),
@@ -336,9 +336,6 @@ html[data-ui-theme="slate"] #pagePets :is(.pf-tile.is-on, .lc-tree .head.on) {
 }
 html[data-ui-theme="slate"] :is(.ixb-row, .ixb-fam, .picker-row):hover { background: var(--b-raised); }
 html[data-ui-theme="slate"] .ixb-cell { background: var(--b-raised); border-radius: 8px; }
-html[data-ui-theme="slate"] .item-empty { border: 1px dashed var(--b-line-2); border-radius: 10px; background: transparent; }
-html[data-ui-theme="slate"] .item-empty:hover { background: var(--b-raised); border-color: var(--muted); }
-html[data-ui-theme="slate"] .item-empty-icon { background: var(--b-raised); color: var(--muted); border-radius: 10px; }
 html[data-ui-theme="slate"] .item-art { background: var(--b-panel); border: 0; border-radius: 10px; }
 
 
@@ -365,6 +362,9 @@ html[data-ui-theme="slate"] .fame-tab-name:focus { outline: 2px solid var(--b-bl
 
 /* ---- Theory Crafting: the same furniture, at the page's own tight measure ---- */
 html[data-ui-theme="slate"] .tc-goal { color: var(--muted); }
+html[data-ui-theme="slate"] .tier-key.on { background: var(--b-raised); border-color: var(--b-line-2); }
+/* A stat keeps its colour when chosen, which a light pill would wash out. */
+html[data-ui-theme="slate"] .item-goals .tc-goal.is-on { background: var(--b-raised) !important; border-color: var(--b-ink) !important; color: var(--text-strong) !important; }
 html[data-ui-theme="slate"] .tc-dot { opacity: 1; }
 html[data-ui-theme="slate"] .tc-face { background: var(--b-raised); border: 0; }
 html[data-ui-theme="slate"] .tc-bar { background: var(--b-line); }

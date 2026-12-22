@@ -508,66 +508,12 @@
       was a scroll away; at the head of the results it pushed the plan down.
     -->
     <section id="itemOptimizer" class="card enchant-optimizer" hidden>
-      <header>
-        <h2>Optimize Build For</h2>
-      </header>
-
-      <div id="itemOptimizeGoals" class="tc-goals">
-        <div class="tc-goal-row">
-          <span>
-            <button type="button" class="tc-goal is-on"
-              data-item-goal="dps" style="--tint:#e08a3c">
-              <span class="tc-dot"></span>Damage a second
-            </button>
-          </span>
-        </div>
-
-        <div class="tc-goal-row">
-          <span>
-            <button type="button" class="tc-goal"
-              data-item-goal="stat:hp" style="--tint:#58cfda">
-              <span class="tc-dot"></span>Life
-            </button>
-            <button type="button" class="tc-goal"
-              data-item-goal="stat:mp" style="--tint:#f4d24c">
-              <span class="tc-dot"></span>Magic
-            </button>
-            <button type="button" class="tc-goal"
-              data-item-goal="stat:att" style="--tint:#ca46dd">
-              <span class="tc-dot"></span>Attack
-            </button>
-            <button type="button" class="tc-goal"
-              data-item-goal="stat:def" style="--tint:#8b9cb3">
-              <span class="tc-dot"></span>Defence
-            </button>
-            <button type="button" class="tc-goal"
-              data-item-goal="stat:spd" style="--tint:#58da6e">
-              <span class="tc-dot"></span>Speed
-            </button>
-            <button type="button" class="tc-goal"
-              data-item-goal="stat:dex" style="--tint:#ff5f2a">
-              <span class="tc-dot"></span>Dexterity
-            </button>
-            <button type="button" class="tc-goal"
-              data-item-goal="stat:vit" style="--tint:#dd0c32">
-              <span class="tc-dot"></span>Vitality
-            </button>
-            <button type="button" class="tc-goal"
-              data-item-goal="stat:wis" style="--tint:#4b9be7">
-              <span class="tc-dot"></span>Wisdom
-            </button>
-          </span>
-        </div>
-      </div>
-
-      <div class="tc-calc-row">
-        <p id="itemOptimizeHint" class="note off"></p>
-        <button type="button" id="itemOptimizeRun" class="tc-run">
-          Optimize
-        </button>
-      </div>
-
-     </section>
+      <h2 id="itemOptimizeTitle"></h2>
+      <div id="itemOptimizeGoals" class="item-goals"></div>
+      <div id="itemOptimizeHint" class="optimize-said" role="status"></div>
+      <button type="button" id="itemOptimizeUndo" class="tc-undo" hidden></button>
+      <button type="button" id="itemOptimizeRun" class="tc-run"></button>
+    </section>
 
     <!-- ------------------------------------------------------------ -->
     <section class="column config" aria-label="Configuration">
@@ -575,32 +521,15 @@
       <section class="card step" data-step="1">
         <header><span class="step-badge">1</span><h2>The Item</h2></header>
 
-        <!-- Nothing chosen yet: one call to action, nothing else to look at. -->
-        <button id="itemEmpty" type="button" class="item-empty">
-          <span class="item-empty-icon">⌕</span>
-          <span><b>Choose your item</b><small id="itemEmptyCount">Search the catalogue — the slot, dust and base come with it</small></span>
-        </button>
-
         <input id="awakenedItem" type="hidden">
 
         <!-- Everything the item settles on its own, shown rather than asked. -->
         <div id="itemCard" class="item-card" hidden></div>
 
+        <!-- The rarity of the copy: four keys (app.js), over the field they fill in. -->
         <div id="raritySection" hidden>
-          <label class="field rarity-field" title="Rarity is rolled when the item drops, so it is the one thing the item's name cannot tell us.">
-            <span class="field-label">How many enchantment slots does <em>your copy</em> have?</span>
-            <span class="field-control tier">
-              <img id="rarityIcon" class="field-icon" alt="">
-              <select id="rarity">
-                <option value="">Choose a rarity…</option>
-                <option value="1">Uncommon — 1 slot</option>
-                <option value="2">Rare — 2 slots</option>
-                <option value="3">Legendary — 3 slots</option>
-                <option value="4">Divine — 4 slots</option>
-              </select>
-            </span>
-          </label>
-          <p class="note off">Rarity is rolled when the item drops, so it is the one thing the item's name cannot tell us.</p>
+          <select id="rarity" hidden><option value=""></option><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option></select>
+          <div id="rarityKeys" class="rarity-keys"></div>
         </div>
 
         <details id="manualOverride" class="manual">
@@ -638,7 +567,7 @@
           </div>
         </details>
 
-        <p id="awakenedStatus" class="note off">Name the item and its slot, its dust and its special base are filled in for you.</p>
+        <p id="awakenedStatus" class="note" hidden></p>
       </section>
 
       <section class="card step" data-step="2">
@@ -650,14 +579,6 @@
         <div id="slotList" class="slot-list"></div>
         <p id="slotHint" class="note" hidden></p>
         <p id="calculateHint" class="note" hidden></p>
-
-        <fieldset id="tiers" class="tiers" hidden disabled>
-          <legend>Accepted tiers of the target</legend>
-          <label><input type="checkbox" value="1" checked><span>I</span></label>
-          <label><input type="checkbox" value="2" checked><span>II</span></label>
-          <label><input type="checkbox" value="3" checked><span>III</span></label>
-          <label><input type="checkbox" value="4" checked><span>IV</span></label>
-        </fieldset>
       </section>
 
     </section>

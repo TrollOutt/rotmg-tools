@@ -30,6 +30,7 @@ const deployCritical = [
   'build-handover.test.js',
   'engine.test.js',
   'enchant-optimization.test.js',
+  'enchant-app.test.js',
   'i18n.test.js',
   'index-extras.test.js',
   'fetch-client.test.js',
