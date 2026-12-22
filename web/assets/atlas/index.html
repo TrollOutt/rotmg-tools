@@ -172,7 +172,8 @@
   #watching { flex: 0 1 auto; margin: 0 auto; display: flex; align-items: stretch; gap: 6px; min-width: 0; pointer-events: auto; }
   #watching[hidden] { display: none; }
   .fight-step { flex: none; width: 30px; padding: 0; font-size: 18px; line-height: 1; background: var(--box); border: 1px solid var(--rim); border-radius: var(--r); box-shadow: var(--edge); }
-  .fight-step:hover { border-color: var(--rim-2); color: var(--strong); }
+  .fight-step:not(:disabled):hover { border-color: var(--rim-2); color: var(--strong); }
+  #hud .fight-step:disabled { cursor: default; color: var(--rim); }
   .fighter { box-sizing: border-box; width: 290px; min-width: 0; height: 72px; padding: 7px 8px; display: flex; gap: 9px; align-items: center;
     background: var(--box); border: 1px solid var(--rim); border-radius: var(--r); box-shadow: var(--edge); }
   .fighter.is-foe { width: 270px; }
@@ -230,8 +231,10 @@
   }
   /* No room for both figures: the bar says how much of it is left. */
   @container hud (max-width: 370px) { .gauge .of { display: none; } }
-  /* A finger has no key to press. */
-  @media (pointer: coarse) { kbd { display: none; } }
+  /* A record and the panel both pulled wide: the strip of map between them is too thin to stand anything on. */
+  @container hud (max-width: 240px) { #find, #foot { display: none; } }
+  /* A finger has no key to press; and a phone zooms the page into a field written smaller than this. */
+  @media (pointer: coarse) { kbd { display: none; } #findInput { font-size: 16px; } }
 
   /* ---- the panel a zone opens into ---- */
   /* As wide as it was last pulled to, never narrower than it reads at and
@@ -246,6 +249,7 @@
   #panel.is-open { transform: none; visibility: visible; transition: transform .22s cubic-bezier(.2,.7,.3,1), visibility 0s; }
   body.bare #panel { display: none; }
   #panelBody {
+    container: panel / inline-size;
     flex: 1 1 auto; min-height: 0; padding: 16px 18px 24px; overflow-y: auto; overflow-x: hidden;
     /* It scrolls; it does not advertise that it scrolls. A light bar down
        the edge of a dark panel is the brightest thing on the page. */
@@ -292,12 +296,12 @@
   .folded > .fold-body { display: none; }
 
   /* The dungeons that open here: each its own portal, named. */
-  .gate-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 4px; }
+  .gate-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 4px; }
   .gate { position: relative; }
   #panel .gate-go { box-sizing: border-box; width: 100%; height: 100%; min-height: 68px; padding: 3px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px;
     background: var(--lift); border: 1px solid transparent; border-radius: var(--r-2); font-size: 11px; line-height: 1.12; text-align: center; overflow-wrap: anywhere; }
   .gate-go img { flex: none; width: 36px; height: 36px; object-fit: contain; image-rendering: pixelated; }
-  .gate-go span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .gate-go span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   #panel button.gate-go:hover { border-color: var(--on); color: var(--strong); }
   /* Its boss can be trained: the game's own sword, twice. */
   #panel .train { position: absolute; top: 2px; right: 2px; width: 24px; height: 24px; padding: 0; background: var(--box); border: 1px solid var(--rim-2); border-radius: var(--r-2); }
@@ -331,8 +335,15 @@
   #panel .tabs button:hover { border-color: var(--rim-2); }
   #panel .tabs button[aria-selected="true"] { border-color: var(--on); background: var(--on-fill); color: var(--strong); }
   .tabs button span { color: var(--mute); margin-left: 4px; }
+  /* The panel pulled to its narrowest, and a small phone: four tabs and five kinds of gear still stand on one line each. */
+  @container panel (max-width: 350px) {
+    .tabs, .tiers { gap: 3px; }
+    #panel .tabs button { padding: 5px 2px; font-size: 12px; }
+    .tabs button span { margin-left: 3px; }
+    .tiers span { padding: 4px 1px; gap: 3px; font-size: 11px; }
+    .tiers img { width: 16px; height: 16px; }
+  }
   .look { display: flex; gap: 10px; min-height: 92px; padding: 8px; box-sizing: border-box; background: var(--well); border: 1px solid var(--rim); border-radius: var(--r-2); }
-  .look.two { min-height: 134px; } .look.three { min-height: 176px; }
   .look > .face { width: 56px; height: 56px; }
   .look-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 5px; align-content: start; }
   .look-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
@@ -377,8 +388,8 @@
 <canvas id="map"></canvas>
 <!-- The weather, on its own glass over the map: see "frontResting" in frame(). -->
 <canvas id="sky" aria-hidden="true"></canvas>
-<aside id="panel"><div id="panelGrip"></div><button class="shut" id="shut" type="button" title="Close" aria-label="Close">×</button><div id="panelBody"></div></aside>
 <div id="hud"></div>
+<aside id="panel"><div id="panelGrip"></div><button class="shut" id="shut" type="button" title="Close" aria-label="Close">×</button><div id="panelBody"></div></aside>
 <script>
 /*
  * What is laid over the map: the search, the switches and the spectator's
@@ -7757,6 +7768,7 @@ function panelIs(about, html) {
   }
   panelAbout = about;
   panelBody.innerHTML = html;
+  steadyLook();
   for (const spot of panelBody.querySelectorAll('canvas[data-zone]')) zoneThumb(spot);
   if (record) showRecord(record);
   panel.classList.add('is-open');
@@ -7990,10 +8002,15 @@ try { castPick = localStorage.getItem('atlas.tab') || ''; } catch (e) { /* no st
 let cast = [];                           // the parts of the cast on show: { say, was, list }
 let looked = null;
 const faceOf = one => (one.art ? '<img class="face" src="' + asset('boss/' + one.art) + '" alt="" loading="lazy">' : '<span class="face"></span>');
-/* How many lines of drops the fullest of them needs, so the box is that tall from the start. */
-function lookRows(list) {
-  const across = Math.max(4, Math.floor(((panel.clientWidth || 420) - 36 - 84) / 42));
-  return Math.max(1, ...list.map(one => Math.ceil(((dropsOf(one.name).match(/class="drop[ "]/g) || []).length) / across)));
+/* As tall as the fullest of them needs, from the start: nothing under the box moves while they are pointed at. */
+function steadyLook() {
+  const box = document.getElementById('look'), part = cast.find(one => one.say === castTab), was = looked;
+  if (!box || !part) return;
+  let most = 0;
+  box.style.minHeight = '';
+  for (const one of part.list) { box.innerHTML = lookAt(one); most = Math.max(most, box.offsetHeight); }
+  box.innerHTML = lookAt(was);
+  box.style.minHeight = most + 'px';
 }
 function lookAt(one) {
   looked = one;
@@ -8004,8 +8021,7 @@ function lookAt(one) {
 function castPart() {
   const part = cast.find(one => one.say === castTab);
   const first = part.list.find(one => found && knownName(one.name) === found.key) || part.list[0];
-  const rows = lookRows(part.list);
-  return '<div class="look' + (rows > 2 ? ' three' : rows > 1 ? ' two' : '') + '" id="look">' + lookAt(first) + '</div>'
+  return '<div class="look" id="look">' + lookAt(first) + '</div>'
     + '<div class="beasts" role="tabpanel" aria-label="' + part.say + '">' + part.list.map((one, i) => {
       const id = knownId(one.name, ['enemy']);
       return '<button type="button" class="beast' + (one === first ? ' is-looked' : '') + sought(one.name) + '" data-beast="' + i + '"'
@@ -8034,6 +8050,7 @@ function pickTab(say) {
     one.tabIndex = on ? 0 : -1;
   }
   document.getElementById('castPart').innerHTML = castPart();
+  steadyLook();
   if (record) showRecord(record);
   rollKinds();
 }
@@ -8242,6 +8259,7 @@ function shutPanel() {
  */
 let panelSaid = '';
 let sheetHigh = 0, sideWide = 0;                          // how much of the map it covers: of a phone's, and of anything else's
+let recordWide = 0;                                       // and the record the page has laid over the left of it
 const asSheet = matchMedia('(max-width: 620px)');         // where it comes up from the bottom instead
 function tellPanel() {
   const open = panel.classList.contains('is-open');
@@ -8278,7 +8296,7 @@ document.getElementById('shut').addEventListener('click', shutPanel);
   let kept = USUAL;
   try { kept = Number(localStorage.getItem('atlas.panel')) || USUAL; } catch (e) { /* no storage */ }
   set(kept);
-  const keep = px => { try { localStorage.setItem('atlas.panel', String(px)); } catch (e) { /* no storage */ } };
+  const keep = px => { steadyLook(); try { localStorage.setItem('atlas.panel', String(px)); } catch (e) { /* no storage */ } };
   let from = null;
   grip.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;
@@ -8872,8 +8890,8 @@ function stepWatch(box, delta) {
   }
   if (!watch.placed) return;
   want.x = watch.x; want.y = watch.y;
-  if (sheetHigh || sideWide) {           // the fight, in the middle of what is left of the map
-    const by = inWorld(sideWide / 2, sheetHigh ? sheetHigh / 2 - 30 : 0);
+  if (sheetHigh || sideWide || recordWide) {   // the fight, in the middle of what is left of the map
+    const by = inWorld((sideWide - recordWide) / 2, sheetHigh ? sheetHigh / 2 - 30 : 0);
     want.x += by.x; want.y += by.y;
   }
   // Room for the whole of the fight: the weapon's reach either side, and what stands at the end of it.
@@ -8894,6 +8912,7 @@ const frameOf = {};
 for (const at of document.querySelectorAll('#watching [data-f]')) frameOf[at.dataset.f] = at;
 const frameSaid = {};
 let fightIn = 0, fightSaid = '';
+const fightBack = document.querySelector('[data-fight-by="-1"]');
 /* What a player calls it, and its record: the client's own names are "AI Alien Soldier" and "Tundra Giant". */
 const lifeRow = kind => (INDEX_ART && INDEX_ART.life[kind.type]) || null;
 const lifeName = kind => kind.displayName || (lifeRow(kind) || [kind.name])[0];
@@ -8919,6 +8938,8 @@ function sayFight(one, beast, delta) {
   run('foeBar', beast ? beast.hp / beast.full : 0);
   put('foeDef', beast && beast.kind.def ? beast.kind.def + ' DEF' : '');
   put('many', beast && beast.onIt > 1 ? '×' + beast.onIt : '');
+  const back = fightsSeen.some(standsYet);
+  if (fightBack.disabled === back) fightBack.disabled = !back;
   const wears = folkIs(one), now = one.name + '|' + wears + '|' + (beast ? beast.kind.type || beast.kind.name : '') + '|' + !!known;
   if (now === fightSaid) return;
   fightSaid = now;
@@ -8941,12 +8962,13 @@ function sayFight(one, beast, delta) {
  * just been to; and back, to the last one watched that is still standing.
  */
 const fightsSeen = [];
+const standsYet = was => was !== watch.subject && was.down <= 0 && folk.includes(was);
 function nextFight(by) {
   if (!watch.on) return;
   if (by < 0) {
     while (fightsSeen.length) {
       const was = fightsSeen.pop();
-      if (was !== watch.subject && was.down <= 0 && folk.includes(was)) { watchSubject(was, false); return; }
+      if (standsYet(was)) { watchSubject(was, false); return; }
     }
     return;
   }
@@ -9665,9 +9687,7 @@ function findAsked() {
   let all = readFindables().filter(one => one.key === key);
   if (!all.length) all = readFindables().filter(one => one.say === 'Zone' && one.key.endsWith(' ' + key));
   asked = '';
-  if (all.length) { setFound({ name: all[0].name, key, zones: BY_SIZE.map(zone => zone.id).filter(id => all.some(one => one.zones.includes(id))) }); return; }
-  const zones = BY_SIZE.filter(zone => (zone.lives || []).some(kind => knownName(lifeName(kind)) === key)).map(zone => zone.id);
-  if (zones.length) { setFound({ name, key, zones }); return; }
+  if (all.length) { setFound({ name, key, zones: BY_SIZE.map(zone => zone.id).filter(id => all.some(one => one.zones.includes(id))) }); return; }
   setFound(null);
   findInput.value = name;
   findInput.focus();
@@ -9803,7 +9823,8 @@ window.addEventListener('message', event => {
     showRecord(said.open ? String(said.id || record) : '');
     // Laid right across the map, there is no map left to stand beside it.
     const wide = said.open ? Number(said.wide) || 0 : 0;
-    document.documentElement.style.setProperty('--from-left', (wide < innerWidth - 240 ? wide : 0) + 'px');
+    recordWide = wide < innerWidth - 240 ? wide : 0;
+    document.documentElement.style.setProperty('--from-left', recordWide + 'px');
   }
 });
 /*
@@ -10181,7 +10202,7 @@ function landHere() {
 }
 function flyTo(x0, y0, x1, y1, most, spot) {
   const box = size(), open = panel.classList.contains('is-open');
-  const left = parseFloat(document.documentElement.style.getPropertyValue('--from-left')) || 0;
+  const left = recordWide;
   const right = open && !asSheet.matches ? panel.offsetWidth : 0, low = open && asSheet.matches ? panel.offsetHeight : 84, top = 84;
   const w = Math.max(120, box.w - left - right), h = Math.max(120, box.h - low - top);
   const whole = Math.max(homeView(box).scale, Math.min(most, w / ((x1 - x0) * 1.2), h / ((y1 - y0) * 1.2)));
@@ -10501,7 +10522,7 @@ function letGo(event, lifted) {
 }
 canvas.addEventListener('pointerup', event => letGo(event, true));
 canvas.addEventListener('pointercancel', event => letGo(event, false));
-canvas.addEventListener('pointerleave', () => { pointer = null; hovered = 0; hoveredBeacon = null; });
+canvas.addEventListener('pointerleave', () => { pointer = null; hovered = 0; hoveredBeacon = null; sayZone(null, null); });
 /* The same things, said the way the thing in your hands does them. */
 if (matchMedia('(pointer: coarse)').matches) {
   document.getElementById('hint').innerHTML = '<span>Drag to pan</span><span>Pinch to zoom</span><span>Twist to turn</span>';

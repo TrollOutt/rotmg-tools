@@ -414,6 +414,26 @@ for (const [where, source] of [['template', atlasTemplate], ['published', atlasB
   over.bare = false; over.drawOver({}); assert.equal(over.laid, 1);
   assert.equal(over.overKey(), 'r');
 
+  // The box over the creatures is as tall as the fullest of them needs, whichever is looked at.
+  const box = { style: {}, innerHTML: '', get offsetHeight() { return Number(this.innerHTML); } };
+  const steady = { document: { getElementById: () => box }, castTab: 'Monsters', cast: [{ say: 'Monsters', list: [92, 144, 102] }], looked: 102, lookAt: one => String(one) };
+  vm.createContext(steady);
+  vm.runInContext(cutFrom(atlasTemplate, 'function steadyLook() {', '\nfunction lookAt') + '\nsteadyLook();', steady);
+  assert.equal(box.style.minHeight, '144px', 'LINK-074 nothing under the box moves while the creatures are pointed at');
+  assert.equal(box.innerHTML, '102');
+
+  // Back is offered while somebody watched before is still standing, and goes to them.
+  const one = { down: 0, target: 'Ghoul' }, two = { down: 0, target: 'Medusa' };
+  const seat = { watch: { on: true, subject: one }, folk: [one, two], fightWorth: () => 1, watchSubject: who => { seat.watch.subject = who; } };
+  vm.createContext(seat);
+  vm.runInContext(cutFrom(atlasTemplate, 'const fightsSeen = [];', '\ndocument.getElementById') + '\nglobalThis.canGoBack = () => fightsSeen.some(standsYet);', seat);
+  assert.equal(seat.canGoBack(), false, 'LINK-075 there is nothing to go back to at first');
+  seat.nextFight(1); assert.equal(seat.watch.subject, two); assert.equal(seat.canGoBack(), true);
+  one.down = 2; assert.equal(seat.canGoBack(), false); one.down = 0;
+  seat.nextFight(-1); assert.equal(seat.watch.subject, one); assert.equal(seat.canGoBack(), false);
+  assert(atlasTemplate.includes('fightBack.disabled = !back;'));
+  assert(/'pointerleave', \(\) => \{[^}]*sayZone\(null, null\); \}/.test(atlasTemplate), 'LINK-076 the corner stops naming a place the pointer has left');
+
   // A name stands in its own place: the middle of a ring is somebody else's.
   const ring = { id: 7, at: [50, 50], box: [0, 0, 100, 100] };
   const naming = { mask: {}, zoneOf: (x, y) => { const far = Math.hypot(x - 50, y - 50); return far <= 50 && far > 30 ? 7 : far <= 30 ? 8 : 0; } };
