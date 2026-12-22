@@ -1093,8 +1093,14 @@ table.mini td { padding: 3px 8px; border: 0; }
  * lands. The figures are labelled rather than hidden behind tooltips — a
  * number you have to hover to understand is a number you will misread.
  */
-.plan-total { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-bottom: 7px; }
-.plan-total .figure > b { font-size: 17px; }
+.plan-total { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 2px 0 9px; }
+/* One thing the plan takes: its sprite, how many, and its name. */
+.need { display: inline-flex; align-items: center; gap: 8px; }
+.need img, .need .artifact-sheet { width: 26px; height: 26px; margin: 0; object-fit: contain; image-rendering: pixelated; flex: none; }
+.need > span { display: grid; line-height: 1.15; }
+.need b { font-size: 17px; font-weight: 750; color: var(--title); font-variant-numeric: tabular-nums; }
+.need small { font-size: 11px; color: var(--muted); }
+.need:first-child b { color: var(--accent); }
 .figure.strong > b { color: var(--accent); }
 .plan-compare { margin: 0 0 11px; font-size: 12px; color: var(--muted); }
 .plan-compare b { color: var(--text); }
@@ -1143,7 +1149,10 @@ table.mini td { padding: 3px 8px; border: 0; }
   display: inline-flex; align-items: center; gap: 4px;
   font-size: 15px; font-weight: 750; font-variant-numeric: tabular-nums; color: var(--accent);
 }
-.plan-finish small { font-size: 10.5px; color: var(--dim); }
+.plan-finish > span { display: inline-flex; gap: 12px; }
+.plan-finish b.is-other { font-size: 13px; font-weight: 650; color: var(--muted); }
+.plan-finish small { font-size: 11px; color: var(--muted); }
+.plan-uses { font-size: 15px; font-weight: 750; color: var(--title); font-variant-numeric: tabular-nums; }
 .plan-finish .plan-left { margin-top: 1px; font-size: 10px; opacity: .75; font-variant-numeric: tabular-nums; }
 
 .plan-dismiss {
@@ -1154,6 +1163,8 @@ table.mini td { padding: 3px 8px; border: 0; }
   transition: color .12s, border-color .12s;
 }
 .plan-dismiss:hover, .plan-dismiss:focus-visible { color: var(--text); border-color: var(--line); outline: none; }
+.plan-dismiss:focus-visible { border-color: var(--accent); }
+.plan-why[aria-expanded="true"] { color: var(--text); border-color: var(--accent); }
 
 .plan-meta {
   display: flex; flex-wrap: wrap; align-items: center; gap: 3px 18px;

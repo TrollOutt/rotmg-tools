@@ -268,6 +268,27 @@ function rerollCostsOf(name) {
   return item && Array.isArray(item.costs) && item.costs.length === 4 ? item.costs : null;
 }
 
+/* The same configuration for a setup that is not on screen: a tab of a build. */
+function configOf(setup) {
+  const said = setup && typeof setup === 'object' ? setup : {};
+  const filled = slotsOf(said).filter(slot => slot.name);
+  const open = filled.filter(slot => !slot.locked);
+  const item = String(said.item || '').trim();
+  return {
+    slots: Number(said.rarity) || 0,
+    type: said.type || '',
+    dust: said.dust || '',
+    item,
+    costs: rerollCostsOf(item),
+    subtypes: new Set([...(Array.isArray(said.subtypes) ? said.subtypes : []), ...baseOf(item)]),
+    tiers: new Set(tiersOf(open[0])),
+    goalTiers: open.map(slot => new Set(tiersOf(slot))),
+    locks: filled.filter(slot => slot.locked).map(slot => slot.name),
+    desired: open.length ? open[0].name : '',
+    goals: open.slice(1).map(slot => slot.name)
+  };
+}
+
 /*
  * The tiers a slot accepts. A tiered enchantment comes up in one of four
  * strengths; a slot says the lowest it would settle for, and one build may
@@ -2467,7 +2488,7 @@ function applyFilterChange() {
   if (goalCount(config) > 1) runCalculation();
   else if (state.lastResults) { renderResults(state.lastResults, config); renderSummary(state.lastResults, config); }
   // An open explanation follows the selection rather than going stale.
-  if (auditOpen && goalCount(config) === 1) showAudit();
+  if (auditOpen && goalCount(config) === 1) showAudit(null);
 }
 
 function toggleKind(kind) {
@@ -2598,14 +2619,9 @@ function renderSummary(rows, config) {
   const figure = (value, label, hint) =>
     `<span class="figure"${hint ? ` title="${html(hint)}"` : ''}><b>${value}</b><small>${label}</small></span>`;
 
-  let figures;
-  if (multi) {
-    figures = [
-      figure(rolls, `random slot${rolls === 1 ? '' : 's'} per reroll`, `${config.slots} total, ${config.locks.length} locked`),
-      figure(goals.length, 'wanted, lock or reroll by outcome'),
-      figure(`×${Math.pow(2, config.locks.length)}`, 'dust per reroll', 'Doubles with every lock')
-    ].join('');
-  } else {
+  // With several targets the plan below carries every figure, step by step.
+  let figures = '';
+  if (!multi) {
     // Named from the artifacts that may be used: the others are not an answer.
     const usable = viable.filter(isAllowedRow);
     const from = usable.length ? usable : viable;
@@ -2629,11 +2645,11 @@ function renderSummary(rows, config) {
   panel.innerHTML = `
     <div class="summary-head">
       <div class="summary-title">${title}</div>
-      <button id="showAudit" type="button" class="secondary">${$('auditCard').hidden ? 'Explain these odds' : 'Hide the explanation'}</button>
+      ${multi ? '' : `<button id="showAudit" type="button" class="secondary">${$('auditCard').hidden ? 'Explain these odds' : 'Hide the explanation'}</button>`}
     </div>
     <div class="summary-line">
       ${artifactFilterHtml()}
-      <div class="summary-figures">${figures}</div>
+      ${figures ? `<div class="summary-figures">${figures}</div>` : ''}
     </div>`;
   panel.hidden = false;
 }
@@ -2644,32 +2660,49 @@ function renderSummary(rows, config) {
 
 // The button opens and closes it; the × in its header does the same.
 function toggleAudit() {
-  if ($('auditCard').hidden) showAudit();
+  if ($('auditCard').hidden) showAudit(null);
   else hideAudit();
 }
 
 function hideAudit() {
   $('auditCard').hidden = true;
+  state.auditStep = null;
   const button = $('showAudit');
   if (button) button.textContent = 'Explain these odds';
+  for (const why of document.querySelectorAll('#buildPlan [data-why]')) why.setAttribute('aria-expanded', 'false');
 }
 
-function showAudit() {
-  const config = cfg();
+/* A mean number of rerolls: "4.43" while the decimals carry the sum, "1,204" past that. */
+const meanRerolls = value => (value < 100 ? RealmI18n.number(value, { maximumFractionDigits: 2 }) : count(value));
+
+/*
+ * The odds worked through by hand: those of the one target, with the cheapest
+ * artifact you may use, or those of one step of the plan, with that step's
+ * artifact, what is locked by then and what it hunts.
+ */
+function showAudit(stepIndex) {
+  const step = Number.isInteger(stepIndex) && state.lastPlan ? state.lastPlan.path[stepIndex] : null;
+  const base = cfg();
+  const config = step ? Object.assign({}, base, { locks: [...base.locks, ...step.locked] }) : base;
   const rows = state.lastResults || [];
   // The explanation must describe an artifact you would actually use, so it
   // follows the same selection the table and the plan follow.
   const viable = rows.filter(row => row.odds > 0 && isAllowedRow(row));
-  const artifact = viable.length ? viable.reduce((best, row) => row.dust < best.dust ? row : best).artifact : state.data.byArtifact.get('No Artifact');
+  const artifact = step ? step.artifact
+    : viable.length ? viable.reduce((best, row) => row.dust < best.dust ? row : best).artifact : state.data.byArtifact.get('No Artifact');
   const target = state.data.byName.get(config.desired);
+  // What the step hunts: what it would lock if it came up alone.
+  const hunted = step ? (step.hunt.length ? step.hunt : step.likelyGain) : [config.desired];
   const card = $('auditCard');
   card.hidden = false;
-  $('auditFor').textContent = `worked through with ${artifact.name}`;
+  $('auditFor').textContent = `${step ? `step ${stepIndex + 1}, ` : 'worked through '}with ${artifact.name}`;
+  state.auditStep = step ? stepIndex : null;
   const button = $('showAudit');
   if (button) button.textContent = 'Hide the explanation';
+  for (const why of document.querySelectorAll('#buildPlan [data-why]')) why.setAttribute('aria-expanded', String(Boolean(step) && Number(why.dataset.why) === stepIndex));
 
   const pool = EnchantEngine.weightedPool(state.data, config, artifact);
-  const targetWeight = goalWeightIn(pool, config.desired);
+  const targetWeight = hunted.reduce((sum, name) => sum + goalWeightIn(pool, name), 0);
   if (!targetWeight) {
     $('auditResult').innerHTML = '<p class="note warn">The target is not in the eligible pool for this configuration, so its chance is exactly 0.</p>';
     card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -2683,11 +2716,14 @@ function showAudit() {
    * afterwards as the share of its tiers you would settle for. Leaving that
    * out, the explanation promised odds several times the table's.
    */
-  const exact = target && target.choice
+  const exact = step
+    ? EnchantEngine.oddsAny(state.data, config, artifact, hunted)
+    : target && target.choice
     ? EnchantEngine.oddsAny(state.data, config, artifact, [config.desired], { acceptedTiers: config.tiers })
     : EnchantEngine.oddsAny(state.data, config, artifact, [config.desired]);
-  const tierShare = target && !target.choice ? EnchantEngine.tierMultiplier(target, artifact, config.tiers) : 1;
-  const wantedOdds = exact.odds * tierShare;
+  const tierShare = !step && target && !target.choice ? EnchantEngine.tierMultiplier(target, artifact, config.tiers) : 1;
+  // A step stands on the plan's own figure: every outcome it would lock.
+  const wantedOdds = step ? step.progressChance : exact.odds * tierShare;
   const perSlot = targetWeight / pool.total * 100;
   const naive = 100 * (1 - Math.pow(1 - perSlot / 100, rolls));
   const cost = EnchantEngine.costFor(config, wantedOdds, artifact, config.dust);
@@ -2703,14 +2739,14 @@ function showAudit() {
   const heaviest = pool.mods.slice().sort((a, b) => pool.weights.get(b.id) - pool.weights.get(a.id)).slice(0, 8);
 
   $('auditResult').innerHTML = `
-    <p class="note">Scenario: <b>${html(config.desired)}</b> on a ${config.slots}-slot ${html(config.type.toLowerCase())} with <b>${html(artifact.name)}</b>${config.item ? ` (${html(config.item)})` : ''}.</p>
+    <p class="note">Scenario: <b>${hunted.map(tintedName).join(' or ')}</b> on a ${config.slots}-slot ${html(config.type.toLowerCase())} with <b>${html(artifact.name)}</b>${config.item ? ` (${html(config.item)})` : ''}.</p>
 
     <ol class="audit-steps">
       <li>
         <h3>Build the Eligible Pool</h3>
         <p>Start from the ${openPool.length} enchantments this ${html(config.type.toLowerCase())} can roll${config.item ? ' with the selected item' : ''}, then remove what the ${plural(config.locks.length, 'lock')} forbid.</p>
         <dl>
-          <dt>Labels carried by the locks</dt><dd>${labels.length ? `<span class="chips">${labels.map(label => `<i class="chip give">${html(label)}</i>`).join('')}</span>` : '<span class="muted">none</span>'}</dd>
+          <dt>Labels carried by the locks</dt><dd>${labels.length ? `<span class="chips">${labels.map(label => `<i class="chip one">${html(labelWord(label))}</i>`).join('')}</span>` : '<span class="muted">none</span>'}</dd>
           <dt>Removed by those Labels or already locked</dt><dd>${removed.length}</dd>
           <dt>Remaining candidates</dt><dd><b>${pool.mods.length}</b></dd>
         </dl>
@@ -2722,7 +2758,10 @@ function showAudit() {
         <p>Each candidate keeps its base weight unless the artifact multiplies it. An artifact states several rules and every one that matches applies in turn, so two matching rules compound rather than compete. The result is truncated to an integer, as the game does.</p>
         <dl>
           <dt>Total weight of the pool</dt><dd><b>${count(pool.total)}</b></dd>
-          <dt>${html(config.desired)}</dt><dd><b>${count(targetWeight)}</b>${targetWeight !== target.weight ? ` <span class="muted">(base ${count(target.weight)} × ${RealmI18n.number(targetWeight / target.weight, { maximumFractionDigits: 2 })})</span>` : ''}</dd>
+          ${hunted.map(name => {
+            const own = goalWeightIn(pool, name), mod = state.data.byName.get(name), from = mod ? mod.weight : own;
+            return `<dt>${tintedName(name)}</dt><dd><b>${count(own)}</b>${own !== from ? ` <span class="muted">(base ${count(from)} × ${RealmI18n.number(own / from, { maximumFractionDigits: 2 })})</span>` : ''}</dd>`;
+          }).join('')}
         </dl>
         <details><summary>Heaviest candidates in the pool</summary><table class="mini"><tbody>${heaviest.map(mod => `<tr><td>${html(mod.name)}</td><td class="num">${count(pool.weights.get(mod.id))}</td><td class="num muted">${RealmI18n.number(pool.weights.get(mod.id) / pool.total * 100, { maximumFractionDigits: 2 })}%</td></tr>`).join('')}</tbody></table></details>
       </li>
@@ -2739,6 +2778,7 @@ function showAudit() {
           <dt>Exact chance over ${plural(rolls, 'slot')}</dt><dd><b>${percent(exact.odds)}</b>${exact.exact === false ? ' <span class="muted">(sampled)</span>' : ''}</dd>
           <dt>Naive 1 − (1 − p)<sup>${rolls}</sup></dt><dd class="muted">${percent(naive)} — ${naive > exact.odds ? 'too optimistic' : 'too pessimistic'}, because the pool shrinks between slots</dd>
           <dt>Tree size</dt><dd class="muted">${count(exact.nodes)} states enumerated</dd>
+          ${step ? `<dt>Worth locking at this step</dt><dd><b>${percent(wantedOdds)}</b> <span class="muted">with the tiers you accept, and the pairs that come up together</span></dd>` : ''}
           ${tierShare !== 1 ? `<dt>In a tier you accept</dt><dd>× ${RealmI18n.number(tierShare, { maximumSignificantDigits: 4 })} = <b>${percent(wantedOdds)}</b></dd>` : ''}
         </dl>
       </li>
@@ -2747,8 +2787,8 @@ function showAudit() {
         <h3>Turn It Into Dust</h3>
         <p class="formula">
           one reroll = ${count((config.costs && config.costs[config.slots - 1]) || EnchantEngine.BASE_COSTS[config.slots])} base × 2<sup>${config.locks.length}</sup> = <b>${count(cost.perReroll)}</b> ${html(config.dust)}<br>
-          mean rerolls = 100 ÷ ${RealmI18n.number(wantedOdds, { maximumSignificantDigits: 4 })} = <b>${count(cost.rerolls)}</b><br>
-          expected total = ${count(cost.perReroll)} × ${count(cost.rerolls)}${artifact.cost.dust === config.dust ? ` + ${count(artifact.cost.value * Math.pow(2, config.locks.length))} × ${count(cost.rerolls)}` : ''} = <b>${count(cost.dust)}</b> ${html(config.dust)}
+          mean rerolls = 100 ÷ ${RealmI18n.number(wantedOdds, { maximumSignificantDigits: 4 })} = <b>${meanRerolls(cost.rerolls)}</b><br>
+          expected total = ${count(cost.perReroll)} × ${meanRerolls(cost.rerolls)}${artifact.cost.dust === config.dust ? ` + ${count(artifact.cost.value * Math.pow(2, config.locks.length))} × ${meanRerolls(cost.rerolls)}` : ''} = <b>${count(cost.dust)}</b> ${html(config.dust)}
         </p>
         <p class="note">Half of all players finish within ${count(cost.medianRerolls)} rerolls; the mean is higher than the median because the tail is long.${artifact.cost.dust !== 'na' && artifact.cost.dust !== config.dust ? ` This artifact also costs about ${count(cost.artifactDust)} ${html(artifact.cost.dust)} dust, billed separately.` : ''}</p>
       </li>
@@ -2771,32 +2811,11 @@ function showAudit() {
  * Build plan                                                          *
  * ------------------------------------------------------------------ */
 
-async function renderBuildPlan(config) {
-  const card = $('planCard');
-  const output = $('buildPlan');
-  const goals = [config.desired, ...config.goals].filter(Boolean);
-  if (goals.length < 2) return;
-
-  const planGeneration =
-    state.runId;
-
-  if (!output.textContent.trim()) output.innerHTML = '<p class="note">Solving the cheapest lock order…</p>';
-  await yieldToUi();
-
-  /*
-   * PERF/LIFECYCLE:
-   * Navigation and newer calculator runs are allowed to win while this task
-   * yields. Do not start a long synchronous probability walk afterwards.
-   */
-  if (
-    document.body.dataset.page !== 'enchant'
-    || state.runId !== planGeneration
-  ) {
-    // Left mid-way: the plan on screen is the previous one, and is owed again.
-    if (document.body.dataset.page !== 'enchant') state.calcStale = true;
-    return;
-  }
-
+/*
+ * What a plan may be searched over. `goals` is changed in place where an
+ * option of a choice has to be left out.
+ */
+function planInputs(goals) {
   // The plan may only use artifacts you said you would use. Unlike the single
   // target table, this is a constraint on the search: a cheaper order that
   // needs a card you do not have is not an answer.
@@ -2840,6 +2859,73 @@ async function renderBuildPlan(config) {
       }
     }
   }
+  return { artifacts, broughtIn, unreachable, setAside };
+}
+
+/*
+ * What a plan burns, as a shopping list: one line of sprites and numbers,
+ * the item's own dust first, then the other colours and the artifacts.
+ */
+function needsHtml(needs, rerolls, own) {
+  const tile = (art, value, name, hint) =>
+    `<span class="need" title="${html(hint)}">${art}<span><b>${value}</b><small>${html(name)}</small></span></span>`;
+  const dusts = [...needs.dust].sort((a, b) => (b[0] === own) - (a[0] === own) || b[1] - a[1]);
+  const used = [...needs.artifacts].sort((a, b) => b[1] - a[1]);
+  return dusts.map(([type, amount]) => tile(dustIcon(type), count(amount), `${type} dust`,
+    `${count(amount)} ${type} dust on average${type === own ? '' : ', for the artifacts'}`)).join('')
+    + used.map(([name, amount]) => tile(artifactIconHtml(name, ''), `×${artifactCount(amount)}`, name,
+      `About ${artifactCount(amount)} ${name}: a reroll does not always use one up`)).join('')
+    + tile('', count(rerolls), Math.round(rerolls) === 1 ? 'reroll' : 'rerolls', `${count(rerolls)} rerolls on average`);
+}
+const artifactCount = amount => count(Math.max(1, amount));
+
+/*
+ * Which of the wanted enchantments cannot go together: one that cannot be
+ * rolled at all here, else the first two that no order puts on the same item.
+ */
+function whatBlocks(config, goals, artifacts) {
+  const works = names => {
+    const plan = EnchantEngine.planGoals(state.data, Object.assign({}, config, { goalTiers: null, tiers: null }), names, { artifacts });
+    return Boolean(plan && plan.feasible);
+  };
+  const say = name => `<b>${tintedName(name)}</b>`;
+  const alone = goals.find(goal => !works([goal]));
+  if (alone) return `${say(alone)} cannot be rolled${config.locks.length ? ` beside ${config.locks.map(say).join(' and ')}` : ' on this item'}.`;
+  for (let one = 0; one < goals.length; one++) {
+    for (let other = one + 1; other < goals.length; other++) {
+      if (!works([goals[one], goals[other]])) return `${say(goals[one])} and ${say(goals[other])} never go on the same item: each refuses the other's Labels.`;
+    }
+  }
+  return `Any two of these can share an item, but no order brings all ${goals.length}.`;
+}
+
+async function renderBuildPlan(config) {
+  const card = $('planCard');
+  const output = $('buildPlan');
+  const goals = [config.desired, ...config.goals].filter(Boolean);
+  if (goals.length < 2) return;
+
+  const planGeneration =
+    state.runId;
+
+  if (!output.textContent.trim()) output.innerHTML = '<p class="note">Solving the cheapest lock order…</p>';
+  await yieldToUi();
+
+  /*
+   * PERF/LIFECYCLE:
+   * Navigation and newer calculator runs are allowed to win while this task
+   * yields. Do not start a long synchronous probability walk afterwards.
+   */
+  if (
+    document.body.dataset.page !== 'enchant'
+    || state.runId !== planGeneration
+  ) {
+    // Left mid-way: the plan on screen is the previous one, and is owed again.
+    if (document.body.dataset.page !== 'enchant') state.calcStale = true;
+    return;
+  }
+
+  const { artifacts, broughtIn, unreachable, setAside } = planInputs(goals);
   if (unreachable.length) {
     output.innerHTML = unreachable.map(one =>
       `<p class="note warn">${html(one.name)} only comes from the ${html(one.via)}, which you marked unavailable.</p>`).join('');
@@ -2875,14 +2961,17 @@ async function renderBuildPlan(config) {
   }
 
   if (!plan.feasible) {
-    output.innerHTML = plan && plan.reason === 'slots'
+    output.innerHTML = plan.reason === 'slots'
       ? '<p class="note warn">These enchantments need more slots than the item has.</p>'
-      : '<p class="note warn">No order can put all of these on the same item. At least one pair is mutually incompatible — open “Explain these odds” and compare their Labels against their Incompatible Labels.</p>';
+      : `<p class="note warn">${whatBlocks(config, goals, artifacts)}</p>`;
     return;
   }
+  state.lastPlan = plan;
 
   const dust = amount => `${dustIcon(config.dust)}${count(amount)}`;
-  const tiersByGoal = new Map(goals.map((goal, index) => [goal, config.goalTiers[index]]));
+  // What rolls is named by its own options: each is held to the tiers of its goal.
+  const tiersByGoal = new Map(goals.flatMap((goal, index) =>
+    [goal, ...EnchantEngine.membersOf(state.data, goal)].map(name => [name, config.goalTiers[index]])));
 
   const steps = plan.path.map((step, index) => {
     const sameDustArtifact = step.artifactCharge > 0
@@ -2896,15 +2985,10 @@ async function renderBuildPlan(config) {
     const stepRerolls = 100 / step.progressChance;
     const stepDust = primaryAttempt * stepRerolls;
 
-    // The figure is always the primary dust. An artifact paid in the same dust
-    // is folded into it; one paid in another dust is shown beside it, and
-    // plainly not counted.
-    let artifactCost = '';
-    if (step.artifactCharge > 0) {
-      artifactCost = sameDustArtifact
-        ? `<span class="plan-side">(${count(step.perReroll)} reroll + ${count(step.artifactCharge)} artifact)</span>`
-        : `<span class="plan-side">+ ${dustIcon(step.artifactDustType)}${count(step.artifactCharge)} ${html(step.artifactDustType)} artifact, not counted</span>`;
-    }
+    // The item's own dust leads; an artifact paid in the same dust is folded
+    // into it, one paid in another colour has its own figure beside it.
+    const otherDust = step.artifactCharge > 0 && !sameDustArtifact;
+    const uses = stepRerolls * (step.artifact.consumeProb || 0);
 
     // Combined wanted-enchantment outcomes are handled by the planner but not
     // listed here: the useful player instruction is what to do when one wanted
@@ -2919,7 +3003,7 @@ async function renderBuildPlan(config) {
       const mod = !reroll && state.data.byName.get(name);
       return `
         <div class="plan-action-row">
-          <span class="plan-action-name">${mod ? enchantIconHtml(mod, 'inline-icon') : ''}<span>${wantedName(name, tiersByGoal.get(name))}${reroll ? '<i> alone</i>' : ''}</span></span>
+          <span class="plan-action-name">${mod ? enchantIconHtml(mod, 'inline-icon') : ''}<span>${wantedName(name, tiersByGoal.get(name) || tiersByGoal.get(EnchantEngine.membersOf(state.data, name)[0]))}${reroll ? '<i> alone</i>' : ''}</span></span>
           <span class="plan-action-chance">${percent(decision.chance)}</span>
         </div>`;
     };
@@ -2955,20 +3039,22 @@ async function renderBuildPlan(config) {
             <div class="plan-target">
               ${artifactIconHtml(step.artifact.name, '')}
               <span>${html(step.artifact.name)}</span>
+              ${uses ? `<b class="plan-uses" title="${html(`About ${artifactCount(uses)} for this step: a reroll does not always use one up`)}">×${artifactCount(uses)}</b>` : ''}
               ${artifactKind(step.artifact) !== 'none'
                 ? `<button type="button" class="plan-dismiss" data-blacklist-artifact="${html(step.artifact.name)}">I don't have this</button>`
                 : ''}
             </div>
           </div>
-          <div class="plan-finish">
-            <b>${dust(stepDust)}</b>
-            <small>expected ${html(config.dust)} for this step · ~${count(stepRerolls)} reroll${Math.round(stepRerolls) === 1 ? '' : 's'}</small>
+          <div class="plan-finish" title="On average, for this step alone">
+            <span><b>${dust(stepDust)}</b>${otherDust ? `<b class="is-other">${dustIcon(step.artifactDustType)}${count(step.artifactCharge * stepRerolls)}</b>` : ''}</span>
+            <small>${count(stepRerolls)} reroll${Math.round(stepRerolls) === 1 ? '' : 's'}</small>
           </div>
         </div>
 
         <div class="plan-meta">
-          <span><b>${percent(step.progressChance)}</b> chance of useful progress</span>
-          <span><b>${dust(primaryAttempt)}</b> fixed per reroll ${artifactCost}</span>
+          <span><b>${percent(step.progressChance)}</b> to lock something
+            <button type="button" class="plan-dismiss plan-why" data-why="${index}" aria-expanded="false" aria-controls="auditCard" aria-label="Why ${percent(step.progressChance)} at step ${index + 1}">Why</button></span>
+          <span><b>${dust(primaryAttempt)}</b>${otherDust ? `<b>${dustIcon(step.artifactDustType)}${count(step.artifactCharge)}</b>` : ''} a reroll</span>
         </div>
 
         ${policy}
@@ -2977,10 +3063,7 @@ async function renderBuildPlan(config) {
 
 
   output.innerHTML = `
-    <div class="plan-total">
-      <span class="figure strong"><b>${dust(plan.dust)}</b><small>expected ${html(config.dust)} dust for all ${plural(goals.length, 'enchantment')}</small></span>
-      <span class="figure"><b>${count(plan.rerolls)}</b><small>rerolls in total</small></span>
-    </div>
+    <div class="plan-total" role="group" aria-label="What the whole plan takes, on average">${needsHtml(plan.needs, plan.rerolls, config.dust)}</div>
     ${setAside.length ? `<p class="note">Left out of ${setAside.length === 1 ? 'its choice' : 'their choices'}: ${setAside.map(one =>
       `${tintedName(one.name)}, which only comes from the ${html(one.via)}`).join('; ')}, marked unavailable.</p>` : ''}
     ${broughtIn.length ? `<p class="note">Engravings are off, but ${broughtIn.map(html).join(', ')} ${broughtIn.length === 1 ? 'was' : 'were'}
@@ -3134,7 +3217,7 @@ async function runCalculation() {
   const multi = goalCount(config) > 1;
   if (!multi) renderResults(rows, config);
   renderSummary(rows, config);
-  $('auditCard').hidden = true;
+  hideAudit();
   await renderBuildPlan(config);
   if (state.runId !== generation) return;
 
@@ -3420,7 +3503,11 @@ function bind() {
   });
   $('buildPlan').addEventListener('click', event => {
     const button = event.target.closest('[data-blacklist-artifact]');
-    if (button) markArtifact(button.dataset.blacklistArtifact, true);
+    if (button) { markArtifact(button.dataset.blacklistArtifact, true); return; }
+    const why = event.target.closest('[data-why]');
+    if (!why) return;
+    const step = Number(why.dataset.why);
+    if (!$('auditCard').hidden && state.auditStep === step) hideAudit(); else showAudit(step);
   });
 
   $('summary').addEventListener('click', event => {
@@ -3564,6 +3651,25 @@ function saveSetup() {
   renderTabs();
 }
 
+/* The four slots a saved setup describes. */
+function slotsOf(saved) {
+  // One list of tiers used to stand for every slot (saved.tiers); a slot that
+  // says nothing of its own still follows it.
+  const everySlot = cleanTiers(saved.tiers);
+  return [0, 1, 2, 3].map(index => {
+    const entry = Array.isArray(saved.slots) ? saved.slots[index] : null;
+    // A choice of several is saved by its spelling and made again from it.
+    const name = entry && EnchantEngine.resolveGoal(state.data, entry.name);
+    if (!name) return { name: '', locked: false, tiers: null };
+    const mod = state.data.byName.get(name);
+    return {
+      name,
+      locked: Boolean(entry.locked) && !(mod && mod.choice),
+      tiers: Array.isArray(entry.tiers) ? cleanTiers(entry.tiers) : everySlot
+    };
+  });
+}
+
 function applySetup(saved) {
   if (!saved || typeof saved !== 'object') saved = {};
   $('rarity').value = saved.rarity || '';
@@ -3575,21 +3681,7 @@ function applySetup(saved) {
   for (const box of document.querySelectorAll('#subtypePanel input')) {
     box.checked = base.includes(box.value) || (typeof subtypes.includes === 'function' && subtypes.includes(box.value));
   }
-  // One list of tiers used to stand for every slot (saved.tiers); a slot that
-  // says nothing of its own still follows it.
-  const everySlot = cleanTiers(saved.tiers);
-  state.slots.forEach(slot => { slot.name = ''; slot.locked = false; slot.tiers = null; });
-  if (Array.isArray(saved.slots)) {
-    saved.slots.slice(0, 4).forEach((entry, index) => {
-      // A choice of several is saved by its spelling and made again from it.
-      const name = entry && EnchantEngine.resolveGoal(state.data, entry.name);
-      if (!name) return;
-      const mod = state.data.byName.get(name);
-      state.slots[index].name = name;
-      state.slots[index].locked = Boolean(entry.locked) && !(mod && mod.choice);
-      state.slots[index].tiers = Array.isArray(entry.tiers) ? cleanTiers(entry.tiers) : everySlot;
-    });
-  }
+  slotsOf(saved).forEach((slot, index) => Object.assign(state.slots[index], slot));
   state.lastCardItem = saved.item || '';
   state.itemOptimizeGoal =
     ITEM_OPTIMIZER_GOALS.some(
