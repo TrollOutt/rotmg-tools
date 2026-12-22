@@ -478,10 +478,13 @@ var PetFame = (function () {
    * scrolling: its name and level on one line, then its numbers two to a row, each as what it is
    * at your level, and what it will be at level 100.
    */
+  // HP and MP wear their colours wherever this page names them.
+  const HP = '#58cfda', MP = '#f4d24c';
+  const unit = u => (u === 'HP' || u === 'MP' ? '<span style="color:' + (u === 'HP' ? HP : MP) + '">' + u + '</span>' : u);
   function renderEffects(h) {
     put($('pfEff'), S.abil.map((a, n) => {
       const l = h.lv[n], e = PE.effect(a, Math.max(1, l)), m = PE.effect(a, 100);
-      const v = (x, lv) => (lv ? PE.num(x.value, x.digits) + (x.unit ? ' ' + x.unit : '') : '—');
+      const v = (x, lv) => (lv ? PE.num(x.value, x.digits) + (x.unit ? ' ' + unit(x.unit) : '') : '—');
       const head = '<span style="color:' + PE.SLOT_COLOR[n] + '">' + ORD[n] + '</span> ' + a + '<em>' + (l ? 'level ' + l : 'opens at ' + PE.RARITY[PE.UNLOCK[n]]) + '</em>';
       const cells = e.map((x, i) => '<div><span>' + x.label + (x.mapped ? '' : ' <span class="ap">≈</span>') + '</span><b>' + v(x, l) + '</b><i>→ ' + v(m[i], 1) + '</i></div>').join('');
       return '<div style="--c:' + PE.SLOT_COLOR[n] + '" class="' + (l ? '' : 'off') + '"><h3>' + head + '</h3><div class="st">' + cells + '</div></div>';
@@ -589,13 +592,13 @@ var PetFame = (function () {
   function summary(a, l) {
     const e = PE.EFFECT[a], s = label => stat(a, l, label), n = (v, d) => PE.num(v, d === undefined ? 1 : d);
     switch (e.fx) {
-      case 'heal': return a + ' ' + l + ': ' + n(s('Heals'), 0) + ' HP every ' + n(s('Every'), 2) + ' s';
-      case 'mana': return a + ' ' + l + ': ' + n(s('Restores'), 0) + ' MP every ' + n(s('Every'), 2) + ' s';
-      case 'shoot': return a + ' ' + l + ': ' + n(s('Damage'), 0) + ' every ' + n(s('Every'), 2) + ' s within ' + n(s('Range')) + ' tiles';
-      case 'zap': return a + ' ' + l + ': ' + n(s('Damage'), 0) + ' every ' + n(s('Zaps every'), 2) + ' s to what touches it';
-      case 'decoy': return a + ' ' + l + ': lures ' + n(s('Lures for')) + ' s, every ' + n(s('Cooldown')) + ' s';
-      case 'savage': return a + ' ' + l + ': charges ' + n(s('Charges up to')) + ' tiles every ' + n(s('Every')) + ' s';
-      case 'fury': return a + ' ' + l + ': up to ' + n(s('Blast up to'), 0) + ' after ' + n(s('Full charge in')) + ' s still';
+      case 'heal': return n(s('Heals'), 0) + ' ' + unit('HP') + ' every ' + n(s('Every'), 2) + ' s';
+      case 'mana': return n(s('Restores'), 0) + ' ' + unit('MP') + ' every ' + n(s('Every'), 2) + ' s';
+      case 'shoot': return n(s('Damage'), 0) + ' every ' + n(s('Every'), 2) + ' s within ' + n(s('Range')) + ' tiles';
+      case 'zap': return n(s('Damage'), 0) + ' every ' + n(s('Zaps every'), 2) + ' s to what touches it';
+      case 'decoy': return 'lures ' + n(s('Lures for')) + ' s, every ' + n(s('Cooldown')) + ' s';
+      case 'savage': return 'charges ' + n(s('Charges up to')) + ' tiles every ' + n(s('Every')) + ' s';
+      case 'fury': return 'up to ' + n(s('Blast up to'), 0) + ' after ' + n(s('Full charge in')) + ' s still';
     }
   }
   const txt = (x, y, text, color, life) => Y.fx.push({ k: 'text', x: x + (Math.random() - .5) * TILE * .7, y, text, color, t: 0, life: life || .9 });
@@ -608,7 +611,7 @@ var PetFame = (function () {
     const dist = Math.hypot(d.x - p.x, d.y - p.y) / TILE;
     const face = () => { p.face = d.x >= p.x ? 1 : -1; p.act = .3; };
     if (e.fx === 'heal' || e.fx === 'mana') {
-      const c = e.fx === 'heal' ? '#7dff7a' : '#6fb8ff';
+      const c = e.fx === 'heal' ? HP : MP;
       Y.fx.push({ k: 'text', x: pl.x + (e.fx === 'mana' ? TILE * .9 : -TILE * .3), y: pl.y - TILE * (e.fx === 'mana' ? 1.5 : 1.9), text: '+' + Math.round(s(e.fx === 'heal' ? 'Heals' : 'Restores')), color: c, t: 0, life: 1 });
       ring(pl.x, pl.y - TILE * .5, 2, TILE * .9, c, .5);
     } else if (e.fx === 'shoot') {
@@ -671,7 +674,7 @@ var PetFame = (function () {
         const k = petScale(p, AH * .5);
         ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(AW / 2, AH * .82, body(p) * k * .45, 3, 0, 0, 7); ctx.fill();
         drawPet(ctx, p, fr[Math.floor(Y.t * (act === 2 ? 4 : 6)) % fr.length], AW / 2, AH * .82, k, false);
-        $('pfArenaTag').textContent = fr.length + ' ' + S.mode + ' frame' + (fr.length > 1 ? 's' : '') + ', as the client stores them';
+        put($('pfArenaTag'), '<span>' + fr.length + ' ' + S.mode + ' frame' + (fr.length > 1 ? 's' : '') + '</span>');
       } else yard(dt);
       pads.forEach((c, k) => {
         // Unknown looks take turns, one every 1.6 seconds, and the badge says which one is showing.
@@ -765,8 +768,7 @@ var PetFame = (function () {
       if (f.k === 'ring') { ctx.globalAlpha = 1 - t; ctx.strokeStyle = f.color; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(f.x, f.y, f.r0 + (f.r1 - f.r0) * Math.min(1, t * 2), 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
       if (f.k === 'shot') { ctx.fillStyle = '#ffe08a'; ctx.fillRect(f.x + (f.tx - f.x) * t - 2, f.y + (f.ty - f.y) * t - 2, 4, 4); if (f.t + dt >= f.life) hit(f.dmg); }
     });
-    const tag = S.abil.map((ab, n) => lv[n] ? summary(ab, lv[n]) : null).filter(Boolean).join('   ·   ');
-    if ($('pfArenaTag').textContent !== tag) $('pfArenaTag').textContent = tag;
+    put($('pfArenaTag'), S.abil.map((ab, n) => lv[n] ? '<span><b style="color:' + PE.SLOT_COLOR[n] + '">' + ab + ' ' + lv[n] + '</b> ' + summary(ab, lv[n]) + '</span>' : '').join(''));
   }
 
   /* ---------- the cheapest Legendary ---------- */
