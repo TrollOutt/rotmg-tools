@@ -162,7 +162,7 @@ const STAT_OF_WORD = new Map(Object.entries(STAT_SPELLINGS)
 // Full words in any case ("+3 attack"); abbreviations only as the client
 // writes them, so a stray "def" is never taken for a stat.
 const STAT_WORD = new RegExp(`\\b(${Object.values(STAT_SPELLINGS).flat().join('|')})\\b`, 'gi');
-const STAT_ABBREVIATIONS = new Set(['HP', 'hp', 'MP', 'mp', 'Att', 'Def', 'Dex', 'ATT', 'DEF', 'SPD', 'DEX', 'VIT', 'WIS']);
+const STAT_ABBREVIATIONS = new Set(['HP', 'Hp', 'hp', 'MP', 'Mp', 'mp', 'Att', 'Def', 'Dex', 'ATT', 'DEF', 'SPD', 'DEX', 'VIT', 'WIS']);
 const statOfWord = word => word.length > 3 || STAT_ABBREVIATIONS.has(word) ? STAT_OF_WORD.get(word.toLowerCase()) || '' : '';
 function tintedName(name) {
   return html(name).replace(STAT_WORD, word => {
@@ -509,7 +509,7 @@ function tierFigures(name) {
     const next = /^\s*([A-Za-z]+)/.exec(after);
     const stat = (next && !/^\s*%/.test(after) && statOfWord(next[1]))
       || [...before.matchAll(/[A-Za-z]+/g)].map(one => statOfWord(one[0])).filter(Boolean).pop() || '';
-    const unit = /^%/.test(after) ? '%' : /^\/s/.test(after) ? '/s' : '';
+    const unit = /^%/.test(after) ? '%' : /^\/s/.test(after) ? '/s' : /^ seconds/.test(after) ? 's' : '';
     return { text: (/decreas|reduc/i.test(before) ? '−' : '+') + parts[at] + unit, stat };
   }));
 }
@@ -1480,7 +1480,7 @@ function drawSlots() {
     const optionName = name => (many && gains.size === 1 ? tintedName(name.replace(/^.+? -(.+) Tradeoff$/, '−$1')) : optionChipHtml(name));
     const orChips = many ? `
         <div class="slot-or" role="group" aria-label="Accepted in slot ${index}">
-          <span class="or-lead">Any of</span>${members.map(name => `<span class="or-chip" title="${html(name)}">${optionName(name)}<button type="button" data-drop-member="${index}" data-member="${html(name)}" aria-label="Stop accepting ${html(name)}">×</button></span>`).join('')}
+          <span class="or-lead">Any of</span>${members.map(name => `<span class="or-chip" title="${html(name)}"><span>${optionName(name)}</span><button type="button" data-drop-member="${index}" data-member="${html(name)}" aria-label="Stop accepting ${html(name)}">×</button></span>`).join('')}
         </div>` : '';
     card.innerHTML = `
       <div class="slot-index">${index}</div>
