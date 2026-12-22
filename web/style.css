@@ -15,7 +15,7 @@
   --line-soft: #292436;
   --text: #ece7dc;        /* warm, the way the game's text reads */
   --muted: #a59db2;
-  --dim: #6f6881;
+  --dim: #948da7;
 
   /* Rarity tiers, exactly as the game draws their frames. */
   --uncommon: #5ac45a;
@@ -631,8 +631,7 @@ select option { background: var(--panel); color: var(--text); }
 .tab:hover { color: var(--text); background: rgb(var(--panel-2-rgb) / .7); }
 .tab.active {
   color: var(--text); background: rgb(var(--panel-rgb) / .9);
-  border-color: var(--line); border-bottom-color: transparent;
-  box-shadow: inset 0 2px 0 var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent); border-bottom-color: transparent;
 }
 .tab-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab-close { color: var(--dim); font-size: 15px; line-height: 1; padding: 0 2px; border-radius: 4px; flex: none; }
@@ -661,7 +660,6 @@ select option { background: var(--panel); color: var(--text); }
   background: color-mix(in srgb, var(--g) 7%, transparent);
 }
 .tab-group .tab { max-width: 200px; }
-.tab-group .tab.active { box-shadow: inset 0 2px 0 var(--g); }
 /* Folded, it is the chip and nothing under it. */
 .tab-group.is-collapsed { padding-bottom: 3px; border-bottom: 1px solid color-mix(in srgb, var(--g) 40%, transparent);
   border-radius: var(--radius-sm); align-self: center; }
@@ -3605,7 +3603,7 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .chip.is-ut { background: rgba(240, 216, 150, .14); color: #f0d896; border-color: rgba(240, 216, 150, .3); }
 .chip.is-set { background: rgba(178, 132, 226, .14); color: #cbaaf0; border-color: rgba(178, 132, 226, .3); }
 .chip.is-pierce { background: rgba(255, 69, 66, .12); color: #ff9d95; border-color: rgba(255, 69, 66, .24); }
-.chip.is-mp { background: rgba(95, 143, 217, .14); color: #8fb4ec; border-color: rgba(95, 143, 217, .3); }
+.chip.is-mp { background: rgba(244, 210, 76, .1); color: #f4d24c; border-color: rgba(244, 210, 76, .3); }
 .tc-item-name {
   font-size: 14px; color: var(--text); white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis;
@@ -6603,7 +6601,7 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
 :root[data-theme="light"] .base-fame {
   --bg: #0d0c13; --bg-2: #13121b; --panel: #1a1824; --panel-2: #262233;
   --line: #3a334b; --line-soft: #292436;
-  --text: #ece7dc; --muted: #a59db2; --dim: #6f6881;
+  --text: #ece7dc; --muted: #a59db2; --dim: #948da7;
   --uncommon: #5ac45a; --rare: #168cc7; --legendary: #ca7aff; --divine: #ffd026;
   --accent: #79c5e8; --accent-deep: #168cc7; --locked: #ffd026;
   --locked-soft: rgba(255, 208, 38, .11); --wanted: #8fe07a;
@@ -6711,7 +6709,7 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
 :root[data-theme="light"] body[data-ring="wheel"] .ring-art-pic { filter: drop-shadow(0 1px 3px rgb(70 56 90 / .35)); }
 :root[data-theme="light"] .news-bell { background: rgb(245 243 240 / .5); border-color: rgba(176, 120, 20, .45); }
 :root[data-theme="light"] .news-bell:hover { background: rgb(244 238 226 / .94); border-color: rgba(176, 120, 20, .75); }
-:root[data-theme="light"] #pageHome .home-head .seen { --text: #ece7dc; --muted: #a59db2; --dim: #6f6881; color: #a59db2; }
+:root[data-theme="light"] #pageHome .home-head .seen { --text: #ece7dc; --muted: #a59db2; --dim: #948da7; color: #a59db2; }
 /* The sheet a pressed band grows into is the night the module opens onto, so
    it is the night in either theme: a fade to black, never to white. */
 :root[data-theme="light"] .ring-sheet path { fill: #0d0c13; }
@@ -7406,9 +7404,9 @@ body { --s-hi: var(--ui-hi, 121 197 232); --s-lo: var(--ui-lo, 63 127 163); --s-
 }
 .tab:hover { border-color: rgb(var(--s-hi) / .6); border-bottom-color: transparent; background: linear-gradient(rgb(var(--s-glow) / .1), transparent 70%), rgb(0 0 0 / .32); }
 .tab.active, .tab.is-active {
-  color: var(--text); border-color: rgb(var(--s-lo) / .85); border-bottom-color: transparent;
-  background: linear-gradient(rgb(var(--s-glow) / .16), transparent 80%), rgb(0 0 0 / .4);
-  box-shadow: inset 0 2px 0 rgb(var(--s-hi)), 0 -4px 14px rgb(var(--s-glow) / .12);
+  color: var(--title); border-color: rgb(var(--s-hi) / .85); border-bottom-color: transparent;
+  background: linear-gradient(rgb(var(--s-glow) / .24), transparent 90%), rgb(0 0 0 / .4);
+  box-shadow: 0 -4px 14px rgb(var(--s-glow) / .16);
 }
 .tab-add, .tab-new {
   color: rgb(var(--s-hi)); background: rgb(var(--s-hi) / .1); border: 1px solid rgb(var(--s-hi) / .45);
@@ -7463,9 +7461,9 @@ body { --s-hi: var(--ui-hi, 121 197 232); --s-lo: var(--ui-lo, 63 127 163); --s-
 }
 .tab-group .tab:hover { border-color: color-mix(in srgb, var(--g) 75%, transparent); border-bottom-color: transparent; }
 .tab-group .tab.active {
-  border-color: color-mix(in srgb, var(--g) 80%, transparent); border-bottom-color: transparent;
-  background: linear-gradient(color-mix(in srgb, var(--g) 18%, transparent), transparent 80%), rgb(0 0 0 / .4);
-  box-shadow: inset 0 2px 0 var(--g), 0 -4px 14px color-mix(in srgb, var(--g) 15%, transparent);
+  border-color: var(--g); border-bottom-color: transparent;
+  background: linear-gradient(color-mix(in srgb, var(--g) 26%, transparent), transparent 90%), rgb(0 0 0 / .4);
+  box-shadow: 0 -4px 14px color-mix(in srgb, var(--g) 18%, transparent);
 }
 
 /*
