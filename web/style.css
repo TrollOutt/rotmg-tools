@@ -663,8 +663,12 @@ select option { background: var(--panel); color: var(--text); }
   background: rgb(var(--bg-2-rgb) / .98); border: 1px solid var(--line); border-radius: var(--radius-sm);
   box-shadow: 0 10px 28px rgb(var(--shade) / calc(.45 * var(--shade-k)));
 }
-/* A build of four never runs off a phone: its tabs take the next line. */
-@media (max-width: 760px) { #tabBar .tab-group { flex-wrap: wrap; max-width: 100%; box-sizing: border-box; } }
+/* A build of four never runs off a narrow window: its tabs take the next line, two to a line on a phone. */
+@media (max-width: 1040px) { #tabBar .tab-group { flex-wrap: wrap; max-width: 100%; box-sizing: border-box; } }
+@media (max-width: 560px) {
+  #tabBar .tab-group .tab { flex: 1 1 calc(50% - 8px); min-width: 0; max-width: none; box-sizing: border-box; padding-left: 8px; padding-right: 8px; }
+  #tabBar .tab-group .tab-label { flex: 1; text-align: left; }
+}
 /* The price of the whole build, under its group. */
 .tab-group-sum {
   display: inline-flex; align-items: center; flex: none; cursor: pointer; font: inherit; color: inherit;

@@ -280,6 +280,7 @@ html[data-ui-theme="slate"] .tab-group {
   padding: 3px; align-items: center;
 }
 html[data-ui-theme="slate"] .tab-group.is-collapsed { border-radius: 999px; }
+@media (max-width: 1040px) { html[data-ui-theme="slate"] #tabBar .tab-group:not(.is-collapsed) { border-radius: 18px; } }
 
 /* ---- somewhere to type: the raised fill, a hairline, a ring when it has the cursor ---- */
 html[data-ui-theme="slate"] :is(.field-control, .ixb-find, .pn-find, .fame-sort),
