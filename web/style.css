@@ -978,7 +978,7 @@ select option { background: var(--panel); color: var(--text); }
 /* The four tiers of a wanted enchantment: press the lowest one you would keep. */
 .tier-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .tier-key {
-  display: grid; gap: 1px; padding: 3px 7px 4px; font: inherit; text-align: left; line-height: 1.25; color: var(--text);
+  display: grid; gap: 1px; align-content: start; min-width: 0; padding: 3px 7px 4px; font: inherit; text-align: left; line-height: 1.25; color: var(--text);
   background: rgb(var(--bg-2-rgb) / .8); border: 1px solid var(--line); border-radius: 7px; cursor: pointer;
 }
 .tier-key:hover { border-color: var(--accent); }
@@ -988,7 +988,7 @@ select option { background: var(--panel); color: var(--text); }
 .tier-top { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
 .tier-top b { font-size: 12px; font-weight: 700; }
 .tier-top small { font-size: 10.5px; color: var(--dim); font-variant-numeric: tabular-nums; }
-.tier-worth { display: flex; gap: 6px; font-size: 12.5px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tier-worth { display: flex; flex-wrap: wrap; gap: 0 6px; font-size: 12.5px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tier-worth i { font-style: normal; }
 .tier-mark { font-style: normal; font-weight: 700; color: var(--title); }
 .chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
@@ -1751,6 +1751,8 @@ table.mini td { padding: 3px 8px; border: 0; }
 .picker-kinds .filter-chip { font-size: 12px; padding: 3px 8px; }
 /* The stats, after Awoken and Unique: each name in its stat colour. */
 .picker-kinds-gap { width: 1px; align-self: stretch; margin: 2px 4px; background: var(--line-soft); }
+/* Where the filters wrap the line parts nothing. */
+@media (max-width: 560px) { .picker-kinds-gap { display: none; } }
 .stat-chip b { color: var(--dim); }
 /* The filters over the items, in the picker and over the wall. */
 .item-filters { display: contents; }
