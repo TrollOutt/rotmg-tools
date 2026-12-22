@@ -72,6 +72,11 @@ async function run() {
   assert(asked('ut').rows.every(r => tierIs(r, 'UT')), '"ut" is a tier, not three letters inside Brute');
   assert.equal(asked('wizard').rows[0].id, 'class:Wizard', 'a class alone is still a name');
   assert.equal(asked('wizrad').rows[0].id, 'class:Wizard', 'two letters swapped');
+  assert.deepEqual(asked('/crown!').rows.map(r => r.id), crown.map(r => r.id), 'a stray sign does not bring the near-spellings back');
+  const crate = asked('st wizard').rows;
+  assert(api.IX.isGear(crate[0]) && crate.some(r => /Crate/.test(r.name)), 'what a class wears comes before the crate that names it: ' + crate[0].id);
+  const stars = asked('ninja star');
+  assert(stars.rows.length > 10 && stars.rows.every(r => api.IX.isGear(r) && r.slot === 25), '"star" is what a ninja throws');
   const none = asked('t99 ring');
   assert(!none.rows.length || none.rows.every(r => /ring/i.test(r.name)), 'no tier of that number');
   assert(asked('zzzzqqq').rows.length === 0 && asked('zzzzqqq').near.length === 0, 'nothing near a word that looks like none');

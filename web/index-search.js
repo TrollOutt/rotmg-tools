@@ -215,7 +215,9 @@ var IndexSearch = (function () {
         if (begun.length) named = begun;
       }
       const loose = typed.filter(w => !STOP.has(w));
-      if (named.some(h => h[0] < 30)) named = named.filter(h => h[0] < 40 || loose.every(w => plainWords(h[2]).some(nw => wordBegins(w, nw))));
+      /** @param {R} r */
+      const holds = r => loose.every(w => plainWords(r).some(nw => wordBegins(w, nw)));
+      if (named.some(h => h[0] < 30 || (h[0] >= 40 && holds(h[2])))) named = named.filter(h => h[0] < 40 || holds(h[2]));
       const words = deps.getNarrows ? deps.getNarrows() : new Map();
       let narrows = /** @type {IndexSearchNarrow<R>[]} */ (typed.map(w => words.get(w) || words.get(w.replace(/s$/, ''))).filter(Boolean));
       if (!narrows.some(n => n.sort !== 'class')) narrows = [];
@@ -229,7 +231,10 @@ var IndexSearch = (function () {
         // A tier is a name only where the name holds that very word (St. Abraham's Wand), not wherever "st" begins one.
         const ranks = typed.filter(w => (words.get(w) || {}).sort === 'tier');
         const exact = named.filter(h => h[0] < 30 && ranks.every(w => plain(nameOf(h[2])).split(' ').includes(w))).map(h => h[2]);
-        if (held.length || exact.length) return { hits: [...new Set([...exact, ...held])].slice(0, limit), narrows: held.length ? [...new Set(narrows)] : [], near: [] };
+        // What holds the words in its name and only lies in a bag (Mystery Wizard ST Crate) comes after what is worn.
+        /** @param {R} r */
+        const bagged = r => r.kind === 'item' && weight(r) >= 3;
+        if (held.length || exact.length) return { hits: [...new Set([...exact.filter(r => !bagged(r)), ...held, ...exact.filter(bagged)])].slice(0, limit), narrows: held.length ? [...new Set(narrows)] : [], near: [] };
       }
       const hits = named.slice(0, limit).map(h => h[2]);
       return { hits, narrows: [], near: hits.length ? [] : nearest(typed) };

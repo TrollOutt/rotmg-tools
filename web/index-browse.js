@@ -356,7 +356,7 @@
       const one = { say, sort: 'slot', id: slot, test: gear(r => String(r.slot) === slot) };
       out.set(say.toLowerCase().split(' ')[0], one);
     }
-    for (const [other, word] of [['staves', 'staff'], ['helmet', 'helm']]) if (out.has(word)) out.set(other, out.get(word));
+    for (const [other, word] of [['staves', 'staff'], ['helmet', 'helm'], ['star', 'shuriken']]) if (out.has(word)) out.set(other, out.get(word));
     for (const [hand, words] of [['weapon', ['weapon']], ['ability', ['ability', 'abilities']], ['armor', ['armor', 'armour']]]) {
       const one = { say: HAND_SAY[hand], sort: 'hand', id: hand, test: gear(r => r.hand === hand) };
       for (const w of words) out.set(w, one);
