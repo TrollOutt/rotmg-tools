@@ -10,8 +10,9 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
  if(k==='f11'){e.preventDefault();if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();return}
  if(scene==='menu'){const at=e.target instanceof Element?e.target:document.body,own=at.closest('input,select,button,a,summary');
   if($('dialog[open]'))return;
-  if(k==='escape'){if(drawer)openDrawer('');else if(OVER_SITE)closeLayer();return}
-  if(k==='k'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!at.matches('input:not([type=range],[type=checkbox])')){openDrawer(drawer==='keys'?'':'keys');return}
+  const types=at.matches('input:not([type=range],[type=checkbox])');
+  if(k==='escape'){if(types)at.blur();else if(drawer)openDrawer('');else if(OVER_SITE)closeLayer();return}
+  if(k==='k'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!types){openDrawer(drawer==='keys'?'':'keys');return}
   // Enter starts, but from a control it does what the control does; on the choice already taken there is nothing left to do but start.
   if(k==='enter'&&!e.repeat&&(!own||own.getAttribute('aria-checked')==='true'&&!own.closest('.pop'))){e.preventDefault();startGame()}return}
  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();

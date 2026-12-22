@@ -80,6 +80,18 @@ assert.deepEqual(followed(false, '#characters'), { stopped: false, behind: '#new
 const siteLinks = ['page.html', 'ui.html', 'ui_gear.js', 'ui_code.js'].map(file => read('web/training/' + file)).join('\n').match(/<a[^>]*href="\.\.\/#[^>]*>/g);
 assert(siteLinks.length >= 2 && siteLinks.every(link => /\sdata-site[\s>]/.test(link)), 'every link to the site is one of those');
 
+// Escape in the lobby puts away one thing at a time: the field being typed in, the open list, then the layer.
+{
+  const loop = read('web/training/loop.js'), did = [];
+  const at = kind => ({ blur: () => did.push('field'), closest: () => null, matches: () => kind === 'field' });
+  class Element { static [Symbol.hasInstance]() { return true; } }
+  const self = { Element, scene: 'menu', drawer: 'keys', OVER_SITE: true, $: () => null, openDrawer: name => { did.push('list'); self.drawer = name; },
+    closeLayer: () => did.push('layer'), addEventListener: (type, run) => { self.press = run; } };
+  vm.runInContext(loop.slice(loop.indexOf("addEventListener('keydown'"), loop.indexOf("addEventListener('keyup'")), vm.createContext(self));
+  for (const kind of ['field', 'page', 'page']) self.press({ key: 'Escape', target: at(kind), preventDefault() {} });
+  assert.deepEqual(did, ['field', 'list', 'layer']);
+}
+
 // Build the independent page without docs/ or game-client dependencies.
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'rotmg-training-test-'));
 try {
