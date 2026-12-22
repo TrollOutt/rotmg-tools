@@ -166,6 +166,9 @@ for (const [hp, loseAt] of [[700, 0], [710, 0], [1420, 0], [1980, 0], [800, .2],
   const fight = new Game(42, { ...limited.run('recordOptions()') });
   assert.equal(limited.run('outAt()'), Math.round(fight.maxHp * .2), 'the limit is a share of the boosted maximum, as in the fight');
 }
+// A class's frames are padded to the right: its figure alone stands on the stone and in its tile. A skin's are its own size.
+const pictured = migrated.run("[figure({s:'theory',f:[[304,829,16,8]]}),figure({s:'skins',f:[[0,0,32,16]]}),figure(null)]");
+assert.deepEqual(JSON.parse(JSON.stringify(pictured)), [{ s: 'theory', f: [[304, 829, 8, 8]] }, { s: 'skins', f: [[0, 0, 32, 16]] }, null]);
 const invalid = settings({ classId: 'unavailable', equipment: all });
 assert.equal(invalid.ctx.setup.classId, ''); assert.equal(Object.keys(invalid.ctx.setup.swaps).length, 0);
 const persisted = settings({ classId: options.classId, swaps: all }, 'v3');

@@ -10,16 +10,18 @@ const tint=text=>text.replace(/\b(?:SPD|HP|DEF|MP)\b/g,name=>statWord(name.toLow
 // A class as the client draws it, off the small sheet the build cuts (CLASS_ART): standing, or walking in place.
 function classLook(name,side,walks){const row=CLASS_ART.rows[name];if(row===undefined)return '';
  return Roster.sprite({url:'classes.png',wide:CLASS_ART.wide,tall:CLASS_ART.tall},(walks?[1,2,3]:[0]).map(i=>[i*8,row*8,8,8]),side)}
+// A character's picture, its figure in the middle: a class's frames are twice as wide as it, room for the attack ones.
+const figure=pic=>pic&&pic.s==='theory'?{...pic,f:pic.f.map(([x,y,w,h])=>[x,y,Math.min(w,h),h])}:pic;
 // Who goes in: one of the site's characters, or a class alone; the chosen one stands on the stone, large.
 function refreshWho(){
  const list=typeof Roster!=='undefined'?Roster.store().list():[];
  if(whoId&&!list.some(one=>one.id===whoId))whoId='';
  const one=whoCharacter(),c=chosenClass(),worn=one&&one.skin&&one.skin!==one.klass?one.skin:'';
- put($('#whoArt'),one&&one.art?.hero?Roster.lookHtml(one,88,'../'):classLook(c?.name,88,true));
+ put($('#whoArt'),one&&one.art?.hero?Roster.lookHtml({art:{...one.art,hero:figure(one.art.hero)}},88,'../'):classLook(c?.name,88,true));
  $('#whoName').textContent=one?one.name:c?c.name:'Choose a class';
  $('#whoLine').textContent=one?[one.klass||'No class yet',worn,one.pet&&(one.pet.look||one.pet.rarity+' pet')].filter(Boolean).join(' · '):c?'No character':'Its stats and its items follow';
  const whoList=$('#whoList');whoList.hidden=!list.length;
- put(whoList,list.map((it,i)=>'<button '+choice(it.id,it.id===whoId,!one&&!i)+' title="'+escapeText([it.name,it.klass,it.skin].filter(Boolean).join(' · '))+'"><span class="face">'+(Roster.picture(it.art?.hero,32,'../')||classLook(it.klass,32))+'</span><small>'+escapeText(it.name)+'</small></button>').join(''));
+ put(whoList,list.map((it,i)=>'<button '+choice(it.id,it.id===whoId,!one&&!i)+' title="'+escapeText([it.name,it.klass,it.skin].filter(Boolean).join(' · '))+'"><span class="face">'+(Roster.picture(figure(it.art?.hero),32,'../')||classLook(it.klass,32))+'</span><small>'+escapeText(it.name)+'</small></button>').join(''));
  put($('#classList'),TRAINING_CATALOG.classes.map((it,i)=>{const on=!one&&it.id===SETTINGS.classId;
   return '<button '+choice(it.id,on,(one||!c)&&!i)+' title="'+escapeText(it.name)+'" aria-label="'+escapeText(it.name)+'">'+classLook(it.name,32,on)+'</button>'}).join(''));
  $('#whoLink').textContent=one?'Change it in Characters':'Make a character in Characters';
