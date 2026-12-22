@@ -642,7 +642,7 @@ html[data-ui-theme="slate"] body[data-home="ring"] #pageHome .home-head h1.home-
 :host([data-ui-theme="slate"]) .all-pick .all-glyph { color: #9ba3ad; }
 :host([data-ui-theme="slate"]) :is(.thumb, .dye-preview) { background: #181b1f; border-color: transparent; border-radius: 8px; }
 :host([data-ui-theme="slate"]) :is(.chosen-art, .way, .combo-saved-select, .give-face, .class-pick) .thumb { background: transparent; }
-:host([data-ui-theme="slate"]) :is(button.chosen-main, .chosen-actions button, .way-set button) { border-color: transparent; border-radius: 8px; }
+:host([data-ui-theme="slate"]) :is(button.chosen-main, .chosen-actions button, .way-set button, .combo-delete) { border-color: transparent; border-radius: 8px; }
 :host([data-ui-theme="slate"]) :is(button.chosen-main, .chosen-actions button, .way-set button):hover { background: #282d34; }
 :host([data-ui-theme="slate"]) .way.way-from { background: transparent; }
 :host([data-ui-theme="slate"]) .card-copy b { font-weight: 600; }
