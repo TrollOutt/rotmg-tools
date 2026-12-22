@@ -5828,6 +5828,48 @@ body[data-ring="list"] .ring-copy .d { margin-top: 6px; }
 }
 #tcBody .tc-target > header { flex-wrap: wrap; row-gap: 2px; flex: none; }
 .tc-target .header-aside { font-size: calc(var(--tc-text) - 1px); }
+/* A name to look for, on the heading's own line. */
+.tc-target #tcBossSay { flex: 1 1 90px; max-width: 210px; min-width: 0; margin-left: auto; overflow: visible; }
+.tc-foe-find { position: relative; display: block; width: 100%; }
+.tc-foe-find input {
+  width: 100%; min-height: 0; height: calc(var(--tc-text) * 2.2); padding: 2px 9px; font-size: calc(var(--tc-text) - .5px);
+  color: var(--text); background: rgb(var(--well-rgb) / .6); border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.tc-foe-find input:focus-visible { outline: none; border-color: var(--accent); }
+.tc-foe-find i {
+  position: absolute; right: 26px; top: 50%; transform: translateY(-50%); pointer-events: none;
+  font-style: normal; font-size: calc(var(--tc-text) - 1.5px); color: var(--dim); font-variant-numeric: tabular-nums;
+}
+/*
+ * The one being fought. Its life is the bar the game draws under a creature,
+ * as long as the room there is: how much of it there is, is the figure in it.
+ */
+.tc-foe { display: flex; align-items: center; gap: 11px; flex: none; margin: 1px 0 9px; min-width: 0; }
+.tc-foe-face {
+  flex: none; width: 66px; height: 66px; display: grid; place-items: center; overflow: hidden;
+  background: rgb(var(--well-rgb) / .7); border: 1px solid rgba(224, 161, 58, .55); border-radius: var(--radius-sm);
+}
+.tc-foe-face .tc-charm { max-width: none; }
+.tc-foe-said { flex: 1 1 0; min-width: 0; display: grid; gap: 4px; }
+.tc-foe-name {
+  font-size: calc(var(--tc-text) + 2px); font-weight: 650; line-height: 1.2;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tc-foe-life {
+  display: block; height: 16px; line-height: 15px; text-align: center; border-radius: 3px;
+  font-size: calc(var(--tc-text) - 1px); font-weight: 700; color: #fff; font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 1px rgb(0 0 0 / .8); background: #a52a26; border: 1px solid #5d1512;
+}
+.tc-foe-facts { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; font-size: calc(var(--tc-text) - .5px); min-height: 17px; }
+.tc-foe-facts small { font-size: calc(var(--tc-text) - 1.5px); color: var(--dim); }
+.tc-foe-def { font-weight: 650; font-variant-numeric: tabular-nums; }
+.tc-foe-immune { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.tc-foe-immune > i { display: inline-grid; place-items: center; font-style: normal; font-size: calc(var(--tc-text) - 1.5px); color: var(--muted); }
+.tc-foe-immune > i:not(:has(.tc-fx-icon)) { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; }
+/* While a name is being typed, everything it is not steps back. */
+.tc-bosses.is-searching .tc-boss:not(.is-found) { opacity: .16; }
+.tc-bosses.is-searching .tc-boss.is-found { border-color: var(--accent); }
+.tc-boss:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /*
  * The box holds three groups, each a heading that folds and a grid under it.
  * The grids share the one fit worked out in theorycraft.js, so a cell is the
@@ -6305,7 +6347,9 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
   /* Above the gear there is no column to match, so it is as tall as it needs,
      up to a screenful of the phone. */
   #tcBody .tc-target { contain: none; align-self: start; }
-  .tc-target .tc-bosses { flex: none; height: min(260px, 45vh); }
+  .tc-target .tc-bosses { flex: none; height: auto; }
+  /* The page scrolls here, so what is not found leaves rather than dims. */
+  .tc-bosses.is-searching :is(.tc-boss:not(.is-found), .tc-target-group:not(.has-found)) { display: none; }
   .tc-char .tc-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
@@ -6313,6 +6357,7 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
   .tc-char .tc-face-row { flex-wrap: wrap; }
   .tc-char .tc-face-pick, .tc-char .tc-name { flex: 1 1 130px; }
   .tc-char .tc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tc-target-group > summary { padding: 7px 0; }
 }
 
 /* ================================================================== *

@@ -490,6 +490,8 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     el('tcTabs').hidden = editing;
     el('tcRun').disabled = editing || (profile.mode === 'personal' && !access);
     if (editing) return;
+    // The dialog's portals had the film clock.
+    if (el('tcFoe') && !films.some(one => one.node.isConnected && el('tcFoe').contains(one.node))) startFilms(el('tcFoe'));
     const personal = profile.mode === 'personal';
     const allowed = data.items.filter(item => accessible(item.name)).length;
     /*
@@ -2193,6 +2195,93 @@ const TINT = {
       + (data.sheet.tall * zoom) + 'px'
       + ';background-position:' + at(run[0]) + '"></span>';
   }
+  /* The same creature walking as it walks in the game, on the page's one film clock. */
+  function targetFilm(key, side) {
+    const piece = data.sheet && data.sheet.pics[key];
+    const run = targetFrames(piece);
+    if (!piece || run.length < 2 || run.some((frame, i) => i && frame !== run[i - 1] + 1)) return targetIcon(key, side);
+    const fit = targetFit(piece, side, run);
+    return targetIcon(key, side).replace('class="tc-charm"', 'class="tc-charm is-film" data-film="'
+      + [piece.x + run[0] * piece.w + fit.bounds.x, 0, piece.w, run.length, fit.scale].join(',')
+      + '" data-film-at="' + run.map(() => 280).join(',') + '"');
+  }
+
+  /*
+   * What is being fought, over the pictures it was picked from.
+   *
+   * It decides every number on the page and the page never named it: one
+   * outlined icon among 183, its name on hover, and no hover on a phone.
+   */
+  function drawFoe() {
+    const box = el('tcFoe');
+    const boss = data.byBoss[build.boss];
+    if (!box) return;
+    box.hidden = !boss;
+    if (!boss) { box.innerHTML = ''; return; }
+    if (box.dataset.foe === boss.name) return;
+    box.dataset.foe = boss.name;
+    const drawn = name => (statusIconTc(name, 15) ? 0 : 1);
+    const immune = [...((statusInfo && statusInfo.immune.get(boss.name)) || [])].sort((a, b) => drawn(a) - drawn(b));
+    const role = TARGET_GROUPS.find(([id]) => id === (boss.role || 'boss'));
+    box.innerHTML = '<span class="tc-foe-face">' + targetFilm(boss.pic, 52) + '</span>'
+      + '<span class="tc-foe-said"><b class="tc-foe-name" title="' + esc(boss.name) + '">' + esc(boss.name) + '</b>'
+      + '<span class="tc-foe-life" title="Life">' + commas(boss.hp) + '</span>'
+      + '<span class="tc-foe-facts"><span class="tc-foe-def" title="Armour">' + boss.def + ' ' + tintStats('DEF') + '</span>'
+      + (immune.length ? '<span class="tc-foe-immune"><small>Immune</small>' + immune.map(name =>
+        '<i title="Immune to ' + esc(name) + '" aria-label="' + esc(name) + '">'
+        + (statusIconTc(name, 15) || esc(name)) + '</i>').join('') + '</span>'
+        : role ? '<small>' + esc(role[2]) + '</small>' : '')
+      + '</span></span>';
+    startFilms(box);
+  }
+
+  /* The pictures whose name matches what is typed stand out; the first of them is a press of Enter away. */
+  function findTargets(typed) {
+    const box = el('tcBosses');
+    const want = RealmI18n.canonicalSearch(typed || '');
+    box.classList.toggle('is-searching', !!want);
+    let first = null, many = 0;
+    for (const node of box.querySelectorAll('.tc-boss')) {
+      const hit = !!want && RealmI18n.canonicalSearch(node.dataset.boss).includes(want);
+      node.classList.toggle('is-found', hit);
+      if (hit) { many++; first = first || node; }
+    }
+    for (const group of box.querySelectorAll('.tc-target-group')) {
+      const holds = !!group.querySelector('.is-found');
+      group.classList.toggle('has-found', holds);
+      // A folded group opens on what is found in it, and folds again after; what the reader folded is not forgotten.
+      if (want && holds && !group.open) { group.dataset.wasShut = '1'; group.open = true; }
+      else if (group.dataset.wasShut && (!want || !holds)) { delete group.dataset.wasShut; group.open = false; }
+    }
+    const said = el('tcFoeFound');
+    if (said) said.textContent = !want ? '' : many ? String(many) : 'none';
+    return first;
+  }
+
+  /*
+   * One stop of the Tab key for each group of targets, moved by the arrows.
+   * Every picture was a stop: 193 presses from the name to the gear.
+   */
+  function roveTargets(box) {
+    for (const grid of box.querySelectorAll('.tc-target-grid')) {
+      const all = [...grid.querySelectorAll('.tc-boss')];
+      const at = all.find(node => node.classList.contains('is-on')) || all[0];
+      for (const node of all) node.tabIndex = node === at ? 0 : -1;
+    }
+  }
+  function moveTarget(event) {
+    const node = event.target.closest('.tc-boss');
+    if (!node) return;
+    const all = [...node.closest('.tc-target-grid').querySelectorAll('.tc-boss')];
+    const cols = Number(getComputedStyle(el('tcBosses')).getPropertyValue('--tc-target-cols')) || 1;
+    const by = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols, Home: -Infinity, End: Infinity }[event.key];
+    if (by === undefined) return;
+    event.preventDefault();
+    const to = all[Math.max(0, Math.min(all.length - 1, all.indexOf(node) + by))];
+    for (const one of all) one.tabIndex = one === to ? 0 : -1;
+    to.focus();
+  }
+
   /*
    * The same window, onto the other sheet.
    *
@@ -4690,8 +4779,10 @@ const TINT = {
     const aimedAt = data.byBoss[build.boss];
     build.against = aimedAt ? aimedAt.def : 0;
     for (const node of el('tcBosses').querySelectorAll('[data-boss]')) {
-      node.classList.toggle('is-on', node.dataset.boss === build.boss);
+      press(node, node.dataset.boss === build.boss);
     }
+    roveTargets(el('tcBosses'));
+    drawFoe();
     // A folded group still says it holds the one being fought.
     for (const group of el('tcBosses').querySelectorAll('.tc-target-group')) {
       group.classList.toggle('has-on', Boolean(group.querySelector('.tc-boss.is-on')));
@@ -4723,19 +4814,39 @@ const TINT = {
    */
   const TARGET_LEAST = 16, TARGET_MOST = 72;
   /* The groups, easiest first, and which of them this browser has folded. */
-  const TARGET_GROUPS = [['hero', 'Heroes of Oryx'], ['encounter', 'Encounters'], ['boss', 'Dungeon bosses']];
+  const TARGET_GROUPS = [['hero', 'Heroes of Oryx', 'Hero of Oryx'], ['encounter', 'Encounters', 'Encounter'], ['boss', 'Dungeon bosses', 'Dungeon boss']];
+  // One column: the page scrolls, not the box, and a picture is wide enough for a thumb.
+  const targetsStacked = () => window.innerWidth <= 900;
   const TARGET_SHUT_STORE = 'rotmg-theory-target-groups-shut';
   function shutTargetGroups() {
-    try { return new Set(JSON.parse(localStorage.getItem(TARGET_SHUT_STORE) || '[]')); }
+    try {
+      const kept = localStorage.getItem(TARGET_SHUT_STORE);
+      // A phone shows the three headings first: the gear is under them, not a thousand pixels of pictures.
+      if (kept === null && window.innerWidth <= 560) return new Set(TARGET_GROUPS.map(([role]) => role));
+      return new Set(JSON.parse(kept || '[]'));
+    }
     catch (_) { return new Set(); }
   }
   function keepShutTargetGroups() {
-    const shut = [...el('tcBosses').querySelectorAll('.tc-target-group:not([open])')].map(one => one.dataset.role);
+    const shut = [...el('tcBosses').querySelectorAll('.tc-target-group:not([open]), .tc-target-group[data-was-shut]')]
+      .map(one => one.dataset.role);
     try { localStorage.setItem(TARGET_SHUT_STORE, JSON.stringify(shut)); } catch (_) { /* private mode */ }
   }
   function fitTargets() {
     const box = el('tcBosses');
     if (!box) return;
+    if (targetsStacked()) {
+      const wide = box.clientWidth, gap = 5;
+      if (!wide) return;
+      const cols = Math.max(1, Math.floor((wide + gap) / ((window.innerWidth <= 560 ? 44 : 38) + gap)));
+      const cell = (wide - (cols - 1) * gap) / cols;
+      box.classList.remove('is-overfull');
+      box.style.setProperty('--tc-target-cols', String(cols));
+      box.style.setProperty('--tc-target-gap', gap + 'px');
+      box.style.setProperty('--tc-target-row-gap', gap + 'px');
+      box.style.setProperty('--tc-target-k', Math.max(0.6, Math.min(2, cell * 0.82 / 34)).toFixed(3));
+      return;
+    }
     /*
      * Fitted across the open groups together: every open group starts a row
      * of its own, and the room each heading takes comes off the height first.
@@ -4924,6 +5035,8 @@ const TINT = {
           + one.def + ' armour">' + targetIcon(one.pic, 34) + '</button>').join('')
         + '</div></details>';
     }).join('');
+    el('tcBossSay').innerHTML = '<span class="tc-foe-find"><input id="tcFoeSearch" type="search" placeholder="Find a target"'
+      + ' aria-label="Find a target" autocomplete="off" spellcheck="false"><i id="tcFoeFound" aria-live="polite"></i></span>';
     watchTargetFit();
     const groups = [...new Set(GOALS.map(one => one.group))];
     el('tcGoals').innerHTML = groups.map(name =>
@@ -5114,7 +5227,21 @@ const TINT = {
       // The aim follows the target, unless it has been moved by hand since.
       const boss = data.byBoss[build.boss];
       if (boss) build.against = Math.min(100, boss.def);
+      if (el('tcFoeSearch').value) { el('tcFoeSearch').value = ''; findTargets(''); }
       keep(); paint();
+    });
+    el('tcBosses').addEventListener('keydown', moveTarget);
+    el('tcFoeSearch').addEventListener('input', event => findTargets(event.target.value));
+    el('tcFoeSearch').addEventListener('keydown', event => {
+      if (event.key === 'Escape' && event.target.value) {
+        event.preventDefault(); event.target.value = ''; findTargets('');
+      } else if (event.key === 'Enter' || event.key === 'ArrowDown') {
+        const first = findTargets(event.target.value);
+        if (!first) return;
+        event.preventDefault();
+        if (event.key === 'Enter') first.click();
+        else first.focus();
+      }
     });
     el('tcPause').addEventListener('click', () => {
       duel.on = !duel.on;
