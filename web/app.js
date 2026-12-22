@@ -1456,11 +1456,6 @@ function drawSlots() {
   const list = $('slotList');
   const visible = config.slots;
   const shares = state.itemOptimizeGain ? state.itemOptimizeGain.shares : null;
-  const hint = $('slotHint');
-  // Silent unless there is something to say; see the markup.
-  hint.hidden = true;
-  hint.className = 'note';
-  hint.textContent = '';
   list.replaceChildren();
 
   for (let index = 1; index <= visible; index++) {
@@ -1668,6 +1663,18 @@ function renderItemCard(config) {
   }
 }
 
+/* What left the slots, said until the setup changes: the sprites or the page arriving redraw the same one. */
+let droppedFrom = '';
+function sayDropped(dropped, setup) {
+  if (!dropped.length && setup === droppedFrom) return;
+  droppedFrom = dropped.length ? setup : '';
+  const hint = $('slotHint');
+  hint.hidden = !dropped.length;
+  hint.className = 'note warn';
+  hint.textContent = dropped.length
+    ? `Removed from the slots — no longer possible with this configuration: ${dropped.join(', ')}.` : '';
+}
+
 function refresh() {
   if (!state.ready) return;
   renderSubtypes();
@@ -1714,12 +1721,7 @@ function refresh() {
   renderHeaderIcons(config);
   renderSlots();
   renderItemOptimizer(config);
-  if (dropped.length) {
-    const hint = $('slotHint');
-    hint.hidden = false;
-    hint.className = 'note warn';
-    hint.textContent = `Removed from the slots — no longer possible with this configuration: ${dropped.join(', ')}.`;
-  }
+  sayDropped(dropped, JSON.stringify(captureSetup()));
   loadTierValues();
   const ready = renderCalculateState(config);
   saveSetup();
