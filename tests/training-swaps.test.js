@@ -143,13 +143,28 @@ const wizard = catalog.classes.find(c => c.id === 'class:Wizard').stats;
 assert.deepEqual(['hp', 'def', 'spd'].map(k => migrated.ctx.setup[k]), [wizard.hpTop, wizard.defTop, wizard.spdTop], 'one click on a class: its caps');
 migrated.run('SETTINGS.hp=700;refreshMenu();chooseClass(SETTINGS.classId)'); assert.equal(migrated.ctx.setup.hp, 700, 'the class already chosen leaves the stats alone');
 // What the lobby says a shot takes is what the engine takes.
+const { Game: Real } = require('../web/training/engine').createEngine(require('../web/training/room.json'));
 for (const o of [{ hard: false, def: 43 }, { hard: true, def: 120 }, { hard: false, def: 43, dmgMult: 1.5 }]) {
-  const { Game: Real } = require('../web/training/engine').createEngine(require('../web/training/room.json'));
   const said = migrated.run('hitDamage(' + JSON.stringify(o) + ')'), more = o.hard ? 20 : 0;
-  for (const [kind, base, key] of [['ab', 45, 'blueArrow'], ['ar', 20, 'redArrow'], ['sr', 100, 'redSpike']]) {
+  for (const [kind, base, key] of [['ab', 45, 'blueArrow'], ['ar', 20, 'redArrow'], ['sb', 70, 'blueSpike'], ['sr', 100, 'redSpike']]) {
     const fight = new Real(42, { hp: 10000, ...o }); fight.onHit({ kind, dmg: base + more, hit: false });
     assert.equal(Math.round(10000 - fight.hp), Math.round(said[key]), key + ' ' + JSON.stringify(o));
   }
+  // The arrows every tendril looses together (they live 260 frames, the others 600): 45 whatever the difficulty.
+  const fight = new Real(42, { hp: 10000, ...o }); for (let i = 0; i < 40; i++) fight.tick(0, 0);
+  const volley = fight.projs.find(p => p.life < 300); assert.equal(volley.kind, 'ab');
+  fight.hp = 10000; fight.curse = 0; fight.onHit(volley); assert.equal(10000 - fight.hp, said.volley, 'volley ' + JSON.stringify(o));
+}
+// How many blue spikes end the run, and the HP the handicap ends it at.
+for (const [hp, loseAt] of [[700, 0], [710, 0], [1420, 0], [1980, 0], [800, .2], [1245, .5]]) {
+  const fight = new Real(42, { hp, loseAt }); let spikes = 0;
+  while (loseAt ? fight.hp > hp * loseAt : fight.hp >= 0) { fight.onHit({ kind: 'sb', dmg: 70, hit: false }); spikes++; }
+  assert.equal(migrated.run('spikesToLose(' + hp + ',' + Math.round(hp * loseAt) + ',hitDamage({hard:false,def:0}).blueSpike)'), spikes, hp + ' HP, out at ' + loseAt);
+}
+{
+  const boost = catalog.consumables[0], limited = settings({ classId: options.classId, hp: 800, hLose: true, loseAt: 20, consumableId: boost.id }, 'v3');
+  const fight = new Game(42, { ...limited.run('recordOptions()') });
+  assert.equal(limited.run('outAt()'), Math.round(fight.maxHp * .2), 'the limit is a share of the boosted maximum, as in the fight');
 }
 const invalid = settings({ classId: 'unavailable', equipment: all });
 assert.equal(invalid.ctx.setup.classId, ''); assert.equal(Object.keys(invalid.ctx.setup.swaps).length, 0);

@@ -56,9 +56,14 @@ function put(el,html){if(el.said===html)return;el.said=html;
  if(kept!==undefined)$$('[data-id]',el).find(one=>one.dataset.id===kept)?.focus({preventScroll:true})}
 // The attributes of one choice in a list where one is taken: Tab reaches the taken one, the arrows the others (radioKeys).
 function choice(id,on,first){return 'type="button" role="radio" aria-checked="'+!!on+'" tabindex="'+(on||first?0:-1)+'" data-id="'+escapeText(id)+'"'}
-// What one shot takes off the HP, by the engine's own rules (engine.js onHit): DEF only counts against red spikes.
+// What one shot takes off the HP, by the engine's own rules (engine.js onHit): DEF only counts against red spikes, and
+// a blue spike takes 1 more than its damage. volley: the blue arrows every tendril looses together stay at 45 on hard.
 function hitDamage(o){const more=o.hard?20:0,m=o.dmgMult||1;
- return{blueArrow:(45+more)*m,redArrow:(20+more)*m,blueSpike:(70+more)*m,redSpike:Math.max(100+more-o.def,(100+more)/10)*m}}
+ return{blueArrow:(45+more)*m,volley:45*m,redArrow:(20+more)*m,blueSpike:(70+more)*m+1,redSpike:Math.max(100+more-o.def,(100+more)/10)*m}}
+// The HP at which the handicap ends the run: a share of the maximum the fight starts with, the boost included.
+const outAt=()=>SETTINGS.hLose?Math.round((SETTINGS.hp+(slotItem('boost')?.bonus||0))*SETTINGS.loseAt/100):0;
+// How many blue spikes end the run: under 0 HP, or down to that.
+const spikesToLose=(hp,out,spike)=>out?Math.max(1,Math.ceil((hp-out)/spike)):Math.floor(hp/spike)+1;
 const HIT_WORDS=[['blueArrow','s_arrow_blue','arrow'],['redArrow','s_arrow_red','bleeds 3 s'],['blueSpike','s_spike_blue','spike'],['redSpike','s_spike_red','curses 3 s']];
 const tilesPerSecond=spd=>4+5.6*spd/75;
 const STAT_PRESETS=[{hp:800,def:40,spd:60},{hp:1245,def:43,spd:57}];
@@ -70,15 +75,15 @@ function statChoices(){const one=whoCharacter(),caps=classCaps();
  return[one&&one.stats?['Its build',{hp:one.stats.hp,def:one.stats.def,spd:one.stats.spd}]:null,caps?['Class caps',caps]:null,...STAT_PRESETS.map(o=>[o.hp+' HP',o])].filter(Boolean)}
 function refreshMenu(){
  clampSettings();save();$('#classList').classList.remove('asked');
- const out=SETTINGS.hLose?Math.round(SETTINGS.hp*SETTINGS.loseAt/100):0,mult=SETTINGS.hDmg?SETTINGS.dmgMult:1;
+ const out=outAt(),mult=SETTINGS.hDmg?SETTINGS.dmgMult:1;
  const hurt=hitDamage({hard:SETTINGS.hard,def:SETTINGS.def,dmgMult:mult});
- const gives={spd:tilesPerSecond(SETTINGS.spd).toFixed(1)+' tiles/s',hp:'Out in '+Math.ceil((SETTINGS.hp-out)/hurt.blueSpike)+' spikes',def:'Red spike '+Math.round(hurt.redSpike)};
+ const gives={spd:tilesPerSecond(SETTINGS.spd).toFixed(1)+' tiles/s',hp:'Out in '+spikesToLose(SETTINGS.hp,out,hurt.blueSpike)+' spikes',def:'Red spike '+Math.round(hurt.redSpike)};
  for(const el of $$('.stat')){const k=el.dataset.key,inp=$('.num input',el);if(document.activeElement!==inp)inp.value=SETTINGS[k];setRange($('input[type=range]',el),k);$('.gives',el).textContent=gives[k]}
  put($('#statChips'),statChoices().map(([name,o],i)=>'<button type="button" data-id="'+i+'" aria-pressed="'+statsAre(o)+'" title="'+statLine(o)+'">'+tint(name)+'</button>').join(''));
  for(const s of $$('.seg')){const key=s.dataset.set,cur=key==='hard'?(SETTINGS.hard?'1':'0'):String(SETTINGS[key]);
   for(const b of $$('button',s)){const on=b.dataset.v===cur;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1}}
  $('#fightTime').textContent=SETTINGS.chases*10+' s';
- put($('#hits'),HIT_WORDS.map(([key,art,word])=>'<span class="hit"><img src="'+ASSETS[art]+'" alt=""><b>'+Math.round(hurt[key])+'</b><small>'+word+'</small></span>').join(''));
+ put($('#hits'),HIT_WORDS.map(([key,art,word])=>'<span class="hit"><img src="'+ASSETS[art]+'" alt=""><b>'+(key==='blueArrow'&&SETTINGS.hard?Math.round(hurt.volley)+' / ':'')+Math.round(hurt[key])+'</b><small>'+word+'</small></span>').join(''));
  $('#ghost').checked=!!SETTINGS.ghost;
  // handicap
  const says={loseAt:'Out at '+out+' HP',dmgMult:'Blue spike '+Math.round(hurt.blueSpike)+' · red spike '+Math.round(hurt.redSpike),maxHits:'Out at the '+nth(SETTINGS.maxHits)+' hit'};
