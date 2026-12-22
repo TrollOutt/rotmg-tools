@@ -376,16 +376,6 @@
 <canvas id="map"></canvas>
 <!-- The weather, on its own glass over the map: see "frontResting" in frame(). -->
 <canvas id="sky" aria-hidden="true"></canvas>
-<!-- The line round a creature in the panels' pictures: one pixel, the side-on neighbours only, as the map draws it. -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <filter id="ink-1" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
-    <feOffset in="SourceAlpha" dx="1" dy="0" result="a"/><feOffset in="SourceAlpha" dx="-1" dy="0" result="b"/>
-    <feOffset in="SourceAlpha" dx="0" dy="1" result="c"/><feOffset in="SourceAlpha" dx="0" dy="-1" result="d"/>
-    <feMerge result="m"><feMergeNode in="a"/><feMergeNode in="b"/><feMergeNode in="c"/><feMergeNode in="d"/></feMerge>
-    <feFlood flood-color="#000" result="k"/><feComposite in="k" in2="m" operator="in" result="ink"/>
-    <feMerge><feMergeNode in="ink"/><feMergeNode in="SourceGraphic"/></feMerge>
-  </filter>
-</defs></svg>
 <aside id="panel"><div id="panelGrip"></div><button class="shut" id="shut" type="button" title="Close" aria-label="Close">×</button><div id="panelBody"></div></aside>
 <div id="hud"></div>
 <script>
