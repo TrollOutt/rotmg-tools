@@ -2381,9 +2381,10 @@ function drawItemWall(show) {
     fillSetupGear();
   }
   if (!show) return;
-  // Built only when it is looked at, and once the sprites are known.
-  if (document.body.dataset.page !== 'enchant' || !state.itemArt) { state.calcStale = true; return; }
-  if (!wall) {
+  // Built only when it is looked at, and once the sprites are known, or known not to come.
+  if (document.body.dataset.page !== 'enchant' || !(state.itemArt || state.itemArtFailed)) { state.calcStale = true; return; }
+  const first = !wall;
+  if (first) {
     wall = document.createElement('section');
     wall.id = 'itemWall';
     wall.className = 'card item-wall';
@@ -2399,8 +2400,8 @@ function drawItemWall(show) {
       <div id="wallTip" class="wall-tip" role="presentation" hidden></div>`;
     layout.prepend(wall);
     bindItemWall();
-    renderWallList();
-  } else if (returns) {
+  }
+  if (first || returns) {
     // Another setup starts from the whole wall, not from the last search.
     $('wallSearch').value = '';
     clearItemFilters();
@@ -2421,8 +2422,8 @@ const WALL_NAMED = 60;
 function renderWallList() {
   $('wallFilters').innerHTML = `<span class="item-filters">${itemFilterHtml()}</span>`;
   const found = matchingItems($('wallSearch').value).sort(byRank);
-  // Few enough to read: each one says its name.
-  const named = found.length <= WALL_NAMED;
+  // Few enough to read, or no sprite to know them by: each one says its name.
+  const named = found.length <= WALL_NAMED || !state.itemArt;
   const families = new Map(AppData.familyOrder.map(name => [name, []]));
   // The placeholders ("Tier 9 Weapon") are a row of their own, for whoever does not know the item's name.
   const any = new Map(Object.keys(TYPE_LABEL).map(type => [type, []]));
@@ -4823,7 +4824,7 @@ function ensureItemArt() {
       if (mark) document.documentElement.style.setProperty('--sheet', 'url(assets/index/sheet.png?v=' + encodeURIComponent(mark) + ')');
       return art;
     })
-    .catch(() => null);
+    .catch(() => { state.itemArtFailed = true; return null; });
 
   return itemArtLoading;
 }
