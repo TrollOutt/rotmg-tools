@@ -6018,7 +6018,7 @@ const LOADS = {
 const LOAD_AFTER = 250;                  // ms a tool may take before there is anything to show
 const loadingPicture = (() => {
   const got = new Map();                 // bytes in, by file
-  let box = null, timer = 0, files = [];
+  let box = null, timer = 0, files = [], dark = false;
   /*
    * The character played here, without its pet, if its picture has already
    * come down for the front page, never one to be fetched ahead of the tool's
@@ -6064,10 +6064,15 @@ const loadingPicture = (() => {
       document.body.append(box);
       say();
     }, LOAD_AFTER);
-    // Behind the dark there may be pictures still to come: it takes this away itself when it opens (Ring).
-    Promise.resolve(until).finally(() => { if (timer === mine && !document.querySelector('.ring-sheet')) hide(); });
+    // Behind the dark there may be pictures still to come: it stays until the dark opens (behind).
+    Promise.resolve(until).finally(() => { if (timer === mine && !dark) hide(); });
   }
-  return { show, hide, count(file, bytes) { got.set(file, bytes); say(); } };
+  /* Said by whoever shuts the dark on a tool (Ring.chose), and again as it opens. */
+  function behind(yes) {
+    dark = yes;
+    if (!yes) hide();
+  }
+  return { show, hide, behind, count(file, bytes) { got.set(file, bytes); say(); } };
 })();
 /* A file as text, counted while it comes in. */
 async function readCounted(url, options) {
@@ -7883,12 +7888,13 @@ function chose(go) {
        cover stays down until that page is actually there - however long that
        takes - before opening again out of the module it grew from. */
     location.hash = go;
+    loadingPicture.behind(true);
     const ready = routeFromHash();
     // Keep the cover fully shut while a lazy page script itself is arriving.
     // Once it has run, settled() takes over and waits for the fetches/images
     // that page started before the cover opens again.
     Promise.resolve(ready).finally(() => {
-      settled(() => { loadingPicture.hide(); veil(go, 1, 0, shed); });
+      settled(() => { loadingPicture.behind(false); veil(go, 1, 0, shed); });
     });
   });
 }
