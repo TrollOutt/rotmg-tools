@@ -2753,6 +2753,9 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .pl-name b { font-weight: 600; overflow-wrap: anywhere; }
 .pl-name .pn-diff { margin-top: 2px; }
 .pl-table td.pl-cut { color: #ff8a80; }
+.pl-scroll:first-child { padding-top: 12px; }
+.pl-table.is-large .cellart { width: 72px; height: 72px; }
+.pl-table.is-large .nm { font-size: 1.06em; }
 .pl-none td { padding: 22px 10px; color: var(--muted); }
 .pl-dim { opacity: .3; }
 .pl-about { font-size: .88em; opacity: .75; max-width: 46em; line-height: 1.4; }
@@ -3108,6 +3111,8 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
   .pl-row { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; min-height: 64px; padding: 10px 4px 10px 62px; border-bottom: 1px solid rgb(var(--hi-rgb) / .08); }
   .pl-table .pl-row td { padding: 0; border: 0; background: none; }
   .pl-table .pl-row td.art { position: absolute; left: 4px; top: 8px; width: 48px; }
+  .pl-table.is-large .pl-row { min-height: 84px; padding-left: 88px; }
+  .pl-table.is-large .pl-row td.art { width: 72px; }
   .pl-table .pl-row td:is(.art + td, .pl-about) { flex: 1 0 100%; }
   .pl-table .pl-row td.pl-dim { display: none; }
   .pl-row td[data-say]:not(.is-stat, .pl-about)::before { content: attr(data-say) " "; font-size: .84em; opacity: .6; }

@@ -1021,16 +1021,20 @@ var WhatsNew = (function () {
       return '<td data-say="' + c.say + '" class="' + (c.left ? 'l' : '') + (c.stat ? ' is-stat' + (v < 0 ? ' pl-cut' : '') : '') + (c.about ? ' pl-about' : '') + '"' + (c.tint ? ' style="--c:' + TINT[c.tint] + '"' : '') + '>'
         + (c.about ? tint(c.get(t)) : c.fmt(v)) + '</td>';
     };
+    // Someone or somewhere is looked at before it is read, and its class has a column of its own.
+    const large = g === 'skins' || g === 'places';
     const rows = list.map(i => {
-      return '<tr class="pl-row pn-row' + (i.t.__id ? ' has-card' : '') + (i.why === 'gone' ? ' is-gone' : '') + '"' + (i.t.__id ? ' tabindex="0"' : '') + ' data-n="' + i.n + '"><td class="art"><span class="cellart">' + picture(i.t, 40, 5) + '</span></td>'
-        + '<td class="l"><span class="pl-name"><b class="nm">' + esc(nameOf(i.t)) + (i.why === 'added' ? '' : whyBadge(i.why)) + '</b><span class="pn-kind">' + esc(kindOf(i.t)) + '</span>'
+      return '<tr class="pl-row pn-row' + (i.t.__id ? ' has-card' : '') + (i.why === 'gone' ? ' is-gone' : '') + '"' + (i.t.__id ? ' tabindex="0"' : '') + ' data-n="' + i.n + '"><td class="art"><span class="cellart">' + (large ? picture(i.t, 64, 7) : picture(i.t, 40, 5)) + '</span></td>'
+        + '<td class="l"><span class="pl-name"><b class="nm">' + esc(nameOf(i.t)) + (i.why === 'added' ? '' : whyBadge(i.why)) + '</b>' + (g === 'skins' ? '' : '<span class="pn-kind">' + esc(kindOf(i.t)) + '</span>')
         + (i.why === 'changed' ? '<span class="pn-diffs">' + diffHtml(i.t) + '</span>' : '') + '</span></td>' + cols.map(k => cell(k, i.t)).join('') + '</tr>'
         ;
     }).join('') || '<tr class="pl-none"><td class="l" colspan="' + (cols.length + 2) + '">Nothing here is called “' + esc(q) + '”.</td></tr>';
-    return '<section class="card pm-card"><div class="pl-tools">' + (['added', 'changed', 'gone'].filter(k => count[k]).length > 1 ? '<span class="pn-seg">' + [['all', 'All'], ['added', 'New'], ['changed', 'Changed'], ['gone', 'Gone']].filter(([k]) => k === 'all' || count[k]).map(([k, say]) =>
-      '<button type="button" data-why="' + k + '" class="' + (why === k ? 'is-on' : '') + '">' + say + '<small>' + count[k] + '</small></button>').join('') + '</span>' : '')
-      + '<input class="pn-find" id="newsFind" type="search" placeholder="Search" value="' + esc(q) + '" autocomplete="off" aria-label="Search ' + esc(saidPage(g).toLowerCase()) + '"><span class="grow"></span>' + (list.length < list0.length ? '<span class="pl-count" role="status">' + list.length + ' of ' + list0.length + '</span>' : '') + '</div>'
-      + '<div class="pl-scroll" id="newsScroll"><table class="pl-table' + (ranks ? '' : ' is-words') + '"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div></section>';
+    const kinds = ['added', 'changed', 'gone'].filter(k => count[k]).length > 1 ? '<span class="pn-seg">' + [['all', 'All'], ['added', 'New'], ['changed', 'Changed'], ['gone', 'Gone']].filter(([k]) => k === 'all' || count[k]).map(([k, say]) =>
+      '<button type="button" data-why="' + k + '" class="' + (why === k ? 'is-on' : '') + '" aria-pressed="' + (why === k) + '">' + say + '<small>' + count[k] + '</small></button>').join('') + '</span>' : '';
+    // A list seen whole at a glance is not searched.
+    const find = list0.length > 8 ? '<input class="pn-find" id="newsFind" type="search" placeholder="Search" value="' + esc(q) + '" autocomplete="off" aria-label="Search ' + esc(saidPage(g).toLowerCase()) + '">' : '';
+    return '<section class="card pm-card">' + (kinds || find ? '<div class="pl-tools">' + kinds + find + '<span class="grow"></span>' + (list.length < list0.length ? '<span class="pl-count" role="status">' + list.length + ' of ' + list0.length + '</span>' : '') + '</div>' : '')
+      + '<div class="pl-scroll" id="newsScroll"><table class="pl-table' + (ranks ? '' : ' is-words') + (large ? ' is-large' : '') + '"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div></section>';
   }
 
   function navHtml() {
