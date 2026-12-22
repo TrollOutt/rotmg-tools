@@ -7089,16 +7089,49 @@ input.ixb-find:focus { outline: none; border-color: var(--accent); box-shadow: 0
 @media (max-width: 760px) {
   .ixb-layout, .ixb-layout.has-card, .ixb-layout.has-card.is-wide { display: block; height: auto; }
   .ixb-layout > .card { overflow: visible; margin-bottom: 10px; }
-  #ixbRail .ixb-fams { display: flex; flex-wrap: wrap; gap: 4px; }
+  /* The menu over it says "Index" already; the list starts higher. */
+  #pageIndex > .masthead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #ixbRail { padding: 10px; }
+  #ixbRail input.ixb-find { margin-bottom: 8px; font-size: 16px; }
+  /* The families are a strip to push sideways, the open one's sections a second. */
+  #ixbRail .ixb-fams, #ixbRail .ixb-strip2 > .ixb-subs { display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-inline: -10px; padding-inline: 10px; }
+  #ixbRail .ixb-fams > .ixb-subs, #ixbRail .ixb-strip2 > .ixb-subs[hidden] { display: none; }
+  #ixbRail .ixb-strip2 { display: block; }
   #ixbRail .ixb-fam { grid-template-columns: 20px auto; width: auto; flex: none; padding: 3px 8px 3px 4px; border-color: var(--line-soft); }
   #ixbRail .ixb-fam b { font-size: 13px; }
-  #ixbRail .ixb-fam small, #ixbRail .ixb-foot { display: none; }
-  #ixbRail .ixb-subs { flex-basis: 100%; margin: 2px 0 6px; border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 3px; }
+  #ixbRail .ixb-fam { min-height: 34px; }
+  #ixbRail .ixb-fam:is(.is-on, .is-in) { border-color: var(--accent); }
+  #ixbRail .ixb-fam[hidden] { display: none; }
+  #ixbRail:not(.is-searching) .ixb-fam small, #ixbRail .ixb-foot { display: none; }
+  #ixbRail.is-searching .ixb-fam { grid-template-columns: 20px auto auto; }
+  #ixbRail.is-searching .ixb-fam:disabled { display: none; }
+  #ixbRail .ixb-strip2 > .ixb-subs { margin-block: 7px 0; border: 0; padding-block: 0; }
   #ixbRail .ixb-subs .ixb-hand-body { display: contents; }
-  #ixbRail .ixb-sub { border: 1px solid var(--line-soft); }
-  #ixbRail .ixb-hand { width: auto; border: 1px dashed var(--line); border-radius: 7px; padding: 3px 7px; }
-  .ixb-layout.has-card > .ixb-cardcol { position: fixed; inset: 0; width: auto; margin: 0; border-radius: 0; z-index: 40; }
+  #ixbRail .ixb-sub { flex: none; min-height: 32px; border: 1px solid var(--line-soft); }
+  #ixbRail .ixb-sub.is-on { border-color: var(--accent); }
+  #ixbRail .ixb-sub span { overflow: visible; }
+  #ixbRail .ixb-hand { flex: none; width: auto; border: 1px dashed var(--line); border-radius: 7px; padding: 3px 7px; }
+  /* The card takes the page under the site's menu, which stays in reach; its × is a finger wide. */
+  .ixb-layout.has-card > .ixb-cardcol, .ixb-layout.has-card.is-wide > .ixb-cardcol { position: fixed; inset: var(--nav-top, 0px) 0 0; width: auto; margin: 0; z-index: 39; background: var(--bg, #0f0e14); box-shadow: none; }
+  .ixb-layout .ix-card { border-radius: 0; overscroll-behavior: contain; padding: 12px; }
+  .ixb-bar { top: 6px; right: 8px; }
+  #ixbWide { display: none; }
+  #ixbClose { width: 40px; height: 40px; padding: 0; font-size: 20px; border-radius: 10px; background: rgb(var(--panel-rgb) / .96); color: var(--text); }
+  #ixbCard .fc-bar { padding-right: 52px; min-height: 28px; }
   .ixb-push { margin-left: 0; }
+  .ixb-keys { display: none; }
+  .ixb-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -12px; padding-inline: 12px; }
+  .ixb-tools:has(.ixb-dd.is-open) { overflow: visible; flex-wrap: wrap; }
+  .ixb-push .ixb-dd-menu { right: auto; left: 0; }
+  .ixb-chip, .ixb-dd-btn, .ixb-tools select { min-height: 32px; }
+  .ixb-head p:not(:has(span)) { display: none; }
+  .ixb-hub { grid-auto-rows: auto; }
+  .ixb-hub .ixb-famcard { min-height: 0; padding: 9px 10px; }
+  .ixb-hub .ixb-t { gap: 8px; padding-bottom: 7px; }
+  .ixb-hub .ixb-tpic { width: 34px; height: 34px; }
+  .ixb-hub .ixb-t b { font-size: 19px; }
+  .ixb-hub .ixb-strip { min-height: 44px; }
+  .ixb-hub .ixb-secs { display: none; }
   .ixb-rows { grid-template-columns: 1fr; }
 }
 
