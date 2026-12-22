@@ -146,6 +146,15 @@ function memory(initial) {
 }
 
 {
+  // Only a build brings gear: an enchanting setup or a sweep joined by hand (it has a label, no gear) leaves what is worn alone.
+  const store = Roster.create(memory());
+  const one = store.add({ name: 'Bob', klass: 'Archer', skin: 'Archer - Cyber Cop', gear: { weapon: 'Shortbow' } });
+  store.link(one.id, 'enchant', 'setup-1', { label: 'Superior', item: 'Superior' });
+  store.link(one.id, 'fame', 'sweep-1', { label: 'Bob', base: 12 });
+  assert.deepEqual([store.get(one.id).gear, store.get(one.id).klass, store.get(one.id).skin], [{ weapon: 'Shortbow' }, 'Archer', 'Archer - Cyber Cop']);
+}
+
+{
   // A Fame Sweep started for a character begins at the fame it holds (web/fame-page.js, run without its page).
   const fs = require('fs'), path = require('path'), vm = require('vm');
   const file = path.join(__dirname, '../web/fame-page.js');

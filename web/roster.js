@@ -294,9 +294,11 @@
         if (one && one.links[module] !== at) {
           letGo(one, module);
           one.links[module] = at;
-          const klass = text(also && also.klass, 40);
-          if (at && klass && klass !== one.klass) { one.klass = klass; one.skin = ''; }
-          if (at && also) one.gear = gearOf(also.gear);
+          if (module === 'theory' && at && also) {
+            const klass = text(also.klass, 40);
+            if (klass && klass !== one.klass) { one.klass = klass; one.skin = ''; }
+            one.gear = gearOf(also.gear);
+          }
         }
         save();
         return Boolean(one);
