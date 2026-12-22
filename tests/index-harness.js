@@ -39,7 +39,9 @@ module.exports = async function (engine, browseSource = read('web/index-browse.j
   let filterDependencies;
   let creations = 0, filterCreations = 0, groupingCreations = 0, familyCreations = 0, familyDependencies;
   const browse = {
-    window: {}, document: { getElementById: () => null }, module: { exports: {} }, clearTimeout,
+    window: {}, document: { getElementById: () => null }, module: { exports: {} }, clearTimeout, URLSearchParams, location: { hash: '' },
+    // What another version or a hand left behind: a list was expected, the Index opens all the same.
+    localStorage: { getItem: () => '{"weapon":1}' },
     IndexSearch: { createSearch(deps) { creations++; return engine.createSearch(deps); } },
     IndexFilter: { createFilter(deps) { filterCreations++; filterDependencies = deps; return require('../web/index-filter').createFilter(deps); } },
     IndexGrouping: { createGrouping(deps) { groupingCreations++; return require('../web/index-grouping').createGrouping(deps); } },
@@ -55,6 +57,7 @@ module.exports = async function (engine, browseSource = read('web/index-browse.j
       IX, facetOptions: prepareFacets, grouped, groupsFor, buildDomains, readRecords, readArchive,
       dungeonGives, gaveTo, classHolds, sampleOf, isKind,
       ...(typeof placeOpen === 'function' ? { place(id) { for (const k of KEYS) S[k] = ''; S.open = id; const found = placeOpen(); return { found, f: S.f, s: S.s }; } } : {}),
+      ...(typeof SORTS === 'object' ? { sortOf(hash) { location.hash = hash; readHash(); return S.sort; } } : {}),
       familyMembership: families.familyMembership, eventFaces: families.eventFaces,
       configure(data) { D = data; readRecords(); buildDomains(); },
       select(state) {

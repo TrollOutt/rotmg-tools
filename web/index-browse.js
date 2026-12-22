@@ -413,7 +413,7 @@
     for (const k of KEYS) S[k] = p.get(k) || '';
     S.tags = new Set((p.get('tags') || '').split(',').filter(Boolean));
     S.tech = p.get('tech') === '1';
-    if (S.sort && !(S.f === 'classes' ? STAT_ORDER.includes(S.sort) : SORTS[S.sort])) S.sort = '';
+    if (S.sort && !(S.f === 'classes' ? STAT_ORDER : Object.keys(SORTS)).includes(S.sort)) S.sort = '';
     placeOpen();
   }
   /*
@@ -545,7 +545,7 @@
   const loved = () => (D && D.loved && D.loved()) || new Set();
   const HANDS = 'rotmg-tools/index-hands';
   const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || '[]'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return []; } };
-  const hands = new Set(store(HANDS));
+  const kept = store(HANDS), hands = new Set(Array.isArray(kept) ? kept : []);
 
   /* ---------------- rail ---------------- */
   const HAND_SAY ={ weapon: 'Weapons', ability: 'Abilities', armor: 'Armour', ring: 'Rings' };
