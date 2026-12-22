@@ -1004,8 +1004,10 @@ function startingLook(){
   let kept=null;
   if(ownPage)try{kept=JSON.parse(storageGet(LOOK_KEY)||'null')}catch{}
   const look=kept&&typeof kept==='object'?lookNamed(kept):null;
-  const first={skin:offered.find(s=>s.id==='Classic Wizard')||offered[0],clothing:null,accessory:null};
-  return{...first,...(lookFromAddress()||(look&&kept.who===characterMark()?look:null)||(ownPage&&lookOfCharacter())||look||{})};
+  const beside=look&&kept.who===characterMark()?look:null,asked=[lookFromAddress(),beside,ownPage&&lookOfCharacter(),look].filter(Boolean);
+  /* An address can name a dye alone, and a kept skin can be gone: somebody still has to wear it. */
+  const skin=asked.find(one=>one.skin)?.skin||offered.find(s=>s.id==='Classic Wizard')||offered[0];
+  return{clothing:null,accessory:null,...asked[0],skin};
 }
 function wearLook(look,show=true){
   S.dyes.clothing=look.clothing;S.dyes.accessory=look.accessory;

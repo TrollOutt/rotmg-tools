@@ -860,6 +860,8 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
   assert.deepEqual(open({ hash: '#skins?skin=Oryxmas+Knight&clothing=Black+Clothing+Dye' }).worn(), ['Oryxmas Knight', 'Black Clothing Dye', null], 'the address is worn');
   assert.deepEqual(open({ hash: '#skins?skin=Gone' }).worn(), ['Classic Wizard', null, null], 'an address naming nothing is passed over');
   assert.deepEqual(open({ hash: '#skins?skin=Tester' }).worn()[0], 'Tester', 'a skin kept out of the list still opens from a link');
+  assert.deepEqual(open({ hash: '#skins?clothing=Black+Clothing+Dye' }).worn(), ['Classic Wizard', 'Black Clothing Dye', null], 'an address with a dye alone still has somebody to wear it');
+  assert.deepEqual(open({ kept: '{"skin":"Gone","clothing":"Black Clothing Dye","who":""}' }).worn(), ['Classic Wizard', 'Black Clothing Dye', null], 'and so has a kept look whose skin is gone');
 
   const first = open();
   first.run("S.skin=skins[4];S.dyes.accessory=dyes[1];remember();");
