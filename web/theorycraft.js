@@ -4123,37 +4123,88 @@ const TINT = {
 
   /* ---------------- pickers ---------------- */
 
+  /* The build with another item in one hand, wearing what of its enchantments that item can carry. */
+  function wearing(state, hand, name) {
+    const worn = state.gear[hand];
+    const had = worn.ench || [];
+    const next = { ...worn, name: name || null,
+      ench: had.map((id, at) => (id && name && enchantFitsItem(name, had, at) ? id : null)) };
+    return { ...state, gear: { ...state.gear, [hand]: next } };
+  }
+  /* What was asked for, with that build worn now: the figure, and how far it is from the build on screen. */
+  function gainOf(measure, other) {
+    const lead = measure.goals[0].goal;
+    const share = measure.change(other), much = percent(share);
+    return { share, now: sayGoal(lead, scoreOf(other, lead)),
+      tone: Math.abs(share) < 0.0005 ? 'same' : share > 0 ? 'up' : 'down',
+      // From next to nothing, a per cent has four digits and says less than the figure beside it.
+      says: Math.abs(share) < 0.0005 ? '=' : share >= 10 ? '×' + RealmI18n.number(Math.round(share + 1)) : (share > 0 ? '+' : '-') + much };
+  }
+
+  /* How the list was last read: kept while the page is open, like the folded groups. */
+  const pickList = { sort: 'best', kinds: new Set(), mine: false, inside: false };
   function openItems(hand) {
     picking = { kind: 'item', hand };
     const list = compatibleItemsFor(hand, build.klass);
-    show('Choose a ' + hand, list.map(one => {
+    const measure = goalMeasure(build);
+    const worn = build.gear[hand].name;
+    show('Choose a ' + (hand === 'armor' ? 'suit of armour' : hand), list.map((one, order) => {
       const gun = one.shots && one.shots[0];
       const bits = [];
-      if (one.tier !== undefined) bits.push('T' + one.tier);
-      if (gun) bits.push(gun.low + '–' + gun.high);
+      if (gun) bits.push(gun.low + (gun.high !== gun.low ? '–' + gun.high : '') + ' dmg');
       if (one.many > 1) bits.push('×' + one.many);
       if (one.mp) bits.push(one.mp + ' MP');
       if (one.worn) {
-        for (const t of Object.keys(one.worn)) bits.push(plus(one.worn[t]) + ' ' + t);
+        for (const t of Object.keys(one.worn)) bits.push(plus(one.worn[t]) + ' ' + statTag(t));
       }
       for (const part of one.share || []) {
-        bits.push(plus(part.pct) + '% of ' + part.of
-          + (part.of === part.stat ? '' : ' as ' + part.stat));
+        bits.push(plus(part.pct) + '% of ' + statTag(part.of)
+          + (part.of === part.stat ? '' : ' as ' + statTag(part.stat)));
       }
       const aliases = itemSearchAliases.get(one.name) || [];
-      const outside = !!(profile && profile.mode === 'personal'
-        && !accessible(one.name));
+      const inside = !(profile && profile.mode === 'personal') || accessible(one.name);
+      const labels = (one.labels || '').split(',');
       return {
         id: one.name,
         name: one.name,
+        order,
+        tier: one.tier === undefined ? -1 : one.tier,
+        kind: one.set ? 'set' : labels.includes('UT') || one.tier === undefined ? 'ut' : 'tier',
+        tag: one.set ? ['set', 'Set'] : labels.includes('UT') ? ['ut', 'UT'] : one.tier !== undefined ? ['tier', 'T' + one.tier] : null,
         says: bits.join(' · '),
-        search: [one.name, ...aliases, bits.join(' ')].join(' '),
-        note: outside ? 'outside progression' : '',
+        search: [one.name, ...aliases, one.tier !== undefined ? 'T' + one.tier : 'UT', bits.join(' ')].join(' '),
+        note: inside ? '' : 'outside progression',
+        inside,
+        worn: one.name === worn,
+        gain: one.name === worn ? { ...gainOf(measure, build), says: 'worn' } : gainOf(measure, wearing(build, hand, one.name)),
         art: true,
         ban: true,
         own: true
       };
-    }), 'nothing');
+    }), { clear: worn ? 'Take it off' : '', heads: measure.goals.map(one => one.goal.say).join(' + ') });
+  }
+
+  function rankedCharms(pool, hand, at) {
+    const worn = build.gear[hand], measure = goalMeasure(build);
+    const brings = new Map();
+    for (const mod of pool) {
+      const mine = charmFor(mod.name, worn.name);
+      if (!mine) continue;
+      const next = { ...worn, ench: worn.ench.map((id, i) => (i === at ? mine.id : id)) };
+      const gain = gainOf(measure, { ...build, gear: { ...build.gear, [hand]: next } });
+      const on = mine.id === worn.ench[at];
+      brings.set(mod.name, { says: on ? 'worn' : gain.says, tone: on ? 'worn' : gain.tone, share: gain.share,
+        title: measure.goals.map(one => one.goal.say).join(' + ') + ' with it in this slot' });
+    }
+    const share = mod => (brings.has(mod.name) ? brings.get(mod.name).share : -Infinity);
+    // Of two that bring the same, the one in the slot, then the one that does something to a stat.
+    const rank = mod => { const said = brings.get(mod.name), mine = said && charmFor(mod.name, worn.name);
+      return !said ? 3 : said.tone === 'worn' ? 0 : mine.worn ? 1 : 2; };
+    return {
+      candidates: pool.map((mod, i) => [mod, i]).sort((a, b) => (Math.abs(share(b[0]) - share(a[0])) > 1e-9 ? share(b[0]) - share(a[0]) : 0)
+        || rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([mod]) => mod),
+      gain: name => brings.get(name)
+    };
   }
 
   function openEnchants(hand, at) {
@@ -4183,7 +4234,8 @@ const TINT = {
         title: 'Slot ' + (at + 1) + ' · ' + worn.name,
         sub: pool.length + ' available'
           + (locks.length ? ' · ' + locks.length + ' removed by the other slots' : ''),
-        candidates: pool,
+        // Best first for what was asked, each with what it would bring to this very slot.
+        ...rankedCharms(pool, hand, at),
         onPick: name => {
           const mine = charmFor(name, worn.name);
           build.gear[hand].ench[at] = mine ? mine.id : null;
@@ -4214,31 +4266,94 @@ const TINT = {
       pic: one.pic,
       name: one.name,
       says: one.worn
-        ? Object.keys(one.worn).map(t => plus(one.worn[t]) + ' ' + t).join(' · ')
+        ? Object.keys(one.worn).map(t => plus(one.worn[t]) + ' ' + statTag(t)).join(' · ')
         : shortly(one.says),
       note: (() => {
         const via = held && EnchantEngine.engravingsFor(held, one)[0];
         return via ? 'only through the ' + via : undefined;
       })(),
       counted: !!one.worn
-    })), 'empty slot');
+    })), { clear: worn.ench[at] ? 'Empty this slot' : '' });
   }
 
-  function show(title, rows, clearSay) {
-    const box = el('tcPicker');
+  function show(title, rows, { clear = '', heads = '' } = {}) {
+    const ranked = rows.some(one => one.gain);
+    Object.assign(picking, { rows, clear, heads, ranked, from: document.activeElement });
     el('tcPickerTitle').textContent = title;
     el('tcSearch').value = '';
-    box.dataset.rows = JSON.stringify(rows);
-    paintPicker(rows, clearSay);
+    drawPickerTools();
+    paintPicker();
+    el('tcPicker').scrollTop = 0;
     el('tcPickerWrap').hidden = false;
+    // Behind it nothing answers, to the pointer or to the Tab key.
+    for (const id of ['tcBody', 'tcTabs']) el(id).inert = true;
     el('tcSearch').focus();
   }
 
-  function paintPicker(rows, clearSay) {
+  /* How the list is ordered and what of it is shown, over the list. */
+  function drawPickerTools() {
+    let box = el('tcPickerTools');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'tcPickerTools';
+      box.className = 'tc-picker-tools';
+      el('tcPicker').before(box);
+      box.addEventListener('click', event => {
+        const node = event.target.closest('button');
+        if (!node || !picking) return;
+        const { pickSort, pickKind, pickOnly } = node.dataset;
+        if (node.dataset.choose !== undefined) { chose(''); return; }
+        if (pickSort) pickList.sort = pickSort;
+        else if (pickKind) { if (!pickList.kinds.delete(pickKind)) pickList.kinds.add(pickKind); }
+        else if (pickOnly) pickList[pickOnly] = !pickList[pickOnly];
+        drawPickerTools(); paintPicker();
+        el('tcPicker').scrollTop = 0;
+        const again = [...box.querySelectorAll('button')].find(one => one.textContent === node.textContent);
+        if (again) again.focus();
+      });
+    }
+    const chip = (attr, on, say) => '<button type="button" class="tc-search-filter' + (on ? ' is-on' : '') + '" ' + attr
+      + ' aria-pressed="' + !!on + '">' + say + '</button>';
+    const kinds = [['tier', 'Tiered'], ['ut', 'Untiered'], ['set', 'Set']]
+      .filter(([kind]) => picking.rows.some(one => one.kind === kind));
+    const mine = !!build.owned && picking.rows.some(one => one.own && build.owned[one.id]);
+    const personal = picking.rows.some(one => one.inside === false);
+    const clear = picking.clear ? '<button type="button" class="tc-picker-off" data-choose="">' + esc(picking.clear) + '</button>' : '';
+    box.hidden = !picking.ranked && !clear;
+    box.innerHTML = (picking.ranked
+      ? '<span class="tc-hands" role="group" aria-label="Order">' + [['best', 'Best first'], ['tier', 'Tier']].map(([id, say]) =>
+        '<button type="button" data-pick-sort="' + id + '" class="' + (pickList.sort === id ? 'is-on' : '') + '" aria-pressed="'
+          + (pickList.sort === id) + '">' + say + '</button>').join('') + '</span>'
+        + '<span class="tc-pick-kinds">'
+        + (kinds.length > 1 ? kinds.map(([kind, say]) => chip('data-pick-kind="' + kind + '"', pickList.kinds.has(kind), say)).join('') : '')
+        + (mine ? chip('data-pick-only="mine"', pickList.mine, '★ My items') : '')
+        + (personal ? chip('data-pick-only="inside"', pickList.inside, 'In my progression') : '')
+        + '</span>'
+      : '') + clear
+      + (picking.heads ? '<span class="tc-pick-heads" title="With each one worn now, in this build">' + esc(picking.heads) + '</span>' : '');
+  }
+
+  /* The rows the typed words and the chips leave, in the order asked for. */
+  function pickedRows() {
+    const want = RealmI18n.canonicalSearch(el('tcSearch').value || '');
+    const kinds = new Set([...pickList.kinds].filter(kind => picking.rows.some(one => one.kind === kind)));
+    const rows = picking.rows.filter(one => (!want || RealmI18n.canonicalSearch(
+      one.search || (one.name + ' ' + (one.says || ''))).includes(want))
+      && (!picking.ranked || ((!kinds.size || kinds.has(one.kind))
+        && (!pickList.mine || !build.owned || build.owned[one.id])
+        && (!pickList.inside || one.inside !== false)))
+      && !(one.ban && build.banned && build.banned[one.id]));
+    if (!picking.ranked) return rows;
+    return pickList.sort === 'best'
+      ? rows.sort((a, b) => (Math.abs(b.gain.share - a.gain.share) > 1e-9 ? b.gain.share - a.gain.share : 0)
+        || !!b.worn - !!a.worn || b.tier - a.tier || a.order - b.order)
+      : rows.sort((a, b) => b.tier - a.tier || a.order - b.order);
+  }
+
+  function paintPicker() {
     const box = el('tcPicker');
-    const out = ['<button type="button" class="tc-row" data-choose="">'
-      + '<span class="tc-icon-big"></span><b>' + esc(clearSay || 'nothing')
-      + '</b></button>'];
+    const rows = pickedRows();
+    const out = [];
     /*
      * A first handful, not the lot. A thousand rows is a second of work
      * before anything appears, and nobody reads past the first screen anyway
@@ -4247,8 +4362,8 @@ const TINT = {
     for (const one of rows.slice(0, 120)) {
       const mine = !!(one.own && build.owned && build.owned[one.id]);
       out.push((one.ban
-        ? '<span class="tc-row-pair"><button type="button" class="tc-ban" data-ban="'
-          + esc(one.id) + '" title="Set this aside - the search will not offer it">'
+        ? '<span class="tc-row-pair' + (one.worn ? ' is-worn' : '') + '"><button type="button" class="tc-ban" data-ban="'
+          + esc(one.id) + '" title="Set this aside - the search will not offer it" aria-label="Set ' + esc(one.name) + ' aside">'
           + '⊘</button>'
           + (one.own
             ? '<button type="button" class="tc-own" data-own="' + esc(one.id) + '" aria-pressed="' + mine
@@ -4259,12 +4374,16 @@ const TINT = {
         + '<button type="button" class="tc-row" data-choose="' + esc(one.id) + '">'
         + (one.art ? itemIcon(one.id)
           : (one.pic ? sheetIcon(one.pic, 26, 'tc-charm-row') : '<span class="tc-icon-big"></span>'))
-        + '<b>' + esc(one.name) + '</b>'
-        + '<u>' + esc(one.says || '') + '</u>'
-        + (one.note ? '<em class="tc-uncounted">' + esc(one.note) + '</em>' : '')
-        + (one.counted === false ? '<em class="tc-uncounted">not counted</em>' : '')
+        + '<span class="tc-row-said"><b>' + esc(one.name)
+        + (one.tag ? ' <i class="chip is-' + one.tag[0] + '">' + esc(one.tag[1]) + '</i>' : '')
+        + (one.note ? ' <em class="tc-uncounted">' + esc(one.note) + '</em>' : '')
+        + (one.counted === false ? ' <em class="tc-uncounted">not counted</em>' : '') + '</b>'
+        + '<u>' + tintStats(esc(one.says || '')) + '</u></span>'
+        + (one.gain ? '<span class="tc-row-gain is-' + (one.worn ? 'worn' : one.gain.tone) + '"><b>' + esc(one.gain.now) + '</b><i>'
+          + esc(one.gain.says) + '</i></span>' : '')
         + '</button>' + (one.ban ? '</span>' : ''));
     }
+    if (!rows.length) out.push('<p class="tc-more">No item matches</p>');
     if (rows.length > 120) {
       out.push('<p class="tc-more">' + (rows.length - 120)
         + ' more — type to narrow it down</p>');
@@ -4272,16 +4391,25 @@ const TINT = {
     box.innerHTML = out.join('');
   }
 
-  function shutPicker() { el('tcPickerWrap').hidden = true; picking = null; }
+  function shutPicker() {
+    const from = picking && picking.from;
+    const slot = picking && (picking.kind === 'item' ? '[data-item="' + picking.hand + '"]'
+      : '[data-ench="' + picking.hand + ':' + picking.at + '"]');
+    el('tcPickerWrap').hidden = true;
+    for (const id of ['tcBody', 'tcTabs']) el(id).inert = false;
+    picking = null;
+    // Back to the slot it was opened from, whether or not its card has been redrawn since.
+    const to = from && from.isConnected && from !== document.body ? from : slot && el('tcGear').querySelector(slot);
+    if (to) to.focus({ preventScroll: true });
+  }
 
   function chose(id) {
     if (!picking) return;
     if (picking.kind === 'item') {
-      const worn = build.gear[picking.hand];
-      worn.name = id || null;
       // What no longer fits comes off, rather than being counted anyway.
-      worn.ench = worn.ench.map((was, i) =>
-        (was && id && enchantsFor(id, worn.ench, i).some(e => e.id === was)) ? was : null);
+      const next = wearing(build, picking.hand, id).gear[picking.hand];
+      if (next.ench.filter(Boolean).length < build.gear[picking.hand].ench.filter(Boolean).length) noteUndo();
+      build.gear[picking.hand] = next;
     } else {
       build.gear[picking.hand].ench[picking.at] = id || null;
     }
@@ -5402,14 +5530,22 @@ const TINT = {
       const row = event.target.closest('[data-choose]');
       if (row) chose(row.dataset.choose);
     });
-    el('tcSearch').addEventListener('input', event => {
-      const rows = JSON.parse(el('tcPicker').dataset.rows || '[]');
-      const want = RealmI18n.canonicalSearch(event.target.value);
-      paintPicker(want
-        ? rows.filter(one => RealmI18n.canonicalSearch(
-          one.search || (one.name + ' ' + (one.says || ''))
-        ).includes(want))
-        : rows);
+    el('tcSearch').addEventListener('input', () => { if (picking) { paintPicker(); el('tcPicker').scrollTop = 0; } });
+    /* Down from the search into the list and back, Enter for the first, Escape to leave it all as it was. */
+    el('tcPickerWrap').addEventListener('keydown', event => {
+      if (event.key === 'Escape') { event.preventDefault(); shutPicker(); return; }
+      const rows = [...el('tcPicker').querySelectorAll('.tc-row')];
+      const inSearch = event.target === el('tcSearch');
+      if (event.key === 'Enter' && inSearch && el('tcSearch').value.trim() && rows.length) {
+        event.preventDefault(); rows[0].click(); return;
+      }
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      const at = rows.indexOf(event.target.closest('.tc-row'));
+      if (at < 0 && !inSearch) return;
+      event.preventDefault();
+      const to = at + (event.key === 'ArrowDown' ? 1 : -1);
+      if (to < 0) el('tcSearch').focus();
+      else if (rows[to]) rows[to].focus();
     });
     el('tcPickerShut').addEventListener('click', shutPicker);
     el('tcPickerWrap').addEventListener('click', event => {

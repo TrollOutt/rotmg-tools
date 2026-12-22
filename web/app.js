@@ -1892,6 +1892,11 @@ function renderPickerList(query) {
   const hidden = state.picker.blocked.filter(entry => matches(entry.mod));
   const offBase = (state.picker.wrongBase || []).filter(entry => matches(entry.mod));
 
+  // What it would bring to the build it was opened for, when whoever opened it can tell (openEnchantPicker's `gain`).
+  const gain = mod => {
+    const said = state.picker.gain && state.picker.gain(mod.name);
+    return said ? `<span class="picker-gain is-${html(said.tone)}" title="${html(said.title || '')}">${html(said.says)}</span>` : '';
+  };
   const row = mod => {
     const via = EnchantEngine.engravingsFor(state.data, mod)[0];
     return `
@@ -1904,7 +1909,7 @@ function renderPickerList(query) {
         ${via ? `<small class="picker-via">Only through the ${html(via)}</small>` : ''}
         <span class="slot-labels">${labelChips(mod)}</span>
       </span>
-      <span class="picker-weight" title="Base roll weight before any artifact multiplier">${count(mod.weight)}</span>
+      ${gain(mod)}<span class="picker-weight" title="Base roll weight before any artifact multiplier">${count(mod.weight)}</span>
     </button>`;
   };
 
@@ -1971,7 +1976,8 @@ window.openEnchantPicker = function (options) {
     wrongBase: [],
     kinds: new Set(),
     stats: new Set(),
-    pick: options.onPick
+    pick: options.onPick,
+    gain: options.gain
   };
   renderPickerKinds();
   $('pickerTitle').textContent = options.title || 'Choose an enchantment';
