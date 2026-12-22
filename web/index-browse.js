@@ -32,11 +32,14 @@
   const IX = {};
   let D = null;                                   // RealmIndex.data()
 
+  // A picture file dropped on the way is asked for once more before the page goes without.
+  const twice = ask => ask().catch(() => new Promise(done => setTimeout(done, 600)).then(ask));
+
   async function readExtras() {
     const b = bundle();
     const read = file => b && b.cardFiles && b.cardFiles[file] !== undefined
       ? Promise.resolve().then(() => JSON.parse(b.cardFiles[file]))
-      : fetch(file).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)));
+      : twice(() => fetch(file).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))));
     const image = file => (b && b.cardImages && b.cardImages[file]) || file;
     // The biomes' beacons, the pictures the site keeps for the atlas.
     IX.beacons = await read('assets/realm-biomes/index.json').then(j => j.beacons || null).catch(() => null);
@@ -60,7 +63,7 @@
     try {
       const b = bundle();
       const ix = window.ROTMG_SHARED_DATA && window.ROTMG_SHARED_DATA.index, mark = ix && (ix.built || (ix.from && ix.from.build));
-      const blob = await fetch((b && b.indexSheet) || 'assets/index/sheet.png' + (mark ? '?v=' + encodeURIComponent(mark) : '')).then(r => r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status)));
+      const blob = await twice(() => fetch((b && b.indexSheet) || 'assets/index/sheet.png' + (mark ? '?v=' + encodeURIComponent(mark) : '')).then(r => r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status))));
       const img = await createImageBitmap(blob);
       const c = document.createElement('canvas');
       c.width = img.width; c.height = img.height;
@@ -701,6 +704,7 @@
     const { d, g, all, rows } = ctx;
     ctxNow = ctx;
     box.dataset.fam = d.id;
+    if (!all.length && missingOf(d.id)) { box.innerHTML = lostFamily(d); pending = []; return; }
     const view = S.view || (VISUAL.has(d.id) ? 'wall' : 'rows');
     const bys = groupsFor(d.id, g);
     const by = bys.includes(S.by) ? S.by : defaultBy(d, g);
@@ -910,8 +914,8 @@
       ...e.spawns.filter(s => marks(s)).map(s => [s.name, marks(s)])].filter(Boolean);
     return '<div class="ixb-evgrid">' + rows.slice().sort((a, b) => d.sortBy(a) - d.sortBy(b)).map(r => {
       const e = r.event, ids = families.eventFaces(r), say = lines(e), shown = say.slice(0, 4);
-      // Every creature the event names, pictured or not: two of Christmas's three have no card in the Index.
-      const named = new Set([...e.spawns.map(s => s.id || s.name), ...ids]).size;
+      // Every creature the event names, pictured or not, as its card counts them: two of Christmas's three have no card in the Index.
+      const named = window.RealmCardExtras.crowd(e).size;
       return '<div class="ixb-famcard"><button type="button" class="ixb-t" data-pick="' + esc(r.id) + '">'
         + '<span class="ixb-tpic">' + IX.art(r, 30) + '</span><b>' + esc(e.name) + '</b><small>' + named + (named === 1 ? ' creature' : ' creatures') + '</small></button>'
         + '<p class="ixb-evwhen">' + esc(e.when) + '</p><p>' + esc(e.summary) + '</p>'
@@ -925,18 +929,57 @@
   /*
    * The page before a family is chosen: every family as a card that fills
    * the room it has - what it holds, a strip of its members, its sections
-   * one click away. Nothing under them, so the page never needs to scroll.
+   * one click away - and what the last update brought as the twelfth, so two
+   * rows of six fill the panel and it never needs to scroll.
    */
   function landing(box) {
     box.dataset.fam = 'overview';
-    box.innerHTML = '<div class="ixb-landing"><div class="ixb-head"><div><h2>Index</h2><p>Pick a family, or search with <b>/</b>.</p></div></div>'
-      + '<div class="ixb-hub">' + ORDER.map(id => IX.domain(id)).map(d => '<div class="ixb-famcard"><button type="button" class="ixb-t" data-f="' + d.id + '">'
-        + '<span class="ixb-tpic">' + IX.art(IX.records.get(d.pic), 30) + '</span><b>' + esc(d.title) + '</b><small>' + n0(d.ids.length) + '</small></button>'
-        + '<p>' + esc(d.blurb) + '</p>'
-        + '<div class="ixb-strip">' + sampleOf(d, 90).map(id => '<button type="button" data-pick="' + esc(id) + '" title="' + esc(IX.records.get(id).said || IX.records.get(id).name) + '">' + IX.art(IX.records.get(id), 34) + '</button>').join('') + '</div>'
-        + (d.groups.length > 1 ? '<div class="ixb-secs">' + hubSections(d) + '</div>' : '') + '</div>').join('') + '</div></div>';
+    const face = (id, r = IX.records.get(id)) => '<button type="button" data-pick="' + esc(id) + '" title="' + esc(r.said || r.name) + '">' + IX.art(r, 34) + '</button>';
+    // An event has no picture of its own but the creature that stands for it.
+    const faces = d => d.id === 'events' ? d.ids.filter(id => IX.hasPicture(IX.records.get(id))) : sampleOf(d, 90);
+    box.innerHTML = '<div class="ixb-landing"><div class="ixb-hub">' + ORDER.map(id => IX.domain(id)).map(d => {
+      const lost = !d.ids.length && missingOf(d.id);
+      return '<div class="ixb-famcard"><button type="button" class="ixb-t" data-f="' + d.id + '">'
+        + '<span class="ixb-tpic">' + IX.art(IX.records.get(d.pic), 30) + '</span><span><b>' + esc(d.title) + '</b><small>' + (lost ? '–' : n0(d.ids.length)) + '</small></span></button>'
+        + (lost ? lostLine(d) : '<p>' + esc(d.blurb) + '</p><div class="ixb-strip">' + faces(d).map(id => face(id)).join('') + '</div>'
+          + (d.groups.length > 1 ? '<div class="ixb-secs">' + hubSections(d) + '</div>' : '')) + '</div>';
+    }).join('') + newCard(face) + '</div></div>';
     fitStrips();
   }
+  /*
+   * What the last client update added, from the page that tells it
+   * (assets/whats-new/index.json): the gear and the skins a player can wear,
+   * the places to go. Its other drawer is the client's plumbing. What the
+   * Index does not list (hidden, or another copy of a name) is left out.
+   */
+  const NEW_DRAWERS = ['weapons', 'abilities', 'armour', 'rings', 'places', 'skins'];
+  function newRecords() {
+    if (!IX.news || !IX.news.drawers) return [];
+    if (IX.news.ours) return IX.news.ours;
+    const listed = families.familyMembership(), by = new Map();
+    for (const r of IX.list) if (listed.has(r.id)) for (const k of [r.clientId, r.alias, r.name]) if (k && !by.has(k)) by.set(k, r);
+    const out = new Set();
+    for (const k of NEW_DRAWERS) for (const x of (IX.news.drawers[k] || {}).added || []) { const r = by.get(x.id); if (r && IX.hasPicture(r)) out.add(r); }
+    return IX.news.ours = [...out];
+  }
+  function newCard(face) {
+    // The update's own day and name, as What's New gives them; "made" is the day the client was read.
+    const ours = newRecords(), notes = (IX.news && IX.news.notes) || {}, day = new Date((notes.date || (IX.news && IX.news.made) || '') + 'T00:00:00Z');
+    if (!ours.length || isNaN(day)) return '';
+    return '<div class="ixb-famcard is-new"><a class="ixb-t" href="#news"><span class="ixb-tpic">' + IX.art(ours[0], 30) + '</span><span><b>New</b><small>'
+      + esc(day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })) + '</small></span></a>'
+      + '<p>' + esc(notes.title || 'What the last update added.') + '</p><div class="ixb-strip">' + ours.map(r => face(r.id, r)).join('') + '</div>'
+      + '<div class="ixb-secs"><a href="#news">All of what’s new</a></div></div>';
+  }
+  /*
+   * A family whose file did not come (web/index-page.js asks for it three
+   * times): said as such, with the way to ask again, not as a family of none.
+   */
+  const FILLED_BY = { status: 'status', events: 'events' };
+  const missingOf = id => (D && D.missing && FILLED_BY[id] && D.missing(FILLED_BY[id])) || '';
+  const lostLine = d => missingOf(d.id) === 'asking' ? '<p class="ixb-lost">Loading</p>'
+    : '<p class="ixb-lost">' + esc(d.title) + ' did not load. <button type="button" class="ixb-chip" data-again="' + esc(FILLED_BY[d.id]) + '">Try again</button></p>';
+  const lostFamily = d => '<div class="ixb-head"><div><h2>' + esc(d.title) + '</h2></div></div>' + lostLine(d);
   // A strip shows whole rows only: a picture the card would cut in half is left out.
   function fitStrips() {
     for (const strip of document.querySelectorAll('#ixbMid .ixb-strip')) {
@@ -1276,13 +1319,42 @@
   }
 
   /* ---------------- start ---------------- */
-  let mounted = null, wired = false;
+  /*
+   * The page in its shape while the Index is read (twelve megabytes, some
+   * seconds the first time): the families by name, grey where their pictures
+   * and counts will be, and grey rows, or the overview's cards. The card says
+   * who it is by itself (web/fiches-c.js) as soon as the record is in.
+   */
+  const NAMES = { classes: 'Classes', dungeons: 'Dungeons', biomes: 'Realm biomes', events: 'Events', status: 'Status effects', enemies: 'Enemies', gear: 'Gear', sets: 'Sets', skins: 'Skins', bag: 'Consumables & bag', enchants: 'Enchantments' };
+  function waiting() {
+    const box = $('ixBody'), rail = $('ixbRail'), mid = $('ixbMid');
+    if (mountedOnce || !rail || !mid || rail.firstElementChild) return;
+    const p = new URLSearchParams(location.hash.split('?')[1] || ''), f = NAMES[p.get('f')] ? p.get('f') : '';
+    const grey = (w, h) => '<span class="ixb-grey" style="width:' + w + 'px;height:' + h + 'px"></span>';
+    box.classList.add('is-waiting');
+    rail.innerHTML = '<input class="ixb-find" type="search" aria-label="Search" placeholder="Search everything…' + (innerWidth > 760 ? '  ( / )' : '') + '" value="' + esc(p.get('q') || '') + '" disabled>'
+      + '<div class="ixb-fams"><span class="ixb-fam' + (f || p.get('open') ? '' : ' is-on') + '"><span class="ixb-homeglyph">⌂</span><b>Overview</b><small></small></span>'
+      + ORDER.map(id => '<span class="ixb-fam' + (id === f ? ' is-on' : '') + '"><span class="ixb-grey"></span><b>' + esc(NAMES[id]) + '</b><small></small></span>').join('') + '</div>';
+    mid.setAttribute('aria-busy', 'true');
+    mid.innerHTML = !f && !p.get('q') && !p.get('open')
+      ? '<div class="ixb-landing"><div class="ixb-hub">' + ORDER.map(id => '<div class="ixb-famcard"><span class="ixb-t"><span class="ixb-tpic"></span><span><b>' + esc(NAMES[id]) + '</b><small>&nbsp;</small></span></span></div>').join('') + '<div class="ixb-famcard"></div></div></div>'
+      : '<div class="ixb-head"><span class="ixb-big"></span><div><h2>' + (NAMES[f] ? esc(NAMES[f]) : grey(150, 24)) + '</h2><p>Reading the Index</p></div></div><div class="ixb-rows">'
+        + Array.from({ length: 36 }, (_, i) => '<div class="ixb-row"><span class="ixb-cell"></span><span>' + grey(90 + (i * 37) % 70, 11) + '</span></div>').join('') + '</div>';
+  }
+  // What the last update added, for the overview's last card: a small file, asked for once the page is up.
+  async function readNews() {
+    const kept = bundle() && bundle().whatsNew && bundle().whatsNew.index;
+    IX.news = kept || await twice(() => fetch('assets/whats-new/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))).catch(() => null);
+    if (IX.news && !S.f && !S.q.trim() && $('ixbMid').dataset.fam === 'overview') list();
+  }
+  let mounted = null, mountedOnce = false, wired = false;
   function mount() {
     if (mounted) return mounted;
     mounted = (async () => {
       if (typeof RealmIndex === 'undefined') return false;
       // start() puts the page's own markup back after a load that failed, so
       // the rail is looked for after it, not before.
+      waiting();
       if (!await RealmIndex.start() || !$('ixbRail')) return false;
       D = RealmIndex.data();
       await readExtras();
@@ -1292,15 +1364,22 @@
       $('ixbClose').title = 'Close (Esc)';
       if (!wired) { wire(); wired = true; }
       lastStep = null;
+      mountedOnce = true;
+      $('ixBody').classList.remove('is-waiting');
+      $('ixbMid').removeAttribute('aria-busy');
+      scaleList();
       all();
       reveal();
       sizeCard();
+      readNews();
       return true;
     })().catch(err => { console.error(err); return false; })
       // Nothing that failed is kept: the next visit to the Index tries again.
-      .then(ok => { if (!ok) mounted = null; return ok; });
+      .then(ok => { if (!ok) { mounted = null; $('ixBody').classList.remove('is-waiting'); } return ok; });
     return mounted;
   }
+  // The page may be on screen, waiting for this very file.
+  if (document.body && document.body.dataset && document.body.dataset.page === 'index') waiting();
   window.RealmIndexBrowse = { mount };
   if (typeof module !== 'undefined' && module.exports) module.exports = { mount };
 })();

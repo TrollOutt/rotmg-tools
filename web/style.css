@@ -6934,11 +6934,11 @@ button.tc-fx { cursor: pointer; }
 .ixb-none { color: var(--dim); padding: 24px 6px; }
 /* Landing: the families alone, as cards sharing out the whole box. */
 .ixb-landing { display: flex; flex-direction: column; height: 100%; min-height: 0; container-type: inline-size; }
-.ixb-landing .ixb-head { flex: none; }
-/* Ten families: five by two when there is the width, else two across - never a last row of two under eight. */
-.ixb-hub { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(min-content, 1fr); gap: 12px; }
-@container (min-width: 1150px) { .ixb-hub { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-@container (max-width: 520px) { .ixb-hub { grid-template-columns: minmax(0, 1fr); } }
+/* Eleven families and what is new: six by two when there is the width, else four by three, three by four, two by six - no row is ever left short. */
+.ixb-hub { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(min-content, 1fr); gap: 10px; }
+@container (min-width: 560px) { .ixb-hub { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (min-width: 760px) { .ixb-hub { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container (min-width: 1120px) { .ixb-hub { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; } }
 /*
  * The cards inside a dressed box wear its look, lighter: no second picture
  * under them (texture on texture is noise), but the box's own colour for
@@ -6974,17 +6974,29 @@ button.tc-fx { cursor: pointer; }
 .ixb-famcard .ixb-secs button:hover { color: rgb(var(--c-hi)); }
 .ixb-t { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; cursor: pointer; font: inherit; color: var(--text); text-align: left; flex: none; }
 .ixb-tpic { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 10px; background: rgb(var(--bg-2-rgb) / .8); border: 1px solid var(--line); }
-.ixb-t b { font-family: var(--ixb-pixel); font-weight: 400; font-size: clamp(20px, 1.9cqw, 28px); line-height: 1; }
+.ixb-t { text-decoration: none; }
+.ixb-t b { color: var(--text); font-family: var(--ixb-pixel); font-weight: 400; font-size: clamp(20px, 1.9cqw, 28px); line-height: 1; }
 .ixb-t:hover b { color: var(--accent); }
 .ixb-t small { margin-left: auto; font: 12px var(--mono); color: var(--dim); }
+/* On the overview the count goes under the name: whichever is the longer, both are whole. */
+.ixb-t > span:last-child:not(.ixb-tpic) { display: grid; gap: 3px; min-width: 0; }
+.ixb-t > span:last-child > small { margin-left: 0; }
+.ixb-hub .ixb-t b { font-size: 21px; }
 .ixb-famcard p { margin: 0; color: var(--dim); font-size: 13px; flex: none; }
 /* As many members as the card has room for: the strip takes what is left and hides the rest. */
 .ixb-strip { flex: 1; min-height: 46px; contain: size; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; overflow: hidden; position: relative; }
 .ixb-strip button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; border: 1px solid transparent; background: rgb(var(--bg-2-rgb) / .5); cursor: pointer; padding: 0; }
 .ixb-strip button:hover { border-color: var(--accent); }
 .ixb-secs { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; flex: none; }
-.ixb-secs button { border: 0; background: none; padding: 0; color: var(--muted); cursor: pointer; font: inherit; }
-.ixb-secs button:hover { color: var(--accent); text-decoration: underline; }
+.ixb-secs :is(button, a) { border: 0; background: none; padding: 0; color: var(--muted); cursor: pointer; font: inherit; text-decoration: none; }
+.ixb-famcard .ixb-secs a { color: var(--muted); }
+.ixb-secs :is(button, a):hover, .ixb-famcard .ixb-secs a:hover { color: var(--accent); text-decoration: underline; }
+/* Cards half as tall say less: no sentence, and the sections that fit on one line. */
+@container (max-width: 1119px) {
+  .ixb-hub .ixb-famcard { padding: 10px 11px; gap: 7px; }
+  .ixb-hub .ixb-famcard > p:not(.ixb-lost) { display: none; }
+  .ixb-hub .ixb-secs { max-height: 28px; overflow: hidden; row-gap: 12px; }
+}
 /* The events: each a card like the overview's, as many as fit across, as tall as their words. */
 .ixb-evgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; container-type: inline-size; }
 .ixb-evgrid .ixb-strip { flex: none; min-height: 0; contain: none; overflow: visible; }
@@ -6998,7 +7010,16 @@ button.tc-fx { cursor: pointer; }
 .ixb-homeglyph { width: 24px; height: 24px; display: grid; place-items: center; font-size: 18px; line-height: 1; color: var(--muted); }
 .ixb-fam.is-home.is-on .ixb-homeglyph { color: var(--accent); }
 /* Keyboard travel shows where it is. */
-#ixBody :is(.ixb-row, .ixb-tile, .ixb-fam, .ixb-sub, .ixb-hand, .ixb-chip, .ixb-vars button, .ixb-secs button, .ixb-mini button):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#ixBody :is(.ixb-row, .ixb-tile, .ixb-fam, .ixb-sub, .ixb-hand, .ixb-chip, .ixb-vars button, .ixb-secs :is(button, a), .ixb-strip button, .ixb-t, .ixb-crow button, .ixb-mini button):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* The page's shape while the Index is read: grey where pictures, counts and rows will be. */
+@keyframes ixb-breathe { 50% { opacity: .45; } }
+.ixb-grey { display: inline-block; border-radius: 6px; background: rgb(var(--text-rgb) / .08); animation: ixb-breathe 1.6s ease-in-out infinite; }
+.ixb-fam .ixb-grey { width: 24px; height: 24px; }
+.ixb-layout.is-waiting .ixb-row { pointer-events: none; }
+#ixBuilt:empty { display: none; }
+.ixb-layout.is-waiting .ixb-famcard { animation: ixb-breathe 1.6s ease-in-out infinite; min-height: 90px; }
+.ixb-layout.is-waiting .ixb-cell { animation: ixb-breathe 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ixb-grey, .pc-grey, .ixb-layout.is-waiting :is(.ixb-famcard, .ixb-cell) { animation: none; } }
 /* Narrower: the card comes over the list, and goes with the close button or Escape. */
 @media (max-width: 1250px) {
   .ixb-layout, .ixb-layout.has-card, .ixb-layout.has-card.is-wide { grid-template-columns: 240px minmax(0, 1fr); }
