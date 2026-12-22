@@ -37,7 +37,8 @@ the finding quiet, "error" makes it an ERROR until the data is fixed. A verdict
 holds for the exact message it was given on; when the finding changes, it is
 asked again. An "error" may name the right record (`pick`): the Index build
 then lets that record carry the page's row and the wiki join sends the page to
-it. Exit code 1 while an ERROR is not answered "ok".
+it. A page tools/reworked.json `slugs` settles goes where that says instead.
+Exit code 1 while an ERROR is not answered "ok".
 """
 from __future__ import annotations
 
@@ -55,6 +56,7 @@ ENRICHMENT = ROOT / "data/Index/realmeye-enrichment.json"
 ARCHIVE = ROOT / "local/realmeye-monitor/processed/realmeye.sqlite"
 CLIENT = ROOT / "client-data"
 REVIEW = ROOT / "tools/validation-review.json"
+REWORKED = ROOT / "tools/reworked.json"
 REPORT_DIR = ROOT / "local/validation"
 
 ORDER = {"ERROR": 0, "WARN": 1, "INFO": 2}
@@ -110,6 +112,7 @@ class Sources:
         self.notes = []
         self.raised_pages = set()   # pages a check before page-pictures already raised
         self.picks = {}             # page slug -> the record a person said it is about
+        self.settled_pages = {}     # page slug -> the record tools/reworked.json settles it on
         self._linked = None
 
     def final(self, record):
@@ -504,6 +507,8 @@ def load(index=INDEX, enrichment=ENRICHMENT, archive=ARCHIVE, client=CLIENT):
         load_archive(Path(archive)) if archive and Path(archive).is_file() else None,
         load_client(Path(client)) if client and any(Path(client).glob("Objects.*.xml")) else None,
     )
+    if REWORKED.is_file():
+        src.settled_pages = json.loads(REWORKED.read_text(encoding="utf-8")).get("slugs", {})
     if src.archive is None:
         src.notes.append("RealmEye archive not found: stats come from the published enrichment only (fewer pages)")
     return src
@@ -518,7 +523,7 @@ def run(src, verdicts=None):
     `confirmed`. A verdict given on another message is reported as `stale`.
     """
     verdicts = verdicts or {}
-    src.picks = picks_of(verdicts)
+    src.picks = picks_of(verdicts, src.settled_pages)
     findings = []
     for check in CHECKS:
         for level, name, key, message, *rest in check(src):
@@ -573,10 +578,15 @@ def page_details(archive, slugs):
     return out
 
 
-def picks_of(verdicts):
-    """Page slug -> the record a person said the page is about."""
-    return {one["page"]: one["pick"] for one in (verdicts or {}).values()
-            if one.get("verdict") == "error" and one.get("pick") and one.get("page")}
+def picks_of(verdicts, settled=None):
+    """Page slug -> the record a person said the page is about.
+
+    `settled` is tools/reworked.json's `slugs`, which has the last word on its
+    pages, as it has for the Index build and the wiki join.
+    """
+    picks = {one["page"]: one["pick"] for one in (verdicts or {}).values()
+             if one.get("verdict") == "error" and one.get("pick") and one.get("page")}
+    return {page: (settled or {}).get(page, pick) for page, pick in picks.items()}
 
 
 def read_verdicts(path):

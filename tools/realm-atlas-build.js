@@ -1656,6 +1656,9 @@ function classPics(summary) {
  *   life    the name and the record of each wandering creature, by its client
  *           type: the client calls it "AI Alien Soldier", a player reads "Alien
  *           Soldier" and its page is filed under that
+ *   cast    the name, the life and the defence each encounter and Hero of Oryx
+ *           has in the Index today, where the reference the zones were read
+ *           from says something else (castNow, below)
  *   knobs   the pictures on the map's switches, each cut out of the Index's own
  *           sheet and carried whole: a place on that sheet would go stale the
  *           next time the sheet is laid out, a picture does not
@@ -1670,7 +1673,8 @@ function indexArt(summary) {
   const at = file => path.join(root, 'web', 'assets', 'index', file);
   if (!['index.json', 'item-art.json', 'sheet.png'].every(file => fs.existsSync(at(file)))) return null;
   const byType = new Map();
-  for (const one of JSON.parse(fs.readFileSync(at('index.json'), 'utf8')).records || []) {
+  const records = JSON.parse(fs.readFileSync(at('index.json'), 'utf8')).records || [];
+  for (const one of records) {
     if (one.kind !== 'enemy' || !one.from || !one.name) continue;
     const type = Number(one.from[1]);
     // Two records of one creature: the one filed under its plain name.
@@ -1694,7 +1698,35 @@ function indexArt(summary) {
     }
     knobs[knob] = 'data:image/png;base64,' + png.writePng(w, h, cut).toString('base64');
   }
-  return { life, knobs };
+  const combat = path.join(OUT, 'combat.json');
+  const bound = fs.existsSync(combat) ? JSON.parse(fs.readFileSync(combat, 'utf8')).landmarkBindings : null;
+  return { life, cast: castNow(summary, records, byType, bound || {}), knobs };
+}
+
+/*
+ * What the Index says today of the encounters and the Heroes of Oryx.
+ *
+ * The reference states them once and for all; the client renames one for a
+ * season - in December it shows its Cube God as the "Ice Cube God" - and gives
+ * another more life. Each is taken from the object the map stands up for it
+ * (`bound`, by client type), or from the Index's row of its name when the map
+ * has no object for it. Only what differs is kept, with the record it is, so
+ * that the panel, the map and the card it opens give one figure.
+ */
+function castNow(summary, records, byType, bound) {
+  const letters = name => String(name).toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const byId = new Map(records.map(one => [one.id, one]));
+  const rows = new Map(records.filter(one => one.kind === 'enemy' && !one.folded).map(one => [one.name, one]));
+  const cast = {};
+  for (const zone of summary.zones || []) for (const said of [...(zone.encounters || []), ...(zone.heroes || [])]) {
+    const one = byType.get(Number(bound[said.name])) || rows.get(said.name);
+    if (!one || !one.hp || !said.hp || cast[said.name]) continue;
+    const now = {}, row = one.folded && byId.get(one.folded);
+    if (letters(one.name) !== letters(said.name)) now.name = one.name;
+    if (one.hp !== said.hp || (one.def || 0) !== (said.def || 0)) Object.assign(now, { hp: one.hp, def: one.def || 0 });
+    if (Object.keys(now).length || (row && row.hp !== one.hp)) cast[said.name] = { ...now, id: one.id };
+  }
+  return cast;
 }
 
 /*

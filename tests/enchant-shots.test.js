@@ -153,7 +153,7 @@ assert.equal(kinds('BAR_BRAWLER').length, 1, 'a combo is one kind, and its blank
 
 /* ---------------- what the shots put on whom they hit ---------------- */
 {
-  const t = require('./theory-harness')({}, catalogue, true), [free, never] = catalogue.bosses.map(one => one.name);
+  const t = require('./theory-harness')({}, catalogue, true), [free, never] = catalogue.bosses.filter(one => !one.base).map(one => one.name);
   t.setStatusInfo({ byName: new Map(), immune: new Map([[never, new Set(['Bleeding'])]]) });
   const bleed = (name, id, boss = free, range = 0) => {
     const state = t.fresh(catalogue.classes.find(one => one.slots.includes(weapon(name).slot)).name);

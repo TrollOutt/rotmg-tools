@@ -2732,7 +2732,7 @@ const RealmIndex = (function () {
         item: one.kind === 'item' ? one.name : undefined,
         hand: one.hand,
         klass: one.kind === 'class' ? one.name : undefined,
-        target: one.kind === 'enemy' ? one.name : undefined
+        target: one.kind === 'enemy' ? (one.variant ? one.name + ' (' + one.variant + ')' : one.name) : undefined
       });
       return;
     }

@@ -124,13 +124,32 @@ var WhatsNew = (function () {
     };
     const groupOf = r => r.kind === 'skin' ? 'skins' : r.kind === 'portal' || r.kind === 'place' ? 'places' : r.kind === 'item' ? (r.hand ? HAND[r.hand] : 'consumables') : null;
     /* The thing as the page draws it: the Index's record, in the shape the pieces below read. */
+    /*
+     * Several kinds of shot (Damnation's ball and its two chains) are said as
+     * the Index's lists say them: the damage is the first one's, so the others
+     * are counted apart, volleys go from how many to how many, and rates that
+     * differ from which to which.
+     */
+    const shotsApart = r => {
+      const own = (r.fires || []).filter(x => x.subattack), s = own[0], out = {};
+      if (!s) return out;
+      const rates = own.map(x => (x.rate !== undefined ? x.rate : r.rate === undefined ? 1 : r.rate)), low = Math.min(...rates), high = Math.max(...rates);
+      if (low !== high) out.rate = Math.round(low * 100) + '–' + Math.round(high * 100) + '%';
+      const first = Math.round(s.many || 1), few = s.volley ? Math.min(...s.volley) : 0, most = s.volley ? Math.max(...s.volley) : 0;
+      if (own.some(x => x.low !== s.low || x.high !== s.high)) out.shots = first + ' +' + (Math.round(r.shots) - first);
+      else if (few !== most) out.shots = few + '–' + most;
+      return out;
+    };
     const viewOf = (t, r) => {
-      const f = {}, s = (r.fires || [])[0];
+      const f = {}, s = (r.fires || [])[0], apart = shotsApart(r);
       if (s && s.low !== undefined) f.damage = s.low === s.high ? String(s.low) : s.low + '-' + s.high;
       if (s && s.reach !== undefined) f.range = s.reach;
-      const rate = r.rate !== undefined ? r.rate : s && s.rate;
+      // The rate of the shot itself: the object's own is a leftover on a weapon whose Subattacks each have theirs.
+      const rate = s && s.rate !== undefined ? s.rate : r.rate;
       if (rate !== undefined) f['rate of fire'] = rate;
       if (r.shots > 1) f.shots = r.shots;
+      if (apart.rate) f['rate said'] = apart.rate;
+      if (apart.shots) f['shots said'] = apart.shots;
       if (r.mp !== undefined) f['mp cost'] = r.mp;
       if (r.cool !== undefined) f.cooldown = r.cool;
       for (const k of Object.keys(r.worn || {})) f['on equip ' + k] = r.worn[k];
@@ -310,12 +329,14 @@ var WhatsNew = (function () {
     '<span class="pn-pill pn-stat' + (v < 0 ? ' is-cut' : '') + '" style="--tint:' + TINT[tag] + '"><b>' + (v > 0 ? '+' : '') + v + '</b> ' + tag + '</span>').join('');
   const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
   const dmg = v => String(v).replace('-', '–').replace(/^(\d+(?:\.\d+)?)–\1$/, '$1');
+  const rateSay = (v, t) => (t.facts || {})['rate said'] || Math.round(v * 100) + '%';
+  const shotsSay = (v, t) => (t.facts || {})['shots said'] || String(v);
   const figures = t => {
     const f = t.facts || {}, out = [];
     if (f.damage) out.push(['Damage', dmg(f.damage)]);
-    if (f['rate of fire'] !== undefined) out.push(['Rate', Math.round(f['rate of fire'] * 100) + '%']);
+    if (f['rate of fire'] !== undefined) out.push(['Rate', rateSay(f['rate of fire'], t)]);
     if (f.range !== undefined) out.push(['Range', f.range + ' tiles']);
-    if (f.shots > 1) out.push(['Shots', String(f.shots)]);
+    if (f.shots > 1) out.push(['Shots', shotsSay(f.shots, t)]);
     if (f['mp cost'] !== undefined) out.push(['MP cost', String(f['mp cost'])]);
     if (f.cooldown !== undefined) out.push(['Cooldown', f.cooldown + ' s']);
     return out;
@@ -566,9 +587,9 @@ var WhatsNew = (function () {
   const placeOf = t => { const said = (data.notes && data.notes.places) || {}; return said[nameOf(t)] || said[nameOf(t) + ' Portal'] || null; };
   const COL = {
     dmg: { say: 'Damage', get: t => fact(t, 'damage'), num: t => avg(fact(t, 'damage')), fmt: dmg },
-    rate: { say: 'Rate', get: t => fact(t, 'rate of fire'), num: t => fact(t, 'rate of fire'), fmt: v => Math.round(v * 100) + '%' },
+    rate: { say: 'Rate', get: t => fact(t, 'rate of fire'), num: t => fact(t, 'rate of fire'), fmt: rateSay },
     range: { say: 'Range', get: t => fact(t, 'range'), num: t => fact(t, 'range'), fmt: v => v },
-    shots: { say: 'Shots', get: t => fact(t, 'shots'), num: t => fact(t, 'shots'), fmt: v => v },
+    shots: { say: 'Shots', get: t => fact(t, 'shots'), num: t => fact(t, 'shots'), fmt: shotsSay },
     mp: { say: 'MP cost', get: t => fact(t, 'mp cost'), num: t => fact(t, 'mp cost'), fmt: v => v, tint: 'MP' },
     cd: { say: 'Cooldown', get: t => fact(t, 'cooldown'), num: t => fact(t, 'cooldown'), fmt: v => v + ' s' },
     cls: { say: 'Class', get: t => fact(t, 'for'), num: t => fact(t, 'for'), fmt: v => esc(v), left: true },
@@ -1021,7 +1042,7 @@ var WhatsNew = (function () {
       const c = COL[k], v = c.get(t);
       if (v === undefined || v === null || v === '' || (k === 'about' && words.get(t.description) > 3)) return '<td class="' + (c.left ? 'l ' : '') + 'pl-dim">' + (c.about ? '' : '·') + '</td>';
       return '<td data-say="' + c.say + '" class="' + (c.left ? 'l' : '') + (c.stat ? ' is-stat' + (v < 0 ? ' pl-cut' : '') : '') + (c.about ? ' pl-about' : '') + '"' + (c.tint ? ' style="--c:' + TINT[c.tint] + '"' : '') + '>'
-        + (c.about ? tint(c.get(t)) : c.fmt(v)) + '</td>';
+        + (c.about ? tint(c.get(t)) : c.fmt(v, t)) + '</td>';
     };
     // Someone or somewhere is looked at before it is read, and its class has a column of its own.
     const large = g === 'skins' || g === 'places';

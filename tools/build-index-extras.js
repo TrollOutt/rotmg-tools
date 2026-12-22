@@ -30,6 +30,7 @@ const path = require('path');
 const registry = require('./spritesheet');
 const { readPng, writePng } = require('./png');
 const unity = require('./extract-client-textures');
+const { formsOf } = require('./extract-index-mechanics');
 
 const root = path.join(__dirname, '..');
 const XML = unity.CLIENT_DATA;
@@ -224,7 +225,8 @@ function buildProjectiles() {
      * first NumProjectiles in the body showed one arrow for all of them.
      */
     const attacks = [];
-    for (const m of body.matchAll(/<Subattack\b([^>]*)>([\s\S]*?)<\/Subattack>/g)) {
+    // Of a sigil, what it throws in the hand: the animal's own Subattack is another cast (extract-index-mechanics.js).
+    for (const m of ((formsOf(body) || [])[0] || { body }).body.matchAll(/<Subattack\b([^>]*)>([\s\S]*?)<\/Subattack>/g)) {
       const pid = (/\bprojectileId="([^"]+)"/.exec(m[1]) || [])[1] || '0';
       const patternRx = /<ProjectilePattern\b([^>]*)>([\s\S]*?)<\/ProjectilePattern>/g;
       const own = m[2].replace(patternRx, '');

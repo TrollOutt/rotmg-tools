@@ -239,6 +239,18 @@ function artOf(body) {
 }
 
 /*
+ * The rate the first shot leaves at: its Subattack's where it has one, else
+ * the object's own. A weapon made of Subattacks often keeps a RateOfFire of 1
+ * that nothing fires at, and read first it made the Icebreaker Maul's
+ * 40% -> 65% a cut from 100%.
+ */
+function rateOf(body) {
+  const first = /<Subattack\b[^>]*>([\s\S]*?)<\/Subattack>/.exec(body);
+  const own = tag(body.replace(/<Subattack\b[^>]*>[\s\S]*?<\/Subattack>/g, ''), 'RateOfFire');
+  return num((first && tag(first[1], 'RateOfFire')) || own);
+}
+
+/*
  * The facts about a thing that are worth watching for a change.
  *
  * Everything comparable and nothing that is not: the shape of the XML varies
@@ -263,7 +275,7 @@ function factsOf(body) {
   put('mp cost', num(tag(body, 'MpCost')));
   put('mp per second', num(tag(body, 'MpEndCost')));
   put('cooldown', num(tag(body, 'Cooldown')));
-  put('rate of fire', num(tag(body, 'RateOfFire')));
+  put('rate of fire', rateOf(body));
   put('shots', num(tag(body, 'NumProjectiles')));
   put('arc gap', num(tag(body, 'ArcGap')));
   if (/<Soulbound\s*\/>/.test(body)) put('soulbound', true);
@@ -446,6 +458,53 @@ function drawerOf(thing) {
   if (BACKSTAGE.test(kind)) return 'backstage';
   if (kind === 'Character' || labels.has('ENEMY')) return 'creatures';
   return 'backstage';
+}
+
+/*
+ * And why any of it happened, which no client will ever say. The one
+ * hand-written part of the page, kept as its own dated file.
+ */
+/* One notes file, read: a "part" opens a section, "image" belongs to the part it follows (or to the whole update before any). */
+const readNotes = text => {
+  const out = { parts: [] };
+  let part = null;
+  for (const line of text.split(/\r?\n/)) {
+    if (!line || line.startsWith('#')) continue;
+    const cut = line.indexOf('|');
+    if (cut < 0) continue;
+    const kind = line.slice(0, cut), body = line.slice(cut + 1);
+    if (kind === 'part') { part = { title: body, points: [] }; out.parts.push(part); }
+    else if (kind === 'blurb') { if (part) part.blurb = body; }
+    else if (kind === 'point') { if (part) { part.points.push(body); if (part.shows) part.flow.push({ point: body }); } }
+    else if (kind === 'show') {
+      // A block the page draws the part with: show|kind|what it shows.
+      const cut = body.indexOf('|');
+      if (part) {
+        const show = { kind: (cut < 0 ? body : body.slice(0, cut)).trim(), args: cut < 0 ? '' : body.slice(cut + 1) };
+        // A part told with blocks keeps its prose and its blocks in the order they were written.
+        if (!part.shows) { part.shows = []; part.flow = part.points.map(point => ({ point })); }
+        part.shows.push(show);
+        part.flow.push({ show });
+      }
+    }
+    else if (kind === 'place') {
+      const [name, inside, loot] = body.split('|');
+      (out.places = out.places || {})[name] = { inside: inside || '', loot: loot || '' };
+    }
+    else if (kind === 'image') {
+      const [file, ...say] = body.split('|');
+      (part ? (part.images = part.images || []) : (out.images = out.images || [])).push({ file, say: say.join('|') });
+    }
+    else out[kind] = body;
+  }
+  return out.parts.length ? out : null;
+};
+function latestNotes() {
+  const dir = path.join(root, 'data', 'Updates');
+  if (!fs.existsSync(dir)) return null;
+  const files = fs.readdirSync(dir).filter(n => /\.txt$/.test(n)).sort();
+  if (!files.length) return null;
+  return readNotes(fs.readFileSync(path.join(dir, files[files.length - 1]), 'utf8'));
 }
 
 /* ------------------------------------------------------------------ *
@@ -676,52 +735,7 @@ function main() {
     const file = path.join(dir, 'provenance.json');
     try { return JSON.parse(fs.readFileSync(file, 'utf8')).from.build || null; } catch { return null; }
   };
-  /*
-   * And why any of it happened, which no client will ever say. The one
-   * hand-written part of the page, kept as its own dated file.
-   */
-  /* One notes file, read: a "part" opens a section, "image" belongs to the part it follows (or to the whole update before any). */
-  const readNotes = text => {
-    const out = { parts: [] };
-    let part = null;
-    for (const line of text.split(/\r?\n/)) {
-      if (!line || line.startsWith('#')) continue;
-      const cut = line.indexOf('|');
-      if (cut < 0) continue;
-      const kind = line.slice(0, cut), body = line.slice(cut + 1);
-      if (kind === 'part') { part = { title: body, points: [] }; out.parts.push(part); }
-      else if (kind === 'blurb') { if (part) part.blurb = body; }
-      else if (kind === 'point') { if (part) { part.points.push(body); if (part.shows) part.flow.push({ point: body }); } }
-      else if (kind === 'show') {
-        // A block the page draws the part with: show|kind|what it shows.
-        const cut = body.indexOf('|');
-        if (part) {
-          const show = { kind: (cut < 0 ? body : body.slice(0, cut)).trim(), args: cut < 0 ? '' : body.slice(cut + 1) };
-          // A part told with blocks keeps its prose and its blocks in the order they were written.
-          if (!part.shows) { part.shows = []; part.flow = part.points.map(point => ({ point })); }
-          part.shows.push(show);
-          part.flow.push({ show });
-        }
-      }
-      else if (kind === 'place') {
-        const [name, inside, loot] = body.split('|');
-        (out.places = out.places || {})[name] = { inside: inside || '', loot: loot || '' };
-      }
-      else if (kind === 'image') {
-        const [file, ...say] = body.split('|');
-        (part ? (part.images = part.images || []) : (out.images = out.images || [])).push({ file, say: say.join('|') });
-      }
-      else out[kind] = body;
-    }
-    return out.parts.length ? out : null;
-  };
-  const notes = (() => {
-    const dir = path.join(root, 'data', 'Updates');
-    if (!fs.existsSync(dir)) return null;
-    const files = fs.readdirSync(dir).filter(n => /\.txt$/.test(n)).sort();
-    if (!files.length) return null;
-    return readNotes(fs.readFileSync(path.join(dir, files[files.length - 1]), 'utf8'));
-  })();
+  const notes = latestNotes();
   /*
    * Notes for an update whose client is not here yet: data/Updates/upcoming. The page
    * tells them with the pictures the announcement carried (data/Updates/upcoming/images,
@@ -785,4 +799,6 @@ function main() {
   console.log('\n  -> ' + path.relative(root, OUT) + '\n');
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { factsOf, rateOf, latestNotes, readObjects };

@@ -74,7 +74,7 @@ show|things|Playful Mushroom Girl (emote)
 point|The WebHub pack adds a Mushroom Girl Rogue and five Primordial Cavern Keys. The client has no Mushroom Girl Rogue yet.
 
 part|Shinies and Golds
-blurb|Six Shiny weapons, and Gold copies of four items.
+blurb|Six Shinies, and Gold copies of four items.
 show|things|Titan's Heart::Shiny;Big Berdtha::Shiny;Obsidian Lyre::Shiny;Cold Front::Shiny;Tezutsu Hanabi::Shiny;Rectangular Prism::Shiny
 point|The Shinies of Seasons 5 to 18 now drop for non-seasonal players too, at a lower rate.
 show|things|Damnation::Gold;Pirate King's Cutlass::Gold;Ritual Robe::Gold;Cloak of Cubic Enigma::Gold

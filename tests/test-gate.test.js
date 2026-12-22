@@ -32,6 +32,7 @@ const deployCritical = [
   'enchant-optimization.test.js',
   'enchant-app.test.js',
   'enchant-shots.test.js',
+  'shared-figures.test.js',
   'i18n.test.js',
   'index-extras.test.js',
   'fetch-client.test.js',

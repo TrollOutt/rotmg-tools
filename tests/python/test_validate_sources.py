@@ -339,6 +339,8 @@ class PicksTest(unittest.TestCase):
         }
         self.assertEqual(vs.picks_of(verdicts), {"p1": "x"})
         self.assertEqual(vs.picks_of(None), {})
+        self.assertEqual(vs.picks_of(verdicts, {"p1": "y", "p9": "z"}), {"p1": "y"},
+                         "reworked.json has the last word, on the pages a person picked for")
 
     @staticmethod
     def pick(page, record):
