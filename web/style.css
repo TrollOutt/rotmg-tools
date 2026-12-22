@@ -3446,7 +3446,7 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
   box-shadow: 0 0 0 1px rgba(121, 197, 232, .25), 0 2px 10px rgba(121, 197, 232, .18);
 }
 .tc-gear-foot .tc-take:hover { color: var(--on-accent); filter: brightness(1.1); }
-.tc-gear-foot .tc-take:disabled { opacity: .45; cursor: not-allowed; color: var(--dim); border-color: var(--line); }
+.tc-gear-foot .tc-take:disabled { opacity: .55; cursor: not-allowed; color: var(--dim); border-color: var(--line); background: none; box-shadow: none; }
 
 .tc-hold {
   flex: none; cursor: pointer; font: inherit; font-size: 10px;
