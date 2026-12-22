@@ -1048,13 +1048,6 @@ function gainSaid(goalId, before, after) {
     ? (before > 0 ? `+${RealmI18n.number(Math.round((after / before - 1) * 1000) / 10)}%` : '')
     : `+${RealmI18n.number(Math.round((after - before) * 10) / 10)}`;
 }
-/* Anything changed by hand: the figures and the way back are no longer true. */
-function forgetOptimize() {
-  state.itemOptimizeSaid = '';
-  state.itemOptimizeBlocked = '';
-  state.itemOptimizeGain = null;
-  state.itemOptimizeUndo = null;
-}
 function undoOptimize() {
   const before = state.itemOptimizeUndo;
   if (!before) return;
@@ -3933,6 +3926,14 @@ function slotsOf(saved) {
       tiers: Array.isArray(entry.tiers) ? cleanTiers(entry.tiers) : everySlot
     };
   });
+}
+
+/* Anything changed by hand: the figures and the way back are no longer true. */
+function forgetOptimize() {
+  state.itemOptimizeSaid = '';
+  state.itemOptimizeBlocked = '';
+  state.itemOptimizeGain = null;
+  state.itemOptimizeUndo = null;
 }
 
 function applySetup(saved) {

@@ -85,7 +85,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
  * What a search gained: a share of damage, points of a stat           *
  * ------------------------------------------------------------------ */
 {
-  const { gainSaid } = run([['function gainSaid(', '/* Anything changed by hand:']], 'gainSaid', { RealmI18n: { number: value => String(value) } });
+  const { gainSaid } = run([['function gainSaid(', 'function undoOptimize()']], 'gainSaid', { RealmI18n: { number: value => String(value) } });
   assert.equal(gainSaid('dps', 1240, 1515), '+22.2%', 'APP-004 damage is said as a share');
   assert.equal(gainSaid('stat:def', 25, 40), '+15', 'APP-004 a stat is said in points');
   assert.equal(gainSaid('dps', 0, 10), '', 'APP-004 a share of nothing is not said');
