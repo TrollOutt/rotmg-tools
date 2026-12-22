@@ -93,12 +93,12 @@ async function run() {
   assert.deepEqual(placed('item:Doom Bow'), { found: true, f: 'gear', s: 'slot3' });
   assert.deepEqual(placed('class:Wizard'), { found: true, f: 'classes', s: '' });
   assert.equal(placed('enemy:no such thing').found, false);
+  assert.deepEqual(['dps', 'constructor', 'toString', ''].map(sort => api.sortOf('#index?f=gear&sort=' + sort)), ['dps', '', '', ''], 'only a figure the list knows ranks it');
   const adapted = { id: 'live-adapter', kind: 'enemy', name: 'Same' };
   api.IX.list = [adapted];
   api.IX.isTechnical = () => false; api.IX.kindSay = () => 'Boss';
   assert(Object.is(api.IX.search('same')[0], adapted), 'adapter reads a replacement list');
   api.IX.isTechnical = () => true;
-  assert.deepEqual(['dps', 'constructor', 'toString', ''].map(sort => api.sortOf('#index?f=gear&sort=' + sort)), ['dps', '', '', ''], 'only a figure the list knows ranks it');
   assert(Object.is(api.IX.search('same')[0], adapted), 'adapter keeps its factory across classifier replacement');
   assert.equal(api.creations(), 1);
 
