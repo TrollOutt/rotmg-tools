@@ -76,6 +76,8 @@ var CharactersPage = (function () {
   let skinSearch = '';
   let wired = false;
   let quiet = false;
+  /** a number was typed and kept, and the page is still to be drawn with it */
+  let late = false;
 
   /** @param {string} key @returns {any} */
   function readSave(key) {
@@ -663,7 +665,7 @@ var CharactersPage = (function () {
   /** @param {any} node */
   function sameAgain(node) {
     const said = node ? node.dataset : {};
-    const name = ['field', 'search', 'pick', 'new', 'show', 'open', 'indexOpen', 'edit', 'done', 'add', 'look'].find(key => said[key] != null);
+    const name = ['field', 'search', 'pick', 'new', 'show', 'open', 'indexOpen', 'edit', 'done', 'add', 'look', 'remove'].find(key => said[key] != null);
     if (!name) return '';
     const attribute = 'data-' + name.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
     return `[${attribute}="${host.CSS.escape(said[name])}"]` + (said.value == null ? '' : `[data-value="${host.CSS.escape(said.value)}"]`);
@@ -709,6 +711,7 @@ var CharactersPage = (function () {
   function render(then) {
     const root = $('charactersRoot');
     if (!root) return;
+    late = false;
     keepArt();
     const roster = Roster.store();
     /** @type {any[]} */
@@ -723,7 +726,7 @@ var CharactersPage = (function () {
     const choosing = picking || !one;
     const focused = document.activeElement;
     const inside = focused && root.contains(focused);
-    const again = inside ? sameAgain(focused) : '', at = inside && focused.dataset.search ? focused.selectionStart : null;
+    const again = inside ? sameAgain(focused) : '', at = inside ? focused.selectionStart : null;
     /** @type {Record<string, [number, number]>} */
     const scrolls = {};
     for (const box of root.querySelectorAll('[data-keep]')) scrolls[box.dataset.keep] = [box.scrollTop, box.scrollLeft];
@@ -748,7 +751,7 @@ var CharactersPage = (function () {
     const target = (then && root.querySelector(then)) || (again && root.querySelector(again));
     if (target) {
       target.focus({ preventScroll: true });
-      if (typeof at === 'number' && target.dataset.search) target.setSelectionRange(at, at);
+      if (typeof at === 'number' && !then) target.setSelectionRange(at, at);
     }
     oneStopEach(root);
   }
@@ -833,10 +836,23 @@ var CharactersPage = (function () {
     if (wired) return;
     wired = true;
     const root = $('charactersRoot');
+    /*
+     * A number is kept as soon as its field is left, but the page is drawn
+     * again only once that is over: drawn in the middle of it, the button
+     * being pressed, or the field the Tab key was going to, was gone.
+     */
+    let pressed = false;
+    const settle = () => host.setTimeout(() => { if (late && !pressed) render(); });
+    root.addEventListener('pointerdown', () => { pressed = true; });
+    for (const end of ['pointerup', 'pointercancel']) host.addEventListener(end, () => { pressed = false; if (late) settle(); });
     root.addEventListener('change', (/** @type {any} */ event) => {
       const field = event.target.dataset && event.target.dataset.field;
       const at = event.target.closest('[data-character]');
-      if (field && at && field !== 'name') edit(at.dataset.character, field, event.target.value);
+      if (!field || !at || field === 'name') return;
+      quiet = event.target.matches('input');
+      late = quiet;
+      try { edit(at.dataset.character, field, event.target.value); } finally { quiet = false; }
+      if (late) settle();
     });
     root.addEventListener('input', (/** @type {any} */ event) => {
       if (event.target.dataset.search === 'pet') { petSearch = event.target.value; render(); return; }
