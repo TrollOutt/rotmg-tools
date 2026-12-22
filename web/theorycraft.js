@@ -2393,11 +2393,11 @@ const TINT = {
     (tag, key) => '<b style="color:' + TINT[OF_STAT[key]] + '">' + tag + '</b>');
   const saysRel = (part, bonus) => {
     const much = relWorth(part, bonus);
-    const rule = plus(part.pct) + '% of bonus ' + part.of;
+    const rule = plus(part.pct) + '% of bonus ' + statTag(part.of);
     if (much === null) {
-      return rule + (part.of === part.stat ? '' : ' as ' + part.stat);
+      return rule + (part.of === part.stat ? '' : ' as ' + statTag(part.stat));
     }
-    return plus(much) + ' ' + part.stat + ' (' + rule + ')';
+    return plus(much) + ' ' + statTag(part.stat) + ' (' + rule + ')';
   };
 
   /*
@@ -2463,7 +2463,7 @@ const TINT = {
       .find(([, lead]) => !/^(least|than|by|gaining|plus)$/i.test(lead));
     if (hurt) gives.push(hurt[2] + ' dmg');
     const chance = /(\d+)% (?:chance|to )/i.exec(text);
-    return (chance ? chance[1] + '% ' : '') + when[1] + (gives.length ? ': ' + gives.slice(0, 3).join(' ') : '');
+    return (chance ? chance[1] + '% ' : '') + when[1] + ': ' + (gives.length ? gives.slice(0, 3).join(' ') : '…');
   }
 
   /* Everything an enchantment does, in figures: what it adds, what it scales, what it shoots, what it sets off. */
@@ -2496,18 +2496,22 @@ const TINT = {
      * its own chip and off the side of the card.
      */
     const set = (one.sub || []).filter(sub => sub.how === 'set');
-    const add = (one.sub || []).filter(sub => sub.how === 'add');
-    if (set.length) out.push('shoots ' + set[set.length - 1].shots[0].low + '-' + set[set.length - 1].shots[0].high);
+    // One that hurts nobody - snowflakes that slow - adds no damage to speak of.
+    const add = (one.sub || []).filter(sub => sub.how === 'add' && sub.shots[0].high > 0);
+    const span = shot => shot.low + (shot.high === shot.low ? '' : '-' + shot.high);
+    if (set.length) out.push('shoots ' + span(set[set.length - 1].shots[0]));
     if (add.length) {
       const most = add.reduce((a, b) => ((b.shots[0].high || 0) > (a.shots[0].high || 0) ? b : a));
-      out.push('adds ' + (add.length > 1 ? add.length + ' x ' : '') + most.shots[0].low + '-' + most.shots[0].high);
+      out.push('adds ' + (add.length > 1 ? add.length + ' x ' : '') + span(most.shots[0]));
     }
+    const mod = /(increases|decreases) Stat Mod value\D*(\d+(?:\.\d+)?)%/i.exec(one.says || '');
+    if (mod) out.push((mod[1][0].toLowerCase() === 'i' ? '+' : '-') + mod[2] + '% stat mod');
     const off = setsOff(one);
     if (off) out.push(off);
     return out.filter(Boolean);
   }
   // HP and MP as the game's own card says them, wherever the client says MAXHP and MAXMP.
-  const statTag = tag => (tag === 'MAXHP' ? 'HP' : tag === 'MAXMP' ? 'MP' : tag);
+  const statTag = tag => (tag === 'MAXHP' ? 'HP' : tag === 'MAXMP' ? 'MP' : tag === 'SUMMONPOWER' ? 'summon power' : tag);
 
   /*
    * What a piece is worth to what was asked for.
@@ -2646,8 +2650,8 @@ const TINT = {
         // A statistic given as a share of another one, said as the game says
         // it: half your life off, all of your mana on as life.
         for (const part of item.share || []) {
-          bits.push(plus(part.pct) + '% of ' + part.of
-            + (part.of === part.stat ? '' : ' as ' + part.stat));
+          bits.push(plus(part.pct) + '% of ' + statTag(part.of)
+            + (part.of === part.stat ? '' : ' as ' + statTag(part.stat)));
         }
         for (const part of item.rel || []) bits.push(saysRel(part, bonus));
         /*
