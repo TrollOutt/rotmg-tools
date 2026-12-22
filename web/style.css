@@ -2977,6 +2977,11 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .pl-read .pts p { line-height: 1.65; }
 .pl-read .figs { min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; align-content: start; padding: 2px; }
 
+.pl-read .pj a { margin-left: .4em; color: var(--accent); white-space: nowrap; }
+.pl-next { display: none; }
+#newsApp :is(button, a, input, [tabindex="0"]):focus-visible { outline: 2px solid rgb(var(--s-hi)); outline-offset: 1px; }
+#newsApp .pl-row:focus-visible { outline-offset: -2px; }
+
 /* Turning pages. */
 .pm-nav { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; padding-top: 12px; }
 .pm-nav .arrow { width: 38px; height: 38px; border-radius: 999px; border: 1px solid rgb(var(--s-lo) / .7); background: rgb(0 0 0 / .3); cursor: pointer; font-size: 1.1em; }

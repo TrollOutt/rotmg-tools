@@ -657,7 +657,7 @@ var WhatsNew = (function () {
     menuDraw();
   }
   function tabsHtml() {
-    const u = upd(), tab = (p, icon, say, count, cls) => '<button type="button" data-page="' + p + '" class="' + (cls || '') + (page() === p ? ' is-on' : '') + '">'
+    const u = upd(), tab = (p, icon, say, count, cls) => '<button type="button" data-page="' + p + '" class="' + (cls || '') + (page() === p ? ' is-on" aria-current="page' : '') + '">'
       + (icon ? '<span class="pic">' + icon + '</span>' : '') + esc(say) + (count !== undefined ? ' <small>' + count + '</small>' : '') + '</button>';
     const worn = new Set();
     return '<div class="pm-tabs">' + tab('overview', '⌂', 'Overview', undefined, 'home')
@@ -760,9 +760,11 @@ var WhatsNew = (function () {
     memo.set(name, i);
     return i;
   };
+  /* A picture that opens a card, for a keyboard as for a pointer. */
+  const OPENS = ' tabindex="0" role="button"';
   const tile = (name, cap, aim) => {
     const i = named(name);
-    return '<span class="st-tile' + (i ? '' : ' is-bare') + '"' + (i ? ' data-n="' + i.n + '"' : '') + '>' + (i ? '<span class="st-pic">' + picture(i.t, aim || 48, 6) + '</span>' : '')
+    return '<span class="st-tile' + (i ? '' : ' is-bare') + '"' + (i ? OPENS + ' data-n="' + i.n + '"' : '') + '>' + (i ? '<span class="st-pic">' + picture(i.t, aim || 48, 6) + '</span>' : '')
       + '<b>' + esc(name) + '</b>' + (cap ? '<small>' + tint(cap) + '</small>' : '') + '</span>';
   };
   const statKey = s => s === 'HP' ? 'MAXHP' : s === 'MP' ? 'MAXMP' : s;
@@ -829,7 +831,7 @@ var WhatsNew = (function () {
     /* The portals the notes say something about: who is inside, what it pays. */
     places: () => '<div class="st-places">' + Object.entries((notesOf(upd()) || {}).places || {}).map(([n, p]) => {
       const i = named(n);
-      return '<article class="st-place"' + (i ? ' data-n="' + i.n + '"' : '') + '>' + (i ? '<span class="st-pic">' + picture(i.t, 64, 8) + '</span>' : '')
+      return '<article class="st-place"' + (i ? OPENS + ' data-n="' + i.n + '"' : '') + '>' + (i ? '<span class="st-pic">' + picture(i.t, 64, 8) + '</span>' : '')
         + '<div><b>' + esc(n.replace(/ Portal$/, '')) + '</b><p>' + tint(p.inside) + '</p>' + (p.loot ? '<p class="st-pays">' + tint(p.loot) + '</p>' : '') + '</div></article>';
     }).join('') + '</div>',
     /* "Set name", or "Set name|bonus" for its bonus alone when the story has shown its pieces already. */
@@ -968,7 +970,7 @@ var WhatsNew = (function () {
     const found = told || shows.length ? [] : partThings(p, 30);
     return '<section class="card pm-card"><div class="pl-story"><nav class="pn-hide">' + all.map((x, i) => {
       const own = told ? [] : (x.shows || []).length ? storyThings(x) : partThings(x, 60), shots = x.images || [];
-      return '<button type="button" data-story="' + i + '" class="' + (i === story ? 'is-on' : '') + '">'
+      return '<button type="button" data-story="' + i + '"' + (i === story ? ' class="is-on" aria-current="true"' : '') + '>'
         + '<span class="sp">' + shots.slice(0, 5).map(m => '<span class="wn-thumb">' + shot(m) + '</span>').join('') + own.slice(0, 5).map(t => '<span class="pn-stage">' + picture(t.t, 32, 4) + '</span>').join('') + (own.length > 5 ? '<span class="more">+' + (own.length - 5) + '</span>' : '') + '</span>'
         + '<span><b>' + esc(x.title) + '</b><small>' + esc(x.blurb || '') + '</small></span></button>';
     }).join('') + '</nav>'
@@ -1026,7 +1028,7 @@ var WhatsNew = (function () {
 
   function navHtml() {
     return '<div class="pm-nav"><button type="button" class="arrow" data-step="-1" ' + (at === 0 ? 'disabled' : '') + ' aria-label="Previous">←</button>'
-      + '<div class="pm-dots">' + pages.map((p, k) => '<button type="button" data-at="' + k + '" class="' + (k === at ? 'is-on' : '') + (k === 2 ? ' gap' : '') + '" title="' + esc(saidPage(p)) + '"></button>').join('') + '</div>'
+      + '<div class="pm-dots">' + pages.map((p, k) => '<button type="button" data-at="' + k + '" class="' + (k === at ? 'is-on' : '') + (k === 2 ? ' gap' : '') + '"' + (k === at ? ' aria-current="page"' : '') + ' title="' + esc(saidPage(p)) + '"></button>').join('') + '</div>'
       + '<button type="button" class="arrow" data-step="1" ' + (at === pages.length - 1 ? 'disabled' : '') + ' aria-label="Next">→</button></div>';
   }
 
@@ -1068,8 +1070,25 @@ var WhatsNew = (function () {
     }
   }
 
+  /* The control that holds the focus, by what it does, so that drawing the page again does not take it away. */
+  const HOLDS = ['page', 'at', 'step', 'story', 'tale', 'why', 'sort', 'upd', 'skinPick', 'menu'];
+  function held() {
+    const el = document.activeElement, top = $('newsTop');
+    if (!el || !el.dataset || !(app.contains(el) || (top && top.contains(el)))) return '';
+    const key = HOLDS.find(k => el.dataset[k] !== undefined);
+    return key ? 'button[data-' + key.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + '="' + el.dataset[key] + '"]:not(:disabled)' : '';
+  }
+  /* Brings a part of a scrolling box into its middle, and only when it is out of it. */
+  function sight(box, el) {
+    if (!box || !el) return;
+    const x = el.offsetLeft - box.offsetLeft, y = el.offsetTop - box.offsetTop;
+    if (y < box.scrollTop || y + el.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = y - (box.clientHeight - el.offsetHeight) / 2;
+    if (x < box.scrollLeft || x + el.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = x - (box.clientWidth - el.offsetWidth) / 2;
+  }
+
   function draw(keep) {
     if (!app || !data) return;
+    const focus = held();
     const scroller = $('newsScroll');
     const among = !!(scroller && scroller.querySelector('.cr-table')), sc = scroller && (keep || among) ? scroller.scrollTop : 0;
     const field = document.activeElement && document.activeElement.id === 'newsFind' ? document.activeElement.selectionStart : -1;
@@ -1091,6 +1110,10 @@ var WhatsNew = (function () {
     const nav2 = app.querySelector('.pl-story > nav');
     if (nav2 && navAt) nav2.scrollTop = navAt;
     if (field >= 0) { const f = $('newsFind'); if (f) { f.focus(); f.setSelectionRange(field, field); } }
+    if (focus) {
+      const again = app.querySelector(focus) || $('newsUpd').querySelector('[data-menu]' + (focus.includes('data-menu') || focus.includes('data-upd') ? '' : '.none')) || app.querySelector('.pm-tabs .is-on');
+      if (again) again.focus({ preventScroll: true });
+    }
     fit();
   }
   const turn = k => { at = Math.max(0, Math.min(pages.length - 1, k)); why = 'all'; q = ''; sort = null; open = new Set(); pinned = null; fresh = true; draw(false); };
@@ -1286,6 +1309,7 @@ var WhatsNew = (function () {
   /* ---------------- what the pointer and the keys do ---------------- */
   const POINT = '.pw-wall [data-n], .pl-read [data-n]';
   function onOver(e) { const el = e.target.closest(POINT); if (el && el !== tipOn && app.contains(el)) showTip(el); }
+  function onFocus(e) { if (e.target.matches && e.target.matches(':focus-visible')) onOver(e); }
   function onOut(e) { const el = e.target.closest(POINT); if (el && !el.contains(e.relatedTarget)) hideTip(); }
   /* A picture or a row opens as a button does. */
   function onKey(e) {
@@ -1344,6 +1368,8 @@ var WhatsNew = (function () {
     app.addEventListener('keydown', onKey);
     app.addEventListener('mouseover', onOver);
     app.addEventListener('mouseout', onOut);
+    app.addEventListener('focusin', onFocus);
+    app.addEventListener('focusout', onOut);
     const top = $('newsTop');
     if (top) top.addEventListener('click', onClick);
     const host = $('newsIndexCard');
