@@ -433,6 +433,8 @@
   const stepNow = () => ['f', 's', 'open'].map(k => S[k]).join('|');
   let lastStep = null;
   function writeHash() {
+    // Drawn again while another page has the window (a card that sent the reader to the map): that page's address stays.
+    if (document.body.dataset.page !== 'index') return;
     const p = new URLSearchParams();
     for (const k of KEYS) if (S[k]) p.set(k, S[k]);
     if (S.tags.size) p.set('tags', [...S.tags].join(','));

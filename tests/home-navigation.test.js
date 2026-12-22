@@ -149,9 +149,10 @@ if (require.main === module) {
 
   /* ---- the map behind the ring takes no keyboard stop ---- */
   const stops = (home, wide) => {
-    const box = { tabIndex: 0 };
+    const box = { tabIndex: 0 }, corner = { inert: false };
     vm.runInNewContext(cut('function reachGlobe() {', 'function closeGlobe() {') + '\nreachGlobe();',
-      { document: { body: { dataset: { home } }, getElementById: () => box }, globeWide: () => wide });
+      { document: { body: { dataset: { home, page: 'home' } }, getElementById: () => box, querySelectorAll: () => [corner] }, globeWide: () => wide });
+    assert.equal(corner.inert, wide, 'The buttons the open map covers are out of the keyboard\'s reach, and only those');
     return box.tabIndex;
   };
   same([stops('ring', false), stops('ring', true), stops('cards', false)], [-1, 0, 0], 'Out of reach only while it is scenery');

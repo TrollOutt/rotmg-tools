@@ -21,7 +21,7 @@
     "realm-wiki": "node tools/fetch-realmeye-realm.js --details --assets && node tools/generate-realm.js",
     "wiki-dungeons": "node tools/link-index-dungeons.js",
     "wiki-tiers": "node tools/fetch-realmeye-tier-drops.js",
-    "scrape": "npm run extract-client-data && npm run wiki-availability && npm run wiki-stats && npm run build-index-db && npm run publish-index-db && npm run wiki-publish && npm run skin-looks && npm run index-extras && npm run project-data && npm run artifact-sprites && node tools/read-client.js --snapshot --news && node tools/realmeye-link-report.js && python tools/database/validate_sources.py --no-fail",
+    "scrape": "npm run extract-client-data && npm run wiki-availability && npm run wiki-stats && npm run build-index-db && npm run publish-index-db && npm run wiki-publish && npm run skin-looks && npm run index-extras && npm run project-data && npm run artifact-sprites && node tools/realm-atlas-build.js --page-only --publish && node tools/read-client.js --snapshot --news && node tools/realmeye-link-report.js && python tools/database/validate_sources.py --no-fail",
     "shortcut": "powershell -ExecutionPolicy Bypass -File tools/make-shortcut.ps1",
     "release": "npm test && npm run build",
     "project-data": "node tools/build-theorycraft.js && node tools/generate-item-art.js && node tools/generate-items.js && node tools/generate-enchantments.js && node tools/generate-artifacts.js && node tools/generate-fame.js && node tools/client-portals.js && node tools/generate-skins.js && node tools/build-ring-walk.js && node tools/build-pet-fame.js",

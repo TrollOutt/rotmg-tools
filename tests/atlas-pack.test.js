@@ -57,4 +57,18 @@ const skinViewer = fs.readFileSync(path.join(root, 'web', 'skins', 'app.js'), 'u
 assert(skinViewer.includes("realmAtlas.tiles==='webp'?'.webp':'.png'") && !/z\$\{z\}\/\$\{name\}\.png/.test(skinViewer),
   'the Skin Viewer asks for PNG ground the packed Atlas no longer ships');
 
+/* The people on the map are cut from the Theory sheet, at places the Index gives and the page carries: laid out again
+   without the page being written again, everybody's head and legs came from the wrong cells. */
+{
+  const page = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  const carried = JSON.parse(/const CLASS_PICS = (\{.*\});/.exec(page)[1]);
+  const sheet = JSON.parse(fs.readFileSync(path.join(root, 'web', 'assets', 'index', 'index.json'), 'utf8')).theorySheet.pics;
+  const now = new Set(Object.keys(sheet).filter(key => key.startsWith('c:')).map(key => JSON.stringify([sheet[key].x, sheet[key].y, sheet[key].w, sheet[key].h, sheet[key].poses])));
+  assert(Object.keys(carried).length >= 18, 'every class has its place');
+  for (const [type, pic] of Object.entries(carried)) {
+    assert(now.has(JSON.stringify([pic.x, pic.y, pic.w, pic.h, pic.poses])),
+      'class ' + type + ' is cut from an old place on the Theory sheet: run node tools/realm-atlas-build.js --page-only --publish');
+  }
+}
+
 console.log(`Atlas pack: ${chunks} chunks on ${atlas.levels.length} levels and ${(atlas.packed || []).length} pictures, each WebP made from the PNG beside it.`);

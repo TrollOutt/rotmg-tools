@@ -41,11 +41,11 @@ async function main() {
   const atlas = app.slice(app.indexOf('let atlasAsked = false;'), app.indexOf('const GLOBE_TAKES'));
   /* `answers` is one reply for every request, or one for each in turn; a reply that is an error is a request lost. */
   async function probe(bundle, answers, wide = false) {
-    const buttons = [];
+    const buttons = [], box = { hidden: false };
     const frame = { src: '', hidden: false, addEventListener(kind, run) { if (kind === 'load') frame.loaded = run; } }, calls = [], ring = [], told = [];
     const missing = { hidden: true, querySelector: () => buttons[0] || null, append: one => buttons.push(one) };
     const ctx = { BUNDLE: bundle, window: {}, globeWide: () => wide, setTimeout: run => { run(); return 0; },
-      document: { getElementById: id => id === 'realmFrame' ? frame : missing, body: { dataset: { page: 'home' } },
+      document: { getElementById: id => id === 'realmFrame' ? frame : id === 'globeBox' ? box : missing, body: { dataset: { page: 'home' } },
         createElement: () => ({ addEventListener(kind, run) { this.press = () => run({ stopPropagation() {} }); } }) },
       Ring: { set: (...args) => ring.push(args), wanted: () => ring.push('wanted'), aside: on => ring.push(['aside', on]) },
       location: { protocol: 'file:' }, atlasPace: '', atlasHeard: false, paceAtlas() {}, tellAtlas: what => told.push(what.rotmg), dressAtlas: () => told.push('bare'),
@@ -58,11 +58,13 @@ async function main() {
     vm.runInNewContext(atlas + '\npointAtAtlas(); pointAtAtlas();', ctx);
     const settle = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); };
     await settle();
-    return { frame, missing, calls, ring, buttons, settle, ctx, told };
+    return { frame, missing, box, calls, ring, buttons, settle, ctx, told };
   }
   const offline = await probe({ cardImages: {} }, false);
   assert.equal(offline.calls.length, 0, 'The kept HTML never probes the omitted Atlas');
+  assert.equal(offline.box.hidden, true, 'and leaves no empty box where the world would be');
   const absent = await probe({ sources: {} }, false);
+  assert.equal(absent.box.hidden, false);
   assert.equal(absent.calls.length, 1);
   assert.equal(absent.calls[0][0], 'assets/atlas/atlas.json');
   assert.equal(absent.calls[0][1].method, 'HEAD');

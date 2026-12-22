@@ -6103,6 +6103,9 @@ function reachGlobe() {
     const one = document.getElementById(id);
     if (one) one.tabIndex = shut ? -1 : 0;
   }
+  // And the other way round: opened out, the map covers the front page's buttons, and Tab went on through what nobody could see.
+  const covered = globeWide() && document.body.dataset.page === 'home';
+  for (const one of document.querySelectorAll('#corner, .home-corner, .home-notes')) /** @type {HTMLElement} */ (one).inert = covered;
 }
 function closeGlobe() {
   setGlobe(false);
