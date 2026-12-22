@@ -122,6 +122,7 @@ for (const season of index.ritual.seasons) {
     ['Power tier', 'B', 'S'], ['Origin', 'Kogbold', '—'], ['Now', null, 'Jotunn drop'], ['No longer', null, 'Tradeable']
   ], 'a label is told in words, and one no player sees is not told');
   assert.deepStrictEqual(diff([{ fact: 'labels', was: 'UT,ORB', now: 'ORB,UT' }]), [], 'the same labels in another order are no change');
+  assert.deepStrictEqual(diff([{ fact: 'labels', was: 'KATANA,UT', now: 'JOTUNNDROP,UT,WAND' }]), [['Now', null, 'Jotunn drop']], 'the kind of weapon is what its slot says');
   news.setWakes(new Map([['FUNGALBREASTPLATE', ['Endemic Adaptation']]]));
   assert.deepStrictEqual(diff([{ fact: 'labels', was: 'UT', now: 'UT,FUNGALBREASTPLATE' }]), [['Can awaken', null, 'Endemic Adaptation']],
     'a label an awakened enchantment asks for names the enchantment');

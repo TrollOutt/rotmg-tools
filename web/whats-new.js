@@ -192,7 +192,7 @@ var WhatsNew = (function () {
           folded.set(key, one); items.push(one);
           continue;
         }
-        items.push({ n: n++, g, label: label[g], why, t: view });
+        items.push({ n: n++, g, label: label[g], why, cls, t: view });
       }
     }
     for (const one of folded.values()) {
@@ -323,8 +323,9 @@ var WhatsNew = (function () {
   const flags = t => { const f = t.facts || {}; return [f.pierces && 'Pierces', f['passes cover'] && 'Passes cover', f.soulbound && 'Soulbound'].filter(Boolean); };
   const figureHtml = t => figures(t).map(([k, v]) => '<span class="pn-fig"><i>' + tint(k) + '</i> <b>' + esc(v) + '</b></span>').join('');
 
-  /* What a rework changed, in a few plain words: [what, was, now], or [what, null, now] when there is only one side to tell. */
-  const PLAIN = /^(EQUIPMENT|STATMOD|XPBONUS|MPCOST|COOLDOWN|LOOTABLE|SUMMONPOWERED|RESKIN|PROC|ONHIT|(TAB|ST|SET|HAS|NUMPROJ|STGEN|CAUSE|APPLY)_.*|.*_ENCHANTABLE)$/;
+  /* What a rework changed, in a few plain words: [what, was, now], or [what, null, now] when there is only one side to tell.
+     The kind of weapon is the slot's to say: a katana the client labels a wand is still a katana. */
+  const PLAIN = /^(BOW|WAND|STAFF|SWORD|DAGGER|KATANA|EQUIPMENT|STATMOD|XPBONUS|MPCOST|COOLDOWN|LOOTABLE|SUMMONPOWERED|RESKIN|PROC|ONHIT|(TAB|ST|SET|HAS|NUMPROJ|STGEN|CAUSE|APPLY)_.*|.*_ENCHANTABLE)$/;
   const YES = { pierces: ['Pierces', 'No longer pierces'], 'passes cover': ['Passes cover', 'No longer passes cover'], soulbound: ['Soulbound', 'No longer soulbound'] };
   const setOf = x => new Set(String(x || '').split(',').filter(Boolean));
   const labelSay = l => title(l.replace(/^(?!LOOT)([A-Z]+)DROP$/, '$1_DROP').replace(/^REALMWHITE$/, 'REALM_WHITE'));
@@ -909,8 +910,8 @@ var WhatsNew = (function () {
       const ranked = all.filter(i => hasArt(i.t)).sort((a, b) => (a.why === 'changed') - (b.why === 'changed') || moves(b.t) - moves(a.t)
         // Twenty emotes do not hide the one artifact.
         || (g === 'consumables' ? many.get(kindOf(a.t)) - many.get(kindOf(b.t)) : 0));
-      // A picture already on the wall comes last: the item that unlocks a skin wears that skin.
-      const twice = ranked.filter(worn), show = ranked.filter(i => !twice.includes(i)).concat(twice);
+      // A picture already on the wall comes last (the item that unlocks a skin wears that skin), and so does an entrance, which starts on nothing.
+      const twice = ranked.filter(i => worn(i) || i.cls === 'Entrance'), show = ranked.filter(i => !twice.includes(i)).concat(twice);
       return { g, say, all, show, count: countHtml(all) };
     }).filter(k => k.show.length);
   }
