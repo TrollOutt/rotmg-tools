@@ -681,6 +681,20 @@ var WhatsNew = (function () {
       + row('cr-line', (u.rules || []).map(r => '<span class="cr-rule' + toneOf(r) + '">' + rule(r) + '</span>').join(''))
       + row('cr-line cr-figs', bonusHtml(u)) + '</section>';
   }
+  /* Every season's Crucible, one under the other: what a season only known by its Crucible has to be read against. */
+  function cruciblesHtml() {
+    const cols = STATS.filter(s => updates.some(u => (u.stats || []).some(x => x.stat === s))), pays = ['loot', 'bxp', 'xp'];
+    const none = '<td class="pl-dim">·</td>';
+    const rows = updates.map((u, i) => {
+      const of = s => (u.stats || []).find(x => x.stat === s);
+      return '<tr class="pl-row' + (i === uAt ? ' is-on' : '') + '" data-upd="' + i + '"><td class="l"><button type="button" data-upd="' + i + '"' + (i === uAt ? ' aria-current="true"' : '') + '>' + esc(label(u)) + '</button><small>' + esc(fmt(u.from, u.to)) + '</small></td>'
+        + cols.map(s => { const x = of(s); return x ? '<td data-say="' + s + '" class="is-stat' + (x.value < 0 ? ' is-less' : '') + '" style="--c:' + TINT[s] + '">' + signed(x.value) + (x.pct ? '%' : '') + '</td>' : none; }).join('')
+        + pays.map(k => (u.bonuses || {})[k] === undefined ? none : '<td data-say="' + BONUS[k][0] + '">+' + u.bonuses[k] + '%</td>').join('')
+        + '<td class="l cr-rules' + ((u.rules || []).length ? '' : ' pl-dim') + '">' + (u.rules || []).map(r => '<span class="' + toneOf(r).trim() + '">' + tint(r) + '</span>').join('') + '</td></tr>';
+    }).join('');
+    return '<div class="pl-scroll" id="newsScroll"><table class="pl-table cr-table"><thead><tr><th class="l"><span>Every Crucible</span></th>' + cols.map(s => '<th style="color:' + TINT[s] + '"><span>' + s + '</span></th>').join('')
+      + pays.map(k => '<th><span>' + BONUS[k][0] + '</span></th>').join('') + '<th class="l"><span>Rules</span></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
   /*
    * The Blood Ritual's trade, as one strip of eleven choices: the health each
    * one costs or gives, the damage it gives or costs, the loot it pays where
@@ -865,8 +879,8 @@ var WhatsNew = (function () {
         + '<div class="pm-right"><p class="pm-count">From the announcement, until the game\'s own pictures are read</p><div class="pm-mosaic is-shots">' + shotsOf(told).map(i => '<span class="wn-shot">' + shot(i) + '</span>').join('') + '</div></div></div></section>';
     }
     if (!u.archived) {
-      return '<section class="card pm-card"><div class="pm-cover pm-over"><div class="text pn-hide"><p class="pm-kick">' + esc(fmt(u.from, u.to)) + '</p><h2 class="pm-title">' + esc(label(u)) + '</h2>'
-        + '<p class="pm-lede">' + (u.latest ? 'What this update brings has not been read from the game yet.' : 'No record of what this update brought was kept.') + '</p>' + modes + '</div></div></section>';
+      return '<section class="card pm-card"><div class="cr-top"><div><p class="pm-kick">' + esc(fmt(u.from, u.to)) + '</p><h2 class="pm-title">' + esc(label(u)) + '</h2>'
+        + '<p>' + (u.latest ? 'What this update brings has not been read from the game yet.' : 'Only its Crucible is known.') + '</p></div>' + modes + '</div>' + (updates.length > 1 ? cruciblesHtml() : '') + '</section>';
     }
     // A taste of every kind in turn, things that move first, no picture twice.
     const lists = groups.map(([g]) => inGroup(g).filter(i => i.why !== 'gone' && hasArt(i.t)).sort((x, y) => moves(y.t) - moves(x.t)));
@@ -970,7 +984,7 @@ var WhatsNew = (function () {
   function draw(keep) {
     if (!app || !data) return;
     const scroller = $('newsScroll');
-    const sc = keep && scroller ? scroller.scrollTop : 0;
+    const among = !!(scroller && scroller.querySelector('.cr-table')), sc = scroller && (keep || among) ? scroller.scrollTop : 0;
     const field = document.activeElement && document.activeElement.id === 'newsFind' ? document.activeElement.selectionStart : -1;
     const nav = app.querySelector('.pl-story > nav'), navAt = keep && nav ? nav.scrollTop : 0;
     const p = page();
@@ -979,11 +993,14 @@ var WhatsNew = (function () {
     hideTip();
     const staged = !!$('newsStoryViewer');
     if (staged && window.SkinViewer && drawerEl() && drawerEl().hidden) window.SkinViewer.unmount();
-    app.innerHTML = tabsHtml() + body + navHtml();
+    // One page has no tabs to choose from and nothing to turn to.
+    app.innerHTML = pages.length > 1 ? tabsHtml() + body + navHtml() : body;
     if ($('newsStoryViewer') && stageOn) stageSkin();
     if (fresh) { const c = app.querySelector('.pm-card'); if (c) c.classList.add('is-in'); fresh = false; }
-    const s = $('newsScroll');
-    if (s && keep) s.scrollTop = sc;
+    const s = $('newsScroll'), on = s && s.querySelector('.cr-table .is-on');
+    if (s && (keep || (on && among))) s.scrollTop = sc;
+    // Among all the Crucibles, the season shown is in sight; from one to the next the list only moves if it has to.
+    if (on && (on.offsetTop < s.scrollTop + 40 || on.offsetTop + on.offsetHeight > s.scrollTop + s.clientHeight)) s.scrollTop = on.offsetTop - s.clientHeight / 2;
     const nav2 = app.querySelector('.pl-story > nav');
     if (nav2 && navAt) nav2.scrollTop = navAt;
     if (field >= 0) { const f = $('newsFind'); if (f) { f.focus(); f.setSelectionRange(field, field); } }

@@ -2798,6 +2798,27 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 .cr-fig i { font-style: normal; font-size: .9em; color: var(--muted); }
 .cr-say { margin: 0; font-size: .9em; line-height: 1.45; }
 
+/* A season only its Crucible is known of: the season, then every Crucible to read it against. */
+.cr-top { flex: none; display: grid; grid-template-columns: minmax(200px, auto) minmax(0, 1fr); gap: 14px clamp(24px, 4vw, 64px); align-items: center; padding: clamp(14px, 1.6vw, 24px) clamp(16px, 2vw, 32px); border-bottom: 1px solid rgb(var(--s-lo) / .4); }
+.cr-top .pm-title { font-size: clamp(2em, 5vh, 3.2em); margin: 4px 0 6px; }
+.cr-top p { margin: 0; color: var(--muted); }
+.cr-top .cr-mode { padding: 0; border: 0; }
+.cr-top + .pl-scroll { padding-top: 0; }
+.cr-table th:first-child { padding-left: 0; }
+.cr-table td { padding-top: 6px; padding-bottom: 6px; }
+.cr-table td button { padding: 0; border: 0; background: none; box-shadow: none; font: inherit; font-weight: 600; color: var(--text); cursor: pointer; white-space: nowrap; }
+.cr-table td small { display: block; font-size: .82em; color: var(--muted); white-space: nowrap; }
+.cr-table .pl-row { cursor: pointer; }
+.cr-table td.is-less { color: color-mix(in srgb, var(--c) 78%, transparent); }
+.cr-table td.pl-dim { opacity: 1; color: rgb(var(--hi-rgb) / .28); }
+.cr-table .cr-rules { font-size: .86em; line-height: 1.45; min-width: 18em; }
+.cr-rules span { display: block; }
+.cr-rules .is-cost { color: #f19aa5; }
+.cr-rules .is-gain { color: #8ff0b5; }
+.cr-table .is-on td { background: rgb(var(--s-hi) / .12); border-top: 1px solid rgb(var(--s-hi) / .7); border-bottom-color: rgb(var(--s-hi) / .7); }
+.cr-table .is-on td:first-child { border-left: 1px solid rgb(var(--s-hi) / .7); border-radius: 8px 0 0 8px; }
+.cr-table .is-on td:last-child { border-right: 1px solid rgb(var(--s-hi) / .7); border-radius: 0 8px 8px 0; }
+
 /* The Blood Ritual: eleven choices in a strip, each cell as strong as its number. */
 .rc-strip { display: grid; grid-template-columns: 4.6em repeat(11, minmax(0, 1fr)); gap: 2px; max-width: 34em; font-variant-numeric: tabular-nums; }
 .rc-say { font-family: var(--mono); font-size: .64em; letter-spacing: .08em; text-transform: uppercase; align-self: center; color: var(--dim); }
@@ -3052,6 +3073,13 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
   .pl-row:hover { background: rgb(var(--s-glow) / .09); }
   .pl-name { min-width: 0; }
   .pl-none td { display: block; }
+  .cr-top { grid-template-columns: minmax(0, 1fr); }
+  .cr-top :is(.pm-kick, .pm-title) { display: none; }
+  .cr-table thead { display: none; }
+  .cr-table .pl-row { padding: 9px 10px; min-height: 0; border: 1px solid transparent; border-bottom-color: rgb(var(--hi-rgb) / .08); }
+  .cr-table .pl-row td.l { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+  .cr-table .pl-row.is-on td { border: 0; border-radius: 0; }
+  .cr-table .pl-row.is-on { border-color: rgb(var(--s-hi) / .7); border-radius: 10px; background: rgb(var(--s-hi) / .12); }
 }
 @media (max-width: 620px) {
   .news-head { grid-template-columns: minmax(0, 1fr); }
