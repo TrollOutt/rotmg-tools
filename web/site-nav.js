@@ -224,7 +224,7 @@
       const found = names ? names.ask(t, 400).hits.map((/** @type {any} */ r) => ({ r, n: place(r) })).sort((/** @type {any} */ a, /** @type {any} */ b) => a.n - b.n).map((/** @type {any} */ x) => x.r) : [];
       const open = (/** @type {string} */ id) => { host.location.hash = host.RealmRoutes.indexHash(id); };
       groups.push({ head: 'Index', rows: found.slice(0, 14).map(r => ({ html: face(r) + '<b>' + esc(r.name) + '</b><small>' + esc(r.say) + '</small>', run: () => open(r.id) }))
-        .concat(found.length > 14 ? [{ html: '<span class="site-search-art is-letter">⌕</span><b>All of them in the Index</b><small>' + esc(term.trim()) + '</small>',
+        .concat(names && (found.length > 14 || words.length > 1 || !found.length) ? [{ html: '<span class="site-search-art is-letter">⌕</span><b>' + (found.length > 14 ? 'All of them in the Index' : 'Search the Index') + '</b><small>' + esc(term.trim()) + '</small>',
           run: () => { host.location.hash = 'index?q=' + encodeURIComponent(term.trim()); } }] : []) });
       if (!names) readNames().then(() => { if (box.open && input.value === term) answer(term); }, () => {
         names = null;

@@ -146,7 +146,10 @@ html[data-ui-nav="menu"] #pagePets:not([hidden]) { padding-top: 60px; }
 #pagePets .node > span.looks:not(.tagx) { font-size: var(--xs); }
 #pagePets .node > span.unlock:not(.tagx) { display: flex; gap: 0 8px; font-size: var(--xs); }
 /* Beside the side menu a phase is narrower than its two prices: one under the other, neither cut. */
-@media (min-width: 761px) and (max-width: 1420px) { html[data-ui-nav="side"] #pagePets .node > span.unlock:not(.tagx) { display: grid; height: 2.8em; } }
+@media (min-width: 761px) and (max-width: 1420px) {
+  html[data-ui-nav="side"] #pagePets .node > span.unlock:not(.tagx) { display: grid; height: 2.8em; }
+  html[data-ui-nav="side"] #pagePets #pfModes .filter-chip { padding-inline: 5px; }
+}
 #pagePets .node .unlock em { font-style: normal; font-weight: 600; color: var(--fame); }
 #pagePets .node .unlock.g em { color: var(--gold); }
 #pagePets .node > span.whole:not(.tagx) { color: var(--text); }
@@ -166,7 +169,8 @@ body.pets-dragging, body.pets-dragging * { user-select: none !important; -webkit
    and everything moved while you dragged. */
 #pagePets .readout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: none; }
 #pagePets .sum:only-child { grid-column: 1 / -1; }
-#pagePets .sum { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: baseline; padding: 4px 10px 5px; background: rgb(var(--well-rgb) / .55); border: 1px solid var(--line-soft); border-radius: 8px; color: var(--muted); font-size: var(--sm); font-variant-numeric: tabular-nums; }
+/* The total is never the one cut short: the food's name is, which stands over the shelf in full. */
+#pagePets .sum { min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; align-items: baseline; padding: 4px 10px 5px; background: rgb(var(--well-rgb) / .55); border: 1px solid var(--line-soft); border-radius: 8px; color: var(--muted); font-size: var(--sm); font-variant-numeric: tabular-nums; }
 #pagePets .sum > * { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
 #pagePets .sum > b { font-size: calc(var(--u) * 1.45); line-height: 1.2; color: var(--fame); }
 #pagePets .sum > b.g { color: var(--gold); }

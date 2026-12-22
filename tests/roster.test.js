@@ -186,7 +186,7 @@ function memory(initial) {
 }
 
 /* The Characters page itself (web/characters-page.js), its events sent by hand to a root that only keeps what is drawn. */
-function charactersPage(characters, theoryText) {
+function charactersPage(characters, theoryText, kept = {}) {
   const fs = require('fs'), path = require('path'), vm = require('vm');
   const file = path.join(__dirname, '../web/characters-page.js');
   const store = Roster.create(memory({ [Roster.KEY]: JSON.stringify({ active: characters[0].id, characters }) }));
@@ -196,7 +196,7 @@ function charactersPage(characters, theoryText) {
   const root = { addEventListener: listen, contains: () => false, querySelector: () => null, querySelectorAll: () => [],
     get innerHTML() { return drawn; }, set innerHTML(value) { drawn = value; draws++; } };
   const world = { module: { exports: {} }, console, innerWidth: 1280, addEventListener: listen, setTimeout: run => timers.push(run), CSS: { escape: String },
-    Roster: { ...Roster, store: () => store }, fetch: () => Promise.resolve({ ok: false }), localStorage: memory(),
+    Roster: { ...Roster, store: () => store }, fetch: () => Promise.resolve({ ok: false }), localStorage: memory(kept),
     ROTMG_BUNDLE: { sources: { theoryText } },
     document: { activeElement: null, body: { dataset: { page: 'characters' } }, querySelector: () => null,
       getElementById: id => (id === 'charactersRoot' ? root : null) } };
@@ -209,6 +209,17 @@ function charactersPage(characters, theoryText) {
       for (const hear of heard[type] || []) hear({ type, target });
     },
     rest() { for (const run of timers.splice(0)) run(); } };
+}
+
+{
+  // A build brings what it was saved with, and says it again only to a character that has nothing yet.
+  const store = Roster.create(memory());
+  const one = store.add({ klass: 'Wizard' });
+  const stats = { hp: 700, mp: 400, att: 60, def: 25, spd: 50, dex: 75, vit: 40, wis: 60 };
+  store.link(one.id, 'theory', 'b1', { klass: 'Archer', gear: { weapon: 'Doom Bow' }, stats, label: 'Bow' });
+  assert.deepEqual([store.get(one.id).klass, store.get(one.id).gear.weapon, store.get(one.id).stats, store.get(one.id).statsFrom], ['Archer', 'Doom Bow', stats, 'Bow']);
+  store.link(one.id, 'theory', 'b1', { klass: 'Archer', gear: { weapon: 'Coral Bow' }, stats: { ...stats, hp: 1 }, label: 'Bow' });
+  assert.equal(store.get(one.id).gear.weapon, 'Doom Bow', 'what it has stays');
 }
 
 (async () => {
@@ -234,6 +245,13 @@ function charactersPage(characters, theoryText) {
   send('focusin', { character: 'c1' }, 'name', 'Bob');
   for (const value of ['Bo', 'B', '']) send('input', { character: 'c1' }, 'name', value);
   assert.equal(store.get('c1').name, 'Bob');
+
+  // Joined to a build on the older site, which kept neither its gear nor its totals: the page fills them in once.
+  const totals = { hp: 730, mp: 430, att: 65, def: 33, spd: 55, dex: 80, vit: 45, wis: 65 };
+  const old = charactersPage([{ id: 'c1', name: 'Bob', klass: 'Archer', links: { theory: 'b1' } }], theory,
+    { 'rotmg.theorycraft.v1': JSON.stringify({ tabs: [{ id: 'b1', name: 'Bow', klass: 'Archer', gear: { weapon: { name: 'Doom Bow' } }, totals }], onTab: 0 }) });
+  await old.start();
+  assert.deepEqual([old.store.get('c1').gear, old.store.get('c1').stats, old.store.get('c1').statsFrom], [{ weapon: 'Doom Bow' }, totals, 'Bow']);
 
   // With another on show, the active one chosen again (in the search) is the one shown.
   send('click', { show: 'c2' });

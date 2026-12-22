@@ -3666,6 +3666,11 @@ function captureSetup() {
     item: $('awakenedItem').value,
     subtypes: [...document.querySelectorAll('#subtypePanel input:checked')].map(box => box.value),
     optimizeGoal: state.itemOptimizeGoal,
+    // One list for the whole setup, as it was before each slot had its own: a page left open since then still reads it.
+    ...(() => {
+      const lists = state.slots.filter(slot => slot.name).map(slot => JSON.stringify(slot.tiers || null));
+      return lists.length && lists[0] !== 'null' && lists.every(list => list === lists[0]) ? { tiers: JSON.parse(lists[0]).map(String) } : {};
+    })(),
     slots: state.slots.map(slot => (slot.tiers
       ? { name: slot.name, locked: slot.locked, tiers: slot.tiers } : { name: slot.name, locked: slot.locked }))
   };
@@ -7200,7 +7205,7 @@ const MODULES = [
   { side: -1, row: 1, go: 'theory', name: 'Theory Crafting',
     line: 'What a build would actually do.',
     detail: 'Dress a class in anything the game has, enchant every slot, and '
-          + "watch the damage move as the enemy's armour rises.",
+          + "watch the damage move as the enemy's defense rises.",
     art: 'Page Art/Forge.png' },
   { side: -1, row: 2, go: 'fame', name: 'Fame Sweep',
     line: 'Which dungeons are worth the trip.',

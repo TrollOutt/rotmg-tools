@@ -498,8 +498,10 @@ var CharactersPage = (function () {
       return `<li><button type="button" class="sheet-tool" data-open="${module}">`
         + inside(module, name, record ? said[module](record) : 'Not used yet', record ? 'Open' : 'Start one') + '</button></li>';
     }).join('');
+    // The kept single-file copy has no Training Ground beside it.
+    const kept = host.ROTMG_BUNDLE && host.ROTMG_BUNDLE.cardImages;
     return '<ul class="sheet-tools" role="list" aria-label="In the other tools">' + rows
-      + `<li><a class="sheet-tool" href="${trainHref(one)}" data-train>${inside('training', 'Training Ground', 'Every boss', 'Train')}</a></li></ul>`;
+      + (kept ? '' : `<li><a class="sheet-tool" href="${trainHref(one)}" data-train>${inside('training', 'Training Ground', 'Every boss', 'Train')}</a></li>`) + '</ul>';
   }
 
   /** The base fame a character holds: its sweep's once it has one, else what was typed. @param {any} one */
@@ -518,7 +520,7 @@ var CharactersPage = (function () {
       + '<div class="sheet-id">'
       + `<p class="sheet-kick">${one.klass ? html(one.klass + (one.skin ? ' · ' + one.skin : '')) : 'No class yet'}</p>`
       + `<h2 class="sheet-name">${html(one.name)}</h2>`
-      + (fame ? `<p class="sheet-fame"><b>Fame</b> ${fame.toLocaleString('en')}</p>` : '')
+      + (fame ? `<p class="sheet-fame"><b>Base fame</b> ${fame.toLocaleString('en')}</p>` : '')
       + '<div class="sheet-actions">'
       + `<button type="button" class="act-button roster-go" data-edit>${one.klass ? 'Edit' : 'Choose its class'}</button>`
       + (playing ? '<span class="sheet-playing" title="Every tool opens with this character">✓ Active</span>'

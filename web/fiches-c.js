@@ -2196,7 +2196,7 @@
     const many = shotsOf(r), kinds = channelsOf(r).length;
     if (kinds > 1) out.push(['⋔', kinds + ' different shots together', 'each with its own damage and reach, see its simulation']);
     else if (many > 1) out.push(['⋔', many + ' shots at once', 'fanned out in front of you']);
-    if (sh.pierce) out.push(['⛨', 'Ignores defense', 'every hit lands in full, whatever the armour']);
+    if (sh.pierce) out.push(['⛨', 'Ignores defense', 'every hit lands in full, whatever the defense']);
     if (sh.multi) out.push(['⇶', 'Goes through enemies', 'one shot can hit several of them']);
     if (sh.cover) out.push(['▦', 'Goes through walls', 'and through anything else in its way']);
     if (sh.boom) out.push(['↺', 'Comes back', 'like a boomerang, hitting on the way back too']);

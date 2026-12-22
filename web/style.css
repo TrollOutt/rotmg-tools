@@ -6883,13 +6883,13 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
   background: rgb(var(--well-rgb) / .72); border: 1px solid rgb(var(--hi-rgb) / .09); border-radius: 4px;
 }
 .tc-alts-cell > * { flex: none; transform: scale(calc(var(--alt-k, 1) * .92)); }
-@container (max-width: 1040px) { .tc-gear-card .tc-alts { --alt-k: .8; gap: 8px; margin-right: 10px; } }
-/* Under the gear in a narrow column: the builds on lines of their own, the button after them. */
-@container (max-width: 759px) {
+@container (max-width: 1085px) { .tc-gear-card .tc-alts { --alt-k: .8; gap: 8px; margin-right: 10px; } }
+/* Five builds and the button want 900px: under that, the builds have lines of their own and the button comes after them. */
+@container (max-width: 899px) {
   .tc-gear-card .tc-gear-foot { flex-wrap: wrap; justify-content: flex-end; row-gap: 10px; }
   .tc-gear-card .tc-alts { flex: 1 1 100%; margin-right: 0; }
 }
-@container (max-width: 560px) {
+@container (max-width: 725px) {
   .tc-gear-card .tc-alts { flex-wrap: wrap; justify-content: flex-start; gap: 9px 6px; }
   .tc-alts > .tc-alts-label { flex: 1 1 100%; }
 }
@@ -6903,8 +6903,7 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
 .tc-next[hidden] { display: none; }
 .tc-next.is-waiting > :not(.tc-alts-label) { opacity: .45; }
 .tc-gear-card .tc-gear-foot:has(.tc-alts:not([hidden]) + .tc-next:not([hidden])) { flex-wrap: wrap; row-gap: 10px; }
-/* As wide as the four of them: what no longer fits beside them goes under, not over the last one. */
-@container (min-width: 760px) { .tc-gear-foot .tc-alts:not([hidden]) { flex-basis: 0; min-width: max-content; } }
+@container (min-width: 900px) { .tc-gear-foot .tc-alts:not([hidden]) { flex-basis: 0; } }
 @container (max-width: 759px) { .tc-gear-card .tc-next { flex: 1 1 100%; } }
 @container (max-width: 480px) { .tc-next:has(.tc-next-one) > .tc-alts-label { flex: 1 1 100%; } .tc-next { gap: 9px 8px; } }
 /* Each card says it cannot be enchanted; the line is for what comes next. */

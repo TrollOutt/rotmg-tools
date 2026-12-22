@@ -3181,7 +3181,7 @@ const TINT = {
       const say = x => (round(x.low) === round(x.high) ? commas(round(x.low)) : commas(round(x.low)) + '–' + commas(round(x.high)));
       rows.push(['weapon a second, with what its shots set off', say(P.weapon)]);
       if (P.ability.high > 0) rows.push(['ability a second, as often as the magic allows', say(P.ability)]);
-      if (P.armor.high > 0) rows.push(['armour a second', say(P.armor)]);
+      if (P.armor.high > 0) rows.push(['armor a second', say(P.armor)]);
       if (P.ring.high > 0) rows.push(['ring a second', say(P.ring)]);
       if (P.ability.high > 0 || P.armor.high > 0 || P.ring.high > 0 || P.weapon.high > numbers.total + 1e-9) rows.push(['all together, a second', say(P.all)]);
     }
@@ -4181,7 +4181,7 @@ const TINT = {
      */
     if (boss) {
       pen.fillStyle = 'rgba(255,255,255,.5)';
-      pen.fillText(boss.def + ' armour · ', barX + barW - pen.measureText(lifeSaid).width, textY);
+      pen.fillText(boss.def + ' DEF · ', barX + barW - pen.measureText(lifeSaid).width, textY);
     }
     /* The clock and the running total, in the corner, away from both. */
     pen.textAlign = 'left';
@@ -4315,7 +4315,7 @@ const TINT = {
     const list = compatibleItemsFor(hand, build.klass);
     const measure = goalMeasure(build);
     const worn = build.gear[hand].name;
-    show('Choose a ' + (hand === 'armor' ? 'suit of armour' : hand), list.map((one, order) => {
+    show('Choose a ' + (hand === 'armor' ? 'suit of armor' : hand), list.map((one, order) => {
       const gun = one.shots && one.shots[0];
       const bits = [];
       if (gun) bits.push(gun.low + (gun.high !== gun.low ? '–' + gun.high : '') + ' dmg');
@@ -4758,6 +4758,12 @@ const TINT = {
   /* ---------------- tabs, kept the way the enchanter keeps them ---------------- */
 
   const STORE = 'rotmg.theorycraft.v1';
+  /*
+   * What each build gives, saved with it so that a character joined to it on
+   * another page has it at once. Beside the build and not in it: a build is
+   * compared whole to know whether it has changed (alternativesLive, "Next").
+   */
+  const totalsKept = new WeakMap();
 
   function keep() {
     build.range = distanceOf(build);
@@ -4767,14 +4773,13 @@ const TINT = {
       if (!one.id || ids.has(one.id)) one.id = buildId();
       ids.add(one.id);
     }
-    // Kept with the build, so that a character joined to it on another page has them at once.
-    const totals = data && statsOf(build);
-    if (totals) build.totals = Object.fromEntries(STATS.map(([key]) => [key, Math.round(totals.now[key])]));
+    const stats = data && statsOf(build);
+    if (stats) totalsKept.set(build, Object.fromEntries(STATS.map(([key]) => [key, Math.round(stats.now[key])])));
     noteBuildStats();
     // A link left in the address for want of a clipboard is of the build as it was: gone once that changes.
     if (inAddress && packBuild(build) !== inAddress) writeAddress('');
     try {
-      localStorage.setItem(STORE, JSON.stringify({ tabs, onTab }));
+      localStorage.setItem(STORE, JSON.stringify({ tabs: tabs.map(one => (totalsKept.has(one) ? { ...one, totals: totalsKept.get(one) } : one)), onTab }));
     } catch (e) { /* a private window, or storage turned off */ }
   }
 
@@ -4785,7 +4790,11 @@ const TINT = {
         // One tab that is not a build (a half-written save) used to throw
         // here, and every other tab was lost with it.
         const kept = was.tabs.filter(one => one && typeof one === 'object' && !Array.isArray(one))
-          .map(one => ({ ...one, range: distanceOf(one) }));
+          .map(({ totals, ...said }) => {
+            const one = { ...said, range: distanceOf(said) };
+            if (totals && typeof totals === 'object') totalsKept.set(one, totals);
+            return one;
+          });
         if (!kept.length) return false;
         for (const one of kept) {
           for (const worn of Object.values((one.gear && typeof one.gear === 'object') ? one.gear : {})) {
@@ -5447,7 +5456,7 @@ const TINT = {
         + '<div class="tc-target-grid">' + list.map(one =>
           '<button type="button" class="tc-boss" data-boss="' + esc(one.name) + '"'
           + ' title="' + esc(one.name) + ' — ' + commas(one.hp) + ' life, '
-          + one.def + ' armour">' + targetIcon(one.pic, 34) + '</button>').join('')
+          + one.def + ' defense">' + targetIcon(one.pic, 34) + '</button>').join('')
         + '</div></details>';
     }).join('');
     el('tcBossSay').innerHTML = '<span class="tc-foe-find"><input id="tcFoeSearch" type="search" placeholder="Find a target"'

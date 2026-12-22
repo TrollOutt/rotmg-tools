@@ -2505,14 +2505,17 @@ const RealmIndex = (function () {
    */
   function drawTools(one) {
     const doors = [];
-    if (one.kind === 'item' && one.ench) {
+    // The game lets a few be enchanted without saying what that costs: the calculator does not take those.
+    if (one.kind === 'item' && one.ench && !(window.enchantCan && window.enchantCan(one.name) === false)) {
       doors.push(['enchant', t('index.door.priceEnchantments'), t('index.door.priceEnchantmentsTitle')]);
     }
     if (one.kind === 'class') doors.push(['bench', t('index.door.buildClass'), t('index.door.buildClassTitle')]);
     if (one.kind === 'enemy' && one.fight) {
       doors.push(['bench', t('index.door.fight'), t('index.door.fightTitle')]);
     }
-    if (one.kind === 'place' || (one.outLinks || []).some(x => x[0] === 'was seen in')) {
+    // The kept single-file copy has no map to find it on.
+    const kept = window.ROTMG_BUNDLE && window.ROTMG_BUNDLE.cardImages;
+    if (!kept && (one.kind === 'place' || (one.outLinks || []).some(x => x[0] === 'was seen in'))) {
       doors.push(['atlas', t('index.door.findOnMap'), t('index.door.findOnMapTitle')]);
     }
     const viewerTargets = (skinBridge && skinBridge.reverse && skinBridge.reverse[one.id]) || [];
