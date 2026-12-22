@@ -246,7 +246,6 @@ function skinMeta(skin){
     frame&&(frame.rect.w!==8||frame.rect.h!==8)?`${frame.rect.w}×${frame.rect.h}`:null,
     skin.frames.some(f=>f.maskAvailable)?null:'takes no dye'].filter(Boolean).join(' · ');
 }
-/* A dye in the slot that already says which of the two it is. */
 /* "Black Clothing Dye" and "Small Bee Stripe Cloth", where the slot already says which it is. */
 function dyeName(dye){return dye.id.replace(/\s+(Clothing|Accessory) Dye$/i,'').replace(/^(Small|Large) (.+) Cloth$/i,'$2')}
 
@@ -1069,7 +1068,10 @@ function wayChip(said,art,id,name){
   const chip=make(id?'button':'span','way');
   if(art)chip.append(indexThumb(art));
   chip.append(make('span','way-said',said));
-  return id?openInIndex(chip,id,name||recordName(id)):chip;
+  if(id)openInIndex(chip,id,name||recordName(id));
+  /* Two lines hold about this much; the rest is read by pointing at it. */
+  if(said.length>60)chip.title=chip.title?`${said}\n${chip.title}`:said;
+  return chip;
 }
 function renderWays(){
   const box=$('skinWays'),skin=S.skin;
@@ -1709,7 +1711,7 @@ function renderBrowseCatalogueUI(){
 
   /* What was typed may be under another class or family: that is one press away. */
   const elsewhere=list.length?0:offered.filter(skinSearch($('search').value)).length;
-  if(!list.length)$('skins').append(emptyList(elsewhere?'Not in this class and family.':'No skin by that name.',elsewhere?`Show the ${elsewhere} elsewhere`:'Show every skin',()=>{
+  if(!list.length)$('skins').append(emptyList(elsewhere?'Not in this class and family.':'No skin by that name.',elsewhere?`Show ${elsewhere} elsewhere`:'Show every skin',()=>{
     if(!elsewhere)$('search').value='';
     setSkinFilter({className:'',family:''});
     $('search').focus();
