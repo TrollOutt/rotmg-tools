@@ -433,7 +433,7 @@ var EnchantFame = (function () {
    * @param {number | null} [limit]
    * @param {Set<string> | null} [allow]
    * @param {Set<string> | null} [skip]
-   * @param {FameSelection} [focus]
+   * @param {Set<string> | string[] | null} [focus] the collections gone for, by id
    * @returns {FameRecommendation[]}
    */
   function nextBest(data, done, baseFame, limit, allow, skip, focus) {
