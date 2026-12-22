@@ -436,9 +436,23 @@
     + '<span class="ui-style-strength"><input type="range" min="' + min + '" max="' + max + '" step="5" value="' + value + '" data-ui-slide="' + field + '"'
     + ' style="--at:' + ((value - min) / (max - min) * 100) + '%"><output>' + value + '%</output></span></label>';
   const radio = (on, extra) => ' role="radio" aria-checked="' + on + '" class="' + extra + (on ? ' is-on' : '') + '"';
+  /* A group of choices is one stop for the Tab key - the one chosen, or the first - and the arrows go through it. */
+  const stopOf = one => one.matches('label') ? one.querySelector('input') : one;
   function drawMenu() {
     const menu = document.getElementById('styleMenu');
     if (!menu) return;
+    /* The panel is written again on every choice: the keyboard stays on the one it was on. */
+    const on = menu.contains(document.activeElement) ? document.activeElement : null;
+    const name = on && [...on.attributes].find(one => one.name.startsWith('data-ui-'));
+    writeMenu(menu);
+    for (const group of menu.querySelectorAll('[role="radiogroup"]')) {
+      const all = [...group.querySelectorAll('[role="radio"]')], stop = all.find(one => one.classList.contains('is-on')) || all[0];
+      for (const one of all) stopOf(one).tabIndex = one === stop ? 0 : -1;
+    }
+    const again = name && menu.querySelector('[' + name.name + '="' + CSS.escape(name.value) + '"]');
+    if (again) again.focus({ preventScroll: true });
+  }
+  function writeMenu(menu) {
     const lookOn = look => Object.entries(look.set).every(([k, v]) => chosen[k] === v);
     const color = colorOf(chosen.color, chosen.custom);
     const top = '<div class="ui-style-row"><span class="ui-style-label">Menu</span>'
@@ -490,7 +504,7 @@
     const open = document.getElementById('styleOpen'), menu = document.getElementById('styleMenu');
     if (!open || !menu) return;
     const show = on => { menu.hidden = !on; open.setAttribute('aria-expanded', String(on)); };
-    open.addEventListener('click', event => { event.stopPropagation(); show(menu.hidden); });
+    open.addEventListener('click', () => show(menu.hidden));
     menu.addEventListener('click', event => {
       event.stopPropagation();
       const pick = event.target.closest('button');
@@ -503,6 +517,17 @@
       else if (d.uiFrame) set({ frame: d.uiFrame });
       else if (d.uiColor) set({ color: d.uiColor });
       else if ('uiReset' in d) set({ ...DEFAULTS });
+    });
+    menu.addEventListener('keydown', event => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      const group = step && event.target.closest('[role="radiogroup"]');
+      if (!group) return;
+      event.preventDefault();
+      const all = [...group.querySelectorAll('[role="radio"]')];
+      const next = all[(all.indexOf(event.target.closest('[role="radio"]')) + step + all.length) % all.length];
+      stopOf(next).focus();
+      /* A colour of the reader's own is opened by a press; every other choice is made as it is reached. */
+      if (next.matches('button')) next.click();
     });
     /*
      * The slider and the colour picker are dragged: the look follows as they

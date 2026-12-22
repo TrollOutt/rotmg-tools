@@ -318,6 +318,9 @@ body[data-page="home"][data-home="ring"].globe-wide .home-snake { display: none;
 
 .app { position: relative; z-index: 1; max-width: 1520px; margin: 0 auto; padding: 24px clamp(12px, 2vw, 28px) 60px; }
 
+/* The title takes the keyboard's place when a page is reached by it (app.js, showPage): to be read out, not pressed. */
+.page:focus, .page h1:focus { outline: none; }
+
 /* ---------------- masthead ---------------- */
 
 .masthead { margin-bottom: 20px; }
@@ -502,6 +505,34 @@ body.globe-wide .corner { display: none; }
  * width back and starts below the corner instead.
  */
 body.corner-wrapped .masthead { padding-right: 0; padding-top: var(--corner-h, 0px); }
+
+/*
+ * On a tool page the row belongs to the menu, wherever that is drawn
+ * (site-nav.css), so that it never lies over what the page scrolls under it.
+ * Along the top it stands in the bar. Down the side it is the foot of the
+ * strip, its panels opening beside it.
+ */
+@media (min-width: 761px) {
+  html[data-ui-nav="side"] body:not([data-page="home"]) .corner {
+    inset: auto auto 8px 0; z-index: 43; width: 58px; max-width: none;
+    flex-flow: column nowrap; align-items: center; justify-content: flex-end; gap: 4px;
+  }
+  html[data-ui-nav="side"] body:not([data-page="home"]) .corner-button {
+    width: 42px; height: 38px; padding: 0; justify-content: center; border-radius: 9px; box-shadow: none;
+  }
+  html[data-ui-nav="side"] body:not([data-page="home"]) .corner-button :is(.corner-text, kbd) { display: none; }
+  html[data-ui-nav="side"] body:not([data-page="home"]) .site-nav { padding-bottom: calc(var(--corner-h, 122px) + 14px); }
+  html[data-ui-nav="side"] body:not([data-page="home"]) .masthead { padding-right: 0; }
+  html[data-ui-nav="side"] body:not([data-page="home"]) :is(.ui-style-menu, .say-menu, .say-done) { inset: auto auto 0 calc(100% + 14px); }
+}
+/* Opened by the page's title, the menu and the row stand on a strip of their own once the page goes under them. */
+@media (min-width: 761px) {
+  html[data-ui-nav="menu"] body:not([data-page="home"]) .corner.is-over::before {
+    content: ''; position: fixed; inset: 0 0 auto 0; z-index: -1; height: 62px;
+    background: var(--bg); border-bottom: 1px solid rgb(var(--s-lo) / .5);
+    box-shadow: 0 6px 18px rgb(var(--shade) / .35);
+  }
+}
 
 /* ---------------- layout ---------------- */
 
@@ -2513,6 +2544,10 @@ html:has(body[data-page="fame"]) { scroll-padding-top: 116px; }
 .news-bell:hover { background: rgba(255,203,112,.13); border-color: rgba(255,203,112,.5); transform: translateY(-1px); }
 .news-bell:focus-visible { outline: 2px solid #ffcb70; outline-offset: 3px; }
 .news-bell-glyph { font-size: 1rem; line-height: 1; animation: news-ring 6s ease-in-out infinite; transform-origin: 50% 15%; }
+/* Three things the update brought, in the game's own pixels (app.js, dressNewsBell). */
+.news-bell-art { display: flex; align-items: center; gap: 7px; }
+.news-bell-art:empty { display: none; }
+.news-bell-art span { flex: none; background-repeat: no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 3px rgb(0 0 0 / .8)); }
 .news-bell-words { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; line-height: 1.15; }
 .news-bell-kick { font-family: var(--mono); font-size: .6rem; letter-spacing: .16em; text-transform: uppercase; color: #ffcb70; }
 .news-bell-text { font-size: 1rem; font-weight: 600; color: var(--title); }
@@ -5367,6 +5402,10 @@ body[data-ring="wheel"] .ring-atlas-card { display: none; }
   margin-top: 3px; font-size: 12.5px; line-height: 1.35; color: color-mix(in srgb, var(--muted) 60%, var(--dim));
   transition: color .22s ease;
 }
+/* Where the reader left the tool (app.js, tellWhere): one line, cut to the band. */
+.ring-copy .s.is-mine { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ring-copy .s.is-mine b { font-weight: 600; color: var(--text); }
+.ring-copy .s.is-mine b.is-fame { color: #ffcb70; }
 .ring-copy .d {
   font-size: 12px; line-height: 1.5; color: var(--muted);
 }
@@ -5555,12 +5594,15 @@ body[data-ring="list"] .ring-stage {
   position: relative; inset: auto;
   display: flex; flex-direction: column; align-items: center;
   gap: 12px;
-  /* Room under the last card for what stands along the foot of the window
-     (the season's village): the card scrolls clear of it instead of ending
-     underneath. */
-  padding: 4px max(14px, 4vw) 104px;
+  padding: 4px max(14px, 4vw) 12px;
   overflow: visible;
 }
+/* Room under the last card for what stands along the foot of the window (the
+   season's village, --village, measured by winter-scene.js): the card scrolls
+   clear of it instead of ending underneath. */
+body[data-home="cards"] #pageHome,
+body[data-home="ring"][data-ring="list"] #pageHome { padding-bottom: calc(var(--village, 0px) + 18px); }
+body[data-home="ring"][data-ring="list"] #pageHome .training-entry { margin: 0 auto; }
 body[data-ring="list"] .ring-wheel,
 body[data-ring="list"] .ring-core { display: none; }
 
@@ -7962,9 +8004,22 @@ button.sheet-item:hover { background: rgb(0 0 0 / .28); border-color: rgb(var(--
 .home-plate-class { font-size: 12px; color: var(--muted); white-space: nowrap; }
 body.globe-wide .home-corner { display: none; }
 body.ring-away .home-corner { opacity: 0; pointer-events: none; }
+/* In the column it stands in line with the cards: beside the corner's buttons while there is room, under them on a phone. */
 @media (max-width: 900px) {
-  .home-corner { position: static; max-width: none; margin: 0 0 12px; }
+  .home-corner { position: relative; top: auto; left: auto; width: fit-content; max-width: calc(100vw - var(--corner-w, 172px) - 4vw - 26px); margin: 12px max(14px, 4vw) 0; }
+  .home-plate-title { white-space: normal; line-height: 1.2; }
+  body[data-home="ring"][data-ring="list"] #pageHome .home-head { padding-top: 22px; }
 }
+@media (max-width: 760px) {
+  .home-corner { max-width: none; margin-top: calc(var(--corner-h, 36px) + 20px); }
+}
+/* The buttons go up with the column's top instead of lying over the cards. */
+body[data-home="ring"][data-ring="list"] .corner { position: absolute; }
+/* The cards, which are what the downloaded copy opens on: the same, and the name at the size it has elsewhere. */
+body[data-page="home"][data-home="cards"]:not(.globe-wide) .corner { position: absolute; }
+@media (min-width: 901px) { body[data-home="cards"] .home-corner { position: absolute; } }
+body[data-home="cards"] .home-mark img { display: block; width: min(360px, 78vw); height: auto; margin: 0 auto; }
+body[data-home="cards"] #pageHome .home-head { padding-top: calc(var(--corner-h, 40px) + 6px); }
 /* The Enchant Calculator's shortcut to what the character wears. */
 .roster-gear-pick { display: inline-flex; align-items: center; gap: 4px; }
 .roster-gear-pick[hidden] { display: none; }

@@ -3256,7 +3256,7 @@ function bind() {
   }
   watchGlobe();
   const globeBack = document.getElementById('globeBack');
-  if (globeBack) globeBack.addEventListener('click', () => setGlobe(false));
+  if (globeBack) globeBack.addEventListener('click', closeGlobe);
   const globeSky = document.getElementById('globeSky');
   if (globeSky) {
     globeSky.addEventListener('click', event => {
@@ -3266,10 +3266,10 @@ function bind() {
   }
   const globeShut = document.getElementById('globeShut');
   if (globeShut) {
-    globeShut.addEventListener('click', event => { event.stopPropagation(); shutAtlasIndex(); setGlobe(false); });
+    globeShut.addEventListener('click', event => { event.stopPropagation(); shutAtlasIndex(); closeGlobe(); });
   }
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && globeWide()) setGlobe(false);
+    if (event.key === 'Escape' && globeWide()) closeGlobe();
   });
   $('summary').addEventListener('click', event => { if (event.target.id === 'showAudit') toggleAudit(); });
   $('auditClose').addEventListener('click', hideAudit);
@@ -3981,13 +3981,15 @@ function onFieldChange(element) {
  */
 
 /*
- * Reading that index also settles when the update it describes went out,
- * which the status line wants and has no other cheap way to learn. Kept
- * here so that the line costs no fetch of its own.
+ * Reading that index also settles which client the data was read from, which
+ * the status line wants and has no other cheap way to learn. Kept here so
+ * that the line costs no fetch of its own. The day of that client comes
+ * first: the notes carry the day their season began, and a fix shipped two
+ * weeks later is in the data all the same (the Index says the same day).
  */
 function newsMadeOn(index) {
   if (!index) return null;
-  return (index.notes && index.notes.date) || index.made || null;
+  return index.made || (index.notes && index.notes.date) || null;
 }
 
 /*
@@ -4001,6 +4003,31 @@ function dressNewsBell(index) {
   const text = bell.querySelector('.news-bell-text'), kick = bell.querySelector('.news-bell-kick');
   if (text && notes.title) text.textContent = notes.title;
   if (kick && notes.subtitle) kick.textContent = notes.subtitle.split(' — ')[0];
+  const art = bell.querySelector('.news-bell-art');
+  if (art) art.replaceChildren(...newsFaces(index).map(one => {
+    const pic = document.createElement('span'), zoom = 24 / Math.max(one.tile, one.height);
+    const url = (BUNDLE && BUNDLE.whatsNew && BUNDLE.whatsNew.art && BUNDLE.whatsNew.art[one.file]) || 'assets/whats-new/' + one.file;
+    pic.style.cssText = 'width:' + one.tile * zoom + 'px;height:' + one.height * zoom + 'px;background-size:' + one.tile * one.frames * zoom + 'px 100%';
+    pic.style.backgroundImage = 'url("' + url + '")';
+    return pic;
+  }));
+}
+
+/* Three pictures of what the update brought: a piece of gear of each kind first, then whatever else it has. No picture twice. */
+function newsFaces(index) {
+  const drawers = (index && index.drawers) || {}, found = [], seen = new Set();
+  const kinds = ['weapons', 'abilities', 'armour', 'rings', 'skins', 'equipment', 'places'];
+  const lists = kinds.map(kind => ((drawers[kind] && drawers[kind].added) || [])
+    .map(one => one && one.sprite && one.sprite.clips && one.sprite.clips.stand)
+    .filter(clip => clip && clip.file && clip.tile > 0 && clip.height > 0 && clip.frames > 0));
+  for (let turn = 0; found.length < 3 && lists.some(list => list.length > turn); turn++) {
+    for (const list of lists) {
+      const clip = list[turn];
+      if (!clip || seen.has(clip.file) || found.length === 3) continue;
+      seen.add(clip.file); found.push(clip);
+    }
+  }
+  return found;
 }
 
 /*
@@ -4469,9 +4496,15 @@ function keepCornerRoom() {
     // One row is however tall the tallest button standing is; more is a wrap.
     let one = 0;
     for (const button of corner.children) one = Math.max(one, button.getBoundingClientRect().height);
-    document.body.classList.toggle('corner-wrapped', one > 0 && box.height > one + 2);
+    // At the foot of the side menu the buttons stand one under the other: no second row to keep clear of.
+    const stacked = getComputedStyle(corner).flexDirection === 'column';
+    document.body.classList.toggle('corner-wrapped', !stacked && one > 0 && box.height > one + 2);
   };
   measure();
+  // The page has gone under the row: the strip it stands on is drawn (style.css).
+  const over = () => corner.classList.toggle('is-over', window.scrollY > 4);
+  window.addEventListener('scroll', over, { passive: true });
+  over();
   if (window.ResizeObserver) new ResizeObserver(measure).observe(corner);
   else window.addEventListener('resize', measure);
   // Web fonts land after the first paint and change every label's width.
@@ -4519,9 +4552,8 @@ function wireSaying() {
       : 'What would you like it to do?';
   };
 
-  open.addEventListener('click', event => { event.stopPropagation(); show(menu.hidden); });
+  open.addEventListener('click', () => show(menu.hidden));
   menu.addEventListener('click', event => {
-    event.stopPropagation();
     // Its own name for it: the calculator has chips of its own called kinds.
     const pick = event.target.closest('[data-say-kind]');
     if (!pick) return;
@@ -4535,7 +4567,7 @@ function wireSaying() {
     if (!menu.hidden && !box.contains(event.target)) show(false);
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !menu.hidden) show(false);
+    if (event.key === 'Escape' && !menu.hidden) { show(false); open.focus(); }
   });
   askFor();
 
@@ -4697,6 +4729,16 @@ function pointAtAtlas() {
          */
         tellAtlas({ rotmg: 'settle', frames: 12 });
         dressAtlas(true);              // it has only just arrived; no glide
+        /* Escape pressed in the map puts away what is open in it (its own handler); with nothing open, the map, as Escape does outside the frame. */
+        try {
+          const inside = frame.contentWindow;
+          inside.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !globeWide() || /^(INPUT|TEXTAREA)$/.test(event.target.tagName)) return;
+            if (inside.document.querySelector('#panel.is-open, body.watching')) return;
+            byKeys = true;
+            closeGlobe();
+          }, true);
+        } catch (error) { /* an atlas kept on another site */ }
       });
       /* In the language the page around it is in. The frame reads the same
          stored preference and would nearly always agree on its own; the one
@@ -4778,6 +4820,8 @@ const TAKE = 460;                        // ms a chosen module takes to become t
 const CLOSE = 620;                       // ms the dark takes to close on a module, or to open
 const WAIT_MOST = 6000;                  // the longest the cover will ever wait for a page
 const QUIET = 80;                        // and how long nothing happening means it has arrived
+/* Less motion asked of the system: a page is changed at once, with no cover, and the map opens without the journey. */
+const lessMotion = () => Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 /*
  * How long the cover waits between the two halves of a journey: exactly as
@@ -4939,7 +4983,7 @@ window.addEventListener('message', event => {
   }
 
   if (said.rotmg !== 'sky') return;
-  if (globeWide()) setGlobe(false);
+  if (globeWide()) closeGlobe();
 });
 
 /*
@@ -5743,6 +5787,43 @@ function watchGlobe() {
 }
 document.addEventListener('visibilitychange', paceAtlas);
 
+/*
+ * Two things lie over a page instead of being one: the map opened out and the
+ * Training Ground. Each has an address of its own, so the browser's Back
+ * closes it and a reload keeps the Training Ground up. Closed by its own
+ * button, it gives the address back: a step back when opening it was a step
+ * forward (the entry says so), or the address of the page it lay on.
+ */
+const layerOf = hash => (/^#(realm|training)(?![\w-])/.exec(hash) || [])[1] || '';
+function pushLayer(hash) {
+  try { history.pushState({ layer: true }, '', hash); return true; }
+  catch (error) { return false; /* a file:// copy, which may refuse */ }
+}
+function leaveLayer(layer) {
+  if (layerOf(location.hash) !== layer) return;
+  if (history.state && history.state.layer) {
+    // The page's own step back: a fight played inside the Training Ground's frame left steps of its own in history.back().
+    if (window.navigation && navigation.canGoBack) navigation.back().finished.catch(() => {});
+    else history.back();
+    return;
+  }
+  const page = document.body.dataset.page;
+  try { history.replaceState(null, '', location.pathname + location.search + (page === 'home' ? '' : '#' + page)); }
+  catch (error) { /* a file:// copy, which may refuse */ }
+}
+/* Behind the ring the map is scenery, and the world in the middle is its button: neither its box nor its frame takes the keyboard until it is opened out. */
+function reachGlobe() {
+  const shut = document.body.dataset.home === 'ring' && !globeWide();
+  for (const id of ['globeBox', 'realmFrame']) {
+    const one = document.getElementById(id);
+    if (one) one.tabIndex = shut ? -1 : 0;
+  }
+}
+function closeGlobe() {
+  setGlobe(false);
+  leaveLayer('realm');
+}
+
 let globeSettling = 0;
 function setGlobe(open) {
   const box = document.getElementById('globeBox');
@@ -5771,6 +5852,7 @@ function setGlobe(open) {
   if (typeof Ring !== 'undefined' && Ring.is()) {
     document.body.classList.toggle('globe-wide', open);
     if (back) back.hidden = true;
+    reachGlobe();
     Ring.aside(open);
     paceAtlas();
     tellAtlas({ rotmg: 'settle', frames: GLOBE_FRAMES });
@@ -5785,7 +5867,7 @@ function setGlobe(open) {
      * other. Nothing waits for anything: they all start now and they all land
      * at the same moment.
      */
-    dressAtlas(false, TRIP);
+    dressAtlas(lessMotion(), TRIP);
     return;
   }
 
@@ -5798,6 +5880,7 @@ function setGlobe(open) {
 
   document.body.classList.toggle('globe-wide', open);
   if (back) back.hidden = !open;
+  reachGlobe();
   /*
    * Shutting the map is not a move through the router - the cross and the
    * margin round it both say so directly - so the arrangement that stood
@@ -6114,8 +6197,13 @@ function showTrainingEntry() {
  * a fight chosen in it is played in the layer too. A click with a modifier
  * still opens the page itself.
  */
-function openTrainingOverlay(href) {
+function openTrainingOverlay(href, arrived) {
   if (document.querySelector('.training-overlay')) return;
+  if (!arrived) {
+    const asked = new URL(href, location.href);
+    pushLayer('#training' + asked.search + asked.hash);
+  }
+  const from = document.activeElement;
   const layer = document.createElement('div');
   layer.className = 'training-overlay';
   layer.setAttribute('role', 'dialog');
@@ -6134,12 +6222,16 @@ function openTrainingOverlay(href) {
   const fallback = setTimeout(show, 3000);
   let closing = false;
   const remove = () => {
+    if (!layer.isConnected) return;      // said twice: a second step back would leave the page under it
     window.removeEventListener('message', onMessage);
     document.removeEventListener('keydown', onKey);
     clearTimeout(fallback);
     layer.remove();
-    const entry = document.querySelector('a.training-entry');
-    if (entry) entry.focus({ preventScroll: true });
+    leaveLayer('training');
+    // To what opened it; or to its card, or the menu's own button when the panel it was chosen in has folded.
+    const back = [from, document.querySelector('a.training-entry'), document.querySelector('.site-nav-open')]
+      .find(one => one && one !== document.body && one.getClientRects().length);
+    if (back) back.focus({ preventScroll: true });
   };
   // The hall sinks its windows first, then says close; the veil lifts while they sink.
   const leaving = () => {
@@ -6155,12 +6247,13 @@ function openTrainingOverlay(href) {
     else if (type === 'realm-tools/training-leaving') leaving();
     else if (type === 'realm-tools/training-close') { leaving(); setTimeout(remove, 200); }
   };
-  // Escape while the home has the keys: ask the hall to leave; a page that does not answer (a fight) is closed here.
-  const onKey = event => {
-    if (event.key !== 'Escape') return;
+  // Escape while the page has the keys, or the browser's Back: ask the hall to leave; a page that does not answer (a fight) is closed here.
+  const ask = () => {
     if (frame.contentWindow) frame.contentWindow.postMessage({ type: 'realm-tools/training-leave' }, location.origin);
     setTimeout(() => { if (!closing) { leaving(); setTimeout(remove, 420); } }, 160);
   };
+  const onKey = event => { if (event.key === 'Escape') ask(); };
+  layer.addEventListener('rotmg-leave', ask);
   window.addEventListener('message', onMessage);
   document.addEventListener('keydown', onKey);
   frame.addEventListener('load', () => frame.focus(), { once: true });
@@ -6323,6 +6416,24 @@ function ensureSkinPage() {
   return skinPageLoading;
 }
 
+/*
+ * Reached by the keyboard, a page starts at its title: what was pressed has
+ * gone with the page it was on, and the browser would leave the keyboard - and
+ * a screen reader - at the top of the document with nothing said. The menu can
+ * stand in for the title (site-nav.css): then it is the page itself.
+ */
+let byKeys = false;
+document.addEventListener('keydown', () => { byKeys = true; }, true);
+document.addEventListener('pointerdown', () => { byKeys = false; }, true);
+function standAt(page) {
+  for (const one of [page && page.querySelector('h1'), page]) {
+    if (!one) continue;
+    one.tabIndex = -1;
+    one.focus({ preventScroll: true });
+    if (document.activeElement === one) return;
+  }
+}
+
 function showPage(name) {
   if (state.picker) closePicker();
   const wideOpen = name === 'realm';
@@ -6463,6 +6574,7 @@ function showPage(name) {
    */
   const arrived = page !== shownPage;
   shownPage = page;
+  if (arrived && byKeys) standAt($(PAGES[page]));
   const ground = page === 'home' && document.body.dataset.home === 'ring';
   if (!arrived || ground) return;
   for (const node of [$(PAGES[page]), page === 'home' ? $('homeCards') : null]) {
@@ -6522,10 +6634,28 @@ document.addEventListener('click', event => {
   if (!go) return;
   event.preventDefault();
   const to = go.dataset.go;
-  location.hash = to === 'home' ? '' : to;
+  if (to !== 'realm' || !pushLayer('#realm')) location.hash = to === 'home' ? '' : to;
   routeFromHash();
 });
-window.addEventListener('hashchange', routeFromHash);
+/* The Training Ground, asked for by the address: over the page that is there. */
+function trainingFromHash() {
+  // Not in the single-file download, which has no Training Ground (and no Training button).
+  if (BUNDLE && !document.querySelector('a.training-entry')) return false;
+  let asked = location.hash.slice('#training'.length);
+  try { asked = decodeURIComponent(asked); } catch (error) { asked = ''; }
+  openTrainingOverlay(trainingPage() + 'bosses/' + (/^[?#]/.test(asked) ? asked : ''), true);
+  return true;
+}
+window.addEventListener('hashchange', event => {
+  if (layerOf(location.hash) === 'training' && trainingFromHash()) return;
+  const training = document.querySelector('.training-overlay');
+  if (training) training.dispatchEvent(new Event('rotmg-leave'));
+  // Off a layer and back on the page under it, which stands as it was left: not opened a second time, nor taken to its top.
+  const page = RealmRoutes.parse(location.hash).page;
+  const stands = page === 'realm' ? globeWide() : page === document.body.dataset.page && !globeWide();
+  if (stands && layerOf(new URL(event.oldURL || location.href).hash)) return;
+  routeFromHash();
+});
 
 /*
  * The pictures on the way-in cards, resolved the same way as every other
@@ -7595,6 +7725,71 @@ function tellAtlasSize(snap) {
 }
 
 /*
+ * Where the reader left each tool, in place of its slogan: the item of the
+ * open Enchant tab, the open Theory Crafting build, the dungeons ticked and the
+ * fame held. Read from what those tools keep in this browser, so nothing is
+ * loaded for it but the list of dungeons, and only once one is ticked. A tool
+ * nothing was done in keeps its line.
+ */
+let dungeonsInAll = 0, dungeonsAsked = false;
+function leftAt(go) {
+  const kept = key => { try { return JSON.parse(localStorage.getItem(key) || 'null') || {}; } catch (e) { return {}; } };
+  const openOne = (list, mine) => { const all = Array.isArray(list) ? list.filter(one => one && typeof one === 'object') : []; return all.find(mine) || all[0]; };
+  if (go === 'enchant') {
+    const was = kept(TABS_KEY), tab = openOne(was.tabs, one => one.id === was.active);
+    const said = labelForSetup(tab ? tab.setup : kept(SAVE_KEY));
+    return typeof said !== 'string' || said === labelForSetup(null) ? null : [[said]];
+  }
+  if (go === 'theory') {
+    const was = kept('rotmg.theorycraft.v1'), one = openOne(was.tabs, (tab, at) => at === was.onTab);
+    // Opening the page is enough to save its starter Wizard: alone, under its own name and bare of enchantments, it is nobody's build yet.
+    const starter = one && was.tabs.length === 1 && one.klass === 'Wizard' && one.name === 'Wizard build'
+      && !Object.values(one.gear || {}).some(worn => worn && Array.isArray(worn.ench) && worn.ench.some(Boolean));
+    return one && !starter && typeof one.name === 'string' && one.name.trim() ? [[one.name.trim()]] : null;
+  }
+  if (go === 'fame') {
+    // Counted as the page counts it (fame-page.js, load), the one sweep kept before there were characters included.
+    const was = kept('rotmg-enchant-calculator/fame/characters'), one = openOne(was.characters, each => each.id === was.active)
+      || { done: kept('rotmg-enchant-calculator/fame/done'), base: kept('rotmg-enchant-calculator/fame/base') };
+    const done = Array.isArray(one.done) ? new Set(one.done.filter(name => typeof name === 'string')).size : 0, base = Math.floor(Number(one.base)) || 0;
+    const parts = [];
+    if (done) parts.push([dungeonsInAll ? done + ' / ' + dungeonsInAll : String(done), done === 1 && !dungeonsInAll ? 'dungeon' : 'dungeons']);
+    if (base > 0) parts.push([count(base), 'fame', 'is-fame']);
+    return parts.length ? parts : null;
+  }
+  return null;
+}
+function countDungeons() {
+  dungeonsAsked = true;
+  const bundled = BUNDLE && BUNDLE.sources && BUNDLE.sources.fameText;
+  Promise.resolve(bundled || fetch(ROOT + ['Fame', 'client-fame.txt'].map(esc).join('/')).then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status))))
+    .then(text => { dungeonsInAll = EnchantFame.parse(text).dungeons.length; if (tellWhere()) fit(); })
+    .catch(() => { dungeonsAsked = false; });
+}
+function tellWhere() {
+  if (!stage) return false;
+  let changed = false;
+  for (const m of MODULES) {
+    const line = stage.querySelector('.ring-item[data-go="' + m.go + '"] .s'), mine = leftAt(m.go);
+    if (!line) continue;
+    const was = line.textContent;
+    line.classList.toggle('is-mine', Boolean(mine));
+    line.toggleAttribute('data-i18n-skip', Boolean(mine));   // the reader's own words, and the game's
+    line.replaceChildren();
+    if (!mine) line.textContent = m.line;
+    else mine.forEach(([figure, unit, kind], at) => {
+      const b = document.createElement('b');
+      b.textContent = figure;
+      if (kind) b.className = kind;
+      line.append(at ? ' \u00b7 ' : '', b, unit ? ' ' + unit : '');
+    });
+    if (mine && m.go === 'fame' && !dungeonsAsked) countDungeons();
+    changed = changed || line.textContent !== was;
+  }
+  return changed;
+}
+
+/*
  * Laying it out, which is the whole of what a resize costs.
  *
  * Which arrangement the window can have is settled first, because in the
@@ -7629,7 +7824,7 @@ function fit() {
   stage.style.setProperty('--k', geo.k.toFixed(4));
   /* The one length the stylesheet and the atlas both move over. On the body,
      because the name and the bell are outside the stage and wait on it too. */
-  document.body.style.setProperty('--trip', TRIP + 'ms');
+  document.body.style.setProperty('--trip', (lessMotion() ? 0 : TRIP) + 'ms');
   /* The three lengths of the one sideways movement: a neighbour stepping
      back, all of them standing off the world it has woken, and all of them
      leaving the window to the map. Written here because they are worked out
@@ -7749,7 +7944,7 @@ function walk(one, from, to, over, done) {
 
 function chose(go) {
   const one = parts && parts.find(part => part.go === go);
-  if (!one) { location.hash = go; routeFromHash(); return; }
+  if (!one || lessMotion()) { went = ''; location.hash = go; routeFromHash(); return; }
   went = go;
   walk(one, 0, 1, TAKE, () => {
     /* Covered. The page is changed where it cannot be seen doing it, and the
@@ -7872,7 +8067,7 @@ function blanket(go, done) { veil(go, 0, 1, done); }
    thrown any number of times and the browser only drops a duplicate listener
    if it is the same function - which a fresh arrow written at the point of
    attachment never is. */
-function wide() { location.hash = 'realm'; routeFromHash(); }
+function wide() { if (!pushLayer('#realm')) location.hash = 'realm'; routeFromHash(); }
 
 /*
  * Standing down while the atlas has the window, without taking the
@@ -7912,6 +8107,12 @@ function aside(yes) {
      wide arrangement is laid out by stays true while it leaves: a band that
      has stopped being placed cannot glide anywhere. */
   document.body.classList.toggle('ring-away', yes);
+  /* Off the window's edge the bands are not to be tabbed through; the world takes the keyboard back when the map closes. */
+  stage.inert = yes;
+  if (returning && byKeys && (document.activeElement === document.body || document.activeElement.closest('#globeBox'))) {
+    const way = [core, stage.querySelector('.ring-atlas-card')].find(one => one && one.getClientRects().length);
+    if (way) way.focus({ preventScroll: true });
+  }
   if (!yes) document.body.dataset.ring = narrow() ? 'list' : 'wheel';
   /* Coming back is slower than going, and waits a beat: what it is coming
      back over is a map putting itself away, and arriving on top of that would
@@ -7921,7 +8122,7 @@ function aside(yes) {
   /* Dropped the moment the return has landed and not a breath later: while it
      is on, every band carries the journey's own length, so a module opened in
      the meantime stepped its neighbours aside over a second and a half. */
-  if (returning) coming = setTimeout(() => document.body.classList.remove('ring-coming'), TRIP + 80);
+  if (returning) coming = setTimeout(() => document.body.classList.remove('ring-coming'), (lessMotion() ? 0 : TRIP) + 80);
   if (yes) rest();
 }
 
@@ -7967,6 +8168,7 @@ function set(want, remember) {
   stood = false;
   document.body.dataset.home = on ? 'ring' : 'cards';
   document.body.dataset.ring = on ? (narrow() ? 'list' : 'wheel') : '';
+  reachGlobe();
   const stageBox = document.getElementById('ringStage');
   if (stageBox) stageBox.hidden = !on;
   const knob = document.getElementById('ringWay');
@@ -7987,6 +8189,7 @@ function set(want, remember) {
        cursor, which is a tablet being docked. */
     window.addEventListener('resize', fit);
     if (hoverless && hoverless.addEventListener) hoverless.addEventListener('change', fit);
+    tellWhere();
     fit();
   } else {
     rest();
@@ -8063,7 +8266,7 @@ document.addEventListener('click', event => {
   /* Not `Ring.is()`: the arrangement is off while a module has the page, and
      what says we came out of one is that a band was left standing open. */
   const back = event.target.closest('[data-go="home"]');
-  if (!back || !Ring.went()) return;
+  if (!back || !Ring.went() || lessMotion()) return;
   if (document.body.dataset.page === 'home') return;
   event.preventDefault();
   event.stopPropagation();
@@ -8107,13 +8310,9 @@ document.addEventListener('click', event => {
  * for (training/bosses ?character=… #fight), and the home puts it up again in
  * its layer.
  */
-if (location.hash.startsWith('#training')) {
-  const asked = decodeURIComponent(location.hash.slice('#training'.length));
-  try { history.replaceState(null, '', location.pathname + location.search); }
-  catch (error) { /* a file:// copy, which may refuse */ }
+if (layerOf(location.hash) === 'training') {
   showPage('home');
-  // Not in the single-file download, which has no Training Ground (and no Training button).
-  if (!BUNDLE || document.querySelector('a.training-entry')) openTrainingOverlay(trainingPage() + 'bosses/' + (/^[?#]/.test(asked) ? asked : ''));
+  if (!trainingFromHash()) leaveLayer('training');
 } else if (RealmRoutes.parse(location.hash).page === 'realm') {
   try { history.replaceState(null, '', location.pathname + location.search); }
   catch (error) { /* a file:// copy, which may refuse - the route below still holds */ }

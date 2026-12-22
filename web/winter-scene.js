@@ -247,8 +247,15 @@
    */
   const JOLT = 5;
   let scrolledAt = 0;
+  /** Where the Training Ground's card stands under the world: the village passes behind it. @type {any} */
+  let card = null;
+  let cardRound = 0;
   /** Look at what snow can rest on; cheap, run a few times a second. @param {number} now */
   function measure(now) {
+    const entry = document.body.dataset.ring === 'wheel' && !mapOpen() && document.querySelector('.training-entry');
+    const look = entry && host.getComputedStyle(entry);
+    card = look && look.visibility !== 'hidden' ? entry.getBoundingClientRect() : null;
+    if (card) cardRound = parseFloat(look.borderTopLeftRadius) || 0;
     const live = new Set();
     // The page scrolling moves everything at once and shakes nothing.
     const scroll = host.scrollY || 0, scrolled = scroll !== scrolledAt;
@@ -324,7 +331,7 @@
       if (el.classList.contains('home-card')) continue;
       visit(el, el.getBoundingClientRect(), false);
     }
-    for (const [el, s] of surfaces) if (!live.has(el)) { shake(s); surfaces.delete(el); }
+    for (const [el, s] of surfaces) if (!live.has(el)) { if (!scrolled) shake(s); surfaces.delete(el); }
   }
   /** Snow finds its level: steep steps slide, a mound spreads a little. @param {Surface} s @param {number} dt */
   function settle(s, dt) {
@@ -396,6 +403,8 @@
   /** @param {number} x */
   const bankAt = x => bank[clamp(Math.floor(x / COL), 0, bank.length - 1)] || 0;
   const BASE = () => 10 * S;
+  /** The scale of what is drawn a step smaller; never one to one, where it is a speck. */
+  const LESS = () => Math.max(2, S - 1);
 
   function buildVillage() {
     const cols = Math.ceil(W / COL) + 2;
@@ -415,7 +424,7 @@
       let x = step * (i + .5) + rnd(-step * .25, step * .25);
       if (x > pond.from - 20 && x < pond.to + 20) x = i % 2 ? pond.from - 40 - rnd(0, 30) : pond.to + 20 + rnd(0, 30);
       const small = pics[key] && pics[key].w <= 8;
-      props.push({ key, x, scale: small ? S + 1 : S - (key.startsWith('present') ? 1 : 0) });
+      props.push({ key, x, scale: small ? S + 1 : key.startsWith('present') ? LESS() : S });
     });
     props.sort((a, b) => a.x - b.x);
     // The Snowman Bard plays in the open, left of the pond.
@@ -429,9 +438,9 @@
     ];
     if (narrow) walkers.length = 3;
     skaters = [
-      { key: 'skater', x: pond.from + 20, dir: 1, speed: 55, scale: S - 1 },
+      { key: 'skater', x: pond.from + 20, dir: 1, speed: 55, scale: LESS() },
       { key: 'penguin', x: pond.to - 40, dir: -1, speed: 38, scale: S + 1 },
-      { key: 'santaPenguin', x: (pond.from + pond.to) / 2, dir: 1, speed: 30, scale: S - 1 }
+      { key: 'santaPenguin', x: (pond.from + pond.to) / 2, dir: 1, speed: 30, scale: LESS() }
     ];
     if (narrow) skaters.length = 2;
   }
@@ -453,7 +462,7 @@
   function sleighParts() {
     if (!sleigh) return null;
     const s = S, d = sleigh.dir, bob = Math.sin(t * 3.2) * 6, y = sleigh.y + bob;
-    const sleighW = widthOf('sleigh', s), deerW = widthOf('reindeer', s - 1);
+    const sleighW = widthOf('sleigh', s), deerW = widthOf('reindeer', LESS());
     const left = sleigh.x;
     // Moving right: reindeer ahead on the right. Moving left: mirrored.
     const deer1 = d > 0 ? left + sleighW + 18 : left - deerW - 18;
@@ -502,7 +511,7 @@
       if (w.santa && w.dropped !== undefined && w.dir > 0 && w.x > W * .2 && Math.random() < dt * .12 && t - w.dropped > 12) {
         w.pause = 2.6; w.dropped = t;
         presents.push({ key: Math.random() < .5 ? 'presentSmall' : 'giftBox', x: w.x + widthOf(w.key, w.scale) + 4,
-          y: H - bankAt(w.x) - 30, vy: -90, sway: 0, scale: S - 1, landed: false, age: 0 });
+          y: H - bankAt(w.x) - 30, vy: -90, sway: 0, scale: LESS(), landed: false, age: 0 });
       } else if (!w.santa && Math.random() < dt * .04) w.pause = rnd(1, 3);
       const wide = widthOf(w.key, w.scale);
       if (w.x > W + 40) { w.dir = -1; w.x = W + 40; }
@@ -529,7 +538,7 @@
             sleigh.drops.splice(sleigh.drops.indexOf(at), 1);
             const keys = ['presentSmall', 'presentMedium', 'giftBox', 'bag'];
             presents.push({ key: keys[Math.floor(rnd(0, keys.length))], x: parts.left + parts.sleighW / 2, y: parts.y,
-              vy: 0, sway: rnd(0, 6.28), scale: S - 1, landed: false, age: 0 });
+              vy: 0, sway: rnd(0, 6.28), scale: LESS(), landed: false, age: 0 });
           }
         }
       }
@@ -587,12 +596,12 @@
       // Reins from the sleigh's front to the leading reindeer.
       const front = d > 0 ? left + sleighW - 6 : left + 6;
       sky.strokeStyle = '#c99a4a'; sky.lineWidth = 2; sky.beginPath();
-      sky.moveTo(front, y - 10 * s / 3); sky.lineTo(d > 0 ? deer2 + 10 : deer2 + widthOf('reindeer', s - 1) - 10, y - 8 + Math.sin(t * 9) * 2);
+      sky.moveTo(front, y - 10 * s / 3); sky.lineTo(d > 0 ? deer2 + 10 : deer2 + widthOf('reindeer', LESS()) - 10, y - 8 + Math.sin(t * 9) * 2);
       sky.stroke();
       // The client draws the reindeer facing left and the sleigh and Santa
       // facing right: each is turned to face the way the sleigh flies.
       for (const [x, k] of [[deer1, 0], [deer2, 1.4]]) {
-        draw(sky, 'reindeer', x, y - 2 + Math.sin(t * 9 + k) * 3, { scale: s - 1, flip: d > 0 });
+        draw(sky, 'reindeer', x, y - 2 + Math.sin(t * 9 + k) * 3, { scale: LESS(), flip: d > 0 });
       }
       // Santa sits on the back seat, beside the sack; the sleigh's side hides his legs.
       const santaW = widthOf('santaIdle', s);
@@ -661,6 +670,13 @@
       draw(fore, key, w.x, H - bankAt(w.x + widthOf(key, w.scale) / 2) + 2 * S, { frame: still ? 0 : t * w.fps, scale: w.scale, flip: w.dir < 0 });
     }
     paintSparks(fore, sparks);
+    // The Training Ground's card is in front of the village: a short window brings the two together, and the card is to be read.
+    if (card && card.width && fore.roundRect) {
+      fore.save();
+      fore.globalCompositeOperation = 'destination-out'; fore.fillStyle = '#000';
+      fore.beginPath(); fore.roundRect(card.left, card.top, card.width, card.height, cardRound); fore.fill();
+      fore.restore();
+    }
     for (const f of flakes) {
       if (f.depth === 0) continue;
       fore.fillStyle = f.depth === 2 ? 'rgba(250, 252, 255, .95)' : 'rgba(236, 243, 255, .85)';
@@ -677,7 +693,8 @@
     // canvases are image-rendering: pixelated), as pixel art should be.
     const ratio = clamp(Math.floor(host.devicePixelRatio || 1), 1, 2);
     W = host.innerWidth; H = host.innerHeight;
-    S = W < 700 ? 3 : 4;
+    // The village is drawn small where it would stand in front of the writing: on a phone, and in a short window.
+    S = W < 700 || H < 760 ? 2 : W < 900 || H < 860 ? 3 : 4;
     for (const [c, pen] of [[back, sky], [front, fore]]) {
       c.width = Math.round(W * ratio); c.height = Math.round(H * ratio);
       pen.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -685,6 +702,13 @@
     }
     measure(clock());
     if (started) { makeFlakes(); buildVillage(); }
+    room();
+  }
+  /** How tall the village stands, told to the page: a list of cards ends above it (style.css, --village). */
+  function room() {
+    const tall = !started || !active() ? 0
+      : Math.max(...bank) + Math.max(...props.map(p => (pics[p.key] ? pics[p.key].h * p.scale : 0))) - 2 * S;
+    document.documentElement.style.setProperty('--village', Math.ceil(tall) + 'px');
   }
   const clock = () => (host.performance ? host.performance.now() : Date.now());
   function still() {
@@ -726,8 +750,9 @@
       toggle.setAttribute('aria-pressed', String(!store.off()));
       toggle.hidden = document.body.dataset.page !== 'home';
     }
-    if (!on) { if (frame) host.cancelAnimationFrame(frame); frame = 0; previous = 0; return; }
+    if (!on) { room(); if (frame) host.cancelAnimationFrame(frame); frame = 0; previous = 0; return; }
     if (!started) { started = true; size(); }
+    room();
     // Behind the Training Ground's glass the scene holds its last picture: a
     // moving village blurred again every frame flickered at the bottom of the
     // screen as the glass came up, and the fights in the layer need the time.

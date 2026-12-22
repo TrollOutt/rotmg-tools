@@ -854,12 +854,37 @@ const CSP = [
 ].join('; ');
 const cspTag = `<meta http-equiv="Content-Security-Policy" content="${CSP}">`;
 
+/*
+ * What a link to the site shows where it is pasted (Discord, reddit). Those
+ * sites read the head of the page and nothing else, and ask for the picture
+ * by its whole address: every tool shares this one page, so they share the
+ * card. The kept copy has no address to be linked by, and goes without.
+ */
+const SITE = 'https://trolloutt.github.io/rotmg-tools/';
+const SITE_SAYS = 'Every item, boss and dungeon of Realm of the Mad God, with calculators for builds, enchantments, fame and pets.';
+const shareCard = path.join(web, 'assets', 'share', 'card.png');
+const shareTags = [
+  `<meta name="description" content="${SITE_SAYS}">`,
+  '<meta property="og:type" content="website">',
+  '<meta property="og:site_name" content="Realm Tools">',
+  '<meta property="og:title" content="Realm Tools">',
+  `<meta property="og:description" content="${SITE_SAYS}">`,
+  `<meta property="og:url" content="${SITE}">`,
+  ...(fs.existsSync(shareCard) ? [
+    `<meta property="og:image" content="${SITE}assets/share/card.png">`,
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    '<meta property="og:image:alt" content="The Realm Tools sign over the realm, with ten classes standing round its edge">',
+    '<meta name="twitter:card" content="summary_large_image">'
+  ] : [])
+].join('\n  ');
+
 const dress = (bundleSources, { skins = true } = {}) =>
   (skins ? readWeb('index.html') : withoutSkinViewer(readWeb('index.html')))
   .replace('<meta charset="utf-8">', whole => skins ? `${whole}\n  ${cspTag}` : whole)
   .replace('<!--TRAINING_ENTRY-->', () => skins
     ? `<style>${readWeb('training/entry.css')}</style>\n${readWeb('training/entry.html')}` : '')
-  .replace('</title>', () => `</title>\n  ${faviconTag}`
+  .replace('</title>', () => `</title>\n  ${skins ? shareTags + '\n  ' : ''}${faviconTag}`
     + (skins ? Object.keys(ringArt).map(file =>
       `\n  <link rel="preload" as="image" href="assets/ring/${encodeURI(file)}">`).join('') : ''))
   .replace(styleTag, () => `<style>\n${css}\n</style>`)
@@ -1094,6 +1119,10 @@ if (theorySheet) {
 fs.mkdirSync(path.join(pagesDir, 'assets', 'ring'), { recursive: true });
 for (const file of Object.keys(ringArt)) {
   fs.copyFileSync(path.join(ringDir, file), path.join(pagesDir, 'assets', 'ring', file));
+}
+if (fs.existsSync(shareCard)) {
+  fs.mkdirSync(path.join(pagesDir, 'assets', 'share'), { recursive: true });
+  fs.copyFileSync(shareCard, path.join(pagesDir, 'assets', 'share', 'card.png'));
 }
 /*
  * Reported whether or not anything moved: the point is what the page will
