@@ -160,6 +160,29 @@ function direct(sources, extra = {}) {
   assert.equal(settled, 2); assert.equal(count, 2);
   waiting.forgeExtra(); waiting.communityOf({ id: 'test' });
   assert.equal(count, 2, 'No implicit retry after failure');
+  /*
+   * Asking again is the adapter's affair: it is told what did not come, with
+   * how to read it once more, after the failure has settled like any other.
+   */
+  const told = []; let answers = [() => Promise.reject(Error('dropped')), () => Promise.resolve({ records: { test: { facts: { power_level: '31' } } } })];
+  const again = createCardData({ getSources: () => undefined, fetchCommunity: () => answers.shift()(), fetchForge: () => Promise.reject(Error('dropped')),
+    settled: () => told.push('settled'), missed: (url, load) => told.push([url, load]) });
+  again.loadCommunity(); await flush();
+  assert.equal(told.length, 2); assert.equal(told[0][0], 'assets/index/realmeye-enrichment.json'); assert.equal(told[1], 'settled');
+  assert.deepEqual(Object.keys(again.communityRecords()), []);
+  await told[0][1]();
+  assert.equal(again.communityOf({ id: 'test' }).facts.power, '31', 'the second reading fills the card');
+  again.loadForge(); await flush();
+  assert.equal(told[2][0], 'assets/index/client-forge.json');
+  await assert.rejects(told[2][1](), /dropped/, 'a reading that fails again says so to whoever asked');
+
+  // The figures a card and the lists share. What a set adds is its own steps summed, not its pieces' stats.
+  const { set, crowd } = run({ bundle: undefined, answer: () => Promise.reject(Error('fetch')) }).extras;
+  assert.deepEqual(plain(set({ steps: { 2: { ATT: 5, SPD: 10 }, 3: { MAXHP: 30, ATT: 5 }, 4: { MAXHP: 55 } } })),
+    { from: 2, full: 4, sum: { ATT: 10, SPD: 10, MAXHP: 85 } });
+  assert.deepEqual(plain(set({})), { from: 0, full: 0, sum: {} });
+  // An event's creatures: those with a mark, those of its waves, once each, with or without a card of their own.
+  assert.equal(crowd({ spawns: [{ id: 'enemy:a' }, { name: 'No card' }], waves: [{ enemies: [{ id: 'enemy:a' }, { id: 'enemy:b' }] }] }).size, 3);
   const retry = direct(undefined, { fetchForge: () => Promise.resolve(incoming) }); await flush();
   assert.strictEqual(retry.forgeExtra(), incoming, 'Fresh factory can recover from a failed previous page');
   console.log(`Card data parity: ${cases} frozen record/mode cases, module and adapters identical; 11 summaries, 7 loader journals, references, concurrency and live phases.`);

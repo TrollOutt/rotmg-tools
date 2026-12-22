@@ -271,6 +271,32 @@ const RealmIndex = (function () {
   }
 
   /*
+   * The files read beside the index. One dropped request must not leave a
+   * family empty for the whole visit: the page opens without what did not
+   * come, asks for it twice more behind the reader's back, and says so where
+   * it is missing, with a way to ask again (web/index-browse.js).
+   */
+  const missing = new Map();        // what did not come -> { load, tries, asking }
+  const ASK_AGAIN = [500, 2000];    // milliseconds
+  function missed(what, load) {
+    const one = missing.get(what) || { load, tries: 0, asking: false };
+    missing.set(what, one);
+    one.asking = one.tries < ASK_AGAIN.length;
+    if (one.asking) setTimeout(() => again(what), ASK_AGAIN[one.tries]);
+    one.tries++;
+  }
+  async function again(what) {
+    const one = missing.get(what);
+    if (!one) return;
+    const known = one.tries;
+    one.asking = true;
+    await one.load().catch(() => {});
+    // The load says itself that it failed again (missed), which counts one try more.
+    if (one.tries === known) missing.delete(what);
+    if (!missing.has(what) || !one.asking) refreshAfterRealmEye();
+  }
+
+  /*
    * The status effects: what each one does, its picture, and who inflicts,
    * grants or shrugs it off (tools/build-status-effects.js, from the client
    * and data/Items/status-effects.txt).
@@ -287,7 +313,7 @@ const RealmIndex = (function () {
     if (!raw) {
       raw = await fetch('assets/index/status-effects.json').then(r => (r.ok ? r.text() : '')).catch(() => '');
     }
-    if (!raw) return;
+    if (!raw) return missed('status', loadStatuses);
     let said;
     try { said = JSON.parse(raw); } catch (err) { return; }
     statuses = said;
@@ -339,7 +365,7 @@ const RealmIndex = (function () {
     if (!raw) {
       raw = await fetch('assets/index/realm-events.json').then(r => (r.ok ? r.text() : '')).catch(() => '');
     }
-    if (!raw) return;
+    if (!raw) return missed('events', loadEvents);
     let said;
     try { said = JSON.parse(raw); } catch (err) { return; }
     realmEvents = said;
@@ -374,7 +400,7 @@ const RealmIndex = (function () {
       raw = await fetch('assets/index/wiki.json').then(r => (r.ok ? r.text() : ''))
         .catch(() => fetch('../data/Index/wiki.json').then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status))).catch(() => ''));
     }
-    if (!raw) return;
+    if (!raw) return missed('wiki', loadWiki);
     let said;
     try { said = JSON.parse(raw); } catch (err) { return; }
     const named = said.ids || [];
@@ -439,7 +465,7 @@ const RealmIndex = (function () {
       'assets/skins/generated/skins.json',
       'assets/skins/generated/dyes.json'
     ].map(file => read(file).catch(() => null)));
-    if (!skins || !Array.isArray(skins.skins)) return false;
+    if (!skins || !Array.isArray(skins.skins)) { missed('skins', loadSkinBridge); return false; }
     const reverse = Object.create(null);
     const at = (id, target) => {
       if (!id) return;
@@ -587,6 +613,7 @@ const RealmIndex = (function () {
     if (!raw) {
       raw = await fetch('../data/Fame/dungeon-pages.txt').then(r => (r.ok ? r.text() : ''))
         .catch(() => '');
+      if (!raw) missed('difficulty', loadDungeonDifficulties);
     }
     dungeonDifficulties = new Map();
     for (const line of String(raw || '').split(/\r?\n/)) {
@@ -3016,7 +3043,8 @@ const RealmIndex = (function () {
     if (!started) return null;
     return {
       all, sheet: all.sheet, statusSheet: all.statusSheet, slots: all.slots, built: all.built,
-      difficulty: dungeonDifficultyOf, archive: () => realmeyeArchive, loved: () => loved
+      difficulty: dungeonDifficultyOf, archive: () => realmeyeArchive, loved: () => loved,
+      missing: what => { const one = missing.get(what); return one ? one.asking ? 'asking' : 'lost' : ''; }, again
     };
   }
 

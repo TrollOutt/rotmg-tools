@@ -57,6 +57,22 @@
     warmed = true;
     for (const start of warmers.splice(0)) start();
   }
+  /*
+   * A file that did not come leaves its half of every card out. The card is drawn without it; the file is
+   * asked for again twice, then once more with each card opened, and the card is drawn again when it comes.
+   */
+  const missing = new Map();
+  const ASK_AGAIN = [600, 2500];
+  function missed(url, load, tries = 0) {
+    missing.set(url, load);
+    if (tries < ASK_AGAIN.length) setTimeout(() => askAgain(url, tries + 1), ASK_AGAIN[tries]);
+  }
+  function askAgain(url, tries = ASK_AGAIN.length) {
+    const load = missing.get(url);
+    if (!load) return;
+    missing.delete(url);
+    load().then(() => { if (pending <= 0) redraw(); }, () => missed(url, load, tries));
+  }
   /* Une seule requête par fichier, quel que soit le nombre de lecteurs : l'Index lit le même enrichissement (ROT-C-05). */
   function sharedJson(url) {
     const shared = window.ROTMG_SHARED_DATA || (window.ROTMG_SHARED_DATA = {});
@@ -73,22 +89,23 @@
    */
   whenWarm(() => {
     const kept = window.ROTMG_BUNDLE && window.ROTMG_BUNDLE.sources && window.ROTMG_BUNDLE.sources.gearText;
-    (kept ? Promise.resolve(JSON.parse(kept)) : fetch('assets/index/gear-effects.json').then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-      .then(j => { window.RealmGearEffects = j.items || {}; }).catch(() => { window.RealmGearEffects = {}; }).finally(settled);
+    const load = () => (kept ? Promise.resolve(JSON.parse(kept)) : fetch('assets/index/gear-effects.json').then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+      .then(j => { window.RealmGearEffects = j.items || {}; });
+    load().catch(() => { window.RealmGearEffects = {}; missed('gear-effects', load); }).finally(settled);
   });
   // One shared reader for both layouts; keep each request in its original phase.
   const cardData = FichesData.createCardData({
     getSources: () => (window.ROTMG_BUNDLE || {}).sources,
     fetchCommunity: url => sharedJson(url),
     fetchForge: url => fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))),
-    settled
+    settled, missed
   });
   whenWarm(() => cardData.loadCommunity());
   const communityRecords = () => cardData.communityRecords();
   whenWarm(() => cardData.loadForge());
   const forgeExtra = () => cardData.forgeExtra();
   // Both card layouts read the same lazy payload, including in the kept copy.
-  window.RealmCardExtras = { forge: forgeExtra, read: readCardFile, asset: cardAssetUrl, warm, whenWarm, sharedJson };
+  window.RealmCardExtras = { forge: forgeExtra, read: readCardFile, asset: cardAssetUrl, warm, whenWarm, sharedJson, missed };
   const index = () => window.ROTMG_SHARED_DATA && window.ROTMG_SHARED_DATA.index;
   function recs() {
     const s = index();
@@ -100,8 +117,8 @@
   /* Les monstres qui bougent : la boucle de marche que le client leur dessine, découpée pour l'Atlas
      (tools/generate-realm-animations.py) et rangée sous leur identifiant client. */
   let moving = {};
-  whenWarm(() => readCardFile('assets/realm-monster-animations/index.json').then(t => JSON.parse(t))
-    .then(j => { moving = j || {}; }).catch(() => {}).finally(settled));
+  const loadMoving = () => readCardFile('assets/realm-monster-animations/index.json').then(t => JSON.parse(t)).then(j => { moving = j || {}; });
+  whenWarm(() => loadMoving().catch(() => missed('animations', loadMoving)).finally(settled));
   /* A picture of someone - a skin, a class, a creature - wears the one outline every page lays on a character (web/outline.js). */
   const inkOf = (r, scale) => r && (r.kind === 'skin' || r.kind === 'class' || r.kind === 'enemy') && window.RealmOutline
     ? 'filter:' + window.RealmOutline.filter(scale) + ';' : '';
@@ -118,9 +135,9 @@
   let statusData = null;
   whenWarm(() => {
     const kept = window.ROTMG_BUNDLE && window.ROTMG_BUNDLE.sources && window.ROTMG_BUNDLE.sources.statusText;
-    (kept ? Promise.resolve(JSON.parse(kept)) : fetch('assets/index/status-effects.json').then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-      .then(j => { statusData = { sheet: j.sheet, wiki: j.wiki, byName: new Map((j.effects || []).map(e => [e.name, e])) }; })
-      .catch(() => {}).finally(settled);
+    const load = () => (kept ? Promise.resolve(JSON.parse(kept)) : fetch('assets/index/status-effects.json').then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+      .then(j => { statusData = { sheet: j.sheet, wiki: j.wiki, byName: new Map((j.effects || []).map(e => [e.name, e])) }; });
+    load().catch(() => missed('status-effects', load)).finally(settled);
   });
   function statusIcon(name, side) {
     const e = statusData && statusData.byName.get(name);
@@ -365,7 +382,8 @@
     return clientMap.get(id);
   };
   let famSheet = null;
-  whenWarm(() => readCardFile('assets/index/collection-icons.json').then(t => JSON.parse(t)).then(j => { famSheet = j; }).catch(() => {}).finally(settled));
+  const loadIcons = () => readCardFile('assets/index/collection-icons.json').then(t => JSON.parse(t)).then(j => { famSheet = j; });
+  whenWarm(() => loadIcons().catch(() => missed('collection-icons', loadIcons)).finally(settled));
   /* L'icône de famille du client (CollectionIcon_N), la même que dans l'infobulle du jeu. */
   function famIcon(n, cls) {
     if (n === undefined || !famSheet || !famSheet.have.includes(n)) return '';
@@ -720,7 +738,8 @@
   };
   const marked = (url, mark) => url + (mark ? '?v=' + encodeURIComponent(mark) : '');
   let projData = null, projMark = '';
-  whenWarm(() => readCardFile('assets/index/projectiles.json', { cache: 'no-cache' }).then(t => { projData = JSON.parse(t); projMark = markOf(t); }).catch(() => {}).finally(settled));
+  const loadShots = () => readCardFile('assets/index/projectiles.json', { cache: 'no-cache' }).then(t => { projData = JSON.parse(t); projMark = markOf(t); });
+  whenWarm(() => loadShots().catch(() => missed('projectiles', loadShots)).finally(settled));
   const projOf = r => projData && projData.items[r.clientId || r.name];
 
   /* Ce que fait le tir, dit une fois, sous l'animation. */
@@ -1402,8 +1421,9 @@
 
   /* ---------- le skin, animé depuis les images du Skin Viewer ---------- */
   let looks = null, skinTypes = null;
-  whenWarm(() => Promise.all([readCardFile('assets/skins/generated/looks.json', { cache: 'no-cache' }).then(t => JSON.parse(t)), readCardFile('assets/skins/generated/skins.json', { cache: 'no-cache' }).then(t => JSON.parse(t))])
-    .then(([l, s]) => { looks = l; skinTypes = new Map((s.skins || []).map(x => [x.id, x.type])); }).catch(() => {}).finally(settled));
+  const loadLooks = () => Promise.all([readCardFile('assets/skins/generated/looks.json', { cache: 'no-cache' }).then(t => JSON.parse(t)), readCardFile('assets/skins/generated/skins.json', { cache: 'no-cache' }).then(t => JSON.parse(t))])
+    .then(([l, s]) => { looks = l; skinTypes = new Map((s.skins || []).map(x => [x.id, x.type])); });
+  whenWarm(() => loadLooks().catch(() => missed('looks', loadLooks)).finally(settled));
   const skinCanvas = (skinId, big) => '<canvas class="fc2-skin' + (big ? ' is-big' : '') + '" data-skin="' + esc(skinId) + '" width="96" height="96"></canvas>';
   function bootSkins(box) {
     if (!looks) return;
@@ -1775,9 +1795,10 @@
     for (const box of hosts()) {
       const last = drawn.get(box);
       if (!last || !box.firstElementChild) continue;
+      const keep = box.scrollTop;
       box.innerHTML = last;
       const html = build(box);
-      if (html) { box.innerHTML = html; settle(box); }
+      if (html) { box.innerHTML = html; settle(box); box.scrollTop = keep; }
     }
   }
   /* "+N more" under "Where it comes from": the other source cards are already in the grid, hidden. */
@@ -1787,11 +1808,25 @@
     more.parentNode.querySelectorAll('.pg-src[hidden]').forEach(c => { c.hidden = false; });
     more.remove();
   });
+  /* While the card's files come: who it is, at the place and the size it will have, and grey where the figures will be. */
+  function waitingCard(box) {
+    const card = readCard(box), r = rec(card.id) || eventRec(card.id) || { name: card.name };
+    const L = r.labels || [], slots = (index() || {}).slots || {};
+    const kind = r.kind === 'item' && slots[r.slot] ? slots[r.slot][0] : (box.querySelector('.ix-kind') || {}).textContent || '';
+    const tier = !isGear(r) ? '' : r.tier !== undefined ? 'T' + r.tier : ['UT', 'ST'].find(x => L.includes(x)) || '';
+    const cls = tier && !/\d/.test(tier) ? tier.toLowerCase() : 't';
+    box.classList.add('pc-host');
+    box.innerHTML = '<div class="fc-root fc2 is-waiting" data-laid="1" aria-busy="true"><div class="fc-bar"><div class="fc-tools">' + card.doors + card.away + card.love + '</div></div>'
+      + '<div class="pc pg pg-columns"><header class="pg-hero"><div class="pg-stage">' + (art(r, 96) || '') + '</div><div class="pg-id"><p class="pg-eyebrow"><span>' + esc(kind) + '</span>'
+      + (tier ? '<span class="pg-tier is-' + cls + '">' + tier + '</span>' : '') + '</p><h2 class="pg-name is-' + cls + '">' + esc(r.said || r.name || '') + '</h2></div></header>'
+      + '<div class="pg-figs">' + '<div class="pg-fig pc-grey"></div>'.repeat(3) + '</div><div class="pg-sec pc-grey"></div><div class="pg-sec pc-grey"></div></div></div>';
+  }
   function onCard(box) {
     if (!box.firstElementChild || box.querySelector('.fc-root')) return;
     warm();
     drawn.set(box, box.innerHTML);
-    if (pending > 0) { box.style.visibility = 'hidden'; return; }
+    for (const url of [...missing.keys()]) askAgain(url);
+    if (pending > 0) { waitingCard(box); return; }
     const html = build(box);
     if (html) { box.innerHTML = html; settle(box); }
   }
@@ -1855,8 +1890,11 @@
   let D = null, projectiles = null, moving = {};
   // Read with the first card's data, like the reads above (RealmCardExtras.whenWarm).
   window.RealmCardExtras.whenWarm(() => {
-    window.RealmCardExtras.read('assets/index/projectiles.json').then(t => JSON.parse(t)).then(j => { projectiles = j; }).catch(() => {});
-    window.RealmCardExtras.read('assets/realm-monster-animations/index.json').then(t => JSON.parse(t)).then(j => { moving = j || {}; }).catch(() => {});
+    const { read, missed } = window.RealmCardExtras;
+    const shots = () => read('assets/index/projectiles.json').then(t => JSON.parse(t)).then(j => { projectiles = j; });
+    const loops = () => read('assets/realm-monster-animations/index.json').then(t => JSON.parse(t)).then(j => { moving = j || {}; });
+    shots().catch(() => missed('card-projectiles', shots));
+    loops().catch(() => missed('card-animations', loops));
   });
   const rec = id => D && D.all.get(id);
   const isSomeone = r => r && (r.kind === 'skin' || r.kind === 'class' || r.kind === 'enemy');
