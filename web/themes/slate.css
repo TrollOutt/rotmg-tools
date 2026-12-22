@@ -506,6 +506,8 @@ html[data-ui-theme="slate"] .pm-nav .arrow:hover:not(:disabled) { background: va
 
 /* ---- What's New ---- */
 html[data-ui-theme="slate"] .pm-title { font-family: var(--b-display) !important; font-weight: 600; letter-spacing: -.025em !important; line-height: 1.02; }
+/* This type is wider than the pixel one: a size down, so a title holds on a line and the words under it stay on the card. */
+html[data-ui-theme="slate"] .pm-over .pm-title { font-size: clamp(1.8em, min(8.4cqw, 6.6vh), 4.6em); }
 html[data-ui-theme="slate"] .pm-kick { color: var(--muted); font-size: .86em; }
 html[data-ui-theme="slate"] .pm-tabs { gap: 6px; }
 /* The head holds still over the rows that scroll under it, so it cannot be clear as the other tables' are. */
