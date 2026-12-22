@@ -124,12 +124,23 @@ function asBout({ id, name, hp, def, labels, quest }, role) {
   };
 }
 
+/* The placeholder life the client gives a shell nobody can hurt. */
+const SHELL = 300000;
 /* The one fought where no row says which: the harder of two dungeons' bosses.
    A Hero of Oryx is often two objects under one name, an untouchable shell with
    a placeholder three hundred thousand life and the body you actually hit
    ("Actual Ghost King", five thousand): there it is the one with the least. */
 const fought = here => here.reduce((best, one) =>
   ((one.role === 'hero' ? one.hp < best.hp : one.hp > best.hp) ? one : best));
+
+/*
+ * A row a person chose by the pictures, or one a rework's "New ..." took, can
+ * be what the creature wears and not what is hit: a hero's untouchable shell
+ * (the Ghost King's), or a part the client labels no boss beside one it does
+ * (the Rock Dragon's body). The card keeps it; the fight is with the creature.
+ */
+const cover = (row, usual) => (usual.role === 'hero' && row.hp === SHELL && usual.hp < SHELL)
+  || Boolean(usual.named && !(row.labels || []).some(label => label === 'BOSS' || label === 'ENCOUNTER') && /^new\s/i.test(row.alias || ''));
 
 /*
  * Out of every declaration Theory could offer (`all`, in the client's order),
@@ -151,7 +162,7 @@ function settle(records, all, boutFor) {
     const row = rowOf(byWorkingName.get(here[0].id));
     const own = row.name === name && row.hp >= LEAST ? row.alias || row.name : null;
     const usual = fought(here);
-    const its = own && (here.find(one => one.id === own) || boutFor(row, usual.role));
+    const its = own && !cover(row, usual) && (here.find(one => one.id === own) || boutFor(row, usual.role));
     const main = its || usual;
     out.push(main);
     row.fight = 1;

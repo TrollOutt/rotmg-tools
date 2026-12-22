@@ -2,12 +2,8 @@
 # every line is a case whose frozen value now follows the data.
 # WARNING: recorded with --force while code differed from main.
 
-## fiches-data-corpus.json.gz: 63 data cases (43 modified, 4 added, 4 removed, 12 moved)
+## fiches-data-corpus.json.gz: 47 data cases (43 modified, 4 moved)
 modified	community digest
-added	catalogue archive=false: enemy:Ghost King#New Actual Ghost King
-added	catalogue archive=false: enemy:Rock Dragon
-removed	catalogue archive=false: enemy:Ghost King
-removed	catalogue archive=false: enemy:Rock Dragon#New LOD Rock Dragon Body Eye
 modified	catalogue archive=false: enemy:The Wanderer
 modified	catalogue archive=false: enemy:Assembled Giant
 modified	catalogue archive=false: enemy:Davy Jones
@@ -29,16 +25,8 @@ modified	catalogue archive=false: enemy:Crystal Worm Father#New GC Enc Boss
 modified	catalogue archive=false: enemy:Lost Sentry#New LH Lost Sentry
 modified	catalogue archive=false: enemy:Ethereal Shrine#New MV Event Shrine
 modified	catalogue archive=false: enemy:Inspector Stromwell
-moved	card outputs: enemy:Ghost King#New Actual Ghost King: module mode 2
-moved	card outputs: enemy:Ghost King#New Actual Ghost King: module mode 3
 moved	card outputs: enemy:Lord of the Lol 0: module mode 2
 moved	card outputs: enemy:Lord of the Lol 0: module mode 3
-moved	card outputs: enemy:Rock Dragon: module mode 2
-moved	card outputs: enemy:Rock Dragon: module mode 3
-added	catalogue archive=true: enemy:Ghost King#New Actual Ghost King
-added	catalogue archive=true: enemy:Rock Dragon
-removed	catalogue archive=true: enemy:Ghost King
-removed	catalogue archive=true: enemy:Rock Dragon#New LOD Rock Dragon Body Eye
 modified	catalogue archive=true: enemy:The Wanderer
 modified	catalogue archive=true: enemy:Assembled Giant
 modified	catalogue archive=true: enemy:Davy Jones
@@ -60,14 +48,10 @@ modified	catalogue archive=true: enemy:Crystal Worm Father#New GC Enc Boss
 modified	catalogue archive=true: enemy:Lost Sentry#New LH Lost Sentry
 modified	catalogue archive=true: enemy:Ethereal Shrine#New MV Event Shrine
 modified	catalogue archive=true: enemy:Inspector Stromwell
-moved	card outputs: enemy:Ghost King#New Actual Ghost King: module mode 2
-moved	card outputs: enemy:Ghost King#New Actual Ghost King: module mode 3
 moved	card outputs: enemy:Lord of the Lol 0: module mode 2
 moved	card outputs: enemy:Lord of the Lol 0: module mode 3
-moved	card outputs: enemy:Rock Dragon: module mode 2
-moved	card outputs: enemy:Rock Dragon: module mode 3
 
-## index-facets-corpus.json.gz: 3447 data cases (3447 moved)
+## index-facets-corpus.json.gz: 3184 data cases (3184 moved)
 moved	facet states: [false,{"f":"classes","s":"","q":"the","qf":"classes"}]
 moved	facet states: [false,{"f":"classes","s":"","q":"lh","qf":"classes"}]
 moved	facet states: [false,{"f":"classes","s":"","q":"mv","qf":"classes"}]
@@ -434,32 +418,6 @@ moved	facet states: [false,{"f":"enemies","s":"hero","inf":"Curse","q":"a","qf":
 moved	facet states: [false,{"f":"enemies","s":"hero","inf":"Curse","q":"a","qf":"tech","tags":["sb","shiny"],"tech":true}]
 moved	facet states: [false,{"f":"enemies","s":"hero","inf":"Curse","q":"a","qf":"other","tags":["sb","shiny"],"tech":true}]
 moved	facet states: [false,{"f":"enemies","s":"hero","inf":"Curse","q":"a","qf":"unknown","tags":["sb","shiny"],"tech":true}]
-moved	facet states: [false,{"f":"enemies","s":"encounter"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","tech":true}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Slowed"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Paralyzed"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Unstable"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Weak"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Armor Broken"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Curse"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Dazed"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Quiet"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Sick"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Stasis"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Bleeding"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Blind"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Stunned"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Exposed"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Silenced"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Hexed"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","tags":["sb"]}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","tags":["shiny"]}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","tags":["quest"]}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","tags":["sb","shiny","quest","unknown"]}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Paralyzed","tags":["sb"],"tech":true}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Armor Broken","tags":["shiny"],"tech":true}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Quiet","tags":["quest"],"tech":true}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"Hexed","tags":["sb"],"tech":true}]
 moved	facet states: [false,{"f":"enemies","s":"encounter","q":"the","qf":"enemies"}]
 moved	facet states: [false,{"f":"enemies","s":"encounter","q":"lh","qf":"enemies"}]
 moved	facet states: [false,{"f":"enemies","s":"encounter","q":"mv","qf":"enemies"}]
@@ -1727,9 +1685,6 @@ moved	facet states: [false,{"f":"enemies","s":"god","dcls":"__absent__"}]
 moved	facet states: [false,{"f":"enemies","s":"hero","tier":"__absent__"}]
 moved	facet states: [false,{"f":"enemies","s":"hero","inf":"__absent__"}]
 moved	facet states: [false,{"f":"enemies","s":"hero","dcls":"__absent__"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","tier":"__absent__"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","inf":"__absent__"}]
-moved	facet states: [false,{"f":"enemies","s":"encounter","dcls":"__absent__"}]
 moved	facet states: [false,{"f":"enemies","s":"enemy","tier":"__absent__"}]
 moved	facet states: [false,{"f":"enemies","s":"enemy","inf":"__absent__"}]
 moved	facet states: [false,{"f":"enemies","s":"enemy","dcls":"__absent__"}]
@@ -1976,35 +1931,7 @@ moved	archive facet states: [true,{"f":"status","s":"good","tags":["sb","shiny"]
 moved	archive facet states: [true,{"f":"enemies","s":""}]
 moved	archive facet states: [true,{"f":"enemies","s":"","tech":true}]
 moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Bleeding"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Dazed"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Paralyzed"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Silenced"}]
 moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Slowed"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Weak"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Hexed"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Quiet"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Armor Broken"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Stasis"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Stunned"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Unstable"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Curse"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Sick"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Confused"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Blind"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Exposed"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Darkness"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Petrify"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Dead"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"In Combat"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Invincible"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Invulnerable"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Drought"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Drunk"}]
-moved	archive facet states: [true,{"f":"enemies","s":"","tags":["sb"]}]
-moved	archive facet states: [true,{"f":"enemies","s":"","tags":["shiny"]}]
-moved	archive facet states: [true,{"f":"enemies","s":"","tags":["quest"]}]
-moved	archive facet states: [true,{"f":"enemies","s":"","tags":["sb","shiny","quest","unknown"]}]
-moved	archive facet states: [true,{"f":"enemies","s":"","inf":"Drunk","tags":["sb"],"tech":true}]
 moved	archive facet states: [true,{"f":"enemies","s":"","q":"the","qf":"enemies"}]
 moved	archive facet states: [true,{"f":"enemies","s":"","q":"lh","qf":"enemies"}]
 moved	archive facet states: [true,{"f":"enemies","s":"","q":"mv","qf":"enemies"}]
@@ -2035,26 +1962,6 @@ moved	archive facet states: [true,{"f":"enemies","s":"god","inf":"Bleeding","q":
 moved	archive facet states: [true,{"f":"enemies","s":"god","inf":"Bleeding","q":"a","qf":"tech","tags":["sb","shiny"],"tech":true}]
 moved	archive facet states: [true,{"f":"enemies","s":"god","inf":"Bleeding","q":"a","qf":"other","tags":["sb","shiny"],"tech":true}]
 moved	archive facet states: [true,{"f":"enemies","s":"god","inf":"Bleeding","q":"a","qf":"unknown","tags":["sb","shiny"],"tech":true}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","tech":true}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Curse"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Exposed"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Quiet"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Confused"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Paralyzed"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Sick"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Slowed"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Unstable"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Bleeding"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Weak"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Silenced"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Dazed"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Armor Broken"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","tags":["sb"]}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","tags":["shiny"]}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","tags":["quest"]}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","tags":["sb","shiny","quest","unknown"]}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Armor Broken","tags":["sb"],"tech":true}]
 moved	archive facet states: [true,{"f":"enemies","s":"hero","q":"the","qf":"enemies"}]
 moved	archive facet states: [true,{"f":"enemies","s":"hero","q":"lh","qf":"enemies"}]
 moved	archive facet states: [true,{"f":"enemies","s":"hero","q":"mv","qf":"enemies"}]
@@ -3298,195 +3205,9 @@ moved	archive facet states: [true,{"f":"enchants","s":"pool","tags":["sb","shiny
 moved	archive facet states: [true,{"f":"enchants","s":"pool","tags":["sb","shiny"],"q":"a","qf":"unknown","tech":true}]
 moved	archive facet states: [true,{"f":"enemies"}]
 moved	archive facet states: [true,{"f":"enemies","inf":"Bleeding"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Dazed"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Paralyzed"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Silenced"}]
 moved	archive facet states: [true,{"f":"enemies","inf":"Slowed"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Weak"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Hexed"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Quiet"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Armor Broken"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Stasis"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Unstable"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Curse"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Sick"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Confused"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Blind"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Exposed"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Darkness"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Stunned"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Petrify"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"In Combat"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Dead"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Invincible"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Invulnerable"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Drought"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Drunk"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Eternal Frost"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Relentless Springs"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Advanced Kogbold Steamworks"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Carboniferous"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Abyss of Demons"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Infernal Abyss of Demons"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Heroic Undead Lair"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Secluded Thicket"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Risen Hell"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Sprite Forest"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Ancient City"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Haunted Hallows"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Coral Reef"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Floral Escape"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Deep Sea Abyss"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Sanguine Forest"}]
 moved	archive facet states: [true,{"f":"enemies","home":"place:Runic Tundra"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:The Shatters"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Cursed Library"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:The Third Dimension"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Legacy Sprite World Portal"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Shipwreck Cove"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Dead Church"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Desert"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:High Forest"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Nature Ruins"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Mid Plains"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Beach"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Mad God Mayhem"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Crystal Cavern"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Ice Citadel"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Ice Cave"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Moonlight Village"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Davy Jones' Locker"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Spectral Penitentiary"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Sulfurous Wetlands"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Oryx's Chamber"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Mad Lab"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Tomb of the Ancients"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Plagued Nest"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:The Hive"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Fungal Cavern"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Manor of the Immortals"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Beachzone"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Undead Lair"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Legacy Undead Lair Portal"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Snake Pit"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Haunted Cemetery"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Cave of a Thousand Treasures"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Legacy Woodland Labyrinth Portal"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Ancient Ruins"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Legacy The Crawling Depths Portal"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Pirate Cave"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Magic Woods"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Ocean Trench"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:The Trials of Cronus"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Oryxmania"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Spider Den"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Legacy Spider Den Portal"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Legacy  Pirate Cave Portal"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:The Tavern"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Halloween Haunted Cemetery"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Queen Bunny Chamber"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Candyland Hunting Grounds"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Forest Maze"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Lair of Shaitan"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Mountain Temple"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Battle for the Nexus"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Belladonna's Garden"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Puppet Master's Encore"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Puppet Master's Theatre"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Lair of Draconis"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Lair of Draconis (Original)"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Parasite Chambers"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Ice Tomb"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:The Third Dimension (Original)"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Legacy The Shatters Portal"}]
-moved	archive facet states: [true,{"f":"enemies","home":"enemy:Zombie Horde"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Cnidarian Reef"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Tutorial"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Oryx's Kitchen"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:The Machine"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Lost Halls"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Cultist Hideout"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:The Void"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:High Tech Terror"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Toxic Sewers"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Deadwater Docks"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Malogia"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Neo Malogia"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Untaris"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Neo Untaris"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Forax"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Neo Forax"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Katalund"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Neo Katalund"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Legacy Heroic Abyss of Demons"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Legacy Heroic Undead Lair"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:White Snake Invasion Enemies"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Oryx's Sanctuary"}]
-moved	archive facet states: [true,{"f":"enemies","home":"enemy:Fishing!"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:Undead Forest"}]
-moved	archive facet states: [true,{"f":"enemies","home":"place:High Plains"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:White Snake Invasion II"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Wine Cellar"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Oryx's Castle"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Forbidden Jungle"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Woodland Labyrinth"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:The Crawling Depths"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Rainbow Road"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Diagram Dungeon"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Haunted Cemetery (Original)"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Sprite World"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Magic Woods Guide"}]
-moved	archive facet states: [true,{"f":"enemies","home":"portal:Heroic Abyss of Demons (Original)"}]
-moved	archive facet states: [true,{"f":"enemies","tags":["quest"]}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Bleeding","home":"portal:Legacy Undead Lair Portal","tags":[]}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Dazed","home":"portal:Snake Pit","tags":["sb"]}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Paralyzed","home":"portal:Haunted Cemetery","tags":[]}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Silenced","home":"portal:Cave of a Thousand Treasures","tags":["sb"]}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Slowed","home":"portal:Legacy Woodland Labyrinth Portal","tags":[]}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Weak","home":"portal:Ancient Ruins","tags":["sb"]}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Hexed","home":"portal:Legacy The Crawling Depths Portal","tags":[]}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Quiet","home":"portal:Pirate Cave","tags":["sb"]}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Armor Broken","home":"portal:Magic Woods","tags":[]}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Stasis","home":"portal:Ocean Trench","tags":["sb"]}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Unstable","home":"portal:The Trials of Cronus","tags":[]}]
-moved	archive facet states: [true,{"f":"enemies","inf":"Curse","home":"portal:Oryxmania","tags":["sb"]}]
-moved	archive facet states: [true,{"f":"enemies","tier":"__absent__"}]
-moved	archive facet states: [true,{"f":"enemies","inf":"__absent__"}]
 moved	archive facet states: [true,{"f":"enemies","dcls":"__absent__"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Stasis"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Stunned"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","home":"place:Carboniferous"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","home":"place:Risen Hell"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","home":"place:Desert"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","home":"place:High Forest"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","home":"place:Nature Ruins"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","home":"place:Mid Plains"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","home":"place:Dead Church"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","home":"place:Sanguine Forest"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","home":"place:Ancient City"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","home":"place:Coral Reef"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","home":"place:Haunted Hallows"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","home":"place:Shipwreck Cove"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","home":"place:Sprite Forest"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","home":"place:Deep Sea Abyss"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","home":"place:Floral Escape"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","home":"place:Runic Tundra"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","home":"place:Beach"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Curse","home":"place:Risen Hell","tags":[]}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Exposed","home":"place:Desert","tags":["sb"]}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Quiet","home":"place:High Forest","tags":[]}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Confused","home":"place:Nature Ruins","tags":["sb"]}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Paralyzed","home":"place:Mid Plains","tags":[]}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Sick","home":"place:Dead Church","tags":["sb"]}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Slowed","home":"place:Sanguine Forest","tags":[]}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Unstable","home":"place:Ancient City","tags":["sb"]}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Bleeding","home":"place:Coral Reef","tags":[]}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Weak","home":"place:Haunted Hallows","tags":["sb"]}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Silenced","home":"place:Shipwreck Cove","tags":[]}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"Dazed","home":"place:Sprite Forest","tags":["sb"]}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","tier":"__absent__"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","inf":"__absent__"}]
-moved	archive facet states: [true,{"f":"enemies","s":"hero","dcls":"__absent__"}]
 moved	archive facet states: [true,{"f":"enemies","s":"encounter","home":"place:Eternal Frost"}]
 moved	archive facet states: [true,{"f":"enemies","s":"encounter","home":"place:Coral Reef"}]
 moved	archive facet states: [true,{"f":"enemies","s":"encounter","home":"place:Floral Escape"}]
@@ -3516,33 +3237,21 @@ moved	archive facet states: [true,{"f":"enemies","s":"encounter","tier":"__absen
 moved	archive facet states: [true,{"f":"enemies","s":"encounter","inf":"__absent__"}]
 moved	archive facet states: [true,{"f":"enemies","s":"encounter","dcls":"__absent__"}]
 
-## index-families-corpus.json.gz: 14 data cases (14 modified)
+## index-families-corpus.json.gz: 6 data cases (6 modified)
 modified	archive=false families: domains
-modified	archive=false families: sample/enemies/5
-modified	archive=false families: sample/enemies/90
-modified	archive=false families: sample/enemies/-1
 modified	archive=false families: sample/enemies/Infinity
 modified	archive=false families: membership
-modified	archive=false families: relations
 modified	archive=true families: domains
-modified	archive=true families: sample/enemies/5
 modified	archive=true families: sample/enemies/90
-modified	archive=true families: sample/enemies/-1
 modified	archive=true families: sample/enemies/Infinity
-modified	archive=true families: membership
-modified	archive=true families: relations
 
-## index-grouping-corpus.json.gz: 710 data cases (710 moved)
+## index-grouping-corpus.json.gz: 622 data cases (622 moved)
 moved	groupings: [{"f":"enemies","s":""},"section"]
-moved	groupings: [{"f":"enemies","s":""},"place"]
 moved	groupings: [{"f":"enemies","s":"","tech":true},"section"]
-moved	groupings: [{"f":"enemies","s":"","tech":true},"place"]
 moved	groupings: [{"f":"enemies","s":"","inf":"Dazed"},"section"]
 moved	groupings: [{"f":"enemies","s":"","inf":"Silenced"},"section"]
 moved	groupings: [{"f":"enemies","s":"","inf":"Slowed"},"section"]
 moved	groupings: [{"f":"enemies","s":"","inf":"Stunned"},"section"]
-moved	groupings: [{"f":"enemies","s":"","tags":["quest"]},"section"]
-moved	groupings: [{"f":"enemies","s":"","tags":["quest"]},"place"]
 moved	groupings: [{"f":"enemies","s":"god"},"section"]
 moved	groupings: [{"f":"enemies","s":"god"},"place"]
 moved	groupings: [{"f":"enemies","s":"god","tech":true},"section"]
@@ -3559,14 +3268,6 @@ moved	groupings: [{"f":"enemies","s":"hero","inf":"Silenced"},"section"]
 moved	groupings: [{"f":"enemies","s":"hero","inf":"Silenced"},"place"]
 moved	groupings: [{"f":"enemies","s":"hero","inf":"Dazed"},"section"]
 moved	groupings: [{"f":"enemies","s":"hero","inf":"Dazed"},"place"]
-moved	groupings: [{"f":"enemies","s":"hero","tags":["quest"]},"section"]
-moved	groupings: [{"f":"enemies","s":"hero","tags":["quest"]},"place"]
-moved	groupings: [{"f":"enemies","s":"encounter"},"section"]
-moved	groupings: [{"f":"enemies","s":"encounter"},"place"]
-moved	groupings: [{"f":"enemies","s":"encounter","tech":true},"section"]
-moved	groupings: [{"f":"enemies","s":"encounter","tech":true},"place"]
-moved	groupings: [{"f":"enemies","s":"encounter","tags":["quest"]},"section"]
-moved	groupings: [{"f":"enemies","s":"encounter","tags":["quest"]},"place"]
 moved	groupings: [{"f":"enemies","s":"enemy"},"section"]
 moved	groupings: [{"f":"enemies","s":"enemy"},"place"]
 moved	groupings: [{"f":"enemies","s":"enemy","tech":true},"section"]
@@ -3683,130 +3384,68 @@ moved	searches: {"f":"enemies","s":"enemy","inf":"Armor Broken","q":"event","qf"
 moved	searches: {"f":"enemies","s":"enemy","inf":"Armor Broken","q":"event","qf":"enemies","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"enemies","s":"enemy","inf":"Armor Broken","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"enemies","s":"enemy","inf":"Armor Broken","q":"a","qf":"enemies","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"","tier":"UT","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"","tier":"UT","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"","tier":"UT","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot1","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot1","tier":"UT","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot1","tier":"UT","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot1","tier":"UT","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot2","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot2","tier":"UT","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot2","tier":"UT","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot2","tier":"UT","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot3","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot3","tier":"UT","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot3","tier":"UT","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot3","tier":"UT","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot4","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot4","tier":"0","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot4","tier":"0","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot4","tier":"0","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot5","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot5","tier":"0","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot5","tier":"0","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot5","tier":"0","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot6","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot6","tier":"ST","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot6","tier":"ST","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot6","tier":"ST","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot7","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot7","tier":"UT","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot7","tier":"UT","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot7","tier":"UT","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot8","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot8","tier":"UT","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot8","tier":"UT","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot8","tier":"UT","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot9","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot9","tier":"UT","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot9","tier":"UT","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot9","tier":"UT","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot11","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot11","tier":"0","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot11","tier":"0","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot11","tier":"0","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot12","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot12","tier":"0","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot12","tier":"0","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot12","tier":"0","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot13","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot13","tier":"0","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot13","tier":"0","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot13","tier":"0","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot14","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot14","tier":"UT","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot14","tier":"UT","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot14","tier":"UT","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot15","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot15","tier":"0","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot15","tier":"0","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot15","tier":"0","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot16","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot16","tier":"0","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot16","tier":"0","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot16","tier":"0","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot17","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot17","tier":"UT","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot17","tier":"UT","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot17","tier":"UT","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot18","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot18","tier":"ST","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot18","tier":"ST","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot18","tier":"ST","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot19","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot19","tier":"0","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot19","tier":"0","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot19","tier":"0","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot20","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot20","tier":"0","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot20","tier":"0","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot20","tier":"0","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot21","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot21","tier":"UT","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot21","tier":"UT","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot21","tier":"UT","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot22","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot22","tier":"0","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot22","tier":"0","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot22","tier":"0","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot23","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot23","tier":"0","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot23","tier":"0","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot23","tier":"0","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot24","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot24","tier":"UT","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot24","tier":"UT","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot24","tier":"UT","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot25","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot25","tier":"10","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot25","tier":"10","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot25","tier":"10","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot27","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot27","tier":"0","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot27","tier":"0","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot27","tier":"0","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot28","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot28","tier":"8","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot28","tier":"8","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot28","tier":"8","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot29","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot29","tier":"UT","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot29","tier":"UT","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot29","tier":"UT","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot30","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot30","tier":"10","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot30","tier":"10","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot30","tier":"10","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot31","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"slot31","tier":"ST","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"slot31","tier":"ST","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"slot31","tier":"ST","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"abilities","q":"a","qf":"gear"}
 moved	searches: {"f":"gear","s":"abilities","tier":"0","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"gear","s":"abilities","tier":"0","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
-moved	searches: {"f":"gear","s":"abilities","tier":"0","q":"a","qf":"gear","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"sets","s":"","cls":"class:Bard","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"sets","s":"","cls":"class:Bard","q":"a","qf":"","tags":["sb","shiny"],"tech":true}
 moved	searches: {"f":"sets","s":"all","cls":"class:Bard","q":"event","qf":"","tags":["sb","shiny"],"tech":true}
@@ -3903,14 +3542,6 @@ moved	archive groupings: [{"f":"enemies","s":"","inf":"Bleeding"},"section"]
 moved	archive groupings: [{"f":"enemies","s":"","inf":"Bleeding"},"place"]
 moved	archive groupings: [{"f":"enemies","s":"","inf":"Slowed"},"section"]
 moved	archive groupings: [{"f":"enemies","s":"","inf":"Slowed"},"place"]
-moved	archive groupings: [{"f":"enemies","s":"","tags":["quest"]},"section"]
-moved	archive groupings: [{"f":"enemies","s":"","tags":["quest"]},"place"]
-moved	archive groupings: [{"f":"enemies","s":"hero"},"section"]
-moved	archive groupings: [{"f":"enemies","s":"hero"},"place"]
-moved	archive groupings: [{"f":"enemies","s":"hero","tech":true},"section"]
-moved	archive groupings: [{"f":"enemies","s":"hero","tech":true},"place"]
-moved	archive groupings: [{"f":"enemies","s":"hero","tags":["quest"]},"section"]
-moved	archive groupings: [{"f":"enemies","s":"hero","tags":["quest"]},"place"]
 moved	archive groupings: [{"f":"enemies","s":"encounter"},"section"]
 moved	archive groupings: [{"f":"enemies","s":"encounter"},"place"]
 moved	archive groupings: [{"f":"enemies","s":"encounter","tech":true},"section"]
@@ -3919,14 +3550,8 @@ moved	archive groupings: [{"f":"enemies","s":"encounter","inf":"Slowed"},"sectio
 moved	archive groupings: [{"f":"enemies","s":"encounter","inf":"Slowed"},"place"]
 moved	archive groupings: [{"f":"enemies","s":"encounter","inf":"Bleeding"},"section"]
 moved	archive groupings: [{"f":"enemies","s":"encounter","inf":"Bleeding"},"place"]
-moved	archive groupings: [{"f":"enemies","s":"encounter","tags":["quest"]},"section"]
-moved	archive groupings: [{"f":"enemies","s":"encounter","tags":["quest"]},"place"]
 moved	archive groupings: [{"f":"enemies","home":"place:Runic Tundra"},"section"]
 moved	archive groupings: [{"f":"enemies","home":"place:Runic Tundra"},"place"]
-moved	archive groupings: [{"f":"enemies","home":"place:Ancient City"},"section"]
-moved	archive groupings: [{"f":"enemies","home":"place:Ancient City"},"place"]
-moved	archive groupings: [{"f":"enemies","home":"place:High Forest"},"section"]
-moved	archive groupings: [{"f":"enemies","home":"place:High Forest"},"place"]
 moved	archive searches: {"f":"classes","s":"","tags":["sb","shiny"],"q":"event","qf":"","tech":true}
 moved	archive searches: {"f":"classes","s":"","tags":["sb","shiny"],"q":"a","qf":"","tech":true}
 moved	archive searches: {"f":"classes","s":"all","tags":["sb","shiny"],"q":"event","qf":"","tech":true}

@@ -3,17 +3,13 @@
 Standard library only, no network, no local archive: they run on a clean
 clone, in CI, with `npm run test:python` (python -m unittest).
 """
-import json
 import sqlite3
 import sys
-import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "database"))
 
-import realmeye_archive_import  # noqa: E402
 from export_realmeye_availability import listed  # noqa: E402
 from export_realmeye_enrichment import described_records, row_carriers  # noqa: E402
 from realmeye_archive_import import exact_title_candidates, name_key, page_owners, reworked_entities  # noqa: E402
@@ -102,18 +98,6 @@ class ReworkedTest(unittest.TestCase):
 
     def test_a_page_is_given_to_the_record_named_for_it(self):
         self.assertEqual(page_owners(self.con, {"cubyte": "enemy:Cubyte", "gone": "enemy:Never There"}), {"cubyte": "other"})
-
-    def test_a_page_settled_in_the_table_outranks_a_picture_a_person_answered_by(self):
-        slugs = {"cubyte": "enemy:Cubyte"}
-        verdict = lambda page, pick: {"verdict": "error", "page": page, "pick": pick}  # noqa: E731
-        files = {"REWORKED_FILE": {"slugs": slugs}, "REVIEW_FILE": {"verdicts": {
-            "1": verdict("cubyte", "enemy:Masquarerader"), "2": verdict("masquarerader", "enemy:The Masquarerader")}}}
-        with tempfile.TemporaryDirectory() as folder:
-            paths = {name: Path(folder) / name for name in files}
-            for name, said in files.items():
-                paths[name].write_text(json.dumps(said), encoding="utf-8")
-            with mock.patch.multiple(realmeye_archive_import, **paths):
-                self.assertEqual(page_owners(self.con), {"cubyte": "other", "masquarerader": "new"})
 
     def test_the_shipped_table_reads(self):
         self.assertEqual(reworked_entities(self.con), {"old": "new"})

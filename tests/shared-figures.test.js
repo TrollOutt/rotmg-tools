@@ -129,14 +129,19 @@ const { pick } = require('../tools/index-rows');
   const king = { name: 'Shell King' };
   assert.deepEqual(run([told('body', 5000, [], king), told('shell', 300000, ['BOSS'], { ...king, said: 'Shell King (shell)', folded: 'enemy:Shell King' })]).out, [['body', 5000, undefined]]);
 
-  // A New object the client does not label a boss is a part of the creature, not its replacement.
-  const part = (alias, hp, boss) => ({ id: 'enemy:Wyrm#' + alias, kind: 'enemy', name: 'Wyrm', alias, hp, boss, labels: boss ? ['BOSS'] : [] });
-  assert.equal(pick([part('Wyrm Head', 36000, 1), part('New Wyrm Body', 8000)]).alias, 'Wyrm Head');
-  assert.equal(pick([part('Wyrm Head', 36000, 1), part('New Wyrm Head', 40000, 1)]).alias, 'New Wyrm Head');
+  // The row a person chose, the untouchable shell: the card keeps it, the fight is with the body.
+  assert.deepEqual(run([told('shell', 300000, [], king), told('body', 5000, [], { ...king, said: 'Shell King (body)', folded: 'enemy:Shell King' })]),
+    { out: [['body', 5000, undefined]], doors: ['enemy:Shell King'] });
+  // A rework's New object carries the row; when it is a part the client labels no boss, the fight stays with the creature.
+  const part = (alias, hp, boss) => ({ id: 'enemy:Wyrm#' + alias, kind: 'enemy', name: 'Wyrm', alias, hp, def: 30, boss, labels: boss ? ['BOSS'] : [] });
+  assert.equal(pick([part('Wyrm Head', 36000, 1), part('New Wyrm Body', 8000)]).alias, 'New Wyrm Body');
+  assert.deepEqual(run([part('New Wyrm Body', 8000), { ...part('Wyrm Head', 36000, 1), said: 'Wyrm (Head)', folded: 'enemy:Wyrm#New Wyrm Body' }]).out, [['Wyrm Head', 36000, undefined]]);
 }
 {
   const records = new Map(index.records.map(one => [one.id, one])), offered = index.views.theory.bosses.map(id => records.get(id));
   const rows = new Map(index.records.filter(one => one.kind === 'enemy' && !one.folded).map(one => [one.name, one]));
+  // Decided by the pictures on 2026-11-16 (tools/validation-review.json): these two cards show the shell and the New body, not what is hit.
+  const shown = new Set(['Ghost King', 'Rock Dragon']);
   assert.equal(new Set(raw.bosses.map(one => one.name)).size, raw.bosses.length, 'a saved build finds one boss by its name');
   assert.equal(raw.bosses.length, offered.length);
   for (const one of raw.bosses) {
@@ -147,7 +152,7 @@ const { pick } = require('../tools/index-rows');
       const own = offered.find(record => record.name === one.base && record.said === one.name);
       assert(own && own.fight && own.hp === one.hp && own.said === one.base + ' (' + own.variant + ')', one.name + ' is the object whose card has that name');
       assert(one.hp > row.hp, one.name + ' is a harder copy');
-    } else if (row.hp >= 1000) assert.deepEqual([one.hp, one.def], [row.hp, row.def || 0], one.name + ' has the life its card says');
+    } else if (row.hp >= 1000 && !shown.has(one.name)) assert.deepEqual([one.hp, one.def], [row.hp, row.def || 0], one.name + ' has the life its card says');
   }
   const life = name => { const one = raw.bosses.find(boss => boss.name === name); return one && [one.hp, one.def]; };
   assert.deepEqual([life('Ghost King'), life('Oryx the Mad God'), life('Davy Jones'), life('Rock Dragon')], [[5000, 7], [80000, 45], [26250, 35], [36000, 50]]);

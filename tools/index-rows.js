@@ -78,8 +78,7 @@ const STATED = (() => {
  * And the record a person pointed at wins over both: npm run review shows a
  * RealmEye page beside the site, and "not the same thing, it is this one"
  * is written to tools/validation-review.json; tools/reworked.json `slugs`
- * holds the same kind of answer for cases settled by hand, and has the last
- * word on its pages: two objects can wear the picture a person answered by.
+ * holds the same kind of answer for cases settled by hand.
  */
 const PICKED = (() => {
   const read = file => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {});
@@ -87,7 +86,7 @@ const PICKED = (() => {
   const verdicts = Object.values(read(path.join(root, 'tools', 'validation-review.json')).verdicts || {});
   return new Map([                            // record id -> the page said to be about it
     ...Object.entries(slugs).map(([page, id]) => [id, page]),
-    ...verdicts.filter(one => one.verdict === 'error' && one.pick && one.page && !slugs[one.page]).map(one => [one.pick, one.page])
+    ...verdicts.filter(one => one.verdict === 'error' && one.pick && one.page).map(one => [one.pick, one.page])
   ]);
 })();
 /* Only for the row of the page's own name: "5 Leaf Shamrock" is about an
@@ -108,14 +107,7 @@ const picked = one => one.kind !== 'item' && PICKED.has(one.id) && slugOf(one.na
 // Among several New parts, the one with the most life is the creature (a dragon's head, not a body segment).
 const isNew = one => (one.kind === 'portal' || (one.kind === 'enemy' && one.hp !== undefined && !one.spawns))
   && /^new\s/i.test(one.alias || '');
-/* Unless all that is left under the name is a part of it. A reskin renamed the
-   New Rock Dragon's head Wrapped Dragon and left its body and its eyes called
-   Rock Dragon: a New object the client does not label a boss is no replacement
-   for one it does. */
-const renewedIn = here => {
-  const made = here.filter(isNew);
-  return new Set(made.some(one => one.boss) || !here.some(one => one.boss) ? made : []);
-};
+const renewedIn = here => new Set(here.filter(isNew));
 const described = one => one.kind === 'enemy' && one.hp !== undefined
   && (STATED[one.name] || []).some(([hp, def]) => hp === one.hp && (def === null || one.def === undefined || def === one.def));
 /* A pick of the very object a "New ..." replaced ("Cyclops" beside "New
