@@ -577,32 +577,15 @@
       <section class="card step" data-step="1">
         <header><span class="step-badge">1</span><h2>The Item</h2></header>
 
-        <!-- Nothing chosen yet: one call to action, nothing else to look at. -->
-        <button id="itemEmpty" type="button" class="item-empty">
-          <span class="item-empty-icon">⌕</span>
-          <span><b>Choose your item</b><small id="itemEmptyCount">Search the catalogue — the slot, dust and base come with it</small></span>
-        </button>
-
         <input id="awakenedItem" type="hidden">
 
         <!-- Everything the item settles on its own, shown rather than asked. -->
         <div id="itemCard" class="item-card" hidden></div>
 
+        <!-- The rarity of the copy: four keys (app.js), over the field they fill in. -->
         <div id="raritySection" hidden>
-          <label class="field rarity-field" title="Rarity is rolled when the item drops, so it is the one thing the item's name cannot tell us.">
-            <span class="field-label">How many enchantment slots does <em>your copy</em> have?</span>
-            <span class="field-control tier">
-              <img id="rarityIcon" class="field-icon" alt="">
-              <select id="rarity">
-                <option value="">Choose a rarity…</option>
-                <option value="1">Uncommon — 1 slot</option>
-                <option value="2">Rare — 2 slots</option>
-                <option value="3">Legendary — 3 slots</option>
-                <option value="4">Divine — 4 slots</option>
-              </select>
-            </span>
-          </label>
-          <p class="note off">Rarity is rolled when the item drops, so it is the one thing the item's name cannot tell us.</p>
+          <select id="rarity" hidden><option value=""></option><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option></select>
+          <div id="rarityKeys" class="rarity-keys"></div>
         </div>
 
         <details id="manualOverride" class="manual">
@@ -640,7 +623,7 @@
           </div>
         </details>
 
-        <p id="awakenedStatus" class="note off">Name the item and its slot, its dust and its special base are filled in for you.</p>
+        <p id="awakenedStatus" class="note" hidden></p>
       </section>
 
       <section class="card step" data-step="2">

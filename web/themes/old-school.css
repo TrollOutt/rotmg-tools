@@ -173,7 +173,7 @@ html[data-ui-theme="old-school"] thead th { background: #2b2b2b; border-bottom: 
 html[data-ui-theme="old-school"] tbody tr:hover td { background: rgb(255 255 255 / .05); }
 
 /* ---- slots: what an item, a dungeon or a pet sits in ---- */
-html[data-ui-theme="old-school"] :is(.fame-tile, .item-card, .item-empty, .slot-card, .tc-slot, .tc-dungeon-card, .tc-biome-rank, .tc-boss,
+html[data-ui-theme="old-school"] :is(.fame-tile, .item-card, .slot-card, .tc-slot, .tc-dungeon-card, .tc-biome-rank, .tc-boss,
   .ixb-tile, .ixb-cell, .ixb-famcard, .pn-tile, .st-card, .st-tile, .pc-block, .fc-dos, .picker-row),
 html[data-ui-theme="old-school"] #pagePets :is(.pet, .pf-tile, .it, .eff > div, .readout div) {
   background: #454545;
@@ -181,7 +181,7 @@ html[data-ui-theme="old-school"] #pagePets :is(.pet, .pf-tile, .it, .eff > div, 
   box-shadow: inset 1px 1px 0 rgb(255 255 255 / .14), inset -1px -1px 0 rgb(0 0 0 / .4);
 }
 html[data-ui-theme="old-school"] :is(.fame-tile, .tc-dungeon-card, .tc-biome-rank, .tc-boss, .ixb-tile, .ixb-famcard, .pn-tile,
-  .picker-row, .item-empty):hover,
+  .picker-row):hover,
 html[data-ui-theme="old-school"] #pagePets :is(.pet, .pf-tile, .it):hover {
   background: #5a5a5a; border-color: #111;
   box-shadow: inset 1px 1px 0 rgb(255 255 255 / .22), inset -1px -1px 0 rgb(0 0 0 / .4);

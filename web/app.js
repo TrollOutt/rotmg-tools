@@ -1607,12 +1607,25 @@ function renderHeaderIcons(config) {
       element.style.display = 'none';
     }
   };
-  set($('rarityIcon'), config.slots ? asset('GUI Files', 'Item Rarities', `${RARITIES[config.slots - 1]}_scaled_8x.png`) : '');
   set($('typeIcon'), config.type ? asset('GUI Files', 'Item Types', `${config.type.toLowerCase()}.png`) : '');
   set($('dustIcon'), config.dust ? asset('GUI Files', 'Dust Types', `${config.dust}.png`) : '');
-  document.body.dataset.rarity = config.slots ? String(config.slots) : '';
-
+  renderRarityKeys(config);
   renderItemCard(config);
+}
+
+/* How many slots the copy has, as the game's own gems. Pressing one is the whole question. */
+const RARITY_NAMES = ['Uncommon', 'Rare', 'Legendary', 'Divine'];
+function renderRarityKeys(config) {
+  const box = $('rarityKeys');
+  if (!box.childElementCount) {
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', 'Enchantment slots on your copy');
+    box.innerHTML = RARITY_NAMES.map((name, index) => `<button type="button" class="rarity-key" data-rarity="${index + 1}" aria-pressed="false">
+      <img src="${asset('GUI Files', 'Item Rarities', `${RARITIES[index]}_scaled_8x.png`)}" alt="">
+      <span><b>${name}</b><small>${plural(index + 1, 'slot')}</small></span></button>`).join('');
+  }
+  box.classList.toggle('is-asking', !config.slots);
+  for (const key of box.children) key.setAttribute('aria-pressed', String(Number(key.dataset.rarity) === config.slots));
 }
 
 const TYPE_LABEL = { WEAPON: 'Weapon', ABILITY: 'Ability', ARMOR: 'Armor', RING: 'Ring' };
@@ -1631,11 +1644,11 @@ function renderItemCard(config) {
   const itemChanged = state.lastCardItem !== config.item;
   state.lastCardItem = config.item;
 
+  drawItemWall(!config.item);
   if (!config.item) {
-    // Nothing chosen: a single call to action, and none of the fields the
-    // item is going to answer for us.
+    // Nothing chosen: the wall of items, and none of the fields the item is
+    // going to answer for us.
     card.hidden = true;
-    $('itemEmpty').hidden = false;
     $('raritySection').hidden = true;
     override.hidden = true;
     status.hidden = true;
@@ -1643,10 +1656,9 @@ function renderItemCard(config) {
     if (itemChanged) override.open = false;
     return;
   }
-  $('itemEmpty').hidden = true;
   $('raritySection').hidden = false;
   override.hidden = false;
-  status.hidden = false;
+  status.hidden = true;
 
   const resolved = resolveItem(config.item);
   card.hidden = false;
@@ -1663,6 +1675,7 @@ function renderItemCard(config) {
         <button type="button" class="browse" id="changeItem">Change</button>
         <button type="button" class="ghost-x" id="clearItem" aria-label="Remove this item">×</button>
       </div>`;
+    status.hidden = false;
     status.className = 'note warn';
     status.textContent = 'Unknown item. Set the slot, dust and base by hand below; the calculation itself is unaffected.';
     if (itemChanged) override.open = true;
@@ -1706,13 +1719,12 @@ function renderItemCard(config) {
     </div>`;
 
   if (missing.length) {
+    status.hidden = false;
     status.className = 'note warn';
     status.innerHTML = `The wiki's reroll tables do not cover this one yet, so the <b>${missing.join(' and ')}</b> could not be worked out. Set ${missing.length > 1 ? 'them' : 'it'} by hand below.`;
     if (itemChanged) override.open = true;
     override.classList.add('needed');
   } else {
-    status.className = 'note good';
-    status.textContent = 'Slot, dust and base all come from the item. Only the rarity is left to you.';
     override.classList.remove('needed');
     if (itemChanged) override.open = false;
   }
@@ -2411,6 +2423,189 @@ function renderItemPickerList(query) {
     </button>${copy ? `<button type="button" class="item-copy" data-item="${html(copy)}" title="${html(copy)}">SB</button>` : ''}</div>`;
   }).join('') : '<div class="picker-empty">Nothing matches that search.</div>';
   $('pickerFooter').textContent = `${plural(count(found.length), 'item')}${found.length > ITEM_ROWS ? `, the first ${ITEM_ROWS} listed` : ''}`;
+}
+
+/*
+ * The first thing on the page while no item is chosen: every item the
+ * calculator knows, as its own sprite, family by family. What the character
+ * of this tab wears stands first, and the artifacts stand at the side with
+ * the stats each one favours.
+ */
+let wall = null;
+function drawItemWall(show) {
+  const layout = $('pageEnchant').querySelector('.layout');
+  layout.classList.toggle('is-choosing', show);
+  if (wall && wall.hidden === show) {
+    wall.hidden = !show;
+    fillSetupGear();
+  }
+  if (!show) return;
+  // Built only when it is looked at, and once the sprites are known.
+  if (document.body.dataset.page !== 'enchant' || !state.itemArt) { state.calcStale = true; return; }
+  if (!wall) {
+    wall = document.createElement('section');
+    wall.id = 'itemWall';
+    wall.className = 'card item-wall';
+    wall.setAttribute('aria-label', 'Choose your item');
+    wall.innerHTML = `<div class="wall-top">
+        <h2>Choose your item</h2>
+        <input id="wallSearch" type="search" autocomplete="off" spellcheck="false" aria-label="Search the items" placeholder="Name, family or kind: t12 staff, ut bow, alien…">
+        <div id="wallFilters" class="wall-filters" role="group" aria-label="Which items to show"></div>
+        <span id="wallCount" class="wall-count" role="status"></span>
+      </div>
+      <div class="wall-main"><div id="wallMine" class="wall-mine" hidden></div><div id="wallList" class="wall-list"></div></div>
+      <aside id="wallShelf" class="wall-shelf" aria-label="Artifacts"></aside>
+      <div id="wallTip" class="wall-tip" role="presentation" hidden></div>`;
+    layout.prepend(wall);
+    bindItemWall();
+    renderWallList();
+  }
+  renderWallMine();
+  renderWallShelf();
+}
+
+const WALL_NAMED = 60;
+function renderWallList() {
+  $('wallFilters').innerHTML = `<span class="item-filters">${itemFilterHtml()}</span>`;
+  const found = matchingItems($('wallSearch').value).sort(byRank);
+  // Few enough to read: each one says its name.
+  const named = found.length <= WALL_NAMED;
+  const families = new Map(AppData.familyOrder.map(name => [name, []]));
+  // The placeholders ("Tier 9 Weapon") are a row of their own, for whoever does not know the item's name.
+  const any = new Map(Object.keys(TYPE_LABEL).map(type => [type, []]));
+  for (const entry of found) {
+    if (entry.resolved && entry.resolved.tiered) any.get(entry.resolved.type).push(entry);
+    else (families.get(entry.kind.familyName) || families.get('Rings')).push(entry);
+  }
+  const cell = ({ name, resolved, kind }) =>
+    `<button type="button" class="wall-item" tabindex="-1" data-item="${html(name)}" aria-label="${html(`${name}${kind.rank ? `, ${kind.rank}` : ''}`)}">`
+    + `${itemArtHtml(resolved, name)}${named ? `<b>${html(name)}</b>${rankMark(kind)}` : ''}</button>`;
+  const row = (title, entries, inside) => (entries.length
+    ? `<section class="wall-family"><h3>${title}<small>${entries.length}</small></h3><div class="wall-items${named ? ' is-named' : ''}">${inside}</div></section>` : '');
+  $('wallList').innerHTML = [...families].map(([title, entries]) => row(title, entries, entries.map(cell).join(''))).join('')
+    + [...any].map(([type, entries]) => row(`Any ${TYPE_LABEL[type].toLowerCase()}`, entries, entries.map(({ name, kind }) =>
+      `<button type="button" class="wall-item is-tier" tabindex="-1" data-item="${html(name)}" aria-label="${html(name)}">${kind.rank}</button>`).join(''))).join('')
+    || '<p class="picker-empty">Nothing matches that search.</p>';
+  $('wallCount').textContent = plural(count(found.length), 'item');
+  const first = $('wallList').querySelector('.wall-item');
+  if (first) first.tabIndex = 0;
+}
+
+/* The four items the character of this tab wears, larger, beside its own sprite. */
+function renderWallMine() {
+  const box = $('wallMine');
+  const one = typeof Roster !== 'undefined' ? Roster.store().linkedTo('enchant', state.activeTab) : null;
+  const worn = one ? Roster.HANDS.map(hand => one.gear && one.gear[hand]).filter(name => name && resolveItem(name)) : [];
+  box.hidden = !worn.length;
+  box.innerHTML = worn.length ? `<span class="wall-who">${one.art.hero ? Roster.lookHtml(one, 40) : ''}<b>${html(one.name)}</b></span>${worn.map(name =>
+    `<button type="button" class="wall-item is-worn" data-item="${html(name)}">${itemArt(name, null, 44, 'wall-worn-pic')}<b>${html(name)}</b>${rankMark(appData.itemKind(name))}</button>`).join('')}` : '';
+}
+
+/*
+ * An artifact in two words: the stats it makes likelier and by how much, or,
+ * when it favours no stat, what it favours instead.
+ */
+const FAVOUR_WORDS = { LIFE: 'HP', MANA: 'MP', ATTACK: 'ATT', DEFENSE: 'DEF', SPEED: 'SPD', DEXTERITY: 'DEX', VITALITY: 'VIT', WISDOM: 'WIS' };
+function artifactFavours(artifact) {
+  const lifted = artifact.rules.filter(rule => rule.multiplier > 1).map(rule => ({ rule, keys: [...rule.keys] }));
+  const stats = lifted.find(({ keys }) => keys.some(key => FAVOUR_WORDS[key]));
+  if (stats) {
+    return stats.keys.filter(key => FAVOUR_WORDS[key]).map(key => `<span class="tint-${key.toLowerCase()}">${FAVOUR_WORDS[key]}</span>`).join(' ')
+      + ` <small>×${RealmI18n.number(stats.rule.multiplier)}</small>`;
+  }
+  // An engraving is its one enchantment; the others name the kind they favour.
+  const best = lifted.find(({ rule }) => rule.multiplier >= 1e6) || lifted[0];
+  if (!best) return '';
+  const said = best.keys.slice(0, 2).map(key => html(/^[A-Z_\d]+$/.test(key) ? labelWord(key) : key)).join(', ');
+  return best.rule.multiplier >= 1e6 ? said : `${said} <small>×${RealmI18n.number(best.rule.multiplier)}</small>`;
+}
+function renderWallShelf() {
+  const missing = blacklistedArtifacts();
+  const kinds = Object.keys(KIND_LABEL);
+  $('wallShelf').innerHTML = `<h3>Artifacts</h3><p>Press the ones you don't have</p>${kinds.map(kind => {
+    const all = state.data.artifacts.filter(one => artifactKind(one) === kind).sort((a, b) => a.name.localeCompare(b.name));
+    const on = state.filters[kind];
+    return `<button type="button" class="filter-chip${on ? ' on' : ''}" data-shelf-kind="${kind}" aria-pressed="${on}">${KIND_LABEL[kind]} <b>${all.length}</b></button>${on
+      ? `<div class="shelf-items">${all.map(one => `<button type="button" class="shelf-item" data-shelf="${html(one.name)}" aria-pressed="${!missing.has(one.name)}"
+          title="${html(missing.has(one.name) ? `${one.name}: you don't have it` : one.name)}">${artifactIconHtml(one.name, 'artifact-icon')}<span>${artifactFavours(one)}</span></button>`).join('')}</div>` : ''}`;
+  }).join('')}`;
+}
+
+function bindItemWall() {
+  const tip = $('wallTip');
+  const say = target => {
+    const cell = target && target.closest ? target.closest('.wall-item[data-item]') : null;
+    tip.hidden = !cell || Boolean(cell.querySelector('b'));
+    if (tip.hidden) return;
+    const name = cell.dataset.item, resolved = resolveItem(name), { rank } = appData.itemKind(name);
+    tip.innerHTML = `<b>${html(name)}</b>${rank ? `<i class="rank rank-${/^T/.test(rank) ? 't' : rank.toLowerCase()}">${rank}</i>` : ''}${resolved && resolved.dust ? dustIcon(resolved.dust) : ''}`
+      + (resolved && resolved.awoken.length ? `<small>unlocks ${html(resolved.awoken[0])}</small>` : '');
+    const box = cell.getBoundingClientRect(), own = wall.getBoundingClientRect();
+    const left = Math.min(Math.max(box.left + box.width / 2 - tip.offsetWidth / 2, own.left + 8), own.right - tip.offsetWidth - 8);
+    const above = box.top - tip.offsetHeight - 6;
+    tip.style.left = `${left - own.left}px`;
+    tip.style.top = `${(above > own.top ? above : box.bottom + 6) - own.top}px`;
+  };
+  wall.addEventListener('pointerover', event => { if (event.pointerType !== 'touch') say(event.target); });
+  wall.addEventListener('pointerleave', () => say(null));
+  wall.addEventListener('focusin', event => say(event.target));
+  wall.addEventListener('focusout', () => say(null));
+  wall.querySelector('.wall-main').addEventListener('scroll', () => say(null), { passive: true });
+  $('wallSearch').addEventListener('input', renderWallList);
+  wall.addEventListener('click', event => {
+    const filter = event.target.closest('[data-item-filter]');
+    if (filter) {
+      toggleItemFilter(filter);
+      renderWallList();
+      $('wallFilters').querySelector(`[data-item-filter="${filter.dataset.itemFilter}"][data-value="${filter.dataset.value}"]`).focus();
+      return;
+    }
+    const kind = event.target.closest('[data-shelf-kind]'), shelf = event.target.closest('[data-shelf]');
+    if (kind || shelf) {
+      if (kind) toggleKind(kind.dataset.shelfKind);
+      else markArtifact(shelf.dataset.shelf, !blacklistedArtifacts().has(shelf.dataset.shelf));
+      renderWallShelf();
+      const again = kind ? `[data-shelf-kind="${kind.dataset.shelfKind}"]` : `[data-shelf="${CSS.escape(shelf.dataset.shelf)}"]`;
+      $('wallShelf').querySelector(again).focus();
+      return;
+    }
+    const item = event.target.closest('[data-item]');
+    if (item) chooseItem(item.dataset.item);
+  });
+  // The wall is one stop of the Tab key; the arrows walk it, Enter from the search takes the first.
+  wall.addEventListener('keydown', event => {
+    const search = event.target === $('wallSearch'), from = event.target.closest('#wallList .wall-item');
+    if (!search && !from) return;
+    const items = [...$('wallList').querySelectorAll('.wall-item')];
+    let to = null;
+    if (search) {
+      if (event.key === 'Enter' && items[0]) { event.preventDefault(); chooseItem(items[0].dataset.item); return; }
+      if (event.key === 'ArrowDown') to = items[0];
+    } else {
+      const at = items.indexOf(from), box = from.getBoundingClientRect();
+      if (event.key === 'ArrowRight') to = items[at + 1];
+      if (event.key === 'ArrowLeft') to = items[at - 1];
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        const down = event.key === 'ArrowDown';
+        let line = null;
+        for (let index = at + (down ? 1 : -1); items[index]; index += down ? 1 : -1) {
+          const other = items[index].getBoundingClientRect();
+          if (Math.abs(other.top - box.top) < 4) continue;
+          if (line !== null && Math.abs(other.top - line) > 4) break;
+          line = other.top;
+          if (!to || Math.abs(other.left - box.left) < Math.abs(to.getBoundingClientRect().left - box.left)) to = items[index];
+        }
+        if (!to && !down) to = $('wallSearch');
+      }
+      if (!/^Arrow/.test(event.key)) return;
+    }
+    if (!to) return;
+    event.preventDefault();
+    if (from) from.tabIndex = -1;
+    if (to !== $('wallSearch')) to.tabIndex = 0;
+    to.focus();
+    to.scrollIntoView({ block: 'nearest' });
+  });
 }
 
 /* ------------------------------------------------------------------ *
@@ -3474,7 +3669,12 @@ function bind() {
     if (event.key === 'Tab') trapPickerTab(event);
   });
 
-  $('itemEmpty').addEventListener('click', openItemPicker);
+  $('rarityKeys').addEventListener('click', event => {
+    const key = event.target.closest('[data-rarity]');
+    if (!key) return;
+    $('rarity').value = key.dataset.rarity;
+    onFieldChange($('rarity'));
+  });
   $('itemCard').addEventListener('click', event => {
     if (event.target.closest('#changeItem')) { openItemPicker(); return; }
     if (event.target.closest('#clearItem')) clearItem();
@@ -4034,10 +4234,12 @@ let setupGear = null;
  */
 function fillSetupGear() {
   if (!setupGear) return;
+  if (wall && !wall.hidden) renderWallMine();
   const one = Roster.store().linkedTo('enchant', state.activeTab);
   // Only what the calculator can enchant: an item its list does not hold would open on an empty card.
   const names = one ? Roster.HANDS.map(hand => one.gear && one.gear[hand]).filter(name => name && resolveItem(name)) : [];
-  setupGear.hidden = !names.length;
+  // The wall shows the same four, larger.
+  setupGear.hidden = !names.length || Boolean(wall && !wall.hidden);
   setupGear.innerHTML = names.length ? '<span class="roster-gear-say">Its gear</span>' + names.map(name =>
     `<button type="button" class="roster-gear-item" data-gear="${html(name)}" title="${html('Enchant ' + name)}" aria-label="${html('Enchant ' + name)}">`
     + (itemArt(name, null, 22, 'roster-gear-art') || html(name.slice(0, 2))) + '</button>').join('') : '';
@@ -4129,9 +4331,8 @@ function addTab() {
   clearResults();
   refresh();
   persistTabs();
-  // The field itself is hidden; the button that opens the catalogue is what a keyboard lands on.
-  const choose = $('itemEmpty');
-  if (choose && !choose.hidden) choose.focus();
+  // A new setup starts on the search over the items.
+  if (wall && !wall.hidden) $('wallSearch').focus();
 }
 
 function closeTab(id) {
@@ -4374,7 +4575,7 @@ function chooseItem(name) {
   // What asked for the item is gone from the page: the next question takes the focus.
   setTimeout(() => {
     if (document.activeElement && document.activeElement !== document.body) return;
-    const next = $('raritySection').querySelector('button, select');
+    const next = $('rarityKeys').querySelector('button');
     if (isFocusable(next)) next.focus();
   }, 0);
 }
@@ -5047,7 +5248,6 @@ async function load() {
     initVoucher();
     if (document.body.dataset.page === 'enchant') await ensureItemArt();
     renderModifiedDate();
-    $('itemEmptyCount').textContent = `Search ${RealmI18n.number(knownItemNames().length)} items — the slot, dust and base come with it`;
     initStarfield();
     renderOfflineOffer();
     state.ready = true;

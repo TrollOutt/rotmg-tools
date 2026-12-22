@@ -336,9 +336,6 @@ html[data-ui-theme="slate"] #pagePets :is(.pet.on, .pf-tile.is-on) {
 }
 html[data-ui-theme="slate"] :is(.ixb-row, .ixb-fam, .picker-row):hover { background: var(--b-raised); }
 html[data-ui-theme="slate"] .ixb-cell { background: var(--b-raised); border-radius: 8px; }
-html[data-ui-theme="slate"] .item-empty { border: 1px dashed var(--b-line-2); border-radius: 10px; background: transparent; }
-html[data-ui-theme="slate"] .item-empty:hover { background: var(--b-raised); border-color: var(--muted); }
-html[data-ui-theme="slate"] .item-empty-icon { background: var(--b-raised); color: var(--muted); border-radius: 10px; }
 html[data-ui-theme="slate"] .item-art { background: var(--b-panel); border: 0; border-radius: 10px; }
 
 

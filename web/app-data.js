@@ -212,7 +212,9 @@ var AppData = (function () {
     }
     return { resolveItem, knownItemNames, handoverEnchantName, handoverSetup, itemKind };
   }
-  return { createItemResolver, itemMatches };
+  /* Every family heading, in the order a list of items follows. */
+  const familyOrder = Object.keys(FAMILIES).flatMap(type => [...Object.values(FAMILIES[type] || {}), UNSORTED[type] || '']);
+  return { createItemResolver, itemMatches, familyOrder };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = AppData;
