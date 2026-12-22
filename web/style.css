@@ -6186,11 +6186,14 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
   .tc-gear-card .tc-slot:nth-child(odd) { border-left: 0; padding-left: 0; }
   .tc-gear-card .tc-slot:nth-child(even) { padding-right: 0; }
   .tc-gear-card .tc-slot:nth-child(n + 3) { border-top: 1px solid var(--line); padding-top: 12px; }
+  .tc-gear-card .tc-slot.is-held:nth-child(odd)::before { left: -7px; }
+  .tc-gear-card .tc-slot.is-held:nth-child(even)::before { right: -7px; }
 }
 @container (max-width: 419px) {
   .tc-gear-card .tc-gear { grid-template-columns: minmax(0, 1fr); }
   .tc-gear-card .tc-slot { border-left: 0 !important; padding-left: 0; padding-right: 0; }
   .tc-gear-card .tc-slot + .tc-slot { border-top: 1px solid var(--line); padding-top: 12px; }
+  .tc-gear-card .tc-slot.is-held:nth-child(n)::before { left: -7px; right: -7px; }
 }
 
 /* The fight's own header says a sentence and has two buttons; on a narrow
