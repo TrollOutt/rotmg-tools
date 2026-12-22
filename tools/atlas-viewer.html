@@ -7577,7 +7577,7 @@ function kitRow(slot, piece, icon) {
     + '<span><b>' + quoted(piece.name) + '</b>' + (says.length ? '<em>' + says.join(' · ') + '</em>' : '') + '</span>';
   return indexButton(piece.name, ['item'], 'kit-row', inner) || '<div class="kit-row">' + inner + '</div>';
 }
-const SLOTS = [['weapon', 'weapon', 'weapon.png'], ['ability', 'ability', 'ability.png'], ['armour', 'armour', 'armor.png'], ['ring', 'ring', 'ring.png']];
+const SLOTS = [['weapon', 'weapon', 'weapon.png'], ['ability', 'ability', 'ability.png'], ['armor', 'armour', 'armor.png'], ['ring', 'ring', 'ring.png']];
 /* What only changes when they go up a level or put something else on. */
 const folkIs = one => [one.level, ...SLOTS.map(([, key]) => (one.kind[key] ? one.kind[key].name : ''))].join('|');
 let sheetIs = '';
