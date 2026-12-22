@@ -866,7 +866,7 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
 
   function distanceControl() {
     return '<div class="tc-goal-row"><label for="tcDistance">Range</label>'
-      + '<div class="tc-distance"><output id="tcDistanceValue" for="tcDistance" aria-live="off">' + esc(distanceText(0)) + '</output>'
+      + '<div class="tc-distance"><div id="tcReach" class="tc-reach" aria-hidden="true"></div><output id="tcDistanceValue" for="tcDistance" aria-live="off">' + esc(distanceText(0)) + '</output>'
       + '<input id="tcDistance" type="range" min="0" max="10" step="0.5" value="0"'
       + ' aria-valuenow="0" aria-valuetext="' + esc(distanceText(0)) + '">'
       + '<div class="tc-distance-labels" aria-hidden="true">' + [0, 5, 10].map(distance =>
@@ -881,6 +881,21 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     slider.setAttribute('aria-valuetext', distanceText(distance));
     slider.style.setProperty('--distance-progress', (distance * 10) + '%');
     el('tcDistanceValue').textContent = distanceText(distance);
+  }
+
+  /*
+   * The damage at each distance the slider can stand at, over the slider: the
+   * tile where a build stops reaching is there to be seen before it is met.
+   */
+  function drawReach() {
+    const box = el('tcReach');
+    if (!box) return;
+    const at = [];
+    for (let d = 0; d <= 10; d++) at.push((numbersFor({ ...build, range: d }, build.against) || { chosen: 0 }).chosen || 0);
+    const most = Math.max(...at, 1), here = Math.round(distanceOf(build));
+    box.innerHTML = at.map((value, d) => '<button type="button" tabindex="-1" data-reach="' + d + '" class="'
+      + (d === here ? 'is-on' : '') + (value > 0 ? '' : ' is-out') + '" style="--h:' + (value / most).toFixed(3) + '" title="'
+      + esc(distanceText(d) + ' · ' + commas(value)) + '"><i></i></button>').join('');
   }
 
   // A native range emits input while dragging. Repeated events inside the same
@@ -3127,84 +3142,105 @@ const TINT = {
    * heavy one barely notices. Two builds level on a bare target can be
    * ten to one on an armoured one, and no single number shows that.
    */
+  // Told apart on this page's dark cards by every eye, in this order; a tab keeps its own.
+  const TAB_TINTS = ['#338ced', '#e76624', '#00a888', '#d28e05'];
+  const GRAPH_MOST = 100, GRAPH_STEP = 2;
+  /* Another build measured the way the one on screen is: the same target, distance, damage and effects. */
+  const measuredLike = other => ({ ...other, boss: build.boss, against: build.against, range: build.range,
+    damage: build.damage, using: build.using, assume: build.assume });
+  let graphed = { key: '' }, graphWatch = null;
   function drawGraph() {
-    const canvas = el('tcGraph');
-    if (!canvas) return;
-    const wide = canvas.clientWidth || 520;
-    const tall = canvas.clientHeight || 220;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(wide * dpr);
-    canvas.height = Math.round(tall * dpr);
-    const pen = canvas.getContext('2d');
-    pen.setTransform(dpr, 0, 0, dpr, 0, 0);
-    pen.clearRect(0, 0, wide, tall);
-
-    const MOST = 100;
-    const lines = [
-      { say: 'weapon', tint: '#e0a13a', of: n => n.gun.dps },
-      { say: 'ability', tint: '#6f9fd8', of: n => n.spell.dps },
-      { say: 'all together', tint: '#8fd08a', of: n => n.parts.all.low }
-    ];
-    const points = [];
-    let ceiling = 1;
-    for (let def = 0; def <= MOST; def++) {
-      const n = numbersFor(build, def);
-      points.push(n);
-      ceiling = Math.max(ceiling, n.total, n.parts.all.low, n.spell.dps);
+    const box = el('tcGraph');
+    if (!box) return;
+    if (!graphWatch && typeof ResizeObserver !== 'undefined') {
+      graphWatch = new ResizeObserver(() => { if (build && data && box.clientWidth !== graphed.wide) drawGraph(); });
+      graphWatch.observe(box);
     }
-    const pad = { l: 52, r: 10, t: 12, b: 26 };
-    const x = def => pad.l + (def / MOST) * (wide - pad.l - pad.r);
-    const y = v => tall - pad.b - (v / ceiling) * (tall - pad.t - pad.b);
-
-    pen.strokeStyle = 'rgba(255,255,255,.09)';
-    pen.fillStyle = 'rgba(255,255,255,.45)';
-    pen.font = '11px ui-monospace, monospace';
-    pen.lineWidth = 1;
-    for (let i = 0; i <= 4; i++) {
-      const v = ceiling * i / 4;
-      pen.beginPath();
-      pen.moveTo(pad.l, y(v));
-      pen.lineTo(wide - pad.r, y(v));
-      pen.stroke();
-      pen.fillText(commas(v), 4, y(v) + 4);
+    const wide = box.clientWidth, tall = 128;
+    if (!wide) return;
+    // The build on screen and up to three more, in the order of the tabs.
+    const picked = tabs.map((one, i) => i).filter(i => i !== onTab).slice(0, TAB_TINTS.length - 1).concat(onTab).sort((a, b) => a - b);
+    const shown = picked.map((i, place) => ({ i, name: tabs[i].name, on: i === onTab,
+      tint: TAB_TINTS[place], state: i === onTab ? build : measuredLike(tabs[i]) }));
+    const key = wide + JSON.stringify(shown.map(one => [one.name, one.on, readAs(one.state), one.state.assume]));
+    if (key === graphed.key) return;
+    let most = 0;
+    for (const one of shown) {
+      one.at = [];
+      for (let def = 0; def <= GRAPH_MOST; def += GRAPH_STEP) one.at.push((numbersFor(one.state, def) || { chosen: 0 }).chosen || 0);
+      most = Math.max(most, ...one.at);
     }
-    for (let def = 0; def <= MOST; def += 20) {
-      pen.fillText(String(def), x(def) - 6, tall - 8);
+    graphed = { key, wide, shown };
+    const pad = { l: 34, r: 8, t: 18, b: 17 };
+    const x = def => pad.l + def / GRAPH_MOST * (wide - pad.l - pad.r);
+    // A round step that leaves two to four lines under the highest figure.
+    const rough = most / 4, ten = Math.pow(10, Math.floor(Math.log10(rough || 1)));
+    const rung = [1, 2, 2.5, 5, 10].map(k => k * ten).find(step => step >= rough) || ten;
+    const top = Math.max(most * 1.04, 1);
+    const y = v => tall - pad.b - v / top * (tall - pad.t - pad.b);
+    const short = v => (v >= 1000 ? RealmI18n.number(round(v / 1000)) + 'k' : RealmI18n.number(round(v)));
+    const label = '<figcaption><span>' + esc((DAMAGE_SAYS[build.damage] || DAMAGE_SAYS.weapon).replace(/^./, c => c.toUpperCase()))
+      + ' by target ' + tintStats('DEF') + '</span>'
+      + (shown.length > 1 ? '<span class="tc-graph-key">' + shown.map(one => '<span class="' + (one.on ? 'is-on' : '') + '" title="' + esc(one.name)
+        + '"><i style="background:' + one.tint + '"></i>' + esc(one.name) + '</span>').join('') + '</span>' : '') + '</figcaption>';
+    if (!(most > 0)) {
+      box.innerHTML = label + '<p class="tc-graph-none">Nothing reaches at ' + esc(distanceText(distanceOf(build))) + '</p>';
+      return;
     }
-    pen.fillStyle = 'rgba(255,255,255,.35)';
-    pen.fillText('enemy armour', wide - pad.r - 82, tall - 8);
-
-    for (const line of lines) {
-      pen.strokeStyle = line.tint;
-      pen.lineWidth = 2;
-      pen.beginPath();
-      points.forEach((n, def) => {
-        const at = y(line.of(n));
-        if (def === 0) pen.moveTo(x(def), at); else pen.lineTo(x(def), at);
-      });
-      pen.stroke();
+    const boss = data.byBoss[build.boss], mark = boss ? Math.min(GRAPH_MOST, boss.def) : null;
+    let grid = '';
+    for (let v = 0; v <= top; v += rung) {
+      grid += '<line class="tc-graph-grid" x1="' + pad.l + '" x2="' + (wide - pad.r) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>'
+        + '<text x="' + (pad.l - 5) + '" y="' + (y(v) + 3.5).toFixed(1) + '" text-anchor="end">' + short(v) + '</text>';
     }
-
-    // Where the target being aimed at sits on it.
-    const boss = data.byBoss[build.boss];
-    for (const mark of [{ at: build.against, say: 'chosen', tint: 'rgba(255,255,255,.5)' },
-      boss ? { at: Math.min(MOST, boss.def), say: boss.name, tint: 'rgba(224,161,58,.55)' } : null]) {
-      if (!mark) continue;
-      pen.strokeStyle = mark.tint;
-      pen.lineWidth = 1;
-      pen.setLineDash([3, 3]);
-      pen.beginPath();
-      pen.moveTo(x(mark.at), pad.t);
-      pen.lineTo(x(mark.at), tall - pad.b);
-      pen.stroke();
-      pen.setLineDash([]);
+    for (let def = 0; def <= GRAPH_MOST; def += 25) {
+      grid += '<text x="' + x(def).toFixed(1) + '" y="' + (tall - 4) + '" text-anchor="' + (def === GRAPH_MOST ? 'end' : 'middle') + '">' + def + '</text>';
     }
-
-    const key = el('tcKey');
-    if (key) {
-      key.innerHTML = lines.map(line => '<span><i style="background:' + line.tint
-        + '"></i>' + line.say + '</span>').join('');
-    }
+    // The one on screen is drawn last, over the others.
+    const order = shown.slice().sort((a, b) => a.on - b.on);
+    box.innerHTML = label + '<svg width="' + wide + '" height="' + tall + '" viewBox="0 0 ' + wide + ' ' + tall + '" role="img" tabindex="0">'
+      + grid
+      + (mark === null ? '' : '<line class="tc-graph-mark" x1="' + x(mark).toFixed(1) + '" x2="' + x(mark).toFixed(1) + '" y1="' + (pad.t - 4) + '" y2="' + (tall - pad.b) + '"/>'
+        + '<text class="tc-graph-foe" x="' + (x(mark) + (mark > 55 ? -4 : 4)).toFixed(1) + '" y="' + (pad.t - 6) + '" text-anchor="' + (mark > 55 ? 'end' : 'start') + '">'
+        + esc(boss.name) + '</text>')
+      + order.map(one => '<polyline class="' + (one.on ? 'is-on' : '') + '" stroke="' + one.tint + '" points="'
+        + one.at.map((v, i) => x(i * GRAPH_STEP).toFixed(1) + ',' + y(v).toFixed(1)).join(' ') + '"/>').join('')
+      + '<g class="tc-graph-at"></g></svg><div class="tc-graph-tip" hidden></div>';
+    const svg = box.querySelector('svg'), dots = box.querySelector('.tc-graph-at'), tip = box.querySelector('.tc-graph-tip');
+    const point = def => {
+      const i = Math.round(def / GRAPH_STEP);
+      return { def: i * GRAPH_STEP, rows: shown.map(one => ({ ...one, value: one.at[i] })) };
+    };
+    const put = (def, tell) => {
+      const { def: d, rows } = point(def);
+      dots.innerHTML = (tell ? '<line class="tc-graph-cross" x1="' + x(d) + '" x2="' + x(d) + '" y1="' + pad.t + '" y2="' + (tall - pad.b) + '"/>' : '')
+        + rows.map(row => '<circle cx="' + x(d).toFixed(1) + '" cy="' + y(row.value).toFixed(1) + '" r="4" fill="' + row.tint + '"/>').join('');
+      tip.hidden = !tell;
+      svg.setAttribute('aria-label', d + ' DEF: ' + rows.map(row => row.name + ' ' + commas(row.value)).join(', '));
+      if (!tell) return;
+      tip.innerHTML = '<b>' + d + ' ' + tintStats('DEF') + '</b>' + rows.slice().sort((a, b) => b.value - a.value).map(row =>
+        '<span><i style="background:' + row.tint + '"></i><u>' + (rows.length > 1 ? esc(row.name) : 'a second') + '</u><b>' + commas(row.value) + '</b></span>').join('');
+      const room = tip.offsetWidth;
+      tip.style.left = Math.max(0, Math.min(wide - room, x(d) > wide / 2 ? x(d) - room - 10 : x(d) + 10)) + 'px';
+    };
+    let on = mark === null ? 50 : mark;
+    const rest = () => { if (mark === null) { dots.innerHTML = ''; tip.hidden = true; } else put(mark, false); };
+    rest();
+    svg.addEventListener('pointermove', event => {
+      const spot = svg.getBoundingClientRect();
+      on = Math.max(0, Math.min(GRAPH_MOST, (event.clientX - spot.left - pad.l) / (wide - pad.l - pad.r) * GRAPH_MOST));
+      put(on, true);
+    });
+    svg.addEventListener('pointerleave', rest);
+    svg.addEventListener('focus', () => { if (svg.matches(':focus-visible')) put(on, true); });
+    svg.addEventListener('blur', rest);
+    svg.addEventListener('keydown', event => {
+      const by = { ArrowRight: GRAPH_STEP, ArrowLeft: -GRAPH_STEP, PageUp: 20, PageDown: -20 }[event.key];
+      if (!by) return;
+      event.preventDefault();
+      on = Math.max(0, Math.min(GRAPH_MOST, Math.round(on / GRAPH_STEP) * GRAPH_STEP + by));
+      put(on, true);
+    });
   }
 
   /* ---------------- the duel ---------------- */
@@ -4934,6 +4970,8 @@ const TINT = {
     drawTakeAll();
     drawAlternatives();
     drawNext();
+    drawReach();
+    drawGraph();
     resetDuel();
     drawDuel();
   }
@@ -5392,6 +5430,8 @@ const TINT = {
 
     wireDistance(el('tcGoals'), () => { keep(); paint(); });
     el('tcGoals').addEventListener('click', event => {
+      const reach = event.target.closest('[data-reach]');
+      if (reach) { build.range = normaliseDistance(Number(reach.dataset.reach)); keep(); paint(); return; }
       const damage = event.target.closest('[data-damage]');
       if (damage) { build.damage = damage.dataset.damage; keep(); paint(); return; }
       const pick = event.target.closest('[data-goal]');

@@ -3594,9 +3594,45 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
 #pageTheory .tc-fight .tc-facts .figure > small { font-size: calc(var(--tc-text) - 1px); }
 .tc-facts .figure.is-loud > b { color: var(--accent); }
 
-.tc-graph { width: 100%; height: 200px; display: block; }
-#tcKey { display: inline-flex; gap: 11px; }
-#tcKey i { display: inline-block; width: 10px; height: 2px; margin-right: 4px; vertical-align: middle; }
+/*
+ * The same damage against every armour, beside the figures it explains: many
+ * small shots fall apart on armour and one heavy one barely notices.
+ */
+.tc-fight-read { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 18px; margin-top: 13px; border-top: 1px solid var(--line); }
+.tc-fight-read > .tc-facts { margin-top: 0; border-top: 0; }
+.tc-graph { position: relative; min-width: 0; margin: 0; padding-top: 11px; }
+@container (min-width: 470px) {
+  .tc-fight-read { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+  /* Every figure asked for: they take the width, the curve goes under them. */
+  .tc-fight-read:has(.tc-more[open]) { grid-template-columns: minmax(0, 1fr); }
+}
+.tc-graph figcaption {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 2px 12px; flex-wrap: wrap;
+  font-size: calc(var(--tc-text) - 1.5px); color: var(--muted);
+}
+.tc-graph-key { display: inline-flex; flex-wrap: wrap; gap: 0 10px; min-width: 0; color: var(--dim); }
+.tc-graph-key > span { max-width: 11em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-graph-key > .is-on { color: var(--text); }
+.tc-graph-key i, .tc-graph-tip i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+.tc-graph svg { display: block; max-width: 100%; cursor: crosshair; border-radius: var(--radius-sm); touch-action: pan-y; }
+.tc-graph svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tc-graph text { fill: var(--dim); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.tc-graph text.tc-graph-foe { fill: var(--muted); }
+.tc-graph-grid { stroke: rgb(var(--hi-rgb) / .08); }
+.tc-graph-mark { stroke: rgba(224, 161, 58, .7); stroke-dasharray: 3 3; }
+.tc-graph-cross { stroke: rgb(var(--hi-rgb) / .35); }
+.tc-graph polyline { fill: none; stroke-width: 1.75; stroke-linejoin: round; opacity: .75; }
+.tc-graph polyline.is-on { stroke-width: 2.5; opacity: 1; }
+.tc-graph circle { stroke: var(--panel); stroke-width: 2; }
+.tc-graph-tip {
+  position: absolute; bottom: 24px; z-index: 2; display: grid; gap: 2px; max-width: 220px; padding: 6px 9px; pointer-events: none;
+  font-size: calc(var(--tc-text) - 1.5px); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.tc-graph-tip[hidden] { display: none; }
+.tc-graph-tip > span { display: flex; align-items: center; white-space: nowrap; min-width: 0; }
+.tc-graph-tip u { flex: 1 1 auto; text-decoration: none; color: var(--muted); overflow: hidden; text-overflow: ellipsis; margin-right: 10px; }
+.tc-graph-tip > span b { font-variant-numeric: tabular-nums; }
+.tc-graph-none { margin: 0; height: 128px; display: grid; place-items: center; color: var(--dim); font-size: calc(var(--tc-text) - 1px); }
 .tc-slide { display: flex; align-items: center; gap: 9px; font-size: 11.5px; color: var(--dim); margin-top: 6px; }
 .tc-slide input[type="range"] { flex: 1; }
 .tc-slide b { color: var(--text); min-width: 9ch; font-variant-numeric: tabular-nums; }
@@ -6153,10 +6189,20 @@ button.tc-loot-place:hover, button.tc-loot-place:focus-visible { border-color: v
    the end of the track, rather than floating above its right-hand end. */
 .tc-distance {
   display: grid; grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "bar value" "ticks ."; align-items: center; column-gap: 14px;
+  grid-template-areas: "reach ." "bar value" "ticks ."; align-items: center; column-gap: 14px;
   width: min(100%, 460px); min-width: 0;
 }
 .tc-distance input { grid-area: bar; }
+/* A bar over each tile, its middle where the slider's button stands for it. */
+.tc-reach {
+  --thumb: 20px; grid-area: reach; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); height: 30px;
+  width: calc((100% - var(--thumb)) * 1.1); margin: 2px 0 -6px calc(var(--thumb) / 2 - (100% - var(--thumb)) * .05);
+}
+.tc-reach > button { display: flex; align-items: flex-end; height: 100%; padding: 0 2px; margin: 0; background: none; border: 0; cursor: pointer; }
+.tc-reach i { flex: 1; height: max(2px, calc(100% * var(--h))); background: rgb(var(--hi-rgb) / .2); border-radius: 2px 2px 0 0; }
+.tc-reach > button:hover i { background: rgb(var(--hi-rgb) / .42); }
+.tc-reach > .is-on i { background: var(--accent); }
+.tc-reach > .is-out i { background: var(--bad); opacity: .55; }
 .tc-distance-labels { grid-area: ticks; padding: 0 4px; }
 .tc-distance output { grid-area: value; min-width: 5.2em; color: var(--text); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .tc-distance input {
