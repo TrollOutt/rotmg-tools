@@ -448,6 +448,37 @@ var WhatsNew = (function () {
   const upd = () => updates[uAt];
   const page = () => pages[at];
 
+  /*
+   * Where you are, kept in the address: which update, which of its pages, which
+   * story of its Summary. #news alone is the latest update's overview, whatever
+   * that update is; anything else names its update by its date, so a link still
+   * opens there once another update has come.
+   */
+  const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const partsOf = u => u.archived ? parts() : (notesOf(u) || {}).parts || [];
+  function address() {
+    const u = upd(), p = page(), q = [];
+    const told = p === 'summary' && story > 0 && partsOf(u)[story];
+    if (p !== 'overview') q.push('p=' + p);
+    if (told) q.push('s=' + slug(told.title));
+    if (u && u.from && (q.length || uAt > 0)) q.unshift('u=' + u.from);
+    return '#news' + (q.length ? '?' + q.join('&') : '');
+  }
+  function readAddress() {
+    const hash = typeof location === 'undefined' ? '' : String(location.hash || ''), cut = hash.indexOf('?');
+    const p = new URLSearchParams(cut < 0 ? '' : hash.slice(cut + 1));
+    return { u: p.get('u') || '', p: p.get('p') || '', s: p.get('s') || '' };
+  }
+  const atNews = () => typeof location !== 'undefined' && /^#\/?news(?:\?|$)/.test(location.hash);
+  /* Another update is a step Back can undo; turning the pages of one is not. */
+  function writeAddress(step) {
+    if (typeof history === 'undefined' || typeof location === 'undefined' || !atNews()) return;
+    const to = address();
+    if (location.hash === to) return;
+    const url = location.pathname + location.search + to;
+    if (step) history.pushState(null, '', url); else history.replaceState(null, '', url);
+  }
+
   /* ---------------- the updates: one per Crucible, newest first ---------------- */
   const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const ymd = iso => { const [y, m, d] = iso.split('-').map(Number); return { y, m, d }; };
@@ -513,7 +544,7 @@ var WhatsNew = (function () {
   function headerDraw() {
     const u = upd(), notes = notesOf(u) || {};
     const h1 = $('newsTitle'), sub = $('newsHead'), sel = $('newsUpd');
-    if (h1) h1.innerHTML = '<a class="title" href="#news" data-at="0">' + esc(titleOf(u)) + '</a>';
+    if (h1) h1.innerHTML = '<a class="title" href="' + esc(uAt > 0 ? '#news?u=' + u.from : '#news') + '" data-at="0">' + esc(titleOf(u)) + '</a>';
     if (sub) sub.innerHTML = notesOf(u) ? esc(notes.subtitle || '') + ' <span class="wn-dim">· ' + esc(notes.date || '') + '</span>' : esc(fmt(u.from, u.to));
     if (sel) {
       sel.hidden = updates.length < 2;
@@ -842,27 +873,39 @@ var WhatsNew = (function () {
     if (field >= 0) { const f = $('newsFind'); if (f) { f.focus(); f.setSelectionRange(field, field); } }
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(fitMosaic);
   }
-  const go = k => { at = Math.max(0, Math.min(pages.length - 1, k)); why = 'all'; q = ''; sort = null; open = new Set(); pinned = null; fresh = true; draw(false); };
-  /* Another update: the same page when it has one, else the overview. */
+  const turn = k => { at = Math.max(0, Math.min(pages.length - 1, k)); why = 'all'; q = ''; sort = null; open = new Set(); pinned = null; fresh = true; draw(false); };
+  const go = k => { turn(k); writeAddress(false); };
+  /*
+   * Shows update i, then calls `then`. The latest update, and a frozen one
+   * already read, switch at once; another is read first. One that cannot be
+   * read (offline, a file that did not come) leaves the update shown as it is,
+   * rather than show the latest one under its name.
+   */
   let picking = 0;
+  function reach(i, then) {
+    const u = updates[i], mine = ++picking;
+    const done = doc => { if (drawerEl() && !drawerEl().hidden) shutCard(); switchTo(u, doc); uAt = i; pages = pagesFor(u); menuOpen = false; story = 0; skinAt = 0; stageOn = false; then(); };
+    if (!wanted(u) || frozen.has(u.from)) { done(frozen.get(u.from) || null); return null; }
+    return frozenOf(u.from).then(doc => {
+      if (mine !== picking) return;          // another update was asked for while this one was read
+      if (!doc) { menuOpen = false; draw(true); return; }
+      done(doc);
+    });
+  }
+  /* Another update: the same page when it has one, else the overview. */
   const pick = i => {
     const here = page();
-    const done = () => {
-      uAt = i; pages = pagesFor(upd()); menuOpen = false; story = 0;
-      go(Math.max(0, pages.indexOf(here)));
-    };
-    // The latest update, and a frozen one already read, switch at once; another is read first.
-    const u = updates[i];
-    if (!wanted(u) || frozen.has(u.from)) { picking++; switchTo(u, frozen.get(u.from) || null); done(); return null; }
-    const mine = ++picking;
-    return frozenOf(u.from).then(doc => {
-      if (mine !== picking) return;          // another update was picked while this one was read
-      // Unread (offline, a file that did not come): stay on the update shown,
-      // rather than show the latest one under this one's name.
-      if (!doc) { menuOpen = false; draw(true); return; }
-      switchTo(u, doc); done();
-    });
+    return reach(i, () => { turn(pages.indexOf(here)); writeAddress(true); });
   };
+  /* What the address asks for: a link followed, Back, or the page opened there. */
+  function follow() {
+    const want = readAddress(), i = updates.findIndex(u => want.u && u.from === want.u);
+    return reach(Math.max(0, i), () => {
+      const p = pages.indexOf(want.p);
+      if (want.p === 'summary') story = Math.max(0, partsOf(upd()).findIndex(x => slug(x.title) === want.s));
+      turn(p);
+    });
+  }
   /* The document an update is told from: the latest one, or its frozen copy, read once. */
   async function frozenOf(date) {
     if (frozen.has(date)) return frozen.get(date);
@@ -1040,7 +1083,7 @@ var WhatsNew = (function () {
     if (el.dataset.at !== undefined) { e.preventDefault(); return go(+el.dataset.at); }
     if (el.dataset.page) return go(pages.indexOf(el.dataset.page));
     if (el.dataset.step) return go(at + +el.dataset.step);
-    if (el.dataset.story !== undefined) { story = +el.dataset.story; skinAt = 0; stageOn = false; pinned = null; draw(true); return; }
+    if (el.dataset.story !== undefined) { story = +el.dataset.story; skinAt = 0; stageOn = false; pinned = null; draw(true); writeAddress(false); return; }
     if (el.dataset.why) { why = el.dataset.why; draw(false); return; }
     if (el.dataset.sort) {
       const k = el.dataset.sort;
@@ -1119,6 +1162,7 @@ var WhatsNew = (function () {
       if (event.key === 'Home') go(0);
       if (event.key === 'End') go(pages.length - 1);
     });
+    if (typeof window !== 'undefined') window.addEventListener('hashchange', () => { if (data && atNews() && location.hash !== address()) follow(); });
   }
 
   /* ---------------- starting ---------------- */
@@ -1141,7 +1185,9 @@ var WhatsNew = (function () {
     build();
     groups = GROUPS.filter(([g]) => inGroup(g).length);
     setUpdates();
-    draw(false);
+    await follow();
+    // The update the address names could not be read: the latest is shown instead.
+    if (!app.innerHTML) draw(false);
     bind();
   }
 
