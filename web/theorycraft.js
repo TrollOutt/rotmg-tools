@@ -5737,7 +5737,8 @@ const TINT = {
          * the enchantment, so an exclusive one keeps its item by itself.
          */
         const back = holdFocus();
-        keep(); drawSlots(); drawSearch(); drawNext();
+        // What a search found was found under other padlocks: its row leaves, rather than staying with buttons that do nothing.
+        keep(); drawSlots(); drawAlternatives(); drawSearch(); drawNext();
         back();
       }
     });
