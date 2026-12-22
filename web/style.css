@@ -8467,3 +8467,10 @@ body[data-home="cards"] #pageHome .home-head { padding-top: calc(var(--corner-h,
 :is(#pageEnchant, #pageTheory, #pageFame, #pageIndex, #pageCharacters) :is(input:not([type="range"], [type="checkbox"], [type="radio"]), select, textarea):focus-visible {
   outline: 2px solid rgb(var(--s-hi)) !important; outline-offset: 1px;
 }
+
+/* Under a thumb, Theory's small buttons are as tall as a line of its text is not. */
+@media (max-width: 600px) {
+  #pageTheory .tc-gear-card :is(.tc-slot-ban, .tc-hold.tc-lock) { width: 30px; height: 30px; }
+  #pageTheory .tc-index-open, #pageTheory .tc-search-filter, #pageTheory .tc-fx { min-height: 30px; }
+  #pageTheory .link-button { padding-block: 7px; }
+}

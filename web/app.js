@@ -3989,7 +3989,7 @@ function persistTabs() {
 }
 
 function loadTabs() {
-  let stored = null, raw;
+  let stored = null, raw = null; // still null when storage itself is refused: nothing was read, so nothing was rejected
   rejectedTabs = null;
   try { raw = localStorage.getItem(TABS_KEY); stored = JSON.parse(raw || 'null'); } catch (error) { stored = null; }
   if (stored && Array.isArray(stored.tabs) && stored.tabs.length) {
