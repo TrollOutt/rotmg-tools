@@ -231,7 +231,7 @@
 .fc2-wave + .fc2-wave { border-top: 1px solid var(--line); }
 .fc2-wave h5 { margin: 0; font-size: .8em; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .fc2-wave > small { color: var(--dim); }
-@media (max-width: 640px) { .fc2-score, .fc2-spawn { grid-template-columns: minmax(0, 1fr); gap: 6px; } .fc2-score:not(.is-axis) { row-gap: 26px; } }
+@media (max-width: 640px) { .fc2-track { margin-top: 18px; } .fc2-score, .fc2-spawn { grid-template-columns: minmax(0, 1fr); gap: 6px; } .fc2-score:not(.is-axis) { row-gap: 26px; } }
 
 /* Set : skin final et pièces */
 .fc2-setskin { display: flex; gap: 14px; align-items: center; }

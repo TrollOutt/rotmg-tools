@@ -489,8 +489,8 @@
       parts.push(community, forgePart);
     }
     /* Ce que la fiche actuelle dit et qu'aucun bloc ci-dessus n'a repris. */
-    const said = /^(slot|tier|soulbound|wearing it|life|armour|unlocks at level|picture|(the )?four pieces give|\d+ pieces|pieces|turns you into|for wearing all four|how often it rolls|goes on|never on|not beside)$/i;
-    const rest = card.factRows.filter(([k]) => !said.test(k) && !/^[a-z]+ \(\d\)$/i.test(k) && !(r.kind === 'class' && /^(life|magic|attack|defence|speed|dexterity|vitality|wisdom)$/i.test(k)));
+    const said = /^(slot|tier|soulbound|wearing it|life|armour|defense|unlocks at level|picture|(the )?four pieces give|\d+ pieces|pieces|turns you into|for wearing all four|how often it rolls|goes on|never on|not beside)$/i;
+    const rest = card.factRows.filter(([k]) => !said.test(k) && !/^[a-z]+ \(\d\)$/i.test(k) && !(r.kind === 'class' && /^(life|magic|mana|attack|defence|defense|speed|dexterity|vitality|wisdom)$/i.test(k)));
     if (rest.length) parts.push(part('Facts', factsDl(rest.map(([k, v]) => [k, esc(v)]))));
     return blockOf(parts, 'fc2-sheet');
   }
@@ -2936,10 +2936,15 @@
       return { eyebrow: [esc(slotSay(r) || (r.use ? 'Consumable' : 'Item'))].concat(t.say ? [t.say] : []), tone: t.cls !== 't' ? t.cls : '', chips: r.sb ? '<span class="pg-chip">Soulbound</span>' : '', figs, parts, keep: [/^Economy|^Links|^Tags|^Other data|^Where to get it|^Effects|^Notes/] };
     },
     enchant(r, root, blocks) {
-      const fits = String(r.fits || '').split(',').filter(Boolean).map(x => x.charAt(0) + x.slice(1).toLowerCase());
+      // It goes on what carries every one of its labels. A label only a few items carry is no word to a player: they are shown instead.
+      const asked = String(r.fits || '').split(',').filter(Boolean);
+      const own = asked.length > 1 ? [...new Map([...D.all.values()].filter(o => o.kind === 'item' && !o.twin && !o.folded && asked.every(x => (o.labels || []).includes(x))).map(o => [o.said || o.name, o])).values()] : [];
+      const say = { UT: 'Untiered', NEO_ALIEN: 'Neo Alien', SUMMONPOWERED: 'Summon-powered gear', AOO: 'Agents of Oryx', HEAVY: 'Heavy armor', LEATHER: 'Leather armor' };
+      const kinds = /^(SWORD|DAGGER|BOW|WAND|STAFF|KATANA|TACHI|FLAIL|LONGBOW|DUALBLADE|MORNINGSTAR|SPELLBLADE|HEAVY|LEATHER|ROBE)$/, kind = asked.some(x => kinds.test(x));
+      const fits = asked.filter(x => say[x] || kinds.test(x) || /^(ABILITY|RING|ALIEN|HYDROFLOW|RETROWINDS)$/.test(x) || (/^(WEAPON|ARMOR)$/.test(x) && !kind)).map(x => say[x] || x.charAt(0) + x.slice(1).toLowerCase());
       const pools = (r.outLinks || []).filter(l => /favoured|pool/i.test(l[0])).map(l => rec(l[1])).filter(Boolean);
       const rare = r.weight >= 1000 ? 'common' : r.weight >= 500 ? 'uncommon' : r.weight >= 100 ? 'rare' : 'very rare';
-      const figs = [figure('Goes on', fits.join(', ') || 'any gear', r.refuses ? 'never on ' + String(r.refuses).toLowerCase().replace(/,/g, ', ') : '')];
+      const figs = [figure('Goes on', fits.join(', ') || 'Any gear', r.refuses ? 'never on ' + String(r.refuses).toLowerCase().replace(/,/g, ', ') : '')];
       if (r.weight) figs.push(figure('Rolls', rare, 'weight ' + n(r.weight) + ' in its pools'));
       if (r.pools) figs.push(figure('Pools', n(r.pools), 'that can roll it'));
       const parts = [sec('What it does', '<p class="pk-big">' + esc(r.about || '').replace(/\r?\n/g, '<br>') + '</p>')];
@@ -2949,6 +2954,7 @@
       if (pools.length) parts.push(sec('Favoured by', '<div class="pg-srcs">' + pools.map(p => srcCard(p.art ? p : Object.assign({}, p, { art: r.art }), 'rolls it more often')).join('') + '</div>'));
       const awaken = linkIds(blocks, /awaken/i).filter(x => x.kind === 'item');
       if (awaken.length) parts.push(sec('Awakens on', tilesOf(awaken)));
+      else if (own.length && own.length < 13) parts.push(sec('Only on', tilesOf(own)));
       return { eyebrow: ['Enchantment'].concat((r.labels || []).includes('UNIQUE') ? ['Unique'] : []), chips: '', figs, parts, quiet: true, keep: [/^Effect|^What it fires|^Links|^Tags/] };
     },
     status(r, root, blocks) {

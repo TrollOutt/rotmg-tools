@@ -5460,7 +5460,7 @@ window.findOnAtlas = findOnAtlas;
  */
 function trainOnAtlas(fight) {
   if (!/^[a-z-]+$/.test(String(fight))) return;
-  openTrainingOverlay(trainingPage() + 'bosses/#' + fight);
+  openTrainingOverlay(trainingPage() + 'bosses/' + characterInHand() + '#' + fight);
   const layer = document.querySelector('.training-overlay');
   if (!layer) return;
   paceAtlas();
@@ -6344,6 +6344,11 @@ function trainingPage() {
   const built = document.querySelector('.training-entry:not([data-from-web])');
   return BUNDLE || built || !/\/web\/(index\.html)?$/.test(location.pathname) ? 'training/' : '../docs/training/';
 }
+/* The character in hand, as every door to the Training Ground brings it. */
+function characterInHand() {
+  const roster = typeof Roster === 'undefined' ? null : Roster.store(), one = roster && (roster.active() || roster.list()[0]);
+  return one ? '?character=' + encodeURIComponent(one.id) : '';
+}
 let homeHeroWired = false;
 function drawHomeHero() {
   if (typeof Roster === 'undefined') return;
@@ -6362,7 +6367,7 @@ function drawHomeHero() {
     : one.stats ? '<span class="home-plate-bar is-hp"><b>HP</b>' + one.stats.hp + '</span><span class="home-plate-bar is-mp"><b>MP</b>' + one.stats.mp + '</span>'
     : '<span class="home-plate-class">' + html(one.klass || 'No class yet') + '</span>';
   const training = document.querySelector('.training-entry');
-  if (training) training.setAttribute('href', trainingPage() + 'bosses/' + (one ? '?character=' + encodeURIComponent(one.id) : ''));
+  if (training) training.setAttribute('href', trainingPage() + 'bosses/' + characterInHand());
 }
 
 /*
@@ -6863,9 +6868,8 @@ function trainingFromHash() {
   let asked = location.hash.slice('#training'.length);
   try { asked = decodeURIComponent(asked); } catch (error) { asked = ''; }
   // An address that names no character brings the one in hand, as every other door does.
-  const roster = typeof Roster === 'undefined' ? null : Roster.store(), one = roster && (roster.active() || roster.list()[0]);
   if (!/^[?#]/.test(asked)) asked = '';
-  if (one && asked[0] !== '?') asked = '?character=' + encodeURIComponent(one.id) + asked;
+  if (asked[0] !== '?') asked = characterInHand() + asked;
   openTrainingOverlay(trainingPage() + 'bosses/' + asked, true);
   return true;
 }
