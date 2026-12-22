@@ -210,7 +210,9 @@
       groups.push({ head: 'Theme', rows: looks.map(([key, say]) => ({ html: '<span class="site-search-art is-letter">◐</span><b>' + say + '</b><small>Theme</small>', run: () => host.UIStyle.set({ theme: key }) })) });
     }
     if (t.length > 1) {
-      const found = names ? names.search(t, 400) : [];
+      // "crown" means the Crowns before a Crowned Penguin: whole words first, the Index's order otherwise.
+      const whole = (/** @type {any} */ r) => { const said = r.name.toLowerCase().split(/[^a-z0-9']+/); return words.every(w => said.includes(w)) ? 0 : 1; };
+      const found = names ? names.search(t, 400).sort((/** @type {any} */ a, /** @type {any} */ b) => whole(a) - whole(b)) : [];
       const open = (/** @type {string} */ id) => { host.location.hash = host.RealmRoutes.indexHash(id); };
       groups.push({ head: 'Index', rows: found.slice(0, 14).map(r => ({ html: face(r) + '<b>' + esc(r.name) + '</b><small>' + esc(r.say) + '</small>', run: () => open(r.id) }))
         .concat(found.length > 14 ? [{ html: '<span class="site-search-art is-letter">⌕</span><b>All ' + (found.length > 399 ? '400+' : found.length) + ' in the Index</b><small>' + esc(term.trim()) + '</small>',
