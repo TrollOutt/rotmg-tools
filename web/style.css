@@ -6022,7 +6022,7 @@ body[data-ring="list"] .ring-copy .d { margin-top: 6px; }
 .tc-gear-card .tc-slot { position: relative; }
 .tc-gear-card .tc-slot.is-held { background: none; box-shadow: none; }
 .tc-gear-card .tc-slot.is-held::before {
-  content: ''; position: absolute; inset: -3px 2px -4px 2px; pointer-events: none;
+  content: ''; position: absolute; inset: -3px 2px -1px 2px; pointer-events: none;
   border: 1px solid var(--accent); border-radius: var(--radius-sm); background: rgba(121, 197, 232, .05);
 }
 .tc-gear-card .tc-slot.is-held:first-child::before { left: -7px; }
