@@ -355,6 +355,7 @@ body.pets-dragging, body.pets-dragging * { user-select: none !important; -webkit
   #pagePets .lc-tree :is(.n0, .n1, .n2, .n3) .slot { max-height: 46px; }
   #pagePets .lc-table .more, #pagePets .lc-table td.win small { display: none; }
   #pagePets .lc-table { font-size: 11.5px; }
+  #pagePets .lc-table td small { white-space: normal; }
   #pagePets .lc-table th { letter-spacing: 0; font-size: 10.5px; }
   #pagePets .lc-table :is(th, td) { padding-left: 4px; padding-right: 4px; }
   #pagePets .lc-table .egg { gap: 6px; }
