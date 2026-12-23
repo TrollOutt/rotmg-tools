@@ -11,9 +11,9 @@
  * Every figure is the game's own drawing (tools/build-winter-sprites.js cuts
  * them into assets/winter). Nothing here stands in the way: both canvases let
  * the pointer through, the scene sleeps off the home page and in a hidden
- * tab, a reader who asks for less motion gets the settled snow and the
- * village standing still, and the "Snow" button in the corner turns it all off
- * for this browser.
+ * tab, and the "Snow" button in the corner turns it all off for this browser.
+ * On or off, nothing between: the system's "less motion" is not read, because
+ * a remote desktop says it for people who never asked.
  *
  * To retire it, remove the two winter-scene tags and the #winterToggle button
  * from index.html, or let SEASON_END pass: the scene then never starts.
@@ -32,27 +32,14 @@
   const SEASON_END = Date.UTC(2027, 1, 2);
   if (Date.now() > SEASON_END) return;
 
-  const OFF_KEY = 'winter-scene-off', MOVE_KEY = 'winter-scene-moves';
+  const OFF_KEY = 'winter-scene-off';
   const toggle = document.getElementById('winterToggle');
-  const reduced = host.matchMedia ? host.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener() {} };
-  /** @param {string} key @returns {boolean} */
-  const kept = key => { try { return host.localStorage.getItem(key) === '1'; } catch (_) { return false; } };
-  /** @param {string} key @param {boolean} value */
-  const keep = (key, value) => { try { if (value) host.localStorage.setItem(key, '1'); else host.localStorage.removeItem(key); } catch (_) {} };
   const store = {
     /** @returns {boolean} */
-    off: () => kept(OFF_KEY),
-    /** The reader pressed the button to see it move, whatever the system says. @returns {boolean} */
-    moves: () => kept(MOVE_KEY),
-    /** @param {boolean} off @param {boolean} moves */
-    set(off, moves) { keep(OFF_KEY, off); keep(MOVE_KEY, moves); }
+    off() { try { return host.localStorage.getItem(OFF_KEY) === '1'; } catch (_) { return false; } },
+    /** @param {boolean} value */
+    set(value) { try { if (value) host.localStorage.setItem(OFF_KEY, '1'); else host.localStorage.removeItem(OFF_KEY); } catch (_) {} }
   };
-  /*
-   * Less motion is the system's word, and a remote desktop says it for people
-   * who never asked. So the scene stands still by default, and one press of
-   * its own button sets it moving; the next puts it away.
-   */
-  const less = () => reduced.matches && !store.moves();
 
   /** @typedef {{ x: number, y: number, w: number, h: number, frames: number }} Pic */
   /** @type {Record<string, Pic>} */
@@ -737,34 +724,10 @@
     document.documentElement.style.setProperty('--village', Math.ceil(tall) + 'px');
   }
   const clock = () => (host.performance ? host.performance.now() : Date.now());
-  function still() {
-    // Less motion: the snow already settled, the village standing, nothing falling.
-    // Every edge is read afresh, so nothing sheds and no powder is left hanging.
-    flakes = []; sleigh = null; crumbs = [];
-    surfaces.clear();
-    measure(clock());
-    for (const s of surfaces.values()) s.stillAt = 0;
-    measure(clock());
-    for (const s of surfaces.values()) for (let c = 0; c < s.depth.length; c++) s.depth[c] = 3 + Math.sin(c * .35) * 1.2;
-    paintSky(); paintFront();
-  }
-  /*
-   * With less motion no frame follows the first, yet the page still moves: a
-   * band opens under the pointer, the cards scroll. The still picture is drawn
-   * again when that happens, once a frame at most.
-   */
-  let redraw = 0;
-  function follow() {
-    if (redraw || !less()) return;
-    redraw = host.requestAnimationFrame(() => {
-      redraw = 0;
-      if (less() && started && active() && !document.body.classList.contains('training-open')) still();
-    });
-  }
   let measuredAt = 0;
   /** @param {number} now */
   function tick(now) {
-    if (!(active() || leaving()) || less()) { frame = 0; sync(); return; }
+    if (!(active() || leaving())) { frame = 0; sync(); return; }
     const dt = previous ? Math.min(.05, (now - previous) / 1000) : 0;
     previous = now;
     // Often enough to see a band open under the pointer as it happens.
@@ -777,7 +740,7 @@
     const live = active();
     // The map has just been opened over a running scene: everything sheds its
     // snow at once, and the scene stays to let it fall.
-    if (wasActive && !live && shown() && mapOpen() && frame && !less()) {
+    if (wasActive && !live && shown() && mapOpen() && frame) {
       leavingUntil = clock() + LEAVE;
       for (const s of surfaces.values()) shake(s);
     }
@@ -803,9 +766,6 @@
       paintSky(); paintFront();
       return;
     }
-    if (less()) { if (frame) host.cancelAnimationFrame(frame); frame = 0; still(); return; }
-    // The still picture has no flakes in the air: they are let go again.
-    if (!flakes.length) makeFlakes();
     if (!frame) { previous = 0; frame = host.requestAnimationFrame(tick); }
   }
 
@@ -825,36 +785,25 @@
   }
 
   function start() {
-    // Sizing a canvas empties it; with reduced motion no frame follows to
-    // repaint it, so the still picture is drawn again by sync().
+    // Sizing a canvas empties it; behind the Training Ground no frame follows
+    // to repaint it, so the held picture is drawn again by sync().
     host.addEventListener('resize', () => { if (started) { size(); sync(); } });
     host.addEventListener('pointermove', (/** @type {any} */ e) => { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
     host.addEventListener('pointerleave', () => { pointer.x = -1e4; });
     host.addEventListener('pointerdown', presentAt);
-    host.addEventListener('scroll', () => { measuredAt = 0; follow(); }, { passive: true });
+    host.addEventListener('scroll', () => { measuredAt = 0; }, { passive: true });
     document.addEventListener('visibilitychange', sync);
     host.addEventListener('hashchange', sync);
-    if (reduced.addEventListener) reduced.addEventListener('change', sync);
-    // With less motion the scene is drawn once: a note that takes its pictures
-    // later, or a name its letters, would be left with the snow of its old edge.
     if (host.ResizeObserver) {
-      const edges = new host.ResizeObserver(follow);
-      for (const el of document.querySelectorAll('.news-bell, .home-card, .corner-button, .home-plate')) edges.observe(el);
       // A scrollbar coming or going changes the room without a resize of the window.
       new host.ResizeObserver(() => {
         if (started && document.documentElement.clientWidth !== W) { size(); sync(); }
       }).observe(document.documentElement);
     }
-    // The bands' outlines are redrawn as one opens or closes.
-    const wheel = document.getElementById('ringWheel');
-    if (wheel) new host.MutationObserver(follow).observe(wheel, { subtree: true, attributes: true, attributeFilter: ['d'] });
     new host.MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-page', 'data-home'] });
     if (toggle) {
       toggle.addEventListener('click', () => {
-        // Standing still, moving, away; without less motion asked for there is no still one.
-        if (store.off()) store.set(false, false);
-        else if (less()) store.set(false, true);
-        else store.set(true, false);
+        store.set(!store.off());
         if (store.off()) { back.hidden = true; front.hidden = true; }
         sync();
       });
