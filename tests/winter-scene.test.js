@@ -52,6 +52,11 @@ assert(/W = document\.documentElement\.clientWidth/.test(source), 'the scene is 
 assert(/addEventListener\('scroll', \(\) => \{ measuredAt = 0; follow\(\); \}/.test(source)
   && /MutationObserver\(follow\)\.observe\(wheel/.test(source), 'the settled snow follows the bands and the page with less motion');
 assert(/surfaces\.clear\(\);\s+measure/.test(source), 'and leaves no powder hanging');
+// Less motion is obeyed until the reader presses the scene's own button; nothing asks the system behind that choice's back.
+assert.equal((source.match(/reduced\.matches/g) || []).length, 1, 'one place decides whether the scene stands still');
+assert(/const less = \(\) => reduced\.matches && !store\.moves\(\)/.test(source), 'and the button has the last word');
+assert(/else if \(less\(\)\) store\.set\(false, true\)/.test(source), 'a press on a still scene sets it moving');
+assert(/if \(!flakes\.length\) makeFlakes\(\)/.test(source), 'with its flakes back in the air');
 // The village stands lower where it would cover the writing, and says how tall it is so a list of cards ends above it.
 {
   const scale = /S = (W < 700 \|\| [^;]+);/.exec(source);
