@@ -48,15 +48,9 @@ assert.equal(new Date(Date.UTC(+end[1], +end[2], +end[3])).toISOString().slice(0
 assert(/Math\.floor\(host\.devicePixelRatio/.test(source), 'the canvases use a whole pixel ratio');
 // The canvases cover the room inside the scrollbar, so the scene is sized by it: by the window, snow slid off its edges.
 assert(/W = document\.documentElement\.clientWidth/.test(source), 'the scene is as wide as what it covers');
-// With less motion nothing is drawn every frame, so what moves under the snow asks for the picture again.
-assert(/addEventListener\('scroll', \(\) => \{ measuredAt = 0; follow\(\); \}/.test(source)
-  && /MutationObserver\(follow\)\.observe\(wheel/.test(source), 'the settled snow follows the bands and the page with less motion');
-assert(/surfaces\.clear\(\);\s+measure/.test(source), 'and leaves no powder hanging');
-// Less motion is obeyed until the reader presses the scene's own button; nothing asks the system behind that choice's back.
-assert.equal((source.match(/reduced\.matches/g) || []).length, 1, 'one place decides whether the scene stands still');
-assert(/const less = \(\) => reduced\.matches && !store\.moves\(\)/.test(source), 'and the button has the last word');
-assert(/else if \(less\(\)\) store\.set\(false, true\)/.test(source), 'a press on a still scene sets it moving');
-assert(/if \(!flakes\.length\) makeFlakes\(\)/.test(source), 'with its flakes back in the air');
+// The Snow button has two states, falling or off: the system's "less motion" never leaves the scene standing still.
+assert(!/matchMedia/.test(source), 'the scene moves whatever the system says');
+assert(/addEventListener\('click', \(\) => \{\s+store\.set\(!store\.off\(\)\);/.test(source), 'a press turns it off, the next one on');
 // The village stands lower where it would cover the writing, and says how tall it is so a list of cards ends above it.
 {
   const scale = /S = (W < 700 \|\| [^;]+);/.exec(source);
@@ -105,7 +99,6 @@ assert(read('tools/build-standalone.js').includes("winter: winterBundle"), 'the 
   const host = {
     document, innerWidth: 1200, innerHeight: 800, devicePixelRatio: 1,
     location: { search: '' },
-    matchMedia: () => ({ matches: false, addEventListener() {} }),
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     Image: function () { this.addEventListener = (k, f) => { this.onload = f; }; this.complete = true; this.naturalWidth = 1; },
     MutationObserver: function () { this.observe = () => {}; },
