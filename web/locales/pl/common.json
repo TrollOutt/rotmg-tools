@@ -197,6 +197,8 @@
   "static.stats": "Statystyki",
   "static.stop.or.start.the.drifting.realms.behind": "Zatrzymaj lub uruchom dryfujące krainy za interfejsem",
   "static.the.atlas.is.unavailable.just.now": "Atlas jest obecnie niedostępny.",
+  "static.atlas.from.a.file": "Atlas nie może się wczytać z pliku otwartego z dysku.",
+  "static.atlas.open.the.website": "Otwórz stronę",
   "static.the.build": "Budowa",
   "static.the.dungeons": "Lochy",
   "static.tick.off.what.you.have.finished.and": "Zaznacz, co już skończyłeś, a sprawdzisz, ile wypłaciłeś premii za zbiórkę, co pozostało i gdzie iść dalej.",

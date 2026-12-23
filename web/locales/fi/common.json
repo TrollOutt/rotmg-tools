@@ -197,6 +197,8 @@
   "static.stats": "Tilastot",
   "static.stop.or.start.the.drifting.realms.behind": "Pysäytä tai aloita ajautuminen käyttöliittymän takana",
   "static.the.atlas.is.unavailable.just.now": "Atlas ei ole juuri nyt saatavilla.",
+  "static.atlas.from.a.file": "Atlasta ei voi ladata levyltä avatusta tiedostosta.",
+  "static.atlas.open.the.website": "Avaa sivusto",
   "static.the.build": "Rakenne",
   "static.the.dungeons": "Dungeonit",
   "static.tick.off.what.you.have.finished.and": "Rastita, mitä olet saanut valmiiksi, niin selviää, mitä keräilybonukset ovat maksaneet, mitä on jäljellä ja minne mennä seuraavaksi.",

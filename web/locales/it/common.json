@@ -197,6 +197,8 @@
   "static.stats": "Statistiche",
   "static.stop.or.start.the.drifting.realms.behind": "Ferma o avvia i regni alla deriva dietro l'interfaccia",
   "static.the.atlas.is.unavailable.just.now": "L'atlante non è disponibile in questo momento.",
+  "static.atlas.from.a.file": "L'atlante non può essere caricato da un file aperto dal disco.",
+  "static.atlas.open.the.website": "Apri il sito",
   "static.the.build": "La costruzione",
   "static.the.dungeons": "I sotterranei",
   "static.tick.off.what.you.have.finished.and": "Spunta ciò che hai finito e scoprirà quanto hanno pagato i bonus di raccolta, cosa è rimasto e dove andare dopo.",

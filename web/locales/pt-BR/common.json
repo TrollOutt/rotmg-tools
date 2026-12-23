@@ -197,6 +197,8 @@
   "static.stats": "Estatísticas",
   "static.stop.or.start.the.drifting.realms.behind": "Pare ou inicie os reinos flutuantes atrás da interface",
   "static.the.atlas.is.unavailable.just.now": "O atlas não está disponível no momento.",
+  "static.atlas.from.a.file": "O atlas não pode ser carregado a partir de um arquivo aberto no disco.",
+  "static.atlas.open.the.website": "Abrir o site",
   "static.the.build": "A construção",
   "static.the.dungeons": "As masmorras",
   "static.tick.off.what.you.have.finished.and": "Marque o que você concluiu e descubra quanto os bônus de coleta pagaram, o que sobrou e para onde ir em seguida.",
