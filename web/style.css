@@ -5952,6 +5952,7 @@ body[data-home="ring"][data-ring="list"] #pageHome .home-notes {
 body[data-ring="list"] .ring-list-head { display: none; }
 /* The sky of every other page: there is no world in the column to stand on. */
 body[data-page="home"][data-ring="list"] .starfield { opacity: .85; }
+body[data-page="home"][data-home="cards"] .starfield { opacity: .85; }
 
 .ring-list-head {
   width: min(100%, 760px); margin: 0 0 6px;
@@ -8512,6 +8513,15 @@ body[data-home="ring"][data-ring="list"] .corner { position: absolute; }
 /* The cards, which are what the downloaded copy opens on: the same, and the name at the size it has elsewhere. */
 body[data-page="home"][data-home="cards"]:not(.globe-wide) .corner { position: absolute; }
 @media (min-width: 901px) { body[data-home="cards"] .home-corner { position: absolute; } }
+/* Six cards, so three across where they are readable; and with no world to frame, its panel is a line that says so. */
+@media (min-width: 1100px) {
+  body[data-home="cards"] .home-cards { width: min(1320px, 100%); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body[data-home="cards"] .home-card { grid-template-columns: clamp(64px, 5.4vw, 88px) 1fr; padding: clamp(16px, 1.5vw, 24px); }
+}
+body[data-home="cards"]:not(.globe-wide) .globe-stage:has(#realmMissing:not([hidden])) { flex: none; min-height: 0; width: min(1320px, 100%); margin: 0 auto; }
+body[data-home="cards"]:not(.globe-wide) .globe-box:has(> #realmMissing:not([hidden])) { cursor: pointer; background: rgb(var(--panel-rgb) / .88); }
+body[data-home="cards"]:not(.globe-wide) .globe-box > #realmMissing:not([hidden]) { position: static; flex-flow: row wrap; padding: 14px 20px; }
+body[data-home="cards"]:not(.globe-wide) .globe-box:has(> #realmMissing:not([hidden])) > :is(.globe-name, .globe-glass) { display: none; }
 body[data-home="cards"] .home-mark img { display: block; width: min(360px, 78vw); height: auto; margin: 0 auto; }
 body[data-home="cards"] #pageHome .home-head { padding-top: calc(var(--corner-h, 40px) + 6px); }
 /* The Enchant Calculator's shortcut to what the character wears. */

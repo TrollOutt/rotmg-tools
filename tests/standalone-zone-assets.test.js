@@ -40,15 +40,15 @@ async function main() {
 
   const atlas = app.slice(app.indexOf('let atlasAsked = false;'), app.indexOf('const GLOBE_TAKES'));
   /* `answers` is one reply for every request, or one for each in turn; a reply that is an error is a request lost. */
-  async function probe(bundle, answers, wide = false) {
+  async function probe(bundle, answers, wide = false, protocol = 'file:') {
     const buttons = [], box = { hidden: false };
     const frame = { src: '', hidden: false, addEventListener(kind, run) { if (kind === 'load') frame.loaded = run; } }, calls = [], ring = [], told = [];
     const missing = { hidden: true, querySelector: () => buttons[0] || null, append: one => buttons.push(one) };
-    const ctx = { BUNDLE: bundle, window: {}, globeWide: () => wide, setTimeout: run => { run(); return 0; },
+    const ctx = { BUNDLE: bundle, window: {}, globeWide: () => wide, setTimeout: run => { run(); return 0; }, clearTimeout() {},
       document: { getElementById: id => id === 'realmFrame' ? frame : id === 'globeBox' ? box : missing, body: { dataset: { page: 'home' } },
         createElement: () => ({ addEventListener(kind, run) { this.press = () => run({ stopPropagation() {} }); } }) },
       Ring: { set: (...args) => ring.push(args), wanted: () => ring.push('wanted'), aside: on => ring.push(['aside', on]) },
-      location: { protocol: 'file:' }, atlasPace: '', atlasHeard: false, paceAtlas() {}, tellAtlas: what => told.push(what.rotmg), dressAtlas: () => told.push('bare'),
+      location: { protocol }, atlasPace: '', atlasHeard: false, paceAtlas() {}, tellAtlas: what => told.push(what.rotmg), dressAtlas: () => told.push('bare'),
       fetch: async (...args) => {
         const answer = Array.isArray(answers) ? answers[Math.min(calls.length, answers.length - 1)] : answers;
         calls.push(args);
@@ -103,6 +103,14 @@ async function main() {
   assert.equal(down.frame.hidden, false);
   assert.equal(down.missing.hidden, true);
   assert.equal(down.ring[1], 'wanted', 'and the front page goes back round the world');
+  // On a server, a longer cut mends itself: it is asked for again with nobody pressing anything, and not for ever.
+  const cut = await probe({ sources: {} }, [new Error('1'), new Error('2'), new Error('3'), true], false, 'https:');
+  assert.equal(cut.frame.src, 'assets/atlas/index.html', 'the Atlas comes back by itself');
+  assert.equal(cut.missing.hidden, true);
+  assert.equal(cut.ring[1], 'wanted');
+  const gone = await probe({ sources: {} }, 404, false, 'https:');
+  for (let i = 0; i < 10; i++) await gone.settle();
+  assert.equal(gone.calls.length, 7, 'and a site without one is left alone after six more tries');
   // While the Atlas is what is open, the arrangement behind it is not pulled out from under it.
   const open = await probe({ sources: {} }, new Error('down'), true);
   assert.equal(open.missing.hidden, false);

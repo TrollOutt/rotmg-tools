@@ -3509,13 +3509,16 @@ function bind() {
 
   const globeBox = document.getElementById('globeBox');
   if (globeBox) {
-    globeBox.addEventListener('click', () => { if (!globeWide()) setGlobe(true); });
+    // With no atlas to open, the panel asks for it again instead of opening out on an error.
+    const openBox = () => { if (atlasFailed) pointAtAtlas(); else setGlobe(true); };
+    globeBox.addEventListener('click', () => { if (!globeWide()) openBox(); });
     globeBox.addEventListener('keydown', event => {
       if (globeWide() || (event.key !== 'Enter' && event.key !== ' ')) return;
       event.preventDefault();
-      setGlobe(true);
+      openBox();
     });
   }
+  window.addEventListener('online', () => { atlasTries = 0; askAtlasNow(); });
   watchGlobe();
   const globeBack = document.getElementById('globeBack');
   if (globeBack) globeBack.addEventListener('click', closeGlobe);
@@ -5091,13 +5094,17 @@ function pointAtAtlas() {
   const frame = document.getElementById('realmFrame');
   if (!frame || frame.src) return;
   const missing = document.getElementById('realmMissing');
-  frame.hidden = false;
-  if (missing) missing.hidden = true;
+  const button = missing && missing.querySelector('button');
+  if (button) button.disabled = true;
+  // Asked for again after a failure, the note stays until there is a world to show in its place.
+  const show = () => { frame.hidden = false; if (missing) missing.hidden = true; };
+  if (!atlasFailed) show();
   const unavailable = again => {
     frame.hidden = true;
     if (missing) missing.hidden = false;
-    // Not for good: the next time the atlas is wanted it is asked for again, and so does the button.
-    if (again) { atlasAsked = false; atlasFailed = true; offerAtlasAgain(missing); }
+    if (button) button.disabled = false;
+    // Not for good: it is asked for again by itself, by the button, and the next time the atlas is wanted.
+    if (again) { atlasAsked = false; atlasFailed = true; offerAtlasAgain(missing); askAtlasLater(); }
     // Said where the world would be while that is what is on the screen: the arrangement is seen to once it is closed.
     if (again && globeWide()) return;
     /*
@@ -5133,6 +5140,8 @@ function pointAtAtlas() {
       if (!response.ok) throw new Error('no atlas');
       if (atlasFailed) {
         atlasFailed = false;
+        atlasTries = 0;
+        show();
         // The cards stood in for it; the front page goes back round the world.
         if (typeof Ring !== 'undefined' && document.body.dataset.page === 'home') { Ring.wanted(); Ring.aside(globeWide()); }
       }
@@ -5176,6 +5185,20 @@ function pointAtAtlas() {
         .then(() => { frame.src = src; });
     })
     .catch(() => unavailable(true));
+}
+/*
+ * A connection that dropped for a moment is not a site without an atlas: it is
+ * asked for again by itself, less and less often, and as soon as the browser
+ * says it is back on line. A file opened from the disk never answers.
+ */
+let atlasTries = 0, atlasLater = 0;
+function askAtlasLater() {
+  if (atlasTries >= 6 || !/^https?:$/.test(location.protocol)) return;
+  clearTimeout(atlasLater);
+  atlasLater = setTimeout(askAtlasNow, Math.min(60000, 4000 * 2 ** atlasTries++));
+}
+function askAtlasNow() {
+  if (atlasFailed && document.body.dataset.page === 'home') pointAtAtlas();
 }
 function offerAtlasAgain(missing) {
   if (!missing || missing.querySelector('button')) return;
@@ -6764,7 +6787,8 @@ function showPage(name) {
        arrangement to open out of, and falls back on hauling the panel from
        the other front page across the window. */
     if (page !== 'home') Ring.set(false, false);
-    else { Ring.wanted(); Ring.aside(wideOpen); }
+    // While the atlas cannot be had the cards stand in, rather than the ring round a hole.
+    else if (!atlasFailed || wideOpen) { Ring.wanted(); Ring.aside(wideOpen); }
   }
   if (page === 'home' && (typeof Ring === 'undefined' || !Ring.is())) dressHomeCards();
 

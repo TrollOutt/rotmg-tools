@@ -247,6 +247,9 @@
    */
   const JOLT = 5;
   let scrolledAt = 0;
+  /** How far the page scrolls before its foot, where the village stands. */
+  let foot = 0;
+  const below = () => (foot ? Math.max(0, foot - (host.scrollY || 0)) : 0);
   /** Where the Training Ground's card stands under the world: the village passes behind it. @type {any} */
   let card = null;
   let cardRound = 0;
@@ -309,13 +312,19 @@
         s.ox = ox; s.oy = oy;
       } else { s.x0 = r.left; s.y0 = r.top; s.ox = 0; s.oy = 0; }
     };
+    // In the cards arrangement the page scrolls and the village stands at its
+    // foot, not over the cards' writing: this is how far down it still is.
+    const root = document.documentElement;
+    foot = document.body.dataset.home === 'cards' ? Math.max(0, root.scrollHeight - root.clientHeight) : 0;
     const bands = faces();
+    // Only an open band lies over its neighbours; its own edge is over theirs.
+    const open = bands.filter(face => face.closest('.ring-seg.on'));
     for (const face of bands) visit(face, face.getBoundingClientRect(), true);
     for (const face of bands) {
       const s = surfaces.get(face);
       if (!s) continue;
       const was = s.hidden;
-      s.hidden = covered(s, bands.filter(other => other !== face));
+      s.hidden = covered(s, open.filter(other => other !== face));
       // Uncovered again: the bare stretch gathers snow back like the rest.
       if (was && !s.hidden && s.top && !s.target) {
         const n = s.depth.length, a = rnd(0, 6);
@@ -636,6 +645,7 @@
       fore.fillRect(Math.round(c.x), Math.round(c.y), 2, 2);
     }
     // The village: a pale hill behind, the pond, the bank in front.
+    fore.save(); fore.translate(0, below());
     fore.fillStyle = 'rgba(190, 206, 236, .28)';
     fore.beginPath(); fore.moveTo(0, H);
     for (let x = 0; x <= W; x += 12) fore.lineTo(x, H - bankAt(x) - 4 * S - Math.sin(x * .007 + 2) * 3 * S);
@@ -670,6 +680,7 @@
       draw(fore, key, w.x, H - bankAt(w.x + widthOf(key, w.scale) / 2) + 2 * S, { frame: still ? 0 : t * w.fps, scale: w.scale, flip: w.dir < 0 });
     }
     paintSparks(fore, sparks);
+    fore.restore();
     // The Training Ground's card is in front of the village: a short window brings the two together, and the card is to be read.
     if (card && card.width && fore.roundRect) {
       fore.save();
@@ -692,7 +703,10 @@
     // a whole ratio, the browser enlarges the rest without smoothing (the
     // canvases are image-rendering: pixelated), as pixel art should be.
     const ratio = clamp(Math.floor(host.devicePixelRatio || 1), 1, 2);
-    W = host.innerWidth; H = host.innerHeight;
+    // The room inside the scrollbar, which is what the canvases cover: sized by
+    // the window, they were squeezed by its width and the snow slid off its edges.
+    W = document.documentElement.clientWidth || host.innerWidth;
+    H = document.documentElement.clientHeight || host.innerHeight;
     // The village is drawn small where it would stand in front of the writing: on a phone, and in a short window.
     S = W < 700 || H < 760 ? 2 : W < 900 || H < 860 ? 3 : 4;
     for (const [c, pen] of [[back, sky], [front, fore]]) {
@@ -713,12 +727,27 @@
   const clock = () => (host.performance ? host.performance.now() : Date.now());
   function still() {
     // Less motion: the snow already settled, the village standing, nothing falling.
+    // Every edge is read afresh, so nothing sheds and no powder is left hanging.
     flakes = []; sleigh = null; crumbs = [];
+    surfaces.clear();
     measure(clock());
     for (const s of surfaces.values()) s.stillAt = 0;
     measure(clock());
     for (const s of surfaces.values()) for (let c = 0; c < s.depth.length; c++) s.depth[c] = 3 + Math.sin(c * .35) * 1.2;
     paintSky(); paintFront();
+  }
+  /*
+   * With less motion no frame follows the first, yet the page still moves: a
+   * band opens under the pointer, the cards scroll. The still picture is drawn
+   * again when that happens, once a frame at most.
+   */
+  let redraw = 0;
+  function follow() {
+    if (redraw || !reduced.matches) return;
+    redraw = host.requestAnimationFrame(() => {
+      redraw = 0;
+      if (reduced.matches && started && active() && !document.body.classList.contains('training-open')) still();
+    });
   }
   let measuredAt = 0;
   /** @param {number} now */
@@ -769,10 +798,11 @@
   /** @param {any} event */
   function presentAt(event) {
     if (!active() || (event.target && event.target.closest && event.target.closest('button, a, input, select, textarea, [role="dialog"]'))) return;
+    const y = event.clientY - below();
     for (const p of presents) {
       if (!p.landed) continue;
       const w = widthOf(p.key, p.scale), h = pics[p.key] ? pics[p.key].h * p.scale : 0;
-      if (event.clientX >= p.x && event.clientX <= p.x + w && event.clientY >= p.y - h && event.clientY <= p.y) {
+      if (event.clientX >= p.x && event.clientX <= p.x + w && y >= p.y - h && y <= p.y) {
         burst(p.x + w / 2, p.y - h / 2, 22, true);
         presents.splice(presents.indexOf(p), 1);
         return;
@@ -787,16 +817,23 @@
     host.addEventListener('pointermove', (/** @type {any} */ e) => { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
     host.addEventListener('pointerleave', () => { pointer.x = -1e4; });
     host.addEventListener('pointerdown', presentAt);
-    host.addEventListener('scroll', () => { measuredAt = 0; }, { passive: true });
+    host.addEventListener('scroll', () => { measuredAt = 0; follow(); }, { passive: true });
     document.addEventListener('visibilitychange', sync);
     host.addEventListener('hashchange', sync);
     if (reduced.addEventListener) reduced.addEventListener('change', sync);
     // With less motion the scene is drawn once: a note that takes its pictures
     // later, or a name its letters, would be left with the snow of its old edge.
     if (host.ResizeObserver) {
-      const edges = new host.ResizeObserver(() => { if (reduced.matches && started && active()) still(); });
+      const edges = new host.ResizeObserver(follow);
       for (const el of document.querySelectorAll('.news-bell, .home-card, .corner-button, .home-plate')) edges.observe(el);
+      // A scrollbar coming or going changes the room without a resize of the window.
+      new host.ResizeObserver(() => {
+        if (started && document.documentElement.clientWidth !== W) { size(); sync(); }
+      }).observe(document.documentElement);
     }
+    // The bands' outlines are redrawn as one opens or closes.
+    const wheel = document.getElementById('ringWheel');
+    if (wheel) new host.MutationObserver(follow).observe(wheel, { subtree: true, attributes: true, attributeFilter: ['d'] });
     new host.MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-page', 'data-home'] });
     if (toggle) {
       toggle.addEventListener('click', () => {
