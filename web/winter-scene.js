@@ -32,15 +32,27 @@
   const SEASON_END = Date.UTC(2027, 1, 2);
   if (Date.now() > SEASON_END) return;
 
-  const OFF_KEY = 'winter-scene-off';
+  const OFF_KEY = 'winter-scene-off', MOVE_KEY = 'winter-scene-moves';
   const toggle = document.getElementById('winterToggle');
   const reduced = host.matchMedia ? host.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener() {} };
+  /** @param {string} key @returns {boolean} */
+  const kept = key => { try { return host.localStorage.getItem(key) === '1'; } catch (_) { return false; } };
+  /** @param {string} key @param {boolean} value */
+  const keep = (key, value) => { try { if (value) host.localStorage.setItem(key, '1'); else host.localStorage.removeItem(key); } catch (_) {} };
   const store = {
     /** @returns {boolean} */
-    off() { try { return host.localStorage.getItem(OFF_KEY) === '1'; } catch (_) { return false; } },
-    /** @param {boolean} value */
-    set(value) { try { if (value) host.localStorage.setItem(OFF_KEY, '1'); else host.localStorage.removeItem(OFF_KEY); } catch (_) {} }
+    off: () => kept(OFF_KEY),
+    /** The reader pressed the button to see it move, whatever the system says. @returns {boolean} */
+    moves: () => kept(MOVE_KEY),
+    /** @param {boolean} off @param {boolean} moves */
+    set(off, moves) { keep(OFF_KEY, off); keep(MOVE_KEY, moves); }
   };
+  /*
+   * Less motion is the system's word, and a remote desktop says it for people
+   * who never asked. So the scene stands still by default, and one press of
+   * its own button sets it moving; the next puts it away.
+   */
+  const less = () => reduced.matches && !store.moves();
 
   /** @typedef {{ x: number, y: number, w: number, h: number, frames: number }} Pic */
   /** @type {Record<string, Pic>} */
@@ -743,16 +755,16 @@
    */
   let redraw = 0;
   function follow() {
-    if (redraw || !reduced.matches) return;
+    if (redraw || !less()) return;
     redraw = host.requestAnimationFrame(() => {
       redraw = 0;
-      if (reduced.matches && started && active() && !document.body.classList.contains('training-open')) still();
+      if (less() && started && active() && !document.body.classList.contains('training-open')) still();
     });
   }
   let measuredAt = 0;
   /** @param {number} now */
   function tick(now) {
-    if (!(active() || leaving()) || reduced.matches) { frame = 0; sync(); return; }
+    if (!(active() || leaving()) || less()) { frame = 0; sync(); return; }
     const dt = previous ? Math.min(.05, (now - previous) / 1000) : 0;
     previous = now;
     // Often enough to see a band open under the pointer as it happens.
@@ -765,7 +777,7 @@
     const live = active();
     // The map has just been opened over a running scene: everything sheds its
     // snow at once, and the scene stays to let it fall.
-    if (wasActive && !live && shown() && mapOpen() && frame && !reduced.matches) {
+    if (wasActive && !live && shown() && mapOpen() && frame && !less()) {
       leavingUntil = clock() + LEAVE;
       for (const s of surfaces.values()) shake(s);
     }
@@ -791,7 +803,9 @@
       paintSky(); paintFront();
       return;
     }
-    if (reduced.matches) { if (frame) host.cancelAnimationFrame(frame); frame = 0; still(); return; }
+    if (less()) { if (frame) host.cancelAnimationFrame(frame); frame = 0; still(); return; }
+    // The still picture has no flakes in the air: they are let go again.
+    if (!flakes.length) makeFlakes();
     if (!frame) { previous = 0; frame = host.requestAnimationFrame(tick); }
   }
 
@@ -837,7 +851,10 @@
     new host.MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-page', 'data-home'] });
     if (toggle) {
       toggle.addEventListener('click', () => {
-        store.set(!store.off());
+        // Standing still, moving, away; without less motion asked for there is no still one.
+        if (store.off()) store.set(false, false);
+        else if (less()) store.set(false, true);
+        else store.set(true, false);
         if (store.off()) { back.hidden = true; front.hidden = true; }
         sync();
       });
