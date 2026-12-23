@@ -46,6 +46,12 @@ assert.equal(new Date(Date.UTC(+end[1], +end[2], +end[3])).toISOString().slice(0
 
 // A fractional display scale (125%) must not reach the canvases: it combs the snow with seams.
 assert(/Math\.floor\(host\.devicePixelRatio/.test(source), 'the canvases use a whole pixel ratio');
+// The canvases cover the room inside the scrollbar, so the scene is sized by it: by the window, snow slid off its edges.
+assert(/W = document\.documentElement\.clientWidth/.test(source), 'the scene is as wide as what it covers');
+// With less motion nothing is drawn every frame, so what moves under the snow asks for the picture again.
+assert(/addEventListener\('scroll', \(\) => \{ measuredAt = 0; follow\(\); \}/.test(source)
+  && /MutationObserver\(follow\)\.observe\(wheel/.test(source), 'the settled snow follows the bands and the page with less motion');
+assert(/surfaces\.clear\(\);\s+measure/.test(source), 'and leaves no powder hanging');
 // The village stands lower where it would cover the writing, and says how tall it is so a list of cards ends above it.
 {
   const scale = /S = (W < 700 \|\| [^;]+);/.exec(source);
