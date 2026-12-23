@@ -197,6 +197,8 @@
   "static.stats": "Statistik",
   "static.stop.or.start.the.drifting.realms.behind": "Stop eller start de drivende riger bag grænsefladen",
   "static.the.atlas.is.unavailable.just.now": "Atlasset er ikke tilgængeligt lige nu.",
+  "static.atlas.from.a.file": "Atlasset kan ikke indlæses fra en fil, der er åbnet fra disken.",
+  "static.atlas.open.the.website": "Åbn webstedet",
   "static.the.build": "Bygningen",
   "static.the.dungeons": "Fangehullerne",
   "static.tick.off.what.you.have.finished.and": "Sæt kryds ved, hvad du er færdig med, og det viser, hvad indsamlingsbonuserne har betalt, hvad der er tilbage, og hvor du skal hen.",

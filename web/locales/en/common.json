@@ -197,6 +197,8 @@
   "static.stats": "Stats",
   "static.stop.or.start.the.drifting.realms.behind": "Stop or start the drifting realms behind the interface",
   "static.the.atlas.is.unavailable.just.now": "The atlas is unavailable just now.",
+  "static.atlas.from.a.file": "The atlas cannot load from a file opened on the disk.",
+  "static.atlas.open.the.website": "Open the website",
   "static.the.build": "The build",
   "static.the.dungeons": "The dungeons",
   "static.tick.off.what.you.have.finished.and": "Tick off what you have finished and it works out what the collection bonuses have paid, what is left, and where to go next.",

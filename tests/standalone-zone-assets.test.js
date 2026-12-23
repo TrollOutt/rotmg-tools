@@ -40,7 +40,7 @@ async function main() {
 
   const atlas = app.slice(app.indexOf('let atlasAsked = false;'), app.indexOf('const GLOBE_TAKES'));
   /* `answers` is one reply for every request, or one for each in turn; a reply that is an error is a request lost. */
-  async function probe(bundle, answers, wide = false, protocol = 'file:') {
+  async function probe(bundle, answers, wide = false, protocol = 'test:') {
     const buttons = [], box = { hidden: false };
     const frame = { src: '', hidden: false, addEventListener(kind, run) { if (kind === 'load') frame.loaded = run; } }, calls = [], ring = [], told = [];
     const missing = { hidden: true, querySelector: () => buttons[0] || null, append: one => buttons.push(one) };
@@ -111,6 +111,12 @@ async function main() {
   const gone = await probe({ sources: {} }, 404, false, 'https:');
   for (let i = 0; i < 10; i++) await gone.settle();
   assert.equal(gone.calls.length, 7, 'and a site without one is left alone after six more tries');
+  // Opened as a file, the page can never have it: no button that cannot work, but the address where it is.
+  const disk = await probe({ sources: {} }, new Error('blocked'), false, 'file:');
+  assert.match(disk.missing.textContent, /file opened on the disk/);
+  assert.equal(disk.buttons.length, 1);
+  assert.equal(disk.buttons[0].textContent, 'Open the website');
+  assert.match(disk.buttons[0].href, /^https:\/\//);
   // While the Atlas is what is open, the arrangement behind it is not pulled out from under it.
   const open = await probe({ sources: {} }, new Error('down'), true);
   assert.equal(open.missing.hidden, false);

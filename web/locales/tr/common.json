@@ -197,6 +197,8 @@
   "static.stats": "İstatistikler",
   "static.stop.or.start.the.drifting.realms.behind": "Arayüzün arkasında sürüklenen alanları durdurun veya başlatın",
   "static.the.atlas.is.unavailable.just.now": "Atlas şu anda kullanılamıyor.",
+  "static.atlas.from.a.file": "Atlas, diskten açılan bir dosyadan yüklenemez.",
+  "static.atlas.open.the.website": "Web sitesini aç",
   "static.the.build": "Yapı",
   "static.the.dungeons": "Zindanlar",
   "static.tick.off.what.you.have.finished.and": "Bitirdiğiniz işi işaretleyin; koleksiyon bonuslarının ne kadar ödediğini, geriye ne kaldığını ve bundan sonra nereye gideceğinizi hesaplar.",

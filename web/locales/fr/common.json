@@ -197,6 +197,8 @@
   "static.stats": "Statistiques",
   "static.stop.or.start.the.drifting.realms.behind": "Arrêtez ou démarrez les royaumes à la dérive derrière l'interface",
   "static.the.atlas.is.unavailable.just.now": "L'atlas n'est pas disponible pour le moment.",
+  "static.atlas.from.a.file": "L'atlas ne peut pas se charger depuis un fichier ouvert sur le disque.",
+  "static.atlas.open.the.website": "Ouvrir le site",
   "static.the.build": "La construction",
   "static.the.dungeons": "Les donjons",
   "static.tick.off.what.you.have.finished.and": "Cochez ce que vous avez terminé et cela déterminera ce que les primes de collecte ont payé, ce qui reste et où aller ensuite.",

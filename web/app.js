@@ -5104,7 +5104,7 @@ function pointAtAtlas() {
     if (missing) missing.hidden = false;
     if (button) button.disabled = false;
     // Not for good: it is asked for again by itself, by the button, and the next time the atlas is wanted.
-    if (again) { atlasAsked = false; atlasFailed = true; offerAtlasAgain(missing); askAtlasLater(); }
+    if (again) { atlasAsked = false; atlasFailed = true; if (location.protocol === 'file:') sendToSite(missing); else { offerAtlasAgain(missing); askAtlasLater(); } }
     // Said where the world would be while that is what is on the screen: the arrangement is seen to once it is closed.
     if (again && globeWide()) return;
     /*
@@ -5199,6 +5199,18 @@ function askAtlasLater() {
 }
 function askAtlasNow() {
   if (atlasFailed && document.body.dataset.page === 'home') pointAtAtlas();
+}
+/* A page opened from the disk is never allowed to read the atlas beside it: asking again would not
+   help, so the note says so and gives the address where the atlas is. */
+function sendToSite(missing) {
+  if (!missing || missing.querySelector('a')) return;
+  missing.textContent = 'The atlas cannot load from a file opened on the disk.';
+  const link = document.createElement('a');
+  link.className = 'realm-again';
+  link.href = 'https://trolloutt.github.io/rotmg-tools/';
+  link.textContent = 'Open the website';
+  link.addEventListener('click', event => event.stopPropagation());
+  missing.append(link);
 }
 function offerAtlasAgain(missing) {
   if (!missing || missing.querySelector('button')) return;

@@ -7479,7 +7479,7 @@ body.globe-wide #atlasIndex:not([hidden]) {
 }
 .realm-again {
   font: inherit; font-weight: 600; cursor: pointer; padding: 7px 16px; color: var(--text); background: rgb(var(--hi-rgb) / .06);
-  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  border: 1px solid var(--line); border-radius: var(--radius-sm); text-decoration: none;
 }
 .realm-again:hover, .realm-again:focus-visible { border-color: var(--accent); color: var(--text-strong); outline: none; }
 

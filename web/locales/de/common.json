@@ -197,6 +197,8 @@
   "static.stats": "Statistiken",
   "static.stop.or.start.the.drifting.realms.behind": "Stoppen oder starten Sie die treibenden Bereiche hinter der Schnittstelle",
   "static.the.atlas.is.unavailable.just.now": "Der Atlas ist derzeit nicht verfügbar.",
+  "static.atlas.from.a.file": "Der Atlas kann nicht aus einer von der Festplatte geöffneten Datei geladen werden.",
+  "static.atlas.open.the.website": "Website öffnen",
   "static.the.build": "Der Bau",
   "static.the.dungeons": "Die Kerker",
   "static.tick.off.what.you.have.finished.and": "Kreuzen Sie an, was Sie erledigt haben, und schon wird ermittelt, was mit den Sammelprämien ausgezahlt wurde, was noch übrig ist und wohin es als Nächstes gehen soll.",

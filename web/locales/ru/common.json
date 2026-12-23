@@ -197,6 +197,8 @@
   "static.stats": "Статистика",
   "static.stop.or.start.the.drifting.realms.behind": "Остановите или запустите дрейфующие миры за интерфейсом.",
   "static.the.atlas.is.unavailable.just.now": "Атлас сейчас недоступен.",
+  "static.atlas.from.a.file": "Атлас не может загрузиться из файла, открытого с диска.",
+  "static.atlas.open.the.website": "Открыть сайт",
   "static.the.build": "Сборка",
   "static.the.dungeons": "Подземелья",
   "static.tick.off.what.you.have.finished.and": "Отметьте галочкой то, что вы закончили, и он вычислит, что выплатили бонусы за сбор, что осталось и куда идти дальше.",

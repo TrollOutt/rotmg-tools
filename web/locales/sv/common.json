@@ -197,6 +197,8 @@
   "static.stats": "Statistik",
   "static.stop.or.start.the.drifting.realms.behind": "Stoppa eller starta de drivande världarna bakom gränssnittet",
   "static.the.atlas.is.unavailable.just.now": "Atlasen är inte tillgänglig just nu.",
+  "static.atlas.from.a.file": "Atlasen kan inte läsas in från en fil som öppnats från disken.",
+  "static.atlas.open.the.website": "Öppna webbplatsen",
   "static.the.build": "Bygget",
   "static.the.dungeons": "Fängelsehålorna",
   "static.tick.off.what.you.have.finished.and": "Kryssa i vad du har gjort klart så löser det sig vad insamlingsbonusarna har betalat ut, vad som är kvar och vart du ska gå härnäst.",

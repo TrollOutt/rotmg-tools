@@ -197,6 +197,8 @@
   "static.stats": "统计数据",
   "static.stop.or.start.the.drifting.realms.behind": "停止或启动界面后面的漂移领域",
   "static.the.atlas.is.unavailable.just.now": "该地图集目前不可用。",
+  "static.atlas.from.a.file": "从磁盘打开的文件无法加载地图集。",
+  "static.atlas.open.the.website": "打开网站",
   "static.the.build": "构建",
   "static.the.dungeons": "地牢",
   "static.tick.off.what.you.have.finished.and": "勾选你已经完成的事情，它会计算出收集奖金已经支付了哪些，还剩下什么，以及下一步该去哪里。",
