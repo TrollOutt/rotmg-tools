@@ -1,6 +1,36 @@
 {
  "about": "A person's verdict on each finding of `npm run validate`, recorded by `npm run review` (or by hand). \"ok\": the sources disagree but the site is right, keep it quiet. \"error\": the site is wrong, keep failing until the data is fixed. A verdict holds for the exact message it was given on; when the finding changes it is asked again.",
  "verdicts": {
+  "enemy-attacks|blue-crystal|enemy:Blue Crystal#Retro shtrs Blue Crystal": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose, autre dessin ou autre pose.",
+   "message": "RealmEye 'blue-crystal' pictures shots (Crystal Large Missile Blue, Crystal Shard Blue, Crystal Wave Blue...) that the site's enemy:Blue Crystal#Retro shtrs Blue Crystal [client id Retro shtrs Blue Crystal] does not fire. They belong to: enemy:Blue Crystal [client id Shatters Blue Crystal], enemy:Blue Crystal#Shatters Blue Crystal 2 [client id Shatters Blue Crystal 2], enemy:Blue Crystal#Shatters Blue Crystal 3 [client id Shatters Blue Crystal 3].",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-attacks|cactus|enemy:Cactus": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'cactus' pictures shots (Invisible, Katana Slash...) that the site's enemy:Cactus [client id Ruins Cactus] does not fire. They belong to: enemy:Cactus#Ruins Cactus Burst [client id Ruins Cactus Burst].",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-attacks|flying-flame-skull|enemy:Flying Flame Skull#Flying Flame Skull": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : même image que celle de RealmEye ; la fiche montre une autre version.",
+   "message": "RealmEye 'flying-flame-skull' pictures shots (Ghost Cross, Ghost X...) that the site's enemy:Flying Flame Skull#Flying Flame Skull does not fire. They belong to: enemy:Flying Flame Skull [client id Haunted Cemetery Boss Skuld Large Skull].",
+   "pick": "enemy:Flying Flame Skull",
+   "page": "flying-flame-skull",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-attacks|green-crystal|enemy:Green Crystal#Retro shtrs Green Crystal": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose, autre dessin ou autre pose.",
+   "message": "RealmEye 'green-crystal' pictures shots (Crystal Ball Green, King Roulette Missile, King Spinner Active...) that the site's enemy:Green Crystal#Retro shtrs Green Crystal [client id Retro shtrs Green Crystal] does not fire. They belong to: enemy:Green Crystal [client id Shatters Green Crystal], enemy:Green Crystal#Shatters Alt Crystal Minefield 1 [client id Shatters Alt Crystal Minefield 1], enemy:Green Crystal#Shatters Alt Crystal Roulette 1 [client id Shatters Alt Crystal Roulette 1], enemy:Green Crystal#Shatters Green Crystal 3 [client id Shatters Green Crystal 3].",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
   "enemy-attacks|heroic-lair-construct-giant|enemy:Heroic Lair Construct Giant": {
    "verdict": "ok",
    "note": "RealmEye's Heroic page repeats the normal Undead Lair creature's shots and life (reviewed 2026-11-16): the wiki is behind, the client record of that exact name is the right one.",
@@ -25,11 +55,1123 @@
    "message": "RealmEye 'heroic-lair-vampire' pictures shots (UDL Green Bolt, UDL Green Star...) that the site's enemy:Heroic Lair Vampire does not fire. They belong to: enemy:Lair Vampire (2 of 2).",
    "at": "2026-11-16"
   },
+  "enemy-attacks|huntress-pumpkin|enemy:Huntress Pumpkin": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'huntress-pumpkin' pictures shots (Indigo Dark Arrow, Purple Arrow...) that the site's enemy:Huntress Pumpkin [client id Pumpkin Huntress Statue] does not fire. They belong to: enemy:Huntress Pumpkin#Pumpkin Huntress [client id Pumpkin Huntress].",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-attacks|ice-cube-blaster|enemy:Ice Cube Blaster": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : le cube montré est New Cube Blaster, pas celui de la Third Dimension.",
+   "message": "RealmEye 'ice-cube-blaster' pictures shots (Cyan Magic, Green Star...) that the site's enemy:Ice Cube Blaster [client id tD Blaster] does not fire. They belong to: enemy:Test Chicken (2 of 2), enemy:Test Chicken Minions (2 of 2), enemy:Cube Blaster (2 of 2).",
+   "pick": "enemy:Ice Cube Blaster#New Cube Blaster",
+   "page": "ice-cube-blaster",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
   "enemy-attacks|ice-cube-blaster|enemy:Ice Cube Blaster#3D Blaster": {
    "verdict": "ok",
    "note": "RealmEye's 'Ice Cube Blaster' page (last updated May 2021) is the realm's winter reskin of the Cube Blaster, which the client no longer declares; the only client objects of that name are the Third Dimension's (reviewed 2026-11-16). Still open: the page should not be attached to them.",
    "message": "RealmEye 'ice-cube-blaster' pictures shots (Cyan Magic, Green Star...) that the site's enemy:Ice Cube Blaster#3D Blaster [client id 3D Blaster] does not fire. They belong to: enemy:Test Chicken (2 of 2), enemy:Test Chicken Minions (2 of 2), enemy:Cube Blaster (2 of 2).",
    "at": "2026-11-16"
+  },
+  "enemy-attacks|kogbold-drone|enemy:Kogbold Drone": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'kogbold-drone' pictures shots (Red Fire, steamworks Flame Shot...) that the site's enemy:Kogbold Drone [client id Small Kogbold 5] does not fire. They belong to: enemy:Kogbold Drone#KSW Drone Explo [client id KSW Drone Explo].",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-attacks|leviathan|enemy:Leviathan": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : même image que celle de RealmEye ; la fiche montre une autre version.",
+   "message": "RealmEye 'leviathan' pictures shots (Reef Leviathan 1, Reef Leviathan 2...) that the site's enemy:Leviathan does not fire. They belong to: enemy:Leviathan#Reef Leviathan [client id Reef Leviathan].",
+   "pick": "enemy:Leviathan#Reef Leviathan",
+   "page": "leviathan",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-attacks|lightning-spike|enemy:Lightning Spike": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : même image que celle de RealmEye ; la fiche montre une autre version.",
+   "message": "RealmEye 'lightning-spike' pictures shots (Tavern Lightning Wave, Tavern Static Bolt...) that the site's enemy:Lightning Spike [client id Tavern Lightning Strike] does not fire. They belong to: enemy:Lightning Spike#Tavern Lightning Spike [client id Tavern Lightning Spike].",
+   "pick": "enemy:Lightning Spike#Tavern Lightning Spike",
+   "page": "lightning-spike",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-attacks|red-crystal|enemy:Red Crystal#Retro shtrs Red Crystal": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose, autre dessin ou autre pose.",
+   "message": "RealmEye 'red-crystal' pictures shots (Crystal Ball Red, Crystal Large Missile Red, Crystal Magic Red, Crystal Shard Red...) that the site's enemy:Red Crystal#Retro shtrs Red Crystal [client id Retro shtrs Red Crystal] does not fire. They belong to: enemy:Red Crystal [client id Shatters Red Crystal], enemy:Red Crystal#Shatters Alt Crystal Minefield 2 [client id Shatters Alt Crystal Minefield 2], enemy:Red Crystal#Shatters Alt Crystal Roulette 3 [client id Shatters Alt Crystal Roulette 3], enemy:Red Crystal#Shatters Alt Crystal Tentacle 1 [client id Shatters Alt Crystal Tentacle 1].",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-attacks|slime-god|enemy:Slime God": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : même image que celle de RealmEye ; la fiche montre une autre version.",
+   "message": "RealmEye 'slime-god' pictures shots (City Slime God 1, City Slime God 2...) that the site's enemy:Slime God does not fire. They belong to: enemy:Slime God#City Slime God [client id City Slime God].",
+   "pick": "enemy:Slime God#City Slime God",
+   "page": "slime-god",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-attacks|the-appetizer|enemy:The Appetizer": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : la fiche est un déclencheur sans image ; The Appetizer (mêmes PV, DEF et tirs) porte son costume d'hiver.",
+   "message": "RealmEye 'the-appetizer' pictures shots (Large Ambrosia Shot, Large Burger Shot, Large Cookie Shot, Large Grapes Shot...) that the site's enemy:The Appetizer [client id Valentines Initiator] does not fire. They belong to: enemy:The Santappetizer#The Appetizer [client id The Appetizer] (15 of 15), enemy:The Santappetizer#Food Shot [client id Food Shot] (15 of 15), enemy:The Santappetizer#SpirographAnchor [client id SpirographAnchor] (15 of 15).",
+   "pick": "enemy:The Santappetizer#The Appetizer",
+   "page": "the-appetizer",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-attacks|the-keyper|enemy:The Keyper": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : la fiche est un déclencheur sans image ; The Keyper (mêmes PV, DEF et tirs) porte son costume d'hiver.",
+   "message": "RealmEye 'the-keyper' pictures shots (Crystal Bolt, Keytastrophe, White Big Spinner, Yellow Big Spinner...) that the site's enemy:The Keyper [client id Keyper Initiator] does not fire. They belong to: enemy:The Skeyper#The Keyper [client id The Keyper] (4 of 4), enemy:The Festival Overseer#The Festival Overseer (4 of 4), enemy:Crystal Entity#mc [client id mc] (2 of 4).",
+   "pick": "enemy:The Skeyper#The Keyper",
+   "page": "the-keyper",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-attacks|trickster-pumpkin|enemy:Trickster Pumpkin": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'trickster-pumpkin' pictures shots (Ghost Sr Slash, Spirit Dagger Slash...) that the site's enemy:Trickster Pumpkin [client id Pumpkin Trickster Statue] does not fire. They belong to: enemy:Trickster Pumpkin#Pumpkin Trickster [client id Pumpkin Trickster].",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-attacks|yellow-crystal|enemy:Yellow Crystal#Retro shtrs Yellow Crystal": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose, autre dessin ou autre pose.",
+   "message": "RealmEye 'yellow-crystal' pictures shots (Crystal Bolt Yellow, Crystal Large Magic Yellow, Crystal Wave Yellow...) that the site's enemy:Yellow Crystal#Retro shtrs Yellow Crystal [client id Retro shtrs Yellow Crystal] does not fire. They belong to: enemy:Yellow Crystal [client id Shatters Yellow Crystal], enemy:Yellow Crystal#Shatters Alt Crystal Maze 1 [client id Shatters Alt Crystal Maze 1], enemy:Yellow Crystal#Shatters Alt Crystal Roulette 2 [client id Shatters Alt Crystal Roulette 2], enemy:Yellow Crystal#Shatters Yellow Crystal 2 [client id Shatters Yellow Crystal 2].",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|alien-biff|enemy:Alien Biff": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'alien-biff' says 80,000 HP, 0 DEF. The site shows enemy:Alien Biff: 110,000 HP, 0 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|alien-pod|enemy:Alien Pod": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'alien-pod' says 5,000 HP, 25 DEF. The site shows enemy:Alien Pod [client id AI Alien Pod]: 5,000 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|amethyst-bat|enemy:Amethyst Bat": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'amethyst-bat' says 2,500 HP, 0 DEF. The site shows enemy:Amethyst Bat: 1,875 HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|amethyst-slime|enemy:Amethyst Slime": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'amethyst-slime' says 2,500 HP, 0 DEF. The site shows enemy:Amethyst Slime: 1,875 HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|blizzard-cloud|enemy:Blizzard Cloud": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : pas d'image sur RealmEye ; seul objet du client de ce nom.",
+   "message": "RealmEye 'blizzard-cloud' says 800 HP, 15 DEF. The site shows enemy:Blizzard Cloud [client id New Tempest Cloud]: no HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|boulder|enemy:Boulder": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'boulder' says 1,000 HP, 10 DEF. The site shows enemy:Boulder: no HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|cavern-crystal|enemy:Cavern Crystal": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'cavern-crystal' says 3,750 HP, 0 DEF. The site shows enemy:Cavern Crystal [client id GC Destroyed Crystal Explo]: no HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|classic-ghost|enemy:Classic Ghost": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'classic-ghost' says 450 HP, 8 DEF. The site shows enemy:Classic Ghost: 1,125 HP, 8 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|crystallised-boomer|enemy:Crystallised Boomer": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'crystallised-boomer' says 6,000 HP, 20 DEF. The site shows enemy:Crystallised Boomer [client id Crystal Boomer]: 4,500 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|crystallised-charger|enemy:Crystallised Charger": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'crystallised-charger' says 6,000 HP, 20 DEF. The site shows enemy:Crystallised Charger [client id Crystal Charger]: 4,500 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|crystallised-crawler|enemy:Crystallised Crawler": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'crystallised-crawler' says 6,000 HP, 20 DEF. The site shows enemy:Crystallised Crawler [client id Crystal Splitter]: 4,500 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|crystallised-scorpion|enemy:Crystallised Scorpion": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'crystallised-scorpion' says 37,500 HP, 30 DEF. The site shows enemy:Crystallised Scorpion: 50,000 HP, 30 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|crystallised-shrieker|enemy:Crystallised Shrieker": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'crystallised-shrieker' says 6,000 HP, 80 DEF. The site shows enemy:Crystallised Shrieker [client id Crystal Shrieker]: 4,500 HP, 80 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|crystallised-watcher|enemy:Crystallised Watcher": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'crystallised-watcher' says 6,000 HP, 20 DEF. The site shows enemy:Crystallised Watcher [client id Crystal Watcher]: 4,500 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|cube-god|enemy:Cube God": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'cube-god' says 45,000 HP, 40 DEF. The site shows enemy:Cube God: 16,000 HP, 40 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|cuboid-trickster-decoy|enemy:Cuboid Trickster Decoy": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'cuboid-trickster-decoy' says 200 HP, 20 DEF. The site shows enemy:Cuboid Trickster Decoy [client id tD Trickster Decoy]: 5,000 HP, 25 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|deadly-mushroom|enemy:Deadly Mushroom": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'deadly-mushroom' says 5,000 HP, 20 DEF. The site shows enemy:Deadly Mushroom [client id Arena Mushroom]: 3,750 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|earth-smash|enemy:Earth Smash": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'earth-smash' says 10 HP, 0 DEF. The site shows enemy:Earth Smash [client id EarthSmash]: no HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|egg-basket|enemy:Egg Basket": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'egg-basket' says 25,000 HP, 0 DEF. The site shows enemy:Egg Basket [client id Easter Egg Basket]: 800 HP, 0 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|emerald-bat|enemy:Emerald Bat": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'emerald-bat' says 2,500 HP, 0 DEF. The site shows enemy:Emerald Bat: 1,875 HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|emerald-slime|enemy:Emerald Slime": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'emerald-slime' says 2,500 HP, 0 DEF. The site shows enemy:Emerald Slime: 1,875 HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|enraged-bunny-spawn|enemy:Enraged Bunny Spawn": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'enraged-bunny-spawn' says 600 HP, 0 DEF. The site shows enemy:Enraged Bunny Spawn: 1,500 HP, 1 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|explosive-barrel|enemy:Explosive Barrel": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : la fiche est l'explosion, sans image ; ce baril a la même image et 800 PV.",
+   "message": "RealmEye 'explosive-barrel' says 800 HP, 0 DEF. The site shows enemy:Explosive Barrel [client id DWD Barrel Explosion]: no HP. No client record of that name matches.",
+   "pick": "enemy:DWD Barrel Explosive",
+   "page": "explosive-barrel",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|forgotten-soul|enemy:Forgotten Soul": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'forgotten-soul' says 2,500 HP, 20 DEF. The site shows enemy:Forgotten Soul [client id Arena Blue Flame]: 1,875 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|frostaract-eye|enemy:Frostaract Eye": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'frostaract-eye' says 750 HP, 0 DEF. The site shows enemy:Frostaract Eye [client id New Pentaract Eye]: 650 HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|ghost-lantern|enemy:Ghost Lantern": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose, autre dessin ou autre pose.",
+   "message": "RealmEye 'ghost-lantern' says 3,500 HP, 2 DEF / 600 HP, 5000 DEF. The site shows enemy:Ghost Lantern [client id Ghost Lanturn On]: no HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|ghost-ship|enemy:Ghost Ship": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'ghost-ship' says 60,000 HP, 40 DEF. The site shows enemy:Ghost Ship: 50,000 HP, 40 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|glory|enemy:Glory": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : la fiche a l'image « Old » (arène) ; celle-ci a la même image, 7 500 PV et 15 DEF.",
+   "message": "RealmEye 'glory' says 7,500 HP, 15 DEF. The site shows enemy:Glory [client id Arena Statue Right]: 7,500 HP, 20 DEF. No client record of that name matches.",
+   "pick": "enemy:Statue of Glory",
+   "page": "glory",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|gold-planet|enemy:Gold Planet": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'gold-planet' says 1,000 HP, 5 DEF. The site shows enemy:Gold Planet: no HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|golden-rat|enemy:Golden Rat": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'golden-rat' says 5,500 HP, 10 DEF. The site shows enemy:Golden Rat [client id Golden City Rat]: 10,000 HP, 15 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|grand-sphinx|enemy:Grand Sphinx": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'grand-sphinx' says 65,000 HP, 25 DEF. The site shows enemy:Grand Sphinx: 50,000 HP, 25 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|hermit-god|enemy:Hermit God": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'hermit-god' says 55,000 HP, 35 DEF. The site shows enemy:Hermit God: 50,000 HP, 35 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-ghost-mage-of-septavius|enemy:Heroic Ghost Mage of Septavius": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-ghost-mage-of-septavius' says 600 HP, 20 DEF. The site shows enemy:Heroic Ghost Mage of Septavius: 450 HP, 40 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-ghost-rogue-of-septavius|enemy:Heroic Ghost Rogue of Septavius": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-ghost-rogue-of-septavius' says 600 HP, 20 DEF. The site shows enemy:Heroic Ghost Rogue of Septavius: 450 HP, 40 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-ghost-warrior-of-septavius|enemy:Heroic Ghost Warrior of Septavius": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-ghost-warrior-of-septavius' says 600 HP, 20 DEF. The site shows enemy:Heroic Ghost Warrior of Septavius: 450 HP, 40 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-big-black-slime|enemy:Heroic Lair Big Black Slime": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-big-black-slime' says 300 HP, 0 DEF. The site shows enemy:Heroic Lair Big Black Slime: 450 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-big-brown-slime|enemy:Heroic Lair Big Brown Slime": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-big-brown-slime' says 300 HP, 0 DEF. The site shows enemy:Heroic Lair Big Brown Slime: 450 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-blue-spectre|enemy:Heroic Lair Blue Spectre": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-blue-spectre' says 300 HP, 0 DEF. The site shows enemy:Heroic Lair Blue Spectre: 450 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-brown-bat|enemy:Heroic Lair Brown Bat": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-brown-bat' says 200 HP, 0 DEF. The site shows enemy:Heroic Lair Brown Bat: 225 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-construct-giant|enemy:Heroic Lair Construct Giant": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-construct-giant' says 700 HP, 20 DEF. The site shows enemy:Heroic Lair Construct Giant: 1,350 HP, 40 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-construct-titan|enemy:Heroic Lair Construct Titan": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-construct-titan' says 800 HP, 20 DEF. The site shows enemy:Heroic Lair Construct Titan: 1,350 HP, 40 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-ghost-archer|enemy:Heroic Lair Ghost Archer": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-ghost-archer' says 400 HP, 15 DEF. The site shows enemy:Heroic Lair Ghost Archer: 450 HP, 30 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-ghost-bat|enemy:Heroic Lair Ghost Bat": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-ghost-bat' says 200 HP, 30 DEF. The site shows enemy:Heroic Lair Ghost Bat: 225 HP, 30 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-ghost-knight|enemy:Heroic Lair Ghost Knight": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-ghost-knight' says 400 HP, 15 DEF. The site shows enemy:Heroic Lair Ghost Knight: 450 HP, 30 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-ghost-mage|enemy:Heroic Lair Ghost Mage": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-ghost-mage' says 400 HP, 15 DEF. The site shows enemy:Heroic Lair Ghost Mage: 900 HP, 30 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-ghost-paladin|enemy:Heroic Lair Ghost Paladin": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-ghost-paladin' says 400 HP, 15 DEF. The site shows enemy:Heroic Lair Ghost Paladin: 450 HP, 30 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-ghost-rogue|enemy:Heroic Lair Ghost Rogue": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-ghost-rogue' says 400 HP, 15 DEF. The site shows enemy:Heroic Lair Ghost Rogue: 450 HP, 30 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-ghost-warrior|enemy:Heroic Lair Ghost Warrior": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-ghost-warrior' says 400 HP, 15 DEF. The site shows enemy:Heroic Lair Ghost Warrior: 750 HP, 30 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-grey-spectre|enemy:Heroic Lair Grey Spectre": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-grey-spectre' says 200 HP, 0 DEF. The site shows enemy:Heroic Lair Grey Spectre: 225 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-little-black-slime|enemy:Heroic Lair Little Black Slime": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-little-black-slime' says 50 HP, 0 DEF. The site shows enemy:Heroic Lair Little Black Slime: 130 HP, 15 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-little-brown-slime|enemy:Heroic Lair Little Brown Slime": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-little-brown-slime' says 150 HP, 0 DEF. The site shows enemy:Heroic Lair Little Brown Slime: 225 HP, 15 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-medium-black-slime|enemy:Heroic Lair Medium Black Slime": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-medium-black-slime' says 150 HP, 0 DEF. The site shows enemy:Heroic Lair Medium Black Slime: 225 HP, 15 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-mummy-king|enemy:Heroic Lair Mummy King": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-mummy-king' says 500 HP, 0 DEF. The site shows enemy:Heroic Lair Mummy King: 900 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-mummy-pharaoh|enemy:Heroic Lair Mummy Pharaoh": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-mummy-pharaoh' says 600 HP, 0 DEF. The site shows enemy:Heroic Lair Mummy Pharaoh: 1,800 HP, 30 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-mummy|enemy:Heroic Lair Mummy": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-mummy' says 400 HP, 0 DEF. The site shows enemy:Heroic Lair Mummy: 750 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-reaper|enemy:Heroic Lair Reaper": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-reaper' says 800 HP, 20 DEF. The site shows enemy:Heroic Lair Reaper: 900 HP, 40 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-skeleton-king|enemy:Heroic Lair Skeleton King": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-skeleton-king' says 600 HP, 0 DEF. The site shows enemy:Heroic Lair Skeleton King: 1,800 HP, 30 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-skeleton-mage|enemy:Heroic Lair Skeleton Mage": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-skeleton-mage' says 500 HP, 0 DEF. The site shows enemy:Heroic Lair Skeleton Mage: 565 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-skeleton-swordsman|enemy:Heroic Lair Skeleton Swordsman": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-skeleton-swordsman' says 400 HP, 2 DEF. The site shows enemy:Heroic Lair Skeleton Swordsman: 750 HP, 25 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-skeleton-veteran|enemy:Heroic Lair Skeleton Veteran": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-skeleton-veteran' says 450 HP, 4 DEF. The site shows enemy:Heroic Lair Skeleton Veteran: 810 HP, 30 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-skeleton|enemy:Heroic Lair Skeleton": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-skeleton' says 350 HP, 0 DEF. The site shows enemy:Heroic Lair Skeleton: 750 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-vampire-king|enemy:Heroic Lair Vampire King": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-vampire-king' says 400 HP, 0 DEF. The site shows enemy:Heroic Lair Vampire King: 1,350 HP, 30 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-vampire|enemy:Heroic Lair Vampire": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-vampire' says 300 HP, 0 DEF. The site shows enemy:Heroic Lair Vampire: 585 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-lair-white-spectre|enemy:Heroic Lair White Spectre": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même créature, redessinée sur RealmEye ; seul objet du client de ce nom exact.",
+   "message": "RealmEye 'heroic-lair-white-spectre' says 400 HP, 0 DEF. The site shows enemy:Heroic Lair White Spectre: 450 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|heroic-septavius-the-ghost-god|enemy:Heroic Septavius the Ghost God": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'heroic-septavius-the-ghost-god' says 50,000 HP, 48 DEF. The site shows enemy:Heroic Septavius the Ghost God: 37,500 HP, 48 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|huntress-pumpkin|enemy:Huntress Pumpkin": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'huntress-pumpkin' says 30,000 HP, 20 DEF. The site shows enemy:Huntress Pumpkin [client id Pumpkin Huntress Statue]: 60,000 HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|ice-cube-blaster|enemy:Ice Cube Blaster": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : le cube montré est New Cube Blaster.",
+   "message": "RealmEye 'ice-cube-blaster' says 500 HP, 0 DEF. The site shows enemy:Ice Cube Blaster [client id tD Blaster]: 1,500 HP, 15 DEF. Another client record matches RealmEye: enemy:Ice Cube Blaster#New Cube Blaster [client id New Cube Blaster].",
+   "pick": "enemy:Ice Cube Blaster#New Cube Blaster",
+   "page": "ice-cube-blaster",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|jack-o-lanturn|enemy:Jack-o'-lanturn": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'jack-o-lanturn' says 5,000 HP, 30 DEF. The site shows enemy:Jack-o'-lanturn [client id Arena Pumpkin]: 3,750 HP, 30 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|jotunn|enemy:Jotunn": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'jotunn' says 70,000 HP, 25 DEF. The site shows enemy:Jotunn: 100,000 HP, 30 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|jungle-flame|enemy:Jungle Flame": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'jungle-flame' says 10,000 HP, 0 DEF. The site shows enemy:Jungle Flame: no HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|lord-of-the-lost-lands|enemy:Lord of the Lost Lands": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose, autre dessin ou autre pose.",
+   "message": "RealmEye 'lord-of-the-lost-lands' says 60,000 HP, 30 DEF. The site shows enemy:Lord of the Lost Lands [client id New Lord of the Lost Lands]: 100,000 HP, 30 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|lost-soul|enemy:Lost Soul": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'lost-soul' says 500 HP, 30 DEF. The site shows enemy:Lost Soul: no HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|maggot|enemy:Maggot": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : la page parle de The Hive ; TH Maggots a la même image, 200 PV et 5 DEF.",
+   "message": "RealmEye 'maggot' says 200 HP, 5 DEF. The site shows enemy:Maggot: 200 HP, 2 DEF. No client record of that name matches.",
+   "pick": "enemy:Larva",
+   "page": "maggot",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|megamad-oryx-statue|enemy:Megamad Oryx Statue": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : la fiche montre des gravats ; Megamad Activator a la statue debout, 15 000 PV et la quête.",
+   "message": "RealmEye 'megamad-oryx-statue' says 15,000 HP, 0 DEF. The site shows enemy:Megamad Oryx Statue: 20,000 HP, 0 DEF. No client record of that name matches.",
+   "pick": "enemy:Oryx Statue",
+   "page": "megamad-oryx-statue",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|mini-corrupted-armor|enemy:Mini Corrupted Armor": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'mini-corrupted-armor' says 1,250 HP, 12 DEF. The site shows enemy:Mini Corrupted Armor: 1,850 HP, 12 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|munin|enemy:Munin": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'munin' says 11,000 HP, 22 DEF. The site shows enemy:Munin [client id ic Esben the Neurotic Munin]: 66,600 HP, 20 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|murderous-megamoth-deux|enemy:Murderous Megamoth#Murderous Megamoth Deux": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'murderous-megamoth-deux' says 30,000 HP, 25 DEF. The site shows enemy:Murderous Megamoth#Murderous Megamoth Deux [client id Murderous Megamoth Deux]: 22,500 HP, 25 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|pentaract-eye|enemy:Pentaract Eye": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : la fiche a l'image « old » de la page ; New Pentaract Eye s'appelle Frostaract Eye en hiver.",
+   "message": "RealmEye 'pentaract-eye' says 750 HP, 0 DEF. The site shows enemy:Pentaract Eye: 650 HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|pentaract|enemy:Pentaract": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : la fiche montre un œil ; New Pentaract Tower (15 000 PV) porte son costume d'hiver.",
+   "message": "RealmEye 'pentaract' says 15,000 HP, 0 DEF. The site shows enemy:Pentaract: no HP. No client record of that name matches.",
+   "pick": "enemy:Frostaract",
+   "page": "pentaract",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|pinata|enemy:Pinata": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : pas d'image sur RealmEye ; seul objet du client de ce nom.",
+   "message": "RealmEye 'pinata' says 45,000 HP, 0 DEF. The site shows enemy:Pinata [client id Event Pinata]: 50,000 HP, 0 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|pterasite|enemy:Pterasite": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose, autre dessin ou autre pose.",
+   "message": "RealmEye 'pterasite' says 2,000 HP, 0 DEF. The site shows enemy:Pterasite [client id pD Pterasite]: no HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|pumpkin-clone|enemy:Pumpkin Clone": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'pumpkin-clone' says 8,000 HP, 10 DEF. The site shows enemy:Pumpkin Clone [client id Pumpkin Puppet Clone]: 6,000 HP, 10 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|pumpkin-of-chaos|enemy:Pumpkin of Chaos": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'pumpkin-of-chaos' says 25,000 HP, 30 DEF. The site shows enemy:Pumpkin of Chaos [client id Confuse Pumpkin Statue]: 60,000 HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|pumpkin-of-pain|enemy:Pumpkin of Pain": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'pumpkin-of-pain' says 35,000 HP, 30 DEF. The site shows enemy:Pumpkin of Pain [client id Bleed Pumpkin Puppet Statue]: 45,000 HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|ruby-bat|enemy:Ruby Bat": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'ruby-bat' says 2,500 HP, 0 DEF. The site shows enemy:Ruby Bat: 1,875 HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|ruby-slime|enemy:Ruby Slime": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'ruby-slime' says 2,500 HP, 0 DEF. The site shows enemy:Ruby Slime: 1,875 HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|sapphire-bat|enemy:Sapphire Bat": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'sapphire-bat' says 2,500 HP, 0 DEF. The site shows enemy:Sapphire Bat: 1,875 HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|sapphire-slime|enemy:Sapphire Slime": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'sapphire-slime' says 2,500 HP, 0 DEF. The site shows enemy:Sapphire Slime [client id Saphhire Slime]: 1,875 HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|skull-shrine|enemy:Skull Shrine": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : la fiche a l'image « old » de la page ; New Skull Shrine s'appelle Snow Shrine en hiver.",
+   "message": "RealmEye 'skull-shrine' says 45,000 HP, 40 DEF. The site shows enemy:Skull Shrine: 16,000 HP, 40 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|snow-shrine|enemy:Snow Shrine": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'snow-shrine' says 16,000 HP, 40 DEF. The site shows enemy:Snow Shrine [client id New Skull Shrine]: 45,000 HP, 40 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|soulblast|enemy:Soulblast": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'soulblast' says 10,000 HP, 30 DEF. The site shows enemy:Soulblast [client id chasingHorror]: no HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|test-dropper|enemy:Test Dropper": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : la page parle de l'objet, même image ; pas de la créature.",
+   "message": "RealmEye 'test-dropper' says 5,000 HP, 0 DEF. The site shows enemy:Test Dropper: 100 HP. No client record of that name matches.",
+   "pick": "item:Test Dropper",
+   "page": "test-dropper",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|the-appetizer|enemy:The Appetizer": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : la fiche est un déclencheur sans image ; The Appetizer (mêmes PV et DEF) porte son costume d'hiver.",
+   "message": "RealmEye 'the-appetizer' says 150,000 HP, 60 DEF. The site shows enemy:The Appetizer [client id Valentines Initiator]: no HP. No client record of that name matches.",
+   "pick": "enemy:The Santappetizer#The Appetizer",
+   "page": "the-appetizer",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|the-forgotten-sentinel|enemy:The Forgotten Sentinel": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'the-forgotten-sentinel' says 56,250 HP, 70 DEF. The site shows enemy:The Forgotten Sentinel [client id Retro shtrs Bridge Sentinel]: 75,000 HP, 70 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|the-keyper|enemy:The Keyper": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : la fiche est un déclencheur sans image ; The Keyper (mêmes PV et DEF) porte son costume d'hiver.",
+   "message": "RealmEye 'the-keyper' says 50,000 HP, 25 DEF. The site shows enemy:The Keyper [client id Keyper Initiator]: no HP. No client record of that name matches.",
+   "pick": "enemy:The Skeyper#The Keyper",
+   "page": "the-keyper",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|thunderstrike|enemy:Thunderstrike": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'thunderstrike' says 100,000 HP, 35 DEF. The site shows enemy:Thunderstrike [client id meteor explosion]: no HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|topaz-bat|enemy:Topaz Bat": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'topaz-bat' says 2,500 HP, 0 DEF. The site shows enemy:Topaz Bat [client id Topaze Bat]: 1,875 HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|topaz-slime|enemy:Topaz Slime": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'topaz-slime' says 2,500 HP, 0 DEF. The site shows enemy:Topaz Slime [client id Topaze Slime]: 1,875 HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|trickster-pumpkin|enemy:Trickster Pumpkin": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'trickster-pumpkin' says 25,000 HP, 20 DEF. The site shows enemy:Trickster Pumpkin [client id Pumpkin Trickster Statue]: 60,000 HP. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|yellow-swarm-masters|enemy:Yellow Swarm Masters": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'yellow-swarm-masters' says 3,000 HP, 20 DEF. The site shows enemy:Yellow Swarm Masters: 3,000 HP, 0 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "enemy-stats|znorgling|enemy:Znorgling": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose, autre dessin ou autre pose.",
+   "message": "RealmEye 'znorgling' says 950 HP, 15 DEF. The site shows enemy:Znorgling [client id AI Znorgling]: 900 HP, 15 DEF. No client record of that name matches.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Bella Bud": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "2 wiki relation(s) point at enemy:Bella Bud [client id Bella Seed], which is folded into enemy:Bella Bud#vlntns Bella Bud 1 [client id vlntns Bella Bud 1] and differs from it in art, hp, def: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Black Blade Ozuchi#INT Merc D": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "11 wiki relation(s) point at enemy:Black Blade Ozuchi#INT Merc D [client id INT Merc D], which is folded into enemy:Black Blade Ozuchi#New Mercenary D Realm 2 [client id New Mercenary D Realm 2] and differs from it in hp, def: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Cubic Frame": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "4 wiki relation(s) point at enemy:Cubic Frame [client id tD Skeleton], which is folded into enemy:Cubic Frame#3D Frame [client id 3D Frame] and differs from it in art, hp, def: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Deep Sea Beast": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "6 wiki relation(s) point at enemy:Deep Sea Beast, which is folded into enemy:Deep Sea Beast#OT Deep Sea Beast [client id OT Deep Sea Beast] and differs from it in art, hp, def: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Eternal Phoenix#Eternal Phoenix Hard": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose, autre dessin ou autre pose.",
+   "message": "7 wiki relation(s) point at enemy:Eternal Phoenix#Eternal Phoenix Hard [client id Eternal Phoenix Hard], which is folded into enemy:Eternal Phoenix [client id Eternal Phoenix Easy] and differs from it in hp: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Fishman Warrior": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "1 wiki relation(s) point at enemy:Fishman Warrior [client id Fishing Fishman Warrior], which is folded into enemy:Fishman Warrior#Fishman Warrior and differs from it in hp, def: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Frosted Howler": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "1 wiki relation(s) point at enemy:Frosted Howler, which is folded into enemy:Frosted Howler#New Frosted Howler [client id New Frosted Howler] and differs from it in hp, def: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Frosted Ogre": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "1 wiki relation(s) point at enemy:Frosted Ogre, which is folded into enemy:Frosted Ogre#New Frosted Ogre [client id New Frosted Ogre] and differs from it in hp, def: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Frosted Troll": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "1 wiki relation(s) point at enemy:Frosted Troll, which is folded into enemy:Frosted Troll#New Frosted Troll [client id New Frosted Troll] and differs from it in hp, def: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Grey Sea Slurp": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "4 wiki relation(s) point at enemy:Grey Sea Slurp, which is folded into enemy:Grey Sea Slurp#OT Grey Sea Slurp [client id OT Grey Sea Slurp] and differs from it in art, hp, def: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Halloween Candy": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "14 wiki relation(s) point at enemy:Halloween Candy [client id Halloween Candy Dungeon], which is folded into enemy:Halloween Candy#Halloween Candy Abandoned City [client id Halloween Candy Abandoned City] and differs from it in art, hp: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Huntress Puppet#Encore Huntress": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "2 wiki relation(s) point at enemy:Huntress Puppet#Encore Huntress [client id Encore Huntress], which is folded into enemy:Huntress Puppet and differs from it in art, hp, def: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Ice Cube Blaster": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : le cube montré est New Cube Blaster.",
+   "message": "1 wiki relation(s) point at enemy:Ice Cube Blaster [client id tD Blaster], which is folded into enemy:Ice Cube Blaster#New Cube Blaster [client id New Cube Blaster] and differs from it in art, hp, def: cards show the folded one.",
+   "pick": "enemy:Ice Cube Blaster#New Cube Blaster",
+   "page": "ice-cube-blaster",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Kogbold Expedition Engine#KSW Tinkerer 1": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "1 wiki relation(s) point at enemy:Kogbold Expedition Engine#KSW Tinkerer 1 [client id KSW Tinkerer 1], which is folded into enemy:Kogbold Expedition Engine#New Train Encounter [client id New Train Encounter] and differs from it in art, hp, def: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Murderous Megamoth#Murderous Megamoth Deux": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "2 wiki relation(s) point at enemy:Murderous Megamoth#Murderous Megamoth Deux [client id Murderous Megamoth Deux], which is folded into enemy:Murderous Megamoth and differs from it in art, hp: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Oryx the Mad God": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose, autre dessin ou autre pose.",
+   "message": "93 wiki relation(s) point at enemy:Oryx the Mad God [client id Oryx the Mad God 2], which is folded into enemy:Oryx the Mad God#Oryx the Mad God 1 [client id Oryx the Mad God 1] and differs from it in art, hp, def: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Oryx the Mad God#Oryx the Mad God 3": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "18 wiki relation(s) point at enemy:Oryx the Mad God#Oryx the Mad God 3 [client id Oryx the Mad God 3], which is folded into enemy:Oryx the Mad God#Oryx the Mad God 1 [client id Oryx the Mad God 1] and differs from it in art, hp, def: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Oryx the Mad God#Oryx the Mad God Deux": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "7 wiki relation(s) point at enemy:Oryx the Mad God#Oryx the Mad God Deux [client id Oryx the Mad God Deux], which is folded into enemy:Oryx the Mad God#Oryx the Mad God 1 [client id Oryx the Mad God 1] and differs from it in art, hp, def: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Oryxmas Snowman Tier 2": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "1 wiki relation(s) point at enemy:Oryxmas Snowman Tier 2 [client id Oryxmas Snowman R], which is folded into enemy:Oryxmas Snowman Tier 1 [client id Oryxmas Snowman N] and differs from it in art, hp: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Oryxmas Snowman Tier 3": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "10 wiki relation(s) point at enemy:Oryxmas Snowman Tier 3 [client id Oryxmas Snowman A], which is folded into enemy:Oryxmas Snowman Tier 1 [client id Oryxmas Snowman N] and differs from it in art, hp: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Oryxmas Snowman Tier 4": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "1 wiki relation(s) point at enemy:Oryxmas Snowman Tier 4 [client id Oryxmas Snowman V], which is folded into enemy:Oryxmas Snowman Tier 1 [client id Oryxmas Snowman N] and differs from it in art, hp: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Oryxmas Snowman Tier 5": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "7 wiki relation(s) point at enemy:Oryxmas Snowman Tier 5 [client id Oryxmas Snowman E], which is folded into enemy:Oryxmas Snowman Tier 1 [client id Oryxmas Snowman N] and differs from it in art, hp: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Ravenous Rot#Ravenous Rot Overgrowth": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose, autre dessin ou autre pose.",
+   "message": "1 wiki relation(s) point at enemy:Ravenous Rot#Ravenous Rot Overgrowth [client id Ravenous Rot Overgrowth], which is folded into enemy:Ravenous Rot and differs from it in art, hp, def: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Sea Horse": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "2 wiki relation(s) point at enemy:Sea Horse, which is folded into enemy:Sea Horse#OT Sea Horse [client id OT Sea Horse] and differs from it in art, hp: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:The Puppet Master#False Puppet Master": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "5 wiki relation(s) point at enemy:The Puppet Master#False Puppet Master [client id False Puppet Master], which is folded into enemy:The Puppet Master and differs from it in hp: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Tornado": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "1 wiki relation(s) point at enemy:Tornado [client id Flying Behemoth Tornado], which is folded into enemy:Tornado#Eye of the Storm Tornado [client id Eye of the Storm Tornado] and differs from it in art, hp: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|enemy:Trickster Puppet#Encore Trickster": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "2 wiki relation(s) point at enemy:Trickster Puppet#Encore Trickster [client id Encore Trickster], which is folded into enemy:Trickster Puppet and differs from it in art, hp, def: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|item:Bracer of the Guardian#Retro Bracer of the Guardian": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "1 wiki relation(s) point at item:Bracer of the Guardian#Retro Bracer of the Guardian [client id Retro Bracer of the Guardian], which is folded into item:Bracer of the Guardian and differs from it in art: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|item:Cloak of the Planewalker#Retro Cloak of the Planewalker": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "1 wiki relation(s) point at item:Cloak of the Planewalker#Retro Cloak of the Planewalker [client id Retro Cloak of the Planewalker], which is folded into item:Cloak of the Planewalker and differs from it in art: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|item:Doom Bow#Retro Doom Bow": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "1 wiki relation(s) point at item:Doom Bow#Retro Doom Bow [client id Retro Doom Bow], which is folded into item:Doom Bow and differs from it in art: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|item:Leaf Bow#Retro Leaf Bow": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "1 wiki relation(s) point at item:Leaf Bow#Retro Leaf Bow [client id Retro Leaf Bow], which is folded into item:Leaf Bow and differs from it in art: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|item:Sheath of Thunderous Rites": {
+   "verdict": "error",
+   "note": "Images comparées par un agent (2026-12-31) : même image que celle de RealmEye ; la fiche montre une autre version.",
+   "message": "1 wiki relation(s) point at item:Sheath of Thunderous Rites [client id Vindication Sheath Proc Attack], which is folded into item:Sheath of Thunderous Rites#Vindication Sheath [client id Vindication Sheath] and differs from it in art: cards show the folded one.",
+   "pick": "item:Sheath of Thunderous Rites#Vindication Sheath",
+   "page": "sheath-of-thunderous-rites",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|item:Spider's Eye Ring#Retro Spider's Eye Ring": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "1 wiki relation(s) point at item:Spider's Eye Ring#Retro Spider's Eye Ring [client id Retro Spider's Eye Ring], which is folded into item:Spider's Eye Ring and differs from it in art: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|item:The Forgotten Crown#Retro The Forgotten Crown": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "1 wiki relation(s) point at item:The Forgotten Crown#Retro The Forgotten Crown [client id Retro The Forgotten Crown], which is folded into item:The Forgotten Crown and differs from it in art: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|item:The Twilight Gemstone#Retro The Twilight Gemstone": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "1 wiki relation(s) point at item:The Twilight Gemstone#Retro The Twilight Gemstone [client id Retro The Twilight Gemstone], which is folded into item:The Twilight Gemstone and differs from it in art: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "folded-target|item:Water Dragon Silk Robe#Retro Water Dragon Silk Robe": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "1 wiki relation(s) point at item:Water Dragon Silk Robe#Retro Water Dragon Silk Robe [client id Retro Water Dragon Silk Robe], which is folded into item:Water Dragon Silk Robe and differs from it in art: cards show the folded one.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "item-stats|amulet-of-resurrection|item:Amulet of Dispersion": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même objet du client (Amulet of Resurrection), retiré puis recoloré : la page décrit son ancienne version.",
+   "message": "RealmEye 'amulet-of-resurrection' vs item:Amulet of Dispersion [client id Amulet of Resurrection]: On Equip '+20 HP, +20 MP, +2 ATT, +2 DEF, +2 SPD, +2 DEX, +2 VIT, +2 WIS' on RealmEye, {\"ATT\": 2, \"DEF\": 2, \"DEX\": 2, \"MAXHP\": 40, \"MAXMP\": 40, \"SPD\": 2, \"VIT\": 2, \"WIS\": 2} in the client.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "item-stats|chefs-atire|item:Chefs Atire": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'chefs-atire' vs item:Chefs Atire [client id Appetizers Atire]: On Equip '+14 DEF, +10 WIS' on RealmEye, {\"DEF\": 15, \"WIS\": 10} in the client.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "item-stats|darkness-overcoat|item:Darkness Overcoat": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'darkness-overcoat' vs item:Darkness Overcoat [client id VoidPriestST2]: On Equip '+15 DEF, +7 DEX, +3 WIS' on RealmEye, {\"DEF\": 15, \"DEX\": 7, \"VIT\": 3} in the client.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "item-stats|moonstone-ring|item:Moonstone Ring": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'moonstone-ring' vs item:Moonstone Ring [client id HWarriorST3]: On Equip '+80 HP, +12 ATT, -5 DEX' on RealmEye, {\"ATT\": 12, \"DEX\": -4, \"MAXHP\": 80} in the client.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "item-stats|shattered-ring-of-the-crucible|item:Shattered Ring of the Crucible": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'shattered-ring-of-the-crucible' vs item:Shattered Ring of the Crucible [client id The Forgotten Ring Magic]: On Equip '+100 HP, +90 MP, +9 WIS' on RealmEye, {\"MAXHP\": 100, \"MAXMP\": 90, \"WIS\": 8} in the client.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "item-stats|void-mask|item:Void Mask": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'void-mask' vs item:Void Mask [client id VoidPriestST3]: On Equip '+100 HP, +7 DEX, +3 WIS' on RealmEye, {\"DEX\": 7, \"MAXHP\": 100, \"VIT\": 3} in the client.",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
   },
   "page-pictures|abundant-shield|enemy:Abundant Shield#LOD Abundant Shield": {
    "verdict": "ok",
@@ -238,9 +1380,9 @@
   },
   "page-pictures|beach-spectre|enemy:Beach Spectre": {
    "verdict": "error",
-   "note": "",
+   "note": "Même objet du client, sous son nom d'hiver (2026-12-31).",
    "message": "RealmEye 'beach-spectre' is joined to 2 client objects with 2 different pictures; the site shows enemy:Beach Spectre.",
-   "pick": "enemy:Beach Spectre#New Beach Spectre",
+   "pick": "enemy:Ice Spectre",
    "page": "beach-spectre",
    "at": "2026-11-16",
    "time": "2026-11-16T16:20:12.185Z"
@@ -351,9 +1493,9 @@
   },
   "page-pictures|blue-flaming-skull|enemy:Blue Flaming Skull": {
    "verdict": "error",
-   "note": "",
+   "note": "Même objet du client, sous son nom d'hiver (2026-12-31).",
    "message": "RealmEye 'blue-flaming-skull' is joined to 2 client objects with 2 different pictures; the site shows enemy:Blue Flaming Skull.",
-   "pick": "enemy:Blue Flaming Skull#New Blue Flaming Skull",
+   "pick": "enemy:Blue Hat Snow",
    "page": "blue-flaming-skull",
    "at": "2026-11-16"
   },
@@ -793,6 +1935,13 @@
    "message": "RealmEye 'cracked-crystal-skull' is joined to 2 client objects with 2 different pictures; the site shows item:Cracked Crystal Skull.",
    "at": "2026-11-16"
   },
+  "page-pictures|creepy-weird-dark-spirit-mental-manifestation|enemy:Creepy Weird Dark Spirit Mental Manifestation#Creepy Weird Dark Spirit Mental Manifestation 1": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'creepy-weird-dark-spirit-mental-manifestation' is joined to 8 client objects with 2 different pictures; the site shows enemy:Creepy Weird Dark Spirit Mental Manifestation#Creepy Weird Dark Spirit Mental Manifestation 1 [client id Creepy Weird Dark Spirit Mental Manifestation 1].",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
   "page-pictures|creepy-weird-dark-spirit-mirror-image-monster|enemy:Creepy Weird Dark Spirit Mirror Image Monster": {
    "verdict": "ok",
    "note": "",
@@ -892,17 +2041,17 @@
   },
   "page-pictures|cube-blaster|enemy:Cube Blaster": {
    "verdict": "error",
-   "note": "",
+   "note": "Même objet du client, sous son nom d'hiver (2026-12-31).",
    "message": "RealmEye 'cube-blaster' is joined to 3 client objects with 3 different pictures; the site shows enemy:Cube Blaster.",
-   "pick": "enemy:Cube Blaster#New Cube Blaster",
+   "pick": "enemy:Ice Cube Blaster#New Cube Blaster",
    "page": "cube-blaster",
    "at": "2026-11-16"
   },
   "page-pictures|cube-defender|enemy:Cube Defender": {
    "verdict": "error",
-   "note": "",
+   "note": "Même objet du client, sous son nom d'hiver (2026-12-31).",
    "message": "RealmEye 'cube-defender' is joined to 3 client objects with 3 different pictures; the site shows enemy:Cube Defender.",
-   "pick": "enemy:Cube Defender#New Cube Defender",
+   "pick": "enemy:Ice Cube Defender",
    "page": "cube-defender",
    "at": "2026-11-16"
   },
@@ -3067,10 +4216,10 @@
   },
   "page-pictures|oryx-the-mad-god|enemy:Oryx the Mad God#Oryx the Mad God 1": {
    "verdict": "ok",
-   "note": "",
-   "message": "RealmEye 'oryx-the-mad-god' is joined to 19 client objects with 9 different pictures; the site shows enemy:Oryx the Mad God#Oryx the Mad God 1 [client id Oryx the Mad God 1].",
-   "at": "2026-11-16",
-   "time": "2026-11-16T16:33:02.119Z"
+   "note": "Images comparées par un agent (2026-12-31) : costume d'hiver de la même créature.",
+   "message": "RealmEye 'oryx-the-mad-god' is joined to 19 client objects with 10 different pictures; the site shows enemy:Oryx the Mad God#Oryx the Mad God 1 [client id Oryx the Mad God 1].",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
   },
   "page-pictures|overclocking-amulet|item:Overclocking Amulet": {
    "verdict": "ok",
@@ -3554,10 +4703,10 @@
   },
   "page-pictures|rock-dragon-bat|enemy:Rock Dragon Bat#New LOD Rock Dragon Bat": {
    "verdict": "ok",
-   "note": "",
-   "message": "RealmEye 'rock-dragon-bat' is joined to 3 client objects with 2 different pictures; the site shows enemy:Rock Dragon Bat#New LOD Rock Dragon Bat [client id New LOD Rock Dragon Bat].",
-   "at": "2026-11-16",
-   "time": "2026-11-16T16:33:51.591Z"
+   "note": "Images comparées par un agent (2026-12-31) : costume d'hiver de la même créature (cadeau).",
+   "message": "RealmEye 'rock-dragon-bat' is joined to 3 client objects with 3 different pictures; the site shows enemy:Rock Dragon Bat#New LOD Rock Dragon Bat [client id New LOD Rock Dragon Bat].",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
   },
   "page-pictures|rock-dragon|enemy:Rock Dragon#New LOD Rock Dragon Body": {
    "verdict": "ok",
@@ -3565,6 +4714,13 @@
    "message": "RealmEye 'rock-dragon' is joined to 10 client objects with 6 different pictures; the site shows enemy:Rock Dragon#New LOD Rock Dragon Body [client id New LOD Rock Dragon Body].",
    "at": "2026-11-16",
    "time": "2026-11-16T16:34:00.219Z"
+  },
+  "page-pictures|rock-dragon|enemy:Rock Dragon#New LOD Rock Dragon Body Eye": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : costume d'hiver ; RealmEye montre l'ancienne version, la version New garde la page (décision du 2026-11-16).",
+   "message": "RealmEye 'rock-dragon' is joined to 9 client objects with 9 different pictures; the site shows enemy:Rock Dragon#New LOD Rock Dragon Body Eye [client id New LOD Rock Dragon Body Eye].",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
   },
   "page-pictures|ronin-s-wakizashi|item:Ronin's Wakizashi": {
    "verdict": "ok",
@@ -4443,6 +5599,20 @@
    "message": "RealmEye 'the-right-hook' is joined to 2 client objects with 2 different pictures; the site shows item:The Right Hook.",
    "at": "2026-11-16",
    "time": "2026-11-16T16:35:43.356Z"
+  },
+  "page-pictures|the-santappetizer|enemy:The Santappetizer#The Appetizer": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'the-santappetizer' is joined to 13 client objects with 9 different pictures; the site shows enemy:The Santappetizer#The Appetizer [client id The Appetizer].",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
+  },
+  "page-pictures|the-skeyper|enemy:The Skeyper#The Keyper": {
+   "verdict": "ok",
+   "note": "Images comparées par un agent (2026-12-31) : même chose.",
+   "message": "RealmEye 'the-skeyper' is joined to 3 client objects with 2 different pictures; the site shows enemy:The Skeyper#The Keyper [client id The Keyper].",
+   "at": "2026-12-31",
+   "time": "2026-12-31T09:40:37.000Z"
   },
   "page-pictures|the-tavern|portal:The Tavern": {
    "verdict": "ok",

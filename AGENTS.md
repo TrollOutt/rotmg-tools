@@ -141,8 +141,10 @@ to the wrong client object.
 After an update, `npm run validate` compares the Index with RealmEye and the
 client scrape (it ends `npm run scrape`, without failing it). `npm run review`
 opens each finding at http://127.0.0.1:5198/review/: RealmEye's picture on the
-left, the site's card on the right. The person answers one question, by the
-pictures: same thing or not, and if not, which client object it is. Answers go
+left, the site's card on the right. The question is one, answered by the
+pictures: same thing or not, and if not, which client object it is. The owner no
+longer answers it (2026-12-31): an agent looks at every picture, and whoever
+runs it checks its doubts and records the answers. Answers go
 to `tools/validation-review.json`; a pick makes that record carry the page's
 row and receive the page at the next data update, and the validator fails
 until it has. A verdict is asked again when the finding changes.
