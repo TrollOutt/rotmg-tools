@@ -117,7 +117,7 @@ body[data-page="home"] .corner-button { font: 400 20px/1 var(--pix); clip-path: 
 
 /* DECA's credit, on the front wall under the rooms. */
 html[data-look] body .deca-credit { font: 500 14px/17px var(--face); color: rgb(var(--g210)); }
-html[data-look] body[data-ring="wheel"] .deca-credit { top: calc(var(--lk-foot) + 5px); bottom: auto; white-space: nowrap; }
+html[data-look] body[data-ring="wheel"] .deca-credit { top: calc(var(--lk-foot, 100vh - var(--village, 0px) - 40px) + 5px); bottom: auto; white-space: nowrap; }
 html[data-look] body[data-ring="wheel"] .deca-credit span { display: inline; }
 
 /* ---------------- a phone: the rooms two by two ---------------- */
