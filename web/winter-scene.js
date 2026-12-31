@@ -95,7 +95,8 @@
     if (how.alpha !== undefined) pen.globalAlpha = how.alpha;
     pen.translate(Math.round(x), Math.round(y));
     if (how.flip) { pen.scale(-1, 1); pen.translate(-w, 0); }
-    pen.drawImage(sheet, p.x + n * p.w, p.y, p.w, p.h, 0, -h, w, h);
+    if (host.RealmOutline) host.RealmOutline.draw(pen, sheet, p.x + n * p.w, p.y, p.w, p.h, 0, -h, w, h);     // every sprite's one outline
+    else pen.drawImage(sheet, p.x + n * p.w, p.y, p.w, p.h, 0, -h, w, h);
     pen.restore();
   }
   /** @param {string} key @param {number} [scale] */
@@ -728,6 +729,8 @@
   /** @param {number} now */
   function tick(now) {
     if (!(active() || leaving())) { frame = 0; sync(); return; }
+    // About sixty a second, whatever the screen runs at: at 144 hertz it cost more than twice as much for the same snow.
+    if (previous && now - previous < 13) { frame = host.requestAnimationFrame(tick); return; }
     const dt = previous ? Math.min(.05, (now - previous) / 1000) : 0;
     previous = now;
     // Often enough to see a band open under the pointer as it happens.

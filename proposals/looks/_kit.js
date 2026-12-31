@@ -132,7 +132,8 @@
       list.classList.toggle('is-paged', many);
       bar.hidden = !many;
       const last = Math.max(1, Math.ceil(all / Math.max(1, room))), end = list.scrollTop + room >= all - 1, at = end ? Math.max(last, past.length + 1) : Math.min(last, Math.max(past.length, Math.round(list.scrollTop / Math.max(1, room))) + 1);
-      said.textContent = at + ' / ' + Math.max(last, at);
+      const now = at + ' / ' + Math.max(last, at);
+      if (said.textContent !== now) said.textContent = now;   // written only when it changes: a look that watches its page would be asked again at every frame
       back.disabled = list.scrollTop < 1; on.disabled = end;
     };
     back.onclick = () => turn(-1); on.onclick = () => turn(1);

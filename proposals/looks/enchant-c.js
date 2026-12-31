@@ -207,7 +207,7 @@
       if (!img || !/Dust%20Types|Dust Types/.test(img.src) || need.querySelector('.pile')) return;
       const much = Number(need.querySelector('b').textContent.replace(/\D/g, '')) || 0, base = much >= 20000 ? 4 : much >= 5000 ? 3 : much >= 1000 ? 2 : 1;
       let stones = '';
-      for (let row = 0; row < base; row++) for (let i = 0; i < base - row; i++) stones += '<img src="' + img.getAttribute('src').replace('-div2', '') + '" alt="" style="left:' + (i * 24 + row * 12) + 'px;bottom:' + row * 15 + 'px">';
+      for (let row = 0; row < base; row++) for (let i = 0; i < base - row; i++) stones += '<img src="' + img.getAttribute('src') + '" alt="" style="left:' + (i * 24 + row * 12) + 'px;bottom:' + row * 15 + 'px">';
       need.classList.add('is-dust');
       need.prepend(Look.el('<span class="pile" aria-hidden="true" style="width:' + ((base - 1) * 24 + 32) + 'px;height:' + ((base - 1) * 15 + 32) + 'px">' + stones + '</span>'));
     });

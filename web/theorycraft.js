@@ -271,7 +271,7 @@ const exaltOf = key => EXALT_EACH * (EXALT_STEP[key] || 1);
     return '<span class="sheet-art is-film' + (extra ? ' ' + extra : '') + '"'
       + ' data-film="' + [x, y, w, count, zoom].join(',') + '"'
       + ' data-film-at="' + zone.filmFor.join(',') + '"'
-      + ' style="width:' + (w * zoom) + 'px;height:' + (h * zoom) + 'px'
+      + ' style="' + inkOf(zoom) + 'width:' + (w * zoom) + 'px;height:' + (h * zoom) + 'px'
       + ';background-size:' + (sheet.wide * zoom) + 'px ' + (sheet.tall * zoom) + 'px'
       + ';background-position:' + (-x * zoom) + 'px ' + (-y * zoom) + 'px'
       + '"></span>';
@@ -2112,7 +2112,7 @@ const TINT = {
     return { bounds, scale, width: bounds.w * scale, height: bounds.h * scale };
   }
 
-  // A target, a boss, is someone: it wears the one outline every page lays on a character (web/outline.js).
+  // Every sprite wears the one outline (web/outline.js): a target, an item, a charm, a status.
   const inkOf = scale => window.RealmOutline ? 'filter:' + window.RealmOutline.filter(scale) + ';' : '';
 
   function sheetIcon(key, side, extra) {
@@ -2121,7 +2121,7 @@ const TINT = {
     const fit = targetFit(piece, side);
     const zoom = fit.scale;
     return '<span class="tc-charm' + (extra ? ' ' + extra : '') + '"'
-      + ' style="width:' + fit.width + 'px;height:' + fit.height + 'px'
+      + ' style="' + inkOf(zoom) + 'width:' + fit.width + 'px;height:' + fit.height + 'px'
       + ';background-size:' + (data.sheet.wide * zoom) + 'px '
       + (data.sheet.tall * zoom) + 'px'
       + ';background-position:' + (-(piece.x + fit.bounds.x) * zoom) + 'px '
@@ -2326,7 +2326,7 @@ const TINT = {
     const [x, y, w, h] = rect;
     const zoom = side / Math.max(w, h);
     return '<span class="sheet-art' + (extra ? ' ' + extra : '') + '"'
-      + ' style="width:' + (w * zoom) + 'px;height:' + (h * zoom) + 'px'
+      + ' style="' + inkOf(zoom) + 'width:' + (w * zoom) + 'px;height:' + (h * zoom) + 'px'
       + ';background-size:' + (sheet.wide * zoom) + 'px ' + (sheet.tall * zoom) + 'px'
       + ';background-position:' + (-x * zoom) + 'px ' + (-y * zoom) + 'px'
       + '"></span>';
@@ -3060,7 +3060,7 @@ const TINT = {
     if (!e || !e.icon) return '';
     const [x, y, w, h] = e.icon, z = side / Math.max(w, h, 8);
     const url = (window.ROTMG_BUNDLE && window.ROTMG_BUNDLE.statusSheet) || 'assets/index/status-icons.png';
-    return '<i class="tc-fx-icon" style="width:' + w * z + 'px;height:' + h * z + 'px;background-image:url(' + url
+    return '<i class="tc-fx-icon" style="' + inkOf(z) + 'width:' + w * z + 'px;height:' + h * z + 'px;background-image:url(' + url
       + ');background-size:' + statusInfo.sheet.wide * z + 'px ' + statusInfo.sheet.tall * z + 'px;background-position:'
       + (-x * z) + 'px ' + (-y * z) + 'px"></i>';
   }

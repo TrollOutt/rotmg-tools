@@ -97,12 +97,12 @@ const RealmIndex = (function () {
   const zoomed = () => Math.min(1.7, Math.max(1, (window.innerWidth || 1400) / 1400));
 
   /*
-   * A picture of someone - a skin, a class, a creature - wears the one outline
-   * every page lays on a character (web/outline.js), laid on by kind so what a
-   * client update brings of those kinds has it too.
+   * Every picture cut from the client's sheets wears the one outline
+   * (web/outline.js). A picture in a file of its own (RealmEye's) carries it
+   * already, but someone's: those are the client's.
    */
-  const inked = (one, scale) => (one.kind === 'skin' || one.kind === 'class' || one.kind === 'enemy') && window.RealmOutline
-    ? 'filter:' + window.RealmOutline.filter(scale) + ';' : '';
+  const ink = scale => window.RealmOutline ? 'filter:' + window.RealmOutline.filter(scale) + ';' : '';
+  const inked = (one, scale) => one.kind === 'skin' || one.kind === 'class' || one.kind === 'enemy' ? ink(scale) : '';
 
   function art(one, side) {
     if (!one) return '';
@@ -114,7 +114,7 @@ const RealmIndex = (function () {
       const [x, y, w, h] = one.statusArt;
       const zoom = side / Math.max(w, h, 8);
       const bundle = window.ROTMG_BUNDLE;
-      return '<span class="ix-art ix-status-art" style="width:' + (w * zoom) + 'px;height:' + (h * zoom)
+      return '<span class="ix-art ix-status-art" style="' + ink(zoom) + 'width:' + (w * zoom) + 'px;height:' + (h * zoom)
         + 'px;background-image:url(' + ((bundle && bundle.statusSheet) || 'assets/index/status-icons.png')
         + ');background-size:' + (all.statusSheet.wide * zoom) + 'px ' + (all.statusSheet.tall * zoom)
         + 'px;background-position:' + (-x * zoom) + 'px ' + (-y * zoom) + 'px"></span>';
@@ -122,7 +122,7 @@ const RealmIndex = (function () {
     if (!one.art || !all.sheet) return '';
     const [x, y, w, h] = one.art;
     const zoom = side / Math.max(w, h);
-    return '<span class="ix-art" style="' + inked(one, zoom) + 'width:' + (w * zoom) + 'px;height:' + (h * zoom)
+    return '<span class="ix-art" style="' + ink(zoom) + 'width:' + (w * zoom) + 'px;height:' + (h * zoom)
       + 'px;background-size:' + (all.sheet.wide * zoom) + 'px ' + (all.sheet.tall * zoom)
       + 'px;background-position:' + (-x * zoom) + 'px ' + (-y * zoom) + 'px"></span>';
   }

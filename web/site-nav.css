@@ -11,7 +11,7 @@
 
 /* ---------------- a tool, wherever it is listed ---------------- */
 .site-nav-art {
-  flex: none; width: 24px; height: 24px; image-rendering: auto;
+  flex: none; width: 24px; height: 24px; image-rendering: auto; filter: url(#rt-ink-1);
   background: url(assets/ui/nav.png) calc(var(--n, 0) * -24px) 0 / auto 24px no-repeat;
 }
 .site-nav-item {

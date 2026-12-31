@@ -114,7 +114,7 @@ html[data-look] #pagePets .fam {
 html[data-look] #pagePets .fam:hover { background-color: #48883f; }
 html[data-look] #pagePets .fam :is(.tw, b) { display: none; }
 html[data-look] #pagePets .fam .face { grid-area: face; gap: 0; align-items: end; overflow: hidden; }
-html[data-look] #pagePets .fam canvas { width: 36px; height: 36px; opacity: 1; filter: var(--inked, none); }
+html[data-look] #pagePets .fam canvas { width: 36px; height: 36px; opacity: 1; }
 html[data-look] #pagePets .fam canvas:nth-child(3) { display: none; }
 html[data-look] #pagePets .fam .nm { grid-area: nm; flex: none; max-width: 100%; box-sizing: border-box; padding: 0 6px; line-height: 19px; background: var(--tex,) var(--plate); color: var(--ink); }
 html[data-look] #pagePets .fam:hover .nm { background: var(--rim); }
@@ -136,7 +136,7 @@ html[data-look] #pagePets .node { grid-template-columns: minmax(0, 1fr); grid-au
 html[data-look] #pagePets .node:nth-child(1) { --n: 0; } html[data-look] #pagePets .node:nth-child(2) { --n: 1; background: rgb(var(--g46)); } html[data-look] #pagePets .node:nth-child(3) { --n: 2; background: rgb(var(--g52)); } html[data-look] #pagePets .node:nth-child(4) { --n: 3; background: rgb(var(--g66)); } html[data-look] #pagePets .node:nth-child(5) { --n: 4; background: rgb(var(--g77)); }
 html[data-look] #pagePets .node.here { background: var(--coin); }
 html[data-look] #pagePets .node .pad { order: -3; width: 64px; height: 56px; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none !important; grid-row: span 3; align-self: end; overflow: visible; }
-html[data-look] #pagePets .node .pad canvas { position: absolute; left: 0; bottom: 0; width: 64px; height: 64px; filter: var(--inked, none); }
+html[data-look] #pagePets .node .pad canvas { position: absolute; left: 0; bottom: 0; width: 64px; height: 64px; }
 html[data-look] #pagePets .node > :is(b, span):not(.tagx) { height: 16px; line-height: 16px; font-size: 13px; color: rgb(var(--g210)); }
 html[data-look] #pagePets .node > b { order: -2; height: 18px !important; font: 400 20px/17px var(--pix) !important; color: color-mix(in srgb, var(--c) 72%, #fff) !important; }
 html[data-look] #pagePets .node > span.looks:not(.tagx) { order: -1; }
@@ -172,7 +172,7 @@ html[data-look] #pagePets .pf-main section.pf-c-food { grid-area: food; backgrou
 html[data-look] #pagePets .pf-c-food > header { display: none; }
 html[data-look] #pagePets .pf-c-food .pf-body { display: grid; grid-template: "used sort back list on said" minmax(0, 1fr) / 312px auto 30px minmax(0, 1fr) 30px auto; align-items: center; gap: 0 6px; height: 100%; box-sizing: border-box; padding: 12px 14px 8px; overflow: visible; }
 html[data-look] #pagePets .used { grid-area: used; border: 0; border-radius: 0; background: none; padding: 0; gap: 10px; }
-html[data-look] #pagePets .used canvas { width: 32px; height: 32px; }
+html[data-look] #pagePets .used .pf-food { width: 32px; height: 32px; }
 html[data-look] #pagePets .used small { display: none; }
 html[data-look] #pagePets .used b { font: 400 20px/20px var(--pix); white-space: normal; }
 html[data-look] #pagePets .used em { margin: 0 8px 0 auto; color: var(--soft); font-size: 13px; }
@@ -184,12 +184,12 @@ html[data-look] #pagePets .pf-c-food .look-pages span { grid-area: said; min-wid
 html[data-look] #pagePets .pf-c-food .pf-scroll { grid-area: list; height: 52px; margin: 0; padding: 0; overflow: hidden; }
 html[data-look] #pagePets .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); grid-auto-rows: 52px; gap: 0; padding: 0; }
 html[data-look] #pagePets .it { aspect-ratio: auto; border: 0; border-radius: 0; padding: 0; background: none; }
-html[data-look] #pagePets .it canvas { position: absolute; left: calc(50% - 32px); top: -14px; width: 64px; height: 64px; margin: 0; pointer-events: none; }
+html[data-look] #pagePets .it .pf-food { position: absolute; left: calc(50% - 32px); top: -14px; width: 64px; height: 64px; margin: 0; pointer-events: none; }
 html[data-look] #pagePets .it .fp { left: 0; right: 0; bottom: 1px; height: 15px; line-height: 15px; text-align: center; font-size: 13px; font-weight: 600; text-shadow: none; color: var(--ink); }
 html[data-look] #pagePets .it:is(.on, :hover) { border: 0; box-shadow: none; }
 html[data-look] #pagePets .it:hover { background: var(--plate-2); }
 html[data-look] #pagePets .it.on { background: var(--coin); } html[data-look] #pagePets .it.on .fp { color: rgb(var(--on-c)); }
-html[data-look] #pagePets .it.no { opacity: 1; cursor: default; } html[data-look] #pagePets .it.no canvas { opacity: .35; }
+html[data-look] #pagePets .it.no { opacity: 1; cursor: default; } html[data-look] #pagePets .it.no .pf-food { opacity: .35; }
 html[data-look] #pagePets .it :is(.ck, .rk) { display: none; }
 html[data-look] #pagePets .tip { border: 0; border-radius: 0; background: rgb(var(--g12)); box-shadow: 0 0 0 2px var(--rim); }
 
@@ -210,7 +210,6 @@ html[data-look] #pagePets canvas.px { clip-path: none; background: none; }
 html[data-look] #pagePets .lc-table th { text-transform: none; letter-spacing: 0; font-weight: 500; }
 html[data-look] #pagePets .lc-table td small { color: var(--soft); }
 html[data-look] #pagePets .lc-table tbody tr.on { background: color-mix(in srgb, var(--coin) 20%, transparent); } html[data-look] #pagePets .lc-table tbody tr:hover:not(.on) { background: var(--plate-2); }
-html[data-look] #pagePets .lc-tree .n3 canvas { filter: var(--inked, none); }
 html[data-look] #pagePets .lc-tree .off { opacity: .5; }
 html[data-look] #pagePets .lc-tree .slot { border: 0; border-radius: 0; background: rgb(var(--g17)); } html[data-look] #pagePets .lc-tree .n3 .slot { background: color-mix(in srgb, var(--c) 45%, rgb(var(--g17))); }
 html[data-look] #pagePets .lc-tree :is(.gate, .head, .join b) { border-radius: 0; border-color: transparent; background: var(--plate-2); } html[data-look] #pagePets .lc-tree :is(.gate, .head):hover { background: var(--rim); } html[data-look] #pagePets .lc-tree .head.on { background: var(--coin); } html[data-look] #pagePets .lc-tree .head.on :is(span, i) { color: rgb(var(--on-c)); }
@@ -241,10 +240,10 @@ html[data-look] #pagePets .lc-tree :is(.gate, .head, .join b) { border-radius: 0
   html[data-look] #pagePets .node > :is(b, span):not(.tagx) { height: 20px; line-height: 20px; font-size: 15px; } html[data-look] #pagePets .node > b { height: 26px !important; font-size: 26px !important; line-height: 25px !important; } html[data-look] #pagePets .node > span.unlock:not(.tagx) { height: 20px; font-size: 15px; } html[data-look] #pagePets .legend { font-size: 15px; }
   html[data-look] #pagePets .node .pad { width: 128px; height: 112px; } html[data-look] #pagePets .node .pad canvas { width: 128px; height: 128px; }
   html[data-look] #pagePets .pf-c-food .pf-body { grid-template-columns: 420px auto 34px minmax(0, 1fr) 34px auto; }
-  html[data-look] #pagePets .used canvas { width: 64px; height: 64px; } html[data-look] #pagePets .used b { font-size: 26px; line-height: 26px; } html[data-look] #pagePets .used em { font-size: 15px; }
+  html[data-look] #pagePets .used .pf-food { width: 64px; height: 64px; } html[data-look] #pagePets .used b { font-size: 26px; line-height: 26px; } html[data-look] #pagePets .used em { font-size: 15px; }
   html[data-look] #pagePets .pf-c-food .pf-scroll { height: 80px; } html[data-look] #pagePets .pf-c-food .look-pages button { height: 80px; width: 34px; }
   html[data-look] #pagePets .slots { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); grid-auto-rows: 80px; }
-  html[data-look] #pagePets .it canvas { width: 96px; height: 96px; left: calc(50% - 48px); top: -18px; } html[data-look] #pagePets .it .fp { font-size: 15px; bottom: 3px; }
+  html[data-look] #pagePets .it .pf-food { width: 96px; height: 96px; left: calc(50% - 48px); top: -18px; } html[data-look] #pagePets .it .fp { font-size: 15px; bottom: 3px; }
 }
 /* No hover on a phone: what a food is, is said in the line above the bar when it is pressed. */
 /* The road to a Legendary, whole in a low window. */

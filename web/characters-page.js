@@ -246,7 +246,8 @@ var CharactersPage = (function () {
     if (!item || !item.icon || !items.sheet) return '';
     const [x, y, w, h] = item.icon;
     const zoom = side / Math.max(w, h);
-    return '<span class="sheet-art" style="width:' + (w * zoom) + 'px;height:' + (h * zoom) + 'px'
+    const ink = host.RealmOutline ? 'filter:' + host.RealmOutline.filter(zoom) + ';' : '';   // every sprite's one outline (outline.js)
+    return '<span class="sheet-art" style="' + ink + 'width:' + (w * zoom) + 'px;height:' + (h * zoom) + 'px'
       + ';background-size:' + (items.sheet.wide * zoom) + 'px ' + (items.sheet.tall * zoom) + 'px'
       + ';background-position:' + (-x * zoom) + 'px ' + (-y * zoom) + 'px"></span>';
   }

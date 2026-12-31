@@ -41,7 +41,7 @@ html[data-look] #pageIndex { background: linear-gradient(rgb(var(--g12) / .28), 
   #ixbRail .ixb-fam[hidden] { display: none; }
   /* The overview's slot: the vault's chest, drawn from the sheet the page already has. */
   #ixbRail .ixb-fam:not(.is-home) > .ixb-homeglyph { width: 48px; height: 48px; font: 400 40px/30px var(--pix); color: var(--soft); }
-  #ixbRail .is-home > .ixb-homeglyph { width: 48px; height: 48px; font-size: 0; background: url(../assets/index/sheet.png) calc(-24px * 6) calc(-1050px * 6) / calc(1024px * 6) auto no-repeat; image-rendering: pixelated; }
+  #ixbRail .is-home > .ixb-homeglyph { width: 48px; height: 48px; font-size: 0; background: url(../assets/index/sheet.png) calc(-24px * 6) calc(-1050px * 6) / calc(1024px * 6) auto no-repeat; image-rendering: pixelated; filter: url(#rt-ink-1); }
   #ixbRail .ixb-fams > .ixb-subs { order: -1; flex: 1 0 100%; display: block; min-height: 30px; margin: 0 -4px -4px 0; padding: 0; border: 0; }
   /* The search stands at the head of the first line; the next ones have the whole width. */
   #ixbRail .ixb-subs::before { content: ""; float: left; width: 220px; height: 30px; }

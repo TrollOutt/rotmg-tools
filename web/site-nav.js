@@ -188,7 +188,7 @@
     const bundle = host.ROTMG_BUNDLE || {}, status = r.kind === 'status';
     const url = status ? bundle.statusSheet || 'assets/index/status-icons.png' : bundle.indexSheet || 'assets/index/sheet.png';
     const sheet = status ? names.said.statusSheet : names.said.sheet, [x, y, w, h] = r.art, z = 28 / Math.max(w, h, 8);
-    return '<span class="site-search-art"><i style="width:' + w * z + 'px;height:' + h * z + 'px;background-image:url(' + url + ');background-size:'
+    return '<span class="site-search-art"><i style="' + (host.RealmOutline ? 'filter:' + host.RealmOutline.filter(z) + ';' : '') + 'width:' + w * z + 'px;height:' + h * z + 'px;background-image:url(' + url + ');background-size:'
       + sheet.wide * z + 'px ' + sheet.tall * z + 'px;background-position:' + -x * z + 'px ' + -y * z + 'px"></i></span>';
   }
 
