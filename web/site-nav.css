@@ -1,0 +1,176 @@
+/*
+ * The menu every tool page shares, and the search box over any page
+ * (web/site-nav.js). One list drawn three ways; the Style panel writes which
+ * on the root (data-ui-nav, web/ui-style.js).
+ *
+ * --nav-top and --nav-left are the room it takes; pages of a fixed height
+ * count from --page-head, what stands above their boxes.
+ */
+:root { --nav-top: 0px; --nav-left: 0px; --page-head: 118px; }
+.site-nav { display: none; }
+
+/* ---------------- a tool, wherever it is listed ---------------- */
+.site-nav-art {
+  flex: none; width: 24px; height: 24px; image-rendering: auto;
+  background: url(assets/ui/nav.png) calc(var(--n, 0) * -24px) 0 / auto 24px no-repeat;
+}
+.site-nav-item {
+  position: relative; display: flex; align-items: center; gap: 7px; flex: none;
+  color: var(--muted); text-decoration: none; border-radius: 8px; border: 1px solid transparent;
+  font-size: 13px; line-height: 1.2; white-space: nowrap;
+}
+.site-nav-item b { font-weight: 600; }
+.site-nav-item small { display: none; }
+.site-nav-item .site-nav-art { opacity: .8; }
+.site-nav-item:hover { color: var(--text); background: rgb(var(--s-hi) / .1); }
+.site-nav-item:hover .site-nav-art, .site-nav-item[aria-current] .site-nav-art { opacity: 1; }
+.site-nav-item[aria-current] { color: var(--title); background: rgb(var(--s-hi) / .16); border-color: rgb(var(--s-hi) / .5); }
+.site-nav :is(a, button):focus-visible { outline: 2px solid rgb(var(--s-hi)); outline-offset: 1px; }
+.site-nav-home { display: flex; align-items: center; flex: none; border-radius: 8px; }
+.site-nav-home img { display: block; height: 32px; width: auto; image-rendering: auto; }
+.site-nav-home:hover img { filter: brightness(1.15); }
+.site-nav-open {
+  display: none; align-items: center; gap: 8px; font: inherit; color: var(--title); cursor: pointer;
+  background: rgb(var(--panel-rgb) / .92); border: 1px solid rgb(var(--s-lo) / .6); border-radius: 10px; padding: 4px 10px 4px 6px;
+}
+.site-nav-open b { font-weight: 700; }
+.site-nav-open > span { color: var(--dim); font-size: 11px; }
+
+/* Shown on the tools' pages only: the front page is a menu already, and the atlas takes the window. */
+body:not([data-page="home"]):not(.globe-wide) .site-nav { display: flex; }
+
+/* ================ along the top ================ */
+html[data-ui-nav="bar"] body:not([data-page="home"]) { --nav-top: 46px; --page-head: 108px; }
+html[data-ui-nav="bar"] .site-nav {
+  position: fixed; inset: 0 0 auto 0; z-index: 40; height: 46px; box-sizing: border-box;
+  align-items: center; gap: 10px; padding: 0 calc(var(--corner-w, 172px) + 18px) 0 12px;
+  background: rgb(var(--bg-rgb)); border-bottom: 1px solid rgb(var(--s-lo) / .5);
+  box-shadow: 0 6px 18px rgb(var(--shade) / .35);
+}
+html[data-ui-nav="bar"] .site-nav-list { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+html[data-ui-nav="bar"] .site-nav-list::-webkit-scrollbar { display: none; }
+html[data-ui-nav="bar"] .site-nav-item { padding: 4px 9px 4px 5px; height: 34px; box-sizing: border-box; }
+/* The page's own way home and its place in the corner are the bar's now. */
+html[data-ui-nav="bar"] body:not([data-page="home"]) .masthead { padding-right: 0; padding-top: 0; margin-bottom: 12px; }
+html[data-ui-nav="bar"] .masthead > .back { display: none; }
+html[data-ui-nav="bar"] body:not([data-page="home"]) .app { padding-top: calc(var(--nav-top) + 14px); }
+html[data-ui-nav="bar"] body:not([data-page="home"]) .corner { top: 5px; right: 12px; flex-wrap: nowrap; gap: 6px; }
+html[data-ui-nav="bar"] body:not([data-page="home"]) .corner-button { height: 36px; padding: 0 11px; border-radius: 9px; box-shadow: none; }
+html[data-ui-nav="bar"] body:not([data-page="home"]) .corner-button:not(.site-search-open) .corner-text { display: none; }
+/* Full names while there is room for ten of them, short ones below, pictures alone below that. */
+.site-nav-words .is-short { display: none; }
+@media (max-width: 1899px) { html[data-ui-nav="bar"] .is-long { display: none; } html[data-ui-nav="bar"] .is-short { display: inline; } }
+@media (max-width: 1279px) {
+  html[data-ui-nav="bar"] .site-nav-item:not([aria-current]) .site-nav-words { display: none; }
+  html[data-ui-nav="bar"] .site-nav-item:not([aria-current]) { padding: 4px 5px; }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  html[data-ui-nav="bar"] .site-nav-item .site-nav-words, html[data-ui-nav="bar"] body:not([data-page="home"]) .site-search-open :is(.corner-text, kbd) { display: none; }
+  html[data-ui-nav="bar"] .site-nav-item, html[data-ui-nav="bar"] .site-nav-item:not([aria-current]) { padding: 4px 8px; }
+}
+
+/* ================ down the left ================ */
+@media (min-width: 761px) {
+  html[data-ui-nav="side"] body:not([data-page="home"]) { --nav-left: 58px; --page-head: 72px; }
+  html[data-ui-nav="side"] body:not([data-page="home"]) .app { margin-left: max(var(--nav-left), calc((100vw - 1520px) / 2)); }
+  html[data-ui-nav="side"] .site-nav {
+    position: fixed; inset: 0 auto 0 0; z-index: 42; width: 58px; box-sizing: border-box; padding: 10px 7px;
+    flex-direction: column; gap: 10px; overflow: hidden;
+    background: var(--bg); border-right: 1px solid rgb(var(--s-lo) / .5);
+    transition: width .16s ease-out;
+  }
+  html[data-ui-nav="side"] .site-nav:is(:hover, :focus-within) { width: 244px; box-shadow: 18px 0 40px rgb(var(--shade) / .5); }
+  html[data-ui-nav="side"] .site-nav-home { height: 40px; width: 230px; overflow: hidden; }
+  html[data-ui-nav="side"] .site-nav-home img { height: 38px; }
+  html[data-ui-nav="side"] .site-nav:not(:hover, :focus-within) .site-nav-home img { object-fit: cover; object-position: 1.5% 0; width: 33px; margin-left: 5px; }
+  html[data-ui-nav="side"] .site-nav-list { display: grid; gap: 3px; width: 228px; overflow-y: auto; scrollbar-width: none; }
+  html[data-ui-nav="side"] .site-nav-item { padding: 6px 8px; gap: 14px; height: 44px; box-sizing: border-box; width: 42px; }
+  html[data-ui-nav="side"] .site-nav:is(:hover, :focus-within) .site-nav-item { width: 228px; }
+  html[data-ui-nav="side"] .site-nav-item small { display: block; font-size: 11.5px; color: var(--dim); }
+  html[data-ui-nav="side"] .site-nav-words { opacity: 0; transition: opacity .12s; }
+  html[data-ui-nav="side"] .site-nav:is(:hover, :focus-within) .site-nav-words { opacity: 1; }
+  html[data-ui-nav="side"] .masthead > .back { display: none; }
+}
+
+/* ================ the page's title opens it ================ */
+html[data-ui-nav="menu"] .site-nav { position: fixed; top: 12px; left: 14px; z-index: 42; align-items: center; gap: 10px; }
+html[data-ui-nav="menu"] .site-nav-open { display: inline-flex; font-size: 17px; height: 40px; }
+html[data-ui-nav="menu"] .site-nav-list { display: none; }
+html[data-ui-nav="menu"] .site-nav.is-open .site-nav-list { display: grid; }
+html[data-ui-nav="menu"] body:not([data-page="home"]) .app { padding-top: 60px; }
+html[data-ui-nav="menu"] body:not([data-page="home"]) { --page-head: 122px; }
+/* The title is the button: the page's own would only say it again (What's New's names the update). */
+html[data-ui-nav="menu"] .masthead > :is(.back, h1:not(#newsTitle, .home-mark)) { display: none; }
+html[data-ui-nav="menu"] body:not([data-page="home"]) .masthead { padding-right: 0; margin-bottom: 12px; }
+
+/* ================ on a phone, all three are a button and a panel ================ */
+@media (max-width: 760px) {
+  html[data-ui-nav] body:not([data-page="home"]) { --nav-top: 46px; }
+  html[data-ui-nav] body:not([data-page="home"]) .site-nav {
+    position: fixed; inset: 0 0 auto 0; z-index: 40; height: 46px; box-sizing: border-box; align-items: center; gap: 8px;
+    padding: 0 calc(var(--corner-w, 116px) + 12px) 0 8px;
+    background: rgb(var(--bg-rgb)); border-bottom: 1px solid rgb(var(--s-lo) / .5);
+  }
+  html[data-ui-nav] .site-nav-home { display: none; }
+  html[data-ui-nav] .site-nav-open { display: inline-flex; min-width: 0; font-size: 15px; height: 36px; }
+  html[data-ui-nav] .site-nav-open b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-ui-nav] .site-nav-list { display: none; }
+  html[data-ui-nav] .site-nav.is-open .site-nav-list { display: grid; }
+  html[data-ui-nav] .site-nav-item .site-nav-words { display: block !important; }
+  html[data-ui-nav] body:not([data-page="home"]) .app { padding-top: 58px; }
+  html[data-ui-nav] body:not([data-page="home"]) .masthead { padding-right: 0; padding-top: 0; }
+  html[data-ui-nav] .masthead > .back { display: none; }
+  html[data-ui-nav] body:not([data-page="home"]) .corner { top: 5px; right: 8px; flex-wrap: nowrap; gap: 5px; }
+  html[data-ui-nav] body:not([data-page="home"]) .corner-button { height: 36px; min-width: 36px; padding: 0 9px; }
+}
+/* The panel itself: every tool with its picture and what it is for. */
+html[data-ui-nav="menu"] .site-nav.is-open .site-nav-list {
+  position: absolute; top: calc(100% + 8px); left: 0; width: 560px; grid-template-columns: 1fr 1fr; gap: 4px; padding: 8px;
+  background: rgb(var(--panel-rgb)); border: 1px solid rgb(var(--s-lo) / .7); border-radius: 12px;
+  box-shadow: 0 18px 44px rgb(var(--shade) / .6);
+}
+@media (max-width: 760px) {
+  html[data-ui-nav] .site-nav.is-open .site-nav-list {
+    position: absolute; top: calc(100% + 6px); left: 8px; right: 8px; width: auto; grid-template-columns: 1fr 1fr; gap: 4px; padding: 8px;
+    max-height: calc(100dvh - 66px); overflow-y: auto;
+    background: rgb(var(--panel-rgb)); border: 1px solid rgb(var(--s-lo) / .7); border-radius: 12px;
+    box-shadow: 0 18px 44px rgb(var(--shade) / .6);
+  }
+  html[data-ui-nav] .site-nav.is-open .site-nav-item { padding: 9px 8px; height: auto; }
+}
+html[data-ui-nav="menu"] .site-nav.is-open .site-nav-item { padding: 8px 10px; gap: 11px; font-size: 14px; }
+html[data-ui-nav="menu"] .site-nav.is-open .site-nav-item small { display: block; font-size: 12px; color: var(--dim); }
+html[data-ui-nav="menu"] .site-nav.is-open .site-nav-art { width: 32px; height: 32px; background-size: auto 32px; background-position-x: calc(var(--n, 0) * -32px); }
+
+/* ================ the search ================ */
+.site-search-open kbd { font: 600 11px/1 var(--mono); color: var(--dim); padding: 3px 5px; border: 1px solid var(--line); border-radius: 5px; }
+@media (max-width: 900px) { .site-search-open kbd { display: none; } }
+.site-search {
+  width: min(680px, calc(100vw - 24px)); max-height: min(640px, calc(100dvh - 96px)); margin: 72px auto auto; padding: 0;
+  color: var(--text); background: var(--panel); border: 1px solid rgb(var(--s-lo) / .8); border-radius: 14px; overflow: hidden;
+  box-shadow: 0 30px 90px rgb(var(--shade) / .75);
+}
+.site-search[open] { display: flex; flex-direction: column; }
+.site-search::backdrop { background: rgb(var(--bg-rgb) / .72); }
+.site-search-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line-soft); }
+.site-search-head > span { font-size: 20px; color: rgb(var(--s-hi)); }
+.site-search-head input[type="search"] { flex: 1; min-width: 0; font: inherit; font-size: 17px; color: var(--text); background: none; border: 0; outline: none; padding: 4px 0; box-shadow: none; }
+.site-search-head kbd { font: 600 11px/1 var(--mono); color: var(--dim); padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; }
+.site-search-list { overflow-y: auto; padding: 4px 8px 10px; }
+.site-search-list h3 { margin: 8px 6px 3px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.site-search-list section > div { display: grid; gap: 1px; }
+.site-search-list.is-start section > div { grid-template-columns: 1fr 1fr; }
+@media (max-width: 560px) { .site-search-list.is-start section > div { grid-template-columns: 1fr; } }
+.site-search-list button {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; font: inherit; font-size: 14px; color: var(--text); text-align: left; cursor: pointer;
+  background: none; border: 1px solid transparent; border-radius: 8px; padding: 4px 8px;
+}
+.site-search-list button b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-search-list button small { margin-left: auto; flex: none; font-size: 12px; color: var(--dim); }
+.site-search-list.is-start button small { display: none; }
+.site-search-list button[aria-selected="true"] { background: rgb(var(--s-hi) / .14); border-color: rgb(var(--s-hi) / .45); }
+.site-search-list p { margin: 14px 8px; color: var(--muted); }
+.site-search-art { flex: none; display: grid; place-items: center; width: 30px; height: 30px; }
+.site-search-art i { display: block; background-repeat: no-repeat; image-rendering: pixelated; }
+.site-search-art .site-nav-art { image-rendering: auto; }
+.site-search-art.is-letter, .site-search-art .is-letter { color: var(--dim); font-weight: 700; }

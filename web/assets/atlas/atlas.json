@@ -427,6 +427,30 @@
    ],
    "side": 1024,
    "tilesPerChunk": 2048
+  },
+  {
+   "z": 5,
+   "chunks": [
+    "0_0"
+   ],
+   "side": 1024,
+   "tilesPerChunk": 4096
+  },
+  {
+   "z": 6,
+   "chunks": [
+    "0_0"
+   ],
+   "side": 1024,
+   "tilesPerChunk": 8192
+  },
+  {
+   "z": 7,
+   "chunks": [
+    "0_0"
+   ],
+   "side": 1024,
+   "tilesPerChunk": 16384
   }
  ],
  "bounds": {
@@ -98966,7 +98990,7 @@
   }
  ],
  "roads": 53825,
- "tiles": 2299600,
+ "tiles": "webp",
  "chatter": {
   "lines": [
    {
@@ -101189,5 +101213,13 @@
  "sky": true,
  "water": true,
  "ss": 2,
- "mark": "2de2f9d4ff"
+ "mark": "2de2f9d4ff",
+ "packed": [
+  "oryx",
+  "sky",
+  "things",
+  "water",
+  "mask",
+  "roads"
+ ]
 }

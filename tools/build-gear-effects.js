@@ -18,7 +18,9 @@
  *            grenade of poison, or bolts the game throws when you shoot or when
  *            a shot lands, with the chance and the cooldown the client states,
  *            what each bolt does (read off the object it names: its damage, whether
- *            it ignores defense, how far it goes) and what it takes to be on.
+ *            it ignores defense, how far it goes) and what it takes to be on. The
+ *            bolts an ability throws beside its own are here too: the Swarmlord's
+ *            Sigil throws two of its shot and four bees, which do less.
  *
  * Every proc is written down, so a card can say what an item does, and each
  * says what it needs: items worn with it, statuses, a meter, life under a
@@ -32,6 +34,7 @@
 const fs = require('fs');
 const path = require('path');
 const client = require('./client-objects');
+const { castBolts, abilitiesOf, turns } = require('./extract-index-mechanics');
 
 const root = path.join(__dirname, '..');
 const INDEX = path.join(root, 'data', 'Index', 'index.json');
@@ -120,8 +123,35 @@ function abilityOf(body, objects) {
   return parts.filter(x => { const k = JSON.stringify(x); return seen.has(k) ? false : seen.add(k); });
 }
 
+/*
+ * The bolts one use throws beside the item's own shot, as procs of the ability: every use, no wait.
+ * Same wording as those of <OnPlayerAbilityActivate>, so whoever counts the ones counts the others.
+ */
+const boltsOf = (a, bolt) => ({ kind: 'bullets', shots: num(a.numShots, 1), ...bolt,
+  ...(Number(a.statModDamage) ? { by: a.scalingStat, from: num(a.statModScalingMin, 0), per: Number(a.statModDamage) } : {}) });
+function besideOf(body, objects) {
+  return castBolts(body, type => (objects.byType.get(type) || {}).body).beside.map(one => client.attributes(one.attrs))
+    .map(a => ({ on: 'ability', proc: 1, cooldown: 0, ...boltsOf(a, boltOf(a, objects)) }));
+}
+
+/*
+ * What only the animal does. A sigil turns its Druid into one for a few seconds, its meter full, and what is
+ * written in that Ability goes off then: the fangs of the Skeletal Sigilpede are the centipede's.
+ */
+function animalAt(body) {
+  const later = turns(body) ? abilitiesOf(body).slice(1) : [];
+  return at => (later.find(one => at >= one.at && at < one.end) || {}).name;
+}
+
 function effectsOf(body, objects, nameOfType, count) {
-  const out = {};
+  const out = {}, animal = animalAt(body);
+  const needsAt = (a, at) => {
+    const needs = needsOf(a, nameOfType), form = animal(at);
+    if (form) needs.other = [...(needs.other || []), 'in its ' + form];
+    return needs;
+  };
+  const beside = besideOf(body, objects);
+  if (beside.length) out.procs = beside;
   // Shots that turn as they fly (a circling turn or a turn rate) do not keep the line they leave on, so where they were
   // aimed says little about whether they land.
   if (/<(CircleTurnAngle|TurnRate)>\s*-?[1-9]/.test(body)) out.curves = true;
@@ -149,12 +179,12 @@ function effectsOf(body, objects, nameOfType, count) {
     }
     if (kind === 'ConditionEffectSelf' && (a.effect === 'Damaging' || a.effect === 'Berserk') && on !== 'OnEnemyHitActivate' && num(a.duration, 0) > 0) {
       // A damage status the piece gives you when you shoot or cast; it multiplies the shots for as long as it is on.
-      const needs = needsOf(a, nameOfType);
+      const needs = needsAt(a, m.index);
       (out.statuses || (out.statuses = [])).push({ on: { OnPlayerShootActivate: 'shoot', OnPlayerAbilityActivate: 'ability' }[on], effect: a.effect, duration: Number(a.duration), proc: num(a.proc, 1), cooldown: num(a.cooldown, 0), ...(Object.keys(needs).length ? { needs } : {}) });
       continue;
     }
     if (kind !== 'PoisonGrenade' && kind !== 'BulletCreate' && kind !== 'Magic' && kind !== 'Heal' && kind !== 'StatBoostSelf') continue;
-    const needs = needsOf(a, nameOfType);
+    const needs = needsAt(a, m.index);
     const when = { OnPlayerShootActivate: 'shoot', OnEnemyHitActivate: 'hit', OnPlayerAbilityActivate: 'ability' }[on];
     const base = { on: when, proc: num(a.proc, 1), cooldown: num(a.cooldown, 0), ...(Object.keys(needs).length ? { needs } : {}) };
     if (kind === 'Magic' || kind === 'Heal') {
@@ -174,8 +204,7 @@ function effectsOf(body, objects, nameOfType, count) {
     } else {
       const bolt = boltOf(a, objects);
       if (!bolt) { count.noProjectile++; continue; }
-      (out.procs || (out.procs = [])).push({ ...base, kind: 'bullets', shots: num(a.numShots, 1), ...bolt,
-        ...(Number(a.statModDamage) ? { by: a.scalingStat, from: num(a.statModScalingMin, 0), per: Number(a.statModDamage) } : {}) });
+      (out.procs || (out.procs = [])).push({ ...base, ...boltsOf(a, bolt) });
     }
   }
   return out;
@@ -200,13 +229,25 @@ function needsOf(a, nameOfType) {
   return needs;
 }
 
+// How big each thing worth fighting is, as the distance from its middle to where a shot lands: half its size in tiles
+// (<Size>100</Size> is one tile across), grown by the scale of its custom hitbox where it has one. Shots that
+// fall short of a target are judged against its edge, not its middle.
+function radiusOf(body) {
+  const size = num(client.tag(body, 'Size'), 100), hit = /<CustomHitbox\b[^>]*\bscale="([\d.]+)"/.exec(body);
+  return +(0.5 * (size > 0 ? size : 100) / 100 * (hit ? Number(hit[1]) : 1)).toFixed(3);
+}
+
+// A hexadecimal type to the name the Index and the bench know the item by.
+function namesOf(index, objects) {
+  const byClientId = new Map(index.records.filter(r => r.kind === 'item' && r.bench).map(r => [r.clientId || r.alias || r.name, r.name]));
+  return type => { const o = objects.byType.get(type); return o && (byClientId.get(o.id) || null); };
+}
+
 function main() {
   if (!client.available()) throw new Error('No client-data/: extract the installed client first (npm run extract-client-data).');
   const index = JSON.parse(fs.readFileSync(INDEX, 'utf8'));
   const objects = client.load();
-  // A hexadecimal type to the name the Index and the bench know the item by.
-  const byClientId = new Map(index.records.filter(r => r.kind === 'item' && r.bench).map(r => [r.clientId || r.alias || r.name, r.name]));
-  const nameOfType = type => { const o = objects.byType.get(type); return o && (byClientId.get(o.id) || null); };
+  const nameOfType = namesOf(index, objects);
   const count = { items: 0, other: 0, noProjectile: 0, missing: 0 };
   const items = {};
   for (const r of index.records) {
@@ -225,15 +266,10 @@ function main() {
       if (cost && Number(cost[1]) > 0) enchants[m[1]] = { mp: Number(cost[1]) };
     }
   }
-  // How big each thing worth fighting is, as the distance from its middle to where a shot lands: half its size in tiles
-  // (<Size>100</Size> is one tile across), grown by the scale of its custom hitbox where it has one. Shots that
-  // fall short of a target are judged against its edge, not its middle.
   const targets = {};
   for (const boss of require('./index-model').project(index).bosses) {
     const body = objects.byId.get(boss.id);
-    if (!body) continue;
-    const size = num(client.tag(body, 'Size'), 100), hit = /<CustomHitbox\b[^>]*\bscale="([\d.]+)"/.exec(body);
-    targets[boss.name] = +(0.5 * (size > 0 ? size : 100) / 100 * (hit ? Number(hit[1]) : 1)).toFixed(3);
+    if (body) targets[boss.name] = radiusOf(body);
   }
   const sorted = Object.fromEntries(Object.entries(items).sort((a, b) => a[0].localeCompare(b[0])));
   const out = { built: index.built, from: index.from, tool: 'tools/build-gear-effects.js', enchants, targets, items: sorted };
@@ -250,4 +286,4 @@ function main() {
 if (require.main === module) {
   try { main(); } catch (error) { console.error(error.message); process.exit(1); }
 }
-module.exports = { effectsOf, abilityOf };
+module.exports = { effectsOf, abilityOf, radiusOf, besideOf, namesOf, OUT };

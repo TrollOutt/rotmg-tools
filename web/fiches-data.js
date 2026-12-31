@@ -11,6 +11,7 @@
  * @property {(url: string) => Promise<FichesCommunityPayload>} fetchCommunity Current HTTP reader, invoked only without kept text.
  * @property {(url: string) => Promise<FichesForgeTable | null | undefined>} fetchForge
  * @property {() => void} settled The adapter owns pending counts and redraws.
+ * @property {(url: string, load: () => Promise<void>) => void} [missed] Told of a file that did not come, with how to read it again.
  */
 var FichesData = (() => {
   'use strict';
@@ -25,13 +26,17 @@ var FichesData = (() => {
     /** @type {string | undefined} */
     let keptForge;
 
-    // Called once at each original phase. Reading does not retry a failed load.
+    /** @param {string} url @param {() => Promise<void>} load */
+    const missed = (url, load) => { if (deps.missed) deps.missed(url, load); };
+    const COMMUNITY = 'assets/index/realmeye-enrichment.json', FORGE = 'assets/index/client-forge.json';
+    const askCommunity = () => deps.fetchCommunity(COMMUNITY).then(j => { reRecords = j.records || {}; });
+    const askForge = () => deps.fetchForge(FORGE).then(j => { clientExtra = j || {}; });
+    // Called once at each original phase. A failed load settles all the same; asking again is the adapter's affair (missed).
     // Kept strings are snapshots of those phases, decoded only on first use.
     function loadCommunity() {
       keptEnrichment = (deps.getSources() || {}).realmeyeEnrichmentText;
       if (keptEnrichment) Promise.resolve().finally(deps.settled);
-      else deps.fetchCommunity('assets/index/realmeye-enrichment.json')
-        .then(j => { reRecords = j.records || {}; }).catch(() => { reRecords = {}; }).finally(deps.settled);
+      else askCommunity().catch(() => { reRecords = {}; missed(COMMUNITY, askCommunity); }).finally(deps.settled);
     }
     function communityRecords() {
       if (reRecords === null && keptEnrichment) {
@@ -43,8 +48,7 @@ var FichesData = (() => {
       keptForge = (deps.getSources() || {}).clientForgeText;
       clientExtra = keptForge ? null : {};
       if (keptForge) Promise.resolve().finally(deps.settled);
-      else deps.fetchForge('assets/index/client-forge.json')
-        .then(j => { clientExtra = j || {}; }).catch(() => {}).finally(deps.settled);
+      else askForge().catch(() => missed(FORGE, askForge)).finally(deps.settled);
     }
     function forgeExtra() {
       if (clientExtra === null && keptForge) {

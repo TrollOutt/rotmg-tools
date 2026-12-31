@@ -10,6 +10,8 @@ const scripts = pkg.scripts || {};
 
 const deployCritical = [
   'lint-modules.test.js',
+  'quick-search.test.js',
+  'site-nav.test.js',
   'training-ground.test.js',
   'training-index.test.js',
   'training-consumables.test.js',
@@ -19,13 +21,18 @@ const deployCritical = [
   'app-storage.test.js',
   'source-slice.test.js',
   'atlas-combat.test.js',
+  'atlas-pack.test.js',
   'atlas-data.test.js',
   'atlas-geometry.test.js',
   'atlas-spatial.test.js',
+  'atlas-fights.test.js',
   'atlas-smoothness.test.js',
   'build-handover.test.js',
   'engine.test.js',
   'enchant-optimization.test.js',
+  'enchant-app.test.js',
+  'enchant-shots.test.js',
+  'shared-figures.test.js',
   'i18n.test.js',
   'index-extras.test.js',
   'fetch-client.test.js',
@@ -42,6 +49,7 @@ const deployCritical = [
   'home-navigation.test.js',
   'home-snake.test.js',
   'winter-scene.test.js',
+  'ui-themes.test.js',
   'index-quality.test.js',
   'index-stat-boosts.test.js',
   'index-search.test.js',
@@ -59,8 +67,12 @@ const deployCritical = [
   'realm-contract.test.js',
   'router-contract.test.js',
   'module-links.test.js',
+  'first-frame.test.js',
+  'loading-picture.test.js',
+  'strip-comments.test.js',
   'outline.test.js',
   'pet-fame.test.js',
+  'roster.test.js',
   'runtime-lifecycle.test.js',
   'skin-viewer-data.test.js',
   'skin-viewer-animation.test.js',
@@ -89,6 +101,7 @@ const deployCritical = [
   'index-ids.test.js',
   'realmeye-crawl-guard.test.js',
   'realmeye-from-dir.test.js',
+  'realmeye-monitor.test.js',
   'realmeye-recent-gaps.test.js',
   'realmeye-sprite-guard.test.js'
 ];
@@ -97,9 +110,7 @@ const buildCritical = [
   'standalone.test.js'
 ];
 
-const special = {
-  'realmeye-monitor.test.js': 'wiki-monitor:test'
-};
+const special = {};
 
 const commandHas = (script, file) =>
   String(scripts[script] || '').includes(`node tests/${file}`);

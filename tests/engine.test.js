@@ -1494,6 +1494,60 @@ check('a higher base fame makes the percentages matter more', (() => {
     && rich.remainingFlat === poor.remainingFlat;
 })());
 
+/*
+ * A goal is worth what running it really leaves you with. The forty-nine runs
+ * of Hero of the Nexus finish eight smaller collections on the way, and a sum
+ * that only adds the one picked promised half of what the player then had.
+ */
+check('a goal counts the other collections its runs finish', (() => {
+  const hero = fame.collections.find(entry => entry.name === 'Hero of the Nexus');
+  const names = hero.needs.map(need => need.what);
+  const gain = fameLib.gainFrom(fame, [], 10000, names);
+  const after = fameLib.summarise(fame, names, 10000);
+  return after.total === 53317 && fameLib.summarise(fame, [], 10000).total + gain.fame === after.total
+    && gain.finishes.length === 9 && gain.finishes.some(entry => entry.name === 'Tunnel Rat');
+})(), String(fameLib.gainFrom(fame, [], 10000,
+  fame.collections.find(entry => entry.name === 'Hero of the Nexus').needs.map(need => need.what)).fame));
+
+check('a goal is counted from the runs already done, and never takes one back', (() => {
+  const steps = fame.collections.find(entry => entry.name === 'First Steps').needs.map(need => need.what);
+  const done = new Map([[steps[0], 40]]);
+  const gain = fameLib.gainFrom(fame, done, 4000, steps);
+  const flat = steps.slice(1).reduce((sum, name) => sum + fameLib.firstCompletion(fame.byName.get(name)), 0);
+  return gain.fame === flat + 100 + 4000 * 0.025 && done.size === 1;
+})());
+
+/*
+ * The ladder. Every rung is a bonus of its own in the client, so ten runs of a
+ * dungeon are paid the first rung and the second; the last one comes round
+ * again every hundred, twenty times at most.
+ */
+check('the rungs of a dungeon add up, and the last one comes round again', (() => {
+  const o3 = fame.byName.get("Oryx's Sanctuary");
+  const paid = runs => fameLib.ladderFame(o3, runs);
+  return paid(0) === 0 && paid(1) === 500 && paid(9) === 500 && paid(10) === 1500 && paid(20) === 3500
+    && paid(40) === 7500 && paid(100) === 17500 && paid(199) === 17500 && paid(200) === 27500
+    && paid(2000) === paid(9999) && paid(2000) === 7500 + 20 * 10000;
+})(), ['1', '10', '100', '200'].map(runs => fameLib.ladderFame(fame.byName.get("Oryx's Sanctuary"), Number(runs))).join(', '));
+
+check('up the ladder and back down lands on the same rung', fame.dungeons.every(dungeon => {
+  let runs = 0;
+  for (const at of [1, 10, 20, 40, 100, 200]) {
+    const next = fameLib.nextRung(dungeon, runs);
+    if (next.at !== at || fameLib.rungBelow(dungeon, at) !== runs) return false;
+    runs = at;
+  }
+  return fameLib.nextRung(dungeon, 2000) === null && fameLib.rungBelow(dungeon, 0) === 0;
+}));
+
+check('runs are counted in the total, and a plain tick is still one run', (() => {
+  const ticks = fameLib.summarise(fame, ["Oryx's Sanctuary", 'Pirate Cave'], 5000);
+  const once = fameLib.summarise(fame, new Map([["Oryx's Sanctuary", 1], ['Pirate Cave', 1]]), 5000);
+  const often = fameLib.summarise(fame, new Map([["Oryx's Sanctuary", 10], ['Pirate Cave', 1]]), 5000);
+  return ticks.total === once.total && often.total === once.total + 1000
+    && JSON.stringify(ticks.collections) === JSON.stringify(often.collections);
+})());
+
 
 
 /*

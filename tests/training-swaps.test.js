@@ -85,49 +85,103 @@ const original = index.records.find(r => r.id === ability.id);
 const fakeWeapon = { ...original, hand: 'weapon', slot: 1 };
 assert.equal(projectTraining({ ...index, records: [...index.records.filter(r => r.kind === 'class'), fakeWeapon] }).equipment.length, 0);
 
-// Minimal settings harness: real UI functions, isolated DOM and storage.
+// Minimal settings harness: real UI functions over boxes that only remember what is put in them, and their own storage.
 const prefix = 'rotmg:training:patience:';
 function settings(saved, version = 'v2') {
   const storage = new Map(saved ? [[prefix + 'settings:' + version, JSON.stringify(saved)]] : []);
   const nodes = new Map();
   const node = id => {
-    if (!nodes.has(id)) nodes.set(id, { textContent: '', innerHTML: '', value: '', hidden: false,
-      childNodes: [], addEventListener(type, cb) { this[type] = cb; }, focus() { this.focused = true; },
+    if (!nodes.has(id)) nodes.set(id, { textContent: '', innerHTML: '', value: '', hidden: false, dataset: {}, childNodes: [], names: new Set(),
+      get classList() { const { names } = this; return { add: n => names.add(n), remove: n => names.delete(n), toggle: (n, on) => { if (on) names.add(n); else names.delete(n); } }; },
+      setAttribute() {}, contains: () => false, addEventListener(type, cb) { this[type] = cb; }, focus() { this.focused = true; },
+      querySelector: s => node(id + ' ' + s), querySelectorAll: () => [],
       replaceChildren() { this.childNodes = []; }, appendChild(p) { this.childNodes.push(p); } });
     return nodes.get(id);
   };
-  const selectors = ['ability', 'armor', 'ring'].map(hand => ({ dataset: { hand }, parentElement: {}, nextElementSibling: {}, addEventListener() {} }));
-  const ctx = { TRAINING_CATALOG: catalog, cv: { addEventListener() {} },
-    document: { getElementById: node, querySelector: s => node(s.slice(1)), querySelectorAll: s => s === '#gearGrid select' ? selectors : [], createElement: () => ({}) },
+  const ctx = { TRAINING_CATALOG: catalog, CLASS_ART: { rows: {} }, ASSETS: {}, URLSearchParams, location: { search: '' }, cv: node('c'),
+    Roster: { picture: () => '', sprite: () => '', lookHtml: () => '', store: () => ({ list: () => [], get: () => null, active: () => null, subscribe() {} }) },
+    document: { getElementById: node, querySelector: s => node(s.replace(/^#/, '')), querySelectorAll: () => [], createElement: () => ({}), addEventListener() {} },
     localStorage: { getItem: k => storage.get(k) || null, setItem: (k, v) => storage.set(k, v), get length() { return storage.size; }, key: i => [...storage.keys()][i] }, addEventListener() {} };
   vm.createContext(ctx);
   vm.runInContext(read('ui_code.js') + '\n' + read('ui_gear.js') + '\n' + read('ui_game.js') +
     '\nclampSettings();save();globalThis.setup=SETTINGS;', ctx);
-  return { ctx, storage, node, selectors, run: s => vm.runInContext(s, ctx) };
+  return { ctx, storage, node, run: s => vm.runInContext(s, ctx),
+    slot: hand => node('.slot[data-slot="' + hand + '"]'), list: hand => node('.pop[data-pop="' + hand + '"]').innerHTML };
 }
 const fresh = settings();
 assert.equal(fresh.ctx.setup.classId, '');
-fresh.run('refreshMenu=()=>refreshGear();showStep=n=>{globalThis.shown=n};');
+fresh.run('refreshMenu()');
+assert.equal(fresh.node('startWords').textContent, 'Choose a class');
 assert.equal(fresh.run('startGame()'), false, 'launch refused before constructing a Game');
-assert.equal(fresh.ctx.shown, 1); assert(fresh.node('trainingClass').focused);
-assert(fresh.node('start').disabled); assert.match(fresh.node('launchNotice').textContent, /Choose a ROTMG class/);
-assert(fresh.selectors.every(s => s.parentElement.hidden));
+assert(fresh.node('classList').names.has('asked') && fresh.node('classList [data-id]').focused, 'the classes light up and take the keyboard');
+assert.match(fresh.node('selectionNotice').innerHTML, /Choose a class first/);
+assert(['ability', 'armor', 'ring'].every(hand => fresh.slot(hand).hidden) && !fresh.slot('boost').hidden, 'no class, no equipment to choose');
 const oldSave = { classId: options.classId, equipment: { ...all, weapon: 'item:irrelevant' }, hp: 987, consumableId: catalog.consumables[0].id };
 const migrated = settings(oldSave);
 assert.equal(migrated.ctx.setup.classId, options.classId); assert.equal(migrated.ctx.setup.hp, 987);
 assert.deepEqual(JSON.parse(JSON.stringify(migrated.ctx.setup.swaps)), all);
 assert.equal(migrated.ctx.setup.consumableId, oldSave.consumableId);
 assert.equal(migrated.storage.get(prefix + 'settings:v2'), JSON.stringify(oldSave));
-assert(migrated.storage.has(prefix + 'settings:v3')); assert.match(migrated.run('selectionMessage'), /Ignored incompatible/);
-migrated.run('refreshMenu=()=>refreshGear();buildGear();refreshGear();');
-assert(!migrated.node('start').disabled); assert(migrated.selectors.every(s => !s.parentElement.hidden));
-assert.match(migrated.selectors[0].nextElementSibling.innerHTML, /120 MP.*2.2 s.*5 s/);
-assert.match(migrated.selectors[0].nextElementSibling.innerHTML, /index-icon/);
-migrated.node('trainingClass').value = 'class:Wizard'; migrated.node('trainingClass').change();
+assert(migrated.storage.has(prefix + 'settings:v3')); assert.match(migrated.run('selectionMessage'), /Taken off, not for this class: irrelevant/);
+migrated.run('buildGear();refreshMenu();');
+assert.equal(migrated.node('startWords').textContent, 'Enter the fight');
+assert(['ability', 'armor', 'ring'].every(hand => !migrated.slot(hand).hidden));
+const shown = html => html.replace(/<[^>]*>/g, ' ').replace(/&lt;/g, '<').replace(/\s+/g, ' ');
+assert.match(shown(migrated.list('ability')), /Nothing .*Seal of Blasphemous Prayer Space 120 MP 2\.2 s invulnerable 5 s cooldown/);
+assert.match(shown(migrated.list('armor')), /Heavy Protective Matrix < 50% HP 1\.4 s invulnerable 3 min cooldown/);
+assert.match(shown(migrated.list('boost')), /Minor Teal Nildrop \+66 HP 5 min lasts/);
+assert.match(migrated.list('ability'), /index-icon/);
+assert.match(migrated.node('[data-drawer="armor"]').innerHTML, /Heavy Protective Matrix/, 'the belt names what is worn');
+migrated.run("wearItem('ring','')"); assert.equal(migrated.ctx.setup.swaps.ring, undefined);
+migrated.run("wearItem('ring','" + ring.id + "')"); assert.equal(migrated.ctx.setup.swaps.ring, ring.id);
+migrated.run("chooseClass('class:Wizard')");
 assert.equal(migrated.ctx.setup.swaps.ability, undefined); assert.equal(migrated.ctx.setup.swaps.armor, undefined);
-assert.equal(migrated.ctx.setup.swaps.ring, ring.id); assert(migrated.selectors[0].parentElement.hidden);
-assert.match(migrated.node('equipmentNotice').textContent, /Ignored incompatible.*Heavy.*Seal/);
+assert.equal(migrated.ctx.setup.swaps.ring, ring.id); assert(migrated.slot('ability').hidden);
+assert.match(migrated.node('selectionNotice').innerHTML, /Taken off, not for this class: .*Heavy.*Seal/);
 assert.equal(migrated.ctx.setup.consumableId, oldSave.consumableId, 'class change leaves consumable independent');
+const wizard = catalog.classes.find(c => c.id === 'class:Wizard').stats;
+assert.deepEqual(['hp', 'def', 'spd'].map(k => migrated.ctx.setup[k]), [wizard.hpTop, wizard.defTop, wizard.spdTop], 'one click on a class: its caps');
+migrated.run('SETTINGS.hp=700;refreshMenu();chooseClass(SETTINGS.classId)'); assert.equal(migrated.ctx.setup.hp, 700, 'the class already chosen leaves the stats alone');
+// What the lobby says a shot takes is what the engine takes.
+const { Game: Real } = require('../web/training/engine').createEngine(require('../web/training/room.json'));
+for (const o of [{ hard: false, def: 43 }, { hard: true, def: 120 }, { hard: false, def: 43, dmgMult: 1.5 }]) {
+  const said = migrated.run('hitDamage(' + JSON.stringify(o) + ')'), more = o.hard ? 20 : 0;
+  for (const [kind, base, key] of [['ab', 45, 'blueArrow'], ['ar', 20, 'redArrow'], ['sb', 70, 'blueSpike'], ['sr', 100, 'redSpike']]) {
+    const fight = new Real(42, { hp: 10000, ...o }); fight.onHit({ kind, dmg: base + more, hit: false });
+    assert.equal(Math.round(10000 - fight.hp), Math.round(said[key]), key + ' ' + JSON.stringify(o));
+  }
+  // The arrows every tendril looses together (they live 260 frames, the others 600): 45 whatever the difficulty.
+  const fight = new Real(42, { hp: 10000, ...o }); for (let i = 0; i < 40; i++) fight.tick(0, 0);
+  const volley = fight.projs.find(p => p.life < 300); assert.equal(volley.kind, 'ab');
+  fight.hp = 10000; fight.curse = 0; fight.onHit(volley); assert.equal(10000 - fight.hp, said.volley, 'volley ' + JSON.stringify(o));
+}
+// How many blue spikes end the run, and the HP the handicap ends it at.
+for (const [hp, loseAt] of [[700, 0], [710, 0], [1420, 0], [1980, 0], [800, .2], [1245, .5]]) {
+  const fight = new Real(42, { hp, loseAt }); let spikes = 0;
+  while (loseAt ? fight.hp > hp * loseAt : fight.hp >= 0) { fight.onHit({ kind: 'sb', dmg: 70, hit: false }); spikes++; }
+  assert.equal(migrated.run('spikesToLose(' + hp + ',' + Math.round(hp * loseAt) + ',hitDamage({hard:false,def:0}).blueSpike)'), spikes, hp + ' HP, out at ' + loseAt);
+}
+{
+  const boost = catalog.consumables[0], limited = settings({ classId: options.classId, hp: 800, hLose: true, loseAt: 20, consumableId: boost.id }, 'v3');
+  const fight = new Game(42, { ...limited.run('recordOptions()') });
+  assert.equal(limited.run('outAt()'), Math.round(fight.maxHp * .2), 'the limit is a share of the boosted maximum, as in the fight');
+}
+// A class's frames are padded to the right: its figure alone stands on the stone and in its tile. A skin's are its own size.
+const pictured = migrated.run("[figure({s:'theory',f:[[304,829,16,8]]}),figure({s:'skins',f:[[0,0,32,16]]}),figure(null)]");
+assert.deepEqual(JSON.parse(JSON.stringify(pictured)), [{ s: 'theory', f: [[304, 829, 8, 8]] }, { s: 'skins', f: [[0, 0, 32, 16]] }, null]);
+// The character that trained last had its class changed in Characters since: the lobby follows, once.
+{
+  const one = { id: 'c1', name: 'Zed', klass: 'Wizard', skin: '', pet: null, stats: { hp: 777, def: 33, spd: 44 }, art: null };
+  const back = settings({ classId: options.classId, swaps: all, hp: 500 }, 'v3');
+  let heard = null;
+  const store = { list: () => [one], get: id => (id === one.id ? one : null), active: () => one, subscribe: run => { heard = run; }, setActive() { if (heard) heard(); } };
+  back.ctx.Roster.store = () => store; back.storage.set(prefix.replace('patience:', 'who'), one.id);
+  back.run('buildGear()');
+  assert.deepEqual([back.ctx.setup.classId, back.ctx.setup.hp, back.ctx.setup.swaps.armor], ['class:Wizard', 777, undefined]);
+  back.run('SETTINGS.hp=600'); heard(); assert.equal(back.ctx.setup.hp, 600, 'the same class leaves the stats alone');
+  one.klass = 'Knight'; heard(); assert.equal(back.ctx.setup.classId, 'class:Knight', 'changed in another window');
+  one.klass = 'Nobody'; heard(); assert.equal(back.ctx.setup.classId, 'class:Knight');
+}
 const invalid = settings({ classId: 'unavailable', equipment: all });
 assert.equal(invalid.ctx.setup.classId, ''); assert.equal(Object.keys(invalid.ctx.setup.swaps).length, 0);
 const persisted = settings({ classId: options.classId, swaps: all }, 'v3');
@@ -148,6 +202,7 @@ const v1 = prefix + 'best:v1:normal:legacy';
 for (const key of [v1, tg3, currentKey]) migrated.storage.set(key, JSON.stringify({ frames: 60, goal: 600 }));
 migrated.ctx.showLegacyRecords();
 assert.equal(migrated.node('legacyRecords').childNodes.length, 2, 'v1 and TG3 records remain visible; current records separate');
+assert(!migrated.node('legacyOpen').hidden); fresh.ctx.showLegacyRecords(); assert(fresh.node('legacyOpen').hidden, 'no old record, no button');
 for (const key of [v1, tg3, currentKey]) assert(migrated.storage.has(key));
 assert.equal(migrated.ctx.loadBest(record).frames, 60);
 
@@ -155,5 +210,5 @@ const ui = read('ui.html') + read('ui_gear.js') + read('ui_code.js');
 assert(!/Currently Worn|Swap In|When to equip|At start|when equipped|data-hand="weapon"/.test(ui));
 assert(read('ui.html').includes('Invulnerability swaps'));
 assert(!/[\u00c2][\u00b7]|[\u00c3][\u201a]/.test(read('ui_gear.js') + read('ui_game.js')), 'UI separators remain UTF-8');
-assert(!/\.gcur|\.gmode|\.gwait|\.gear-grid/.test(read('ui.css')));
+assert(!/\.gcur|\.gmode|\.gwait|\.gear-grid/.test(read('ui.css') + read('shell.css')));
 console.log('Training swaps: required class, all 8 triggers/durations/cooldowns, MP, no secondary effects, simultaneous independent procs, slots, saves and legacy records passed.');

@@ -99,3 +99,9 @@ jobs:
 
       - name: Python pipeline unit tests
         run: npm run test:python
+
+      # The page is built here too, with its own checks (tests/standalone.test.js):
+      # pages.yml only builds main, so a pull request that broke the build used
+      # to be found after its merge, with the site left on the previous version.
+      - name: Build the page
+        run: npm run build

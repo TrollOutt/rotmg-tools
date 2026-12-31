@@ -196,7 +196,7 @@ var IndexFamilies = (function () {
       // Creatures with a known home first (the event copies and test dummies have none), then the toughest.
       ], { sortBy: r => (deps.getFoundIn() && (/** @type {ReadonlyMap<string, ReadonlySet<string>>} */ (deps.getFoundIn())).has(r.id) ? 0 : 1e9) - hp(r) });
       const gear = visible(deps.isGear);
-      domain('gear', 'Gear', 'Weapons, abilities, armour and rings, tiered, UT and ST.',
+      domain('gear', 'Gear', 'Weapons, abilities, armor and rings, tiered, UT and ST.',
         Object.entries(deps.getSlots()).map(([slot, [say]]) => section('slot' + slot, say, gear.filter(id => String(member(id).slot) === slot), tierScore)),
         { sortBy: r => -tierScore(r) });
       domain('sets', 'Sets', 'Four pieces that change the look and the shot.', [section('all', 'Sets', visible(r => r.kind === 'set'))]);

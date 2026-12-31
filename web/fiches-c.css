@@ -231,7 +231,7 @@
 .fc2-wave + .fc2-wave { border-top: 1px solid var(--line); }
 .fc2-wave h5 { margin: 0; font-size: .8em; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .fc2-wave > small { color: var(--dim); }
-@media (max-width: 640px) { .fc2-score, .fc2-spawn { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+@media (max-width: 640px) { .fc2-track { margin-top: 18px; } .fc2-score, .fc2-spawn { grid-template-columns: minmax(0, 1fr); gap: 6px; } .fc2-score:not(.is-axis) { row-gap: 26px; } }
 
 /* Set : skin final et pièces */
 .fc2-setskin { display: flex; gap: 14px; align-items: center; }
@@ -430,9 +430,10 @@
 
 /* The numbers that decide it, each set against the rest of its kind. */
 .pg-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-.pg-fig { display: grid; align-content: start; gap: 3px; padding: 12px 14px; border-radius: 14px; background: rgb(0 0 0 / .24); border: 1px solid var(--line-soft); }
+.pg-fig { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 3px; padding: 12px 14px; border-radius: 14px; background: rgb(0 0 0 / .24); border: 1px solid var(--line-soft); }
 .pg-fig-l { font-size: .74em; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); font-weight: 650; }
-.pg-fig > b { font: 400 2.5em/1 var(--ixb-pixel, "Jersey 10", monospace); color: var(--title, #fff); }
+.pg-fig > b { min-width: 0; overflow-wrap: anywhere; font: 400 2.5em/1 var(--ixb-pixel, "Jersey 10", monospace); color: var(--title, #fff); }
+.fc2-range { white-space: nowrap; }
 .pg-fig > b small { font-size: .5em; color: var(--muted); }
 .pg-fig-s { font-size: .82em; color: var(--muted); }
 .pg-rank { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: rgb(255 255 255 / .08); overflow: hidden; }
@@ -491,6 +492,8 @@
   font-size: 22px; color: #ffcb70; line-height: 1; }
 .pg-row.is-shot .pg-ico { color: #79c5e8; }
 .pg-row b { display: block; font-size: 1.04em; font-weight: 650; color: var(--text); }
+/* A stat named inside the sentence stays in the sentence. */
+.pg-row b b, .pg-row span b { display: inline; font-size: inherit; }
 .pg-row span:not(.pg-ico):not(.pc-art) { display: block; margin-top: 2px; font-size: .92em; color: var(--muted); line-height: 1.4; }
 .pg-note { margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; background: rgb(255 255 255 / .03); border: 1px solid var(--line-soft);
   font-size: .95em; line-height: 1.5; color: var(--text); font-style: italic; }
@@ -554,6 +557,11 @@
 .pg-src-t small { display: flex; }
 
 /* ---- gear: the figures ---- */
+.pg-src-t > .pg-src-who { flex-wrap: wrap; gap: 3px; margin: 3px 0 0; }
+/* The card's shape while its files come: grey where the figures and the parts will be. */
+.pc-grey { min-height: 62px; animation: ixb-breathe 1.6s ease-in-out infinite; }
+.pg-sec.pc-grey { min-height: 120px; }
+@media (prefers-reduced-motion: reduce) { .pc-grey { animation: none; } }
 .pg-hero.is-compact { grid-template-columns: auto minmax(0, 1fr); }
 .pg-hero.is-compact .pg-stage { width: 92px; height: 92px; }
 @container (min-width: 760px) { .pg-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }

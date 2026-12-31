@@ -9,12 +9,14 @@ No licence file was found in that tree and the upstream README gives no reuse li
 - `engine.js`: the archive's `webgame.js`, wrapped as a pure factory with strict
   JSDoc types. Mechanics and 60 Hz simulation are retained. English messages
   replace French messages; no damage, collision or enemy rules were redesigned.
-- `ui.html`, `ui.css`, `ui_*.js`: the archive's wizard, equipment controls, pause,
-  results, best-run path and animated backdrop, adapted to English and the host.
+- `ui_*.js`: the archive's equipment rules, pause, results, best-run path and
+  animated backdrop, adapted to English and the host. The lobby (`ui.html`,
+  `shell.css`) and the look of every screen (`ui.css`) are Realm Tools' own and
+  replace the archive's five-step wizard.
 - `renderer.js`, `loop.js`: rendering and loop code from the supplied template's
   renderer, with the UI assembly split into source files. No generated standalone
   HTML or assembled `web.tpl.html` is a build input. Python is not required.
-- `room.json`, `assets/sprites.json`, all twelve PNGs and two WOFF2 fonts:
+- `room.json`, `assets/sprites.json`, all twelve PNGs and the Inter WOFF2 font:
   copied from the user archive. The archive itself remains untouched.
 
 ## Derivation and accuracy
@@ -64,8 +66,8 @@ Healing, Damaging, Dazed, Armored and every secondary item effect are excluded.
 The Index status catalogue establishes that Invulnerable does not block
 Bleeding/status damage; that existing engine behaviour is preserved.
 HP/DEF/SPD are editable equipped totals: selecting gear does not add worn stats
-again. An explicit button applies the Index's class caps rather than silently
-overwriting user totals on a class change.
+again. Choosing a class applies its Index caps; one click then gives the
+character's Theory Crafting build, those caps, or the simulator's two presets.
 
 ## Temporary max-HP consumables (Training Ground 3)
 
@@ -170,15 +172,16 @@ this simulator's animated character/room fixture; no second catalogue is added.
 
 ## Fonts
 
-Unmodified supplied Inter and Press Start 2P WOFF2 files are distributed with
+Unmodified Inter and Grenze Gotisch (latin) WOFF2 files are distributed with
 their complete copyright notices and SIL Open Font License 1.1 texts:
 
 - [Inter-OFL.txt](fonts/Inter-OFL.txt), retrieved from
   https://github.com/rsms/inter/blob/master/LICENSE.txt
-- [PressStart2P-OFL.txt](fonts/PressStart2P-OFL.txt), retrieved from
-  https://github.com/google/fonts/blob/main/ofl/pressstart2p/OFL.txt
+- [GrenzeGotisch-OFL.txt](fonts/GrenzeGotisch-OFL.txt), from the
+  `@fontsource-variable/grenze-gotisch` package, as the font itself: the titles
+  of the boss trainer use the same one.
 
-The archive did not include those licence texts. No RIN picture or ChronoType
+The archive did not include Inter's licence text. No RIN picture or ChronoType
 font is carried.
 
 ## Level and menu layout
@@ -192,11 +195,18 @@ and saved settings are forced to it, so every scenario, fixture and best-run key
 keeps its previous meaning. Older saves that stored another level are read with
 that field ignored; their records stay under their existing keys.
 
-The five settings steps are laid out to fit the window without a scrollbar of
-their own (two-column cards, one-line stat rows, text that collapses on short
-windows). On phones the key map and the long explanations are dropped because the
-game itself needs a keyboard. These are interface changes only: no rule, damage,
-collision or timing value is touched.
+The menu is one screen, a twin of the boss trainer's preparation screen in this
+room's colours: the character and its three totals on the left, the fight's
+settings and the way in at the centre, the King and the best run on the right.
+The prepared swaps, the max-HP boost, the handicap and the controls open lists
+of their own. The damage shown under each projectile is the engine's own formula
+(`onHit`) for the totals chosen; `tests/training-swaps.test.js` compares the two.
+In touch play a tap on the arena is the space bar. These are interface changes
+only: no rule, damage, collision or timing value is touched.
+
+The class pictures are the client's, from the Theory Crafting sheet:
+`tools/build-training.js` cuts each class standing and its three walking frames
+into `training/classes.png`.
 
 ## Build
 
@@ -205,3 +215,133 @@ The engine is loaded only when the training page opens. The single-file download
 retains its self-contained format and does not load the separate HTTP page.
 No backend or network service is used by the game. Publication is a separate
 operation requiring the user's explicit authorization.
+
+## The King
+
+`assets/s_king.png` is not from the archive: its two frames are the idle frames of the
+client object `shtrs The Forgotten King` (atlas `theShattersObjects32x32`), trimmed to the
+figure. The King stands at the centre of the room for the whole Patience phase and, as
+RealmEye's Forgotten King page says, does not attack and cannot be hurt; he is drawn only.
+
+## Every other boss (Training Ground 3)
+
+`training/bosses/` is [Dodge Hell Training](https://github.com/raphaelbp12/dodge-hell-training)
+by Raphael Parreira, the way the Test of Patience is Mxple's TPGsim: his game,
+built as Realm Tools hosts it and credited here. Its repository has no licence
+file and its README gives no reuse licence, as with TPGsim. Its phase picker,
+gear and pet rules are his. The ten fights the hall shows have since been
+corrected here against recordings, the client and RealmEye: see "The ten fights
+of the hall" below.
+
+`tools/vendor-dodge-hell.js` builds a local clone (default
+`../dodge-hell-training/app`) with `VITE_HOST=realm-tools` and a relative base,
+and writes the result and its `SOURCE.json` (commit, branch, count of local
+changes) to `web/assets/dodge-hell/`. `tools/build-training.js` copies that
+folder to `docs/training/bosses/`; without it the Training Ground still builds,
+with Patience alone.
+
+Hosted by Realm Tools, only its fights are kept: its own site (title, pages,
+Replays, Help, Discord) is left out. Realm Tools' own screens stand in front of
+them, written in the clone under `app/src/ui/hall/` and shown only when built
+with `VITE_HOST=realm-tools`: a hall of stained-glass windows, one per dungeon
+(frames, lead and glow drawn here, not taken from any game), each its boss on
+the ground of its room, moving through its client frames, and its portal in the
+rose; pointing at one opens its fights or its harder version (the Nest and the
+Plagued Nest, which then takes its own name and portal, the client's Advanced
+Nest Portal); `#boss/3` opens a phase directly. Oryx's Sanctuary shows Oryx
+himself as his room's arrival shows him (back turned, cape in the wind, glass in
+hand; pointed at, he throws it and turns), the Crystal Worm stands in the Fungal
+Cavern, where it lives (GC Gigantic Cave Portal, GC Grass), whole: head, body
+and tail. Then a preparation screen dressed in that room's colours, with the
+phases in two columns, who fights, and what they carry. In the fight the camera
+keeps the game's scale: zoom 1 is the game's own view, 15 tiles tall, on any
+screen. The fight screen is Realm Tools' own: the arena fills the screen, the
+boss's crest at the top (its window, its name, its life notched at every phase,
+the phase and its clock), the phase track on the right (a click practises that
+phase on repeat), the time and the untouched streak at the top right, the
+character's plate at the bottom (portrait, HP and MP in their stat colours,
+effects), all in the room's colours; the pause and the end card are themed the
+same way. Right click casts the ability, as in the game, besides its key.
+
+None of the fights imported from exalted-sanctum
+(github.com/raymondbweaver/exalted-sanctum, AGPL-3.0) is published here. The
+clone keeps them for local play (its Archive), but its build for Realm Tools
+leaves them out (`withoutSanctumPlugin` in the clone's `app/vite.config.ts`):
+their enemy files are not bundled, their encounters and difficulties are dropped,
+and the hall shows only the dungeons whose fights are the trainer's own or come
+from Fight Lab recordings. Projectile values and pictures in the bundle are the
+client's.
+The end-of-fight card keeps Retry and Home only: no replays. The game reads the
+characters of the site's own storage (`rotmg-tools/characters/v1`,
+`web/roster.js`): class, skin, the worn items its classes can hold, and the pet
+with its rarity and abilities. `?character=<id>` chooses one on arrival.
+
+Its pictures are the client's, cut by Realm Tools into the clone's
+`app/src/assets/rotmg-sprites/` (excluded from that repository): creatures,
+projectiles, class skins, pets, item icons, and the floors of Oryx's Sanctuary
+(Miasma and Celestial, from a Fight Lab recording; the unseen walls are filled
+with the room's own wall), of the Patience room (this simulator's floor) and of
+the Plagued Nest (a Fight Lab recording of 18 December 2026, with its own EH
+Plagued Wall). The Nest is the same room: its picture is that recording
+repainted with the Nest's tiles, matched by name (EH UnderPartialFloor Venom,
+EH UnderBossPartialFloor Venom, EH Floor, EH Static Partial Floor and EH Wall
+for their Plague/Plagued twins). The Leucoryx phase, Kitsune Umi and Crystal
+Worm have no recorded room yet and play on the game's own ground; their windows
+and menus show a mosaic of their dungeon's ground tiles from the client (MV
+Courtyard Arena 1 and 2, GC Grass), the Leucoryx one the Sanctuary's floor
+washed pale.
+
+In both Nests the liquid is now the room's own tiles, cell by cell from the
+recording (the outer ring and the centre pond, client speed 0.75): standing in
+it hurts and slows as his honey did, and the circle and diamond he drew over it
+are no longer drawn, the room's picture showing it.
+
+The Plagued Nest is added here, in the clone, as a variant of his Nest: the same
+Queen (client `EH King Bee`) and the same eight phases, changed where the 18
+December recording shows the plagued fight doing otherwise. The recording holds
+the whole fight, from full life to the kill (121.8 s to 190.8 s), and gives,
+with the client's values for every shot: the green colour of phase 2 (aimed
+spreads of four EH Queen Green Stingers, rings of 18 large ones); the EH Green
+Ball spiral of phase 3; in phase 4 the green glaive ring and the four-colour
+hive spiral his Nest left out (green, spiral, range and plain Hive Shots, 4-arm
+rings every 0.81 s turning 20 degrees); in phase 6 a three-arm machine gun (1, 3,
+5 then 6 Small Red Stingers an arm, every 0.2 s, turning 8 degrees) instead of
+the Nest's two arms; the green sub-phase of phase 7 (rings of 8 large green
+stingers, a spiral of Hive Green Shots, a fast spiral of slow Green Balls); and
+the rings of 10 Small Yellow Stingers and 10 Blue Glaives of phase 8. Phase 5's
+red and yellow and phase 7's red, blue and yellow went by too fast to show and
+keep the Nest's. The private server
+`exalted-sanctum` (AGPL-3.0) was read only to compare: its Nest thresholds
+match these phases, it has no plagued fight, and none of its code or data is
+used.
+
+## The ten fights of the hall
+
+On 22 December 2026 each fight the hall shows was compared, phase by phase, with
+its best source, and corrected in the clone: where everything stands and moves,
+the rhythm, turn, speed and life of every shot, and what ends each phase. Where
+a recording exists the corrected fight was played along the recorded path and
+its volleys matched with the recorded ones. A phase in which the boss cannot be
+hurt now ends as in the game, when its guards are dead, and not on a clock; the
+recorded length is only the longest it can last. The life of guards and minions
+is reduced for one player.
+
+| Fight | Where it comes from now |
+| --- | --- |
+| Plagued Nest | A recording of the whole fight, checked against the client; RealmEye for what that run did not show. |
+| The Nest | The hives, bees and Beehemoths of the Plagued recording, which it shares; the rest from the author's video study and RealmEye. Which corner has no hive is not known: the three colours keep their recorded corners. |
+| Moonlight Village | A recording of the whole fight: places, walks, beats, turns and curved shots of all eleven phases, the yellow and red signs that announce a shot, and the bosses' five trials, which end when the active one's life runs out. |
+| Kitsune Umi | Not recorded. Shots from the client and RealmEye; room, lantern and clock from the recorded bosses of the same dungeon; positions and rhythms from a fan simulator used with its author's permission. Her Damage phases and True Umi are missing: nothing describes them well enough. |
+| Oryx: Celestial | A recording that holds the attack twice; the silence from RealmEye. |
+| Oryx: Miasma | Not recorded. The red portals follow the same objects recorded in another phase of the same boss, the shots the client; the rhythms stay the author's. |
+| Archbishop Leucoryx | Not recorded. RealmEye's description and the client's shots; the time between bursts, the spacing of the rays and the order of the gaps are approximate. |
+| The Forgotten King: Patience | Not recorded. RealmEye's length, chases and conditions and the client's shots; the number of tendrils and their rate stay the author's. |
+| Crystal Worm Mother | A recording of the whole fight: thirteen phases, one body that follows her head, the Father, the Child, the bombs and the rising water; two bomb damages from RealmEye. |
+| Crystal Cavern | A recording of the whole fight; the Cyclops' third stand from RealmEye. |
+
+What the game draws at random (the order of attacks, the side of a rain) is
+played in the recorded order or drawn by the fight's own seed. Rules versions:
+killer-bee-queen-nest-paladin-v28, plagued-nest-v3, moonlight-triad-v2,
+kitsune-umi-paladin-v7, celestial-paladin-v5, miasma-paladin-v4,
+leucoryx-paladin-v10, patience-paladin-v5, crystal-worm-mother-v3,
+crystal-cavern-v2.

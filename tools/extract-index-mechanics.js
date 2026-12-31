@@ -2,7 +2,8 @@
 // Mechanical extraction moved unchanged from build-theorycraft.js.
 // Only build-index supplies source text; this module never opens source files.
 const fs = require('fs'), path = require('path');
-module.exports = function extractMechanics({root, byType, byName, documents}) {
+const conditionsOf = require('./item-conditions');
+const { realmCast, portraits, boutOf, asBout } = require('./index-fights');
 /*
  * What the game calls a thing on screen.
  *
@@ -143,10 +144,145 @@ function patternsOf(inner, fallback) {
 }
 
 /*
- * Read projectiles and preserve the relation between every Subattack and
- * the projectileId it actually fires.
+ * The Abilities of an item that each name the Subattack they throw.
+ *
+ * A Druid's sigil has two: its "Normal Ability" (attackIndex 0) and the one
+ * of the animal it turns into (attackIndex 1). One cast throws one of them,
+ * never both, and reading every Subattack at once gave the Sigil of the Rhino
+ * two shots where it throws one. The first Ability is what the item does in
+ * the hand, whichever Subattack it names: the Trick Star's names the second.
+ *
+ * One entry per Ability: its name, the place of its Subattack among the
+ * item's, and the item with that Subattack alone.
+ * Nothing where no Ability names one, or where one names what is not there.
  */
+function formsOf(body) {
+  const attr = (attrs, name) => (new RegExp('\\b' + name + '="([^"]*)"').exec(attrs) || [])[1];
+  const thrown = [...body.matchAll(/<Subattack\b([^>]*)>[\s\S]*?<\/Subattack>/g)]
+    .map(([whole, attrs], place) => ({ whole, place, at: Number(attr(attrs, 'index') ?? place) }));
+  const forms = [...body.matchAll(/<Ability\b([^>]*)>/g)].map(([, attrs]) => ({ name: attr(attrs, 'name'), at: attr(attrs, 'attackIndex') }))
+    .filter(one => one.at !== undefined)
+    .map(({ name, at }) => ({ name, own: thrown.find(one => one.at === Number(at)) }));
+  if (!forms.length || forms.some(one => !one.own)) return undefined;
+  return forms.map(({ name, own }) => ({ name, place: own.place, body: withoutSubattacks(body) + own.whole }));
+}
+
+/* What the item throws in the hand; and what it throws in each of its other forms, by the name of the form. */
 function shotOf(body) {
+  const forms = formsOf(body);
+  return forms ? readShots(forms[0].body, true) : readShots(body);
+}
+/*
+ * The animal throws more than its Subattack: the Rhino's four small bolts beside the big one are BulletCreates of
+ * its Ability, and the Shark throws by those alone. `typed` gives the body of the object a type="0x..." names.
+ */
+const turns = body => /\bmeterCost="[1-9][^>]*>\s*SelfTransform\s*</.test(body);
+const abilitiesOf = body => [...body.matchAll(/<Ability\b([^>]*)>([\s\S]*?)<\/Ability>/g)]
+  .map(m => ({ at: m.index, end: m.index + m[0].length, name: (/\bname="([^"]*)"/.exec(m[1]) || [])[1], body: m[2] }));
+const alike = (a, b) => Boolean(a && b) && a.low === b.low && a.high === b.high && a.pierce === b.pierce;
+function otherForms(body, typed = () => undefined) {
+  const told = (formsOf(body) || []).slice(1), [mine] = shotOf(body) || [], out = [];
+  for (const { name, body: does } of abilitiesOf(body).slice(1)) {
+    const own = told.find(one => one.name === name);
+    const fires = own && readShots(own.body, true) || [];
+    if (own || turns(body)) for (const { attrs, verb, many, shot } of thrownIn(does, body, typed)) {
+      if (verb === 'Shoot') continue;                      // its Subattack, read already
+      const twin = fires.find(one => alike(one, shot));
+      if (twin) twin.many = (twin.many || 1) + many;
+      else fires.push({ ...shot, many, fan: numberIn(attrs, 'arcGap') || undefined });
+    }
+    // The item's own shot first, whichever line throws it.
+    if (name && fires.length) out.push({ name, fires: [...fires.filter(one => alike(one, mine)), ...fires.filter(one => !alike(one, mine))] });
+  }
+  return out.length ? out : undefined;
+}
+
+/*
+ * What one use of an ability throws.
+ *
+ * It may take several Activates: the Hyper Sigil makes four bolts, then eight,
+ * then four, and the first alone was counted. `own` are the ones that throw the
+ * item's shot, by itself or by an object whose shot does the same damage;
+ * `beside` the ones that throw another, each with its own damage and the stat
+ * it grows with (the Swarmlord's four bees, tools/build-gear-effects.js).
+ * Of an item with several Abilities, those of the first, as for its shots.
+ * `typed` gives the body of the object a type="0x..." names.
+ */
+const numberIn = (attrs, name) => {
+  const got = new RegExp('\\b' + name + '="([^"]+)"').exec(attrs);
+  const n = got ? Number(got[1]) : undefined;
+  return Number.isFinite(n) ? n : undefined;
+};
+function thrownIn(does, body, typed) {
+  const [mine] = shotOf(body) || [], out = [];
+  for (const [, attrs, verb] of does.matchAll(/<Activate\b([^>]*)>\s*(BulletCreate|BulletNova|Shoot)\s*</g)) {
+    const type = numberIn(attrs, 'type');
+    const [shot] = type === undefined ? [mine] : shotOf(typed(type) || '') || [];
+    if (!shot || !(shot.high > 0)) continue;
+    const many = numberIn(attrs, 'numShots') ?? (verb === 'Shoot' ? shot.many ?? num(withoutSubattacks(body), 'NumProjectiles') : undefined) ?? 1;
+    out.push({ attrs, verb, many, shot });
+  }
+  return out;
+}
+function castBolts(body, typed) {
+  const [mine] = shotOf(body) || [], [first] = abilitiesOf(body);
+  const all = thrownIn(first ? first.body : body, body, typed);
+  const own = all.filter(one => alike(one.shot, mine));
+  // What throws nothing of its own is read as it always was.
+  return { own, beside: own.length ? all.filter(one => !alike(one.shot, mine)) : [] };
+}
+
+/*
+ * How an ability really fires.
+ *
+ * A spell does not declare NumProjectiles the way a weapon does; it declares
+ * an Activate, and that is where the count lives - a Fire Spray says numShots
+ * sixteen. Reading only NumProjectiles counted one bolt where the game throws
+ * sixteen, which understated every nova on the page by a factor of sixteen.
+ *
+ * An Activate also says how a stat improves it: above a stated floor, each
+ * point adds a fraction of a shot and a fraction of the damage. The stat is
+ * the client's too - wisdom for most, but the Mad Javelin grows with attack,
+ * the Tablet of the King's Avatar with dexterity. And it is not always the
+ * first Activate that says so: the Javelin's first is its boost to attack, its
+ * second the throw that scales. So the scaling comes from the one that scales
+ * a hit, and of an item that throws several things, its own shot's.
+ */
+function castOf(body, typed) {
+  const all = [...body.matchAll(/<Activate\s+([^>]*)>/g)].map(m => m[1]);
+  if (!all.length) return undefined;
+  const { own } = castBolts(body, typed);
+  const hits = a => /\bstatModScalingMin=/.test(a) && /\bstatMod(Damage|NumShots)=/.test(a);
+  const scaled = own.filter(one => hits(one.attrs));
+  const grows = scaled.length ? scaled[0].attrs : all.find(hits) || all.find(a => /\bstatModScalingMin=/.test(a));
+  // A plain Shoot throws what the item says it throws, which is on the item already.
+  const shots = own.some(one => one.verb !== 'Shoot') ? own.reduce((sum, one) => sum + one.many, 0) : numberIn(all[0], 'numShots');
+  const from = grows && numberIn(grows, 'statModScalingMin');
+  if (shots === undefined && from === undefined) return undefined;
+  const out = {};
+  if (shots !== undefined) out.shots = shots;
+  if (from !== undefined) {
+    out.from = from;
+    const dmg = numberIn(grows, 'statModDamage');
+    // Each of the Activates adds its own share of a shot.
+    const parts = (scaled.length ? scaled.map(one => one.attrs) : [grows]).map(attrs => numberIn(attrs, 'statModNumShots')).filter(n => n !== undefined);
+    const more = parts.length ? Math.round(parts.reduce((sum, n) => sum + n, 0) * 1e9) / 1e9 : undefined;
+    if (dmg !== undefined) out.dmg = dmg;
+    if (more !== undefined) out.more = more;
+    const stat = /\bscalingStat="([^"]+)"/.exec(grows);
+    // One item spells it MAHMP; it means MAXMP.
+    if (stat && stat[1] !== 'WIS') out.stat = stat[1] === 'MAHMP' ? 'MAXMP' : stat[1];
+  }
+  return out;
+}
+
+/*
+ * Read projectiles and preserve the relation between every Subattack and
+ * the projectileId it actually fires. `fanned`: each keeps its own arc gap,
+ * the one an ability's bolts leave at (a weapon's channels are aimed down one
+ * line, and the item's own ArcGap is on the item).
+ */
+function readShots(body, fanned) {
   const direct = withoutSubattacks(body);
   const baseRate = num(direct, 'RateOfFire');
   const baseMany = num(direct, 'NumProjectiles');
@@ -280,6 +416,7 @@ function shotOf(body) {
       subattack: true,
       projectile: ref[1],
       many: num(inner, 'NumProjectiles') ?? baseMany ?? 1,
+      fan: fanned ? num(inner, 'ArcGap') : undefined,
       rate: num(inner, 'RateOfFire') ?? baseRate,
       burst: burstOf(inner) || baseBurst
     });
@@ -371,6 +508,67 @@ function wornOf(body) {
   return Object.keys(out).length ? out : undefined;
 }
 
+/*
+ * What an enchantment makes a weapon fire.
+ *
+ *   <SetSubAttack subAttackIndex="4" subAttackObject="X">0</SetSubAttack>
+ *
+ * The attribute is where X files the sub-attack, the number in the middle is
+ * the weapon's: X's sub-attack 4 takes the place of the weapon's sub-attack 0.
+ * That is how the twenty-four Paths share a few objects, and how Spellsword
+ * Mastery touches the Rapier's lunge (its sub-attack 1) and not its slash.
+ * <AddSubAttack> fires beside everything the weapon has, so it takes no place.
+ *
+ * One entry per tag, with the shots of that one sub-attack: how many, at what
+ * rate, in what bursts. Reading every shot of the object and the object's own
+ * rate gave Consuming Void's 700-800 shot the pace of the two small ones.
+ *
+ * A combo (Bar Brawler) is a cycle of patterns: `many` is what one attack
+ * fires on average and `volley` the cycle, a nought where it fires nothing.
+ * Two projectiles alike in everything (the Stone Guardian's left and right
+ * slashes) are one shot.
+ *
+ * `ahead` is how many tiles in front of the fighter it starts, where the
+ * client puts it there (PosOffset is "sideways,forward"): Fractured Blade's
+ * splinters leave from three tiles ahead, and `reach` is counted from there.
+ * `conditions` is what the shot itself puts on whom it hits, as the client
+ * says it of a weapon's: Bone Claws bleeds for 30 a second.
+ */
+function enchantShots(mutators, byName) {
+  const attr = (attrs, name) => (new RegExp('\\b' + name + '="([^"]+)"').exec(attrs) || [])[1];
+  const out = [];
+  for (const [, tag, attrs, at] of mutators.matchAll(/<(Add|Set)SubAttack\b([^>]*)>([^<]*)<\/\1SubAttack>/g)) {
+    const from = byName.get(attr(attrs, 'subAttackObject'));
+    if (!from) continue;
+    const wanted = Number(attr(attrs, 'subAttackIndex') || 0);
+    const one = [...from.body.matchAll(/<Subattack\b([^>]*)>[\s\S]*?<\/Subattack>/g)]
+      .find(([, said], i) => Number(attr(said, 'index') ?? i) === wanted);
+    if (!one) continue;
+    let unnamed = 0;
+    const flies = new Map([...from.body.matchAll(/<Projectile\b([^>]*)>[\s\S]*?<\/Projectile>/g)]
+      .map(([body, said]) => [attr(said, 'id') ?? String(unnamed++), body]));
+    const ahead = Number((/<PosOffset>[^<,]*,([^<]*)</.exec(one[0].replace(/<ProjectilePattern\b[\s\S]*?<\/ProjectilePattern>/g, '')) || [])[1]);
+    const shots = [];
+    for (const { subattack, projectile, volley, ...shot } of readShots(withoutSubattacks(from.body) + one[0]) || []) {
+      // The exact share of the cycle, where a weapon's record keeps three decimals of it.
+      if (volley) shot.many = Math.round(shot.many * volley.length) / volley.length;
+      if (shot.rate === undefined) shot.rate = 1;
+      if (ahead) shot.ahead = ahead;
+      const puts = conditionsOf(flies.get(projectile) || '').map(({ projectile: its, ...one }) => one);
+      if (puts.length) shot.conditions = puts;
+      const same = other => JSON.stringify({ ...other, many: 0, volley: 0 }) === JSON.stringify({ ...shot, many: 0, volley: 0 });
+      const twin = shots.find(same);
+      if (twin) twin.many += shot.many;
+      else shots.push(volley ? { ...shot, volley } : shot);
+    }
+    // One kind of shot, as many every time: not a cycle after all.
+    if (shots.length === 1 && shots[0].volley && shots[0].volley.every(n => n === shots[0].many)) delete shots[0].volley;
+    if (shots.length) out.push({ how: tag === 'Set' ? 'set' : 'add', at: tag === 'Set' ? Number(at) || 0 : undefined, shots });
+  }
+  return out.length ? out : undefined;
+}
+
+module.exports = function extractMechanics({root, byType, byName, documents}) {
 /* ---------------- the six classes ---------------- */
 const GROWN = {
   MaxHitPoints: 'hp', MaxMagicPoints: 'mp', Attack: 'att', Defense: 'def',
@@ -475,51 +673,8 @@ function itemOf(one, hand, slot, labels) {
     shots: shotOf(one.body),
     // What the ability actually does, when it is not simply a projectile.
     does: text(one.body, 'Activate'),
-    /*
-     * How an ability really fires.
-     *
-     * A spell does not declare NumProjectiles the way a weapon does; it
-     * declares an Activate, and that is where the count lives - a Fire Spray
-     * says numShots sixteen. Reading only NumProjectiles counted one bolt
-     * where the game throws sixteen, which understated every nova on the
-     * page by a factor of sixteen.
-     *
-     * An Activate also says how a stat improves it: above a stated floor,
-     * each point adds a fraction of a shot and a fraction of the damage. The
-     * stat is the client's too - wisdom for most, but the Mad Javelin grows
-     * with attack, the Tablet of the King's Avatar with dexterity. And it is
-     * not always the first Activate that says so: the Javelin's first is its
-     * boost to attack, its second the throw that scales. So the shots come
-     * from the first, as they always have, and the scaling from the one that
-     * scales a hit.
-     */
-    cast: (() => {
-      const all = [...one.body.matchAll(/<Activate\s+([^>]*)>/g)].map(m => m[1]);
-      if (!all.length) return undefined;
-      const attr = (raw, name) => {
-        const got = new RegExp('\\b' + name + '="([^"]+)"').exec(raw);
-        const n = got ? Number(got[1]) : undefined;
-        return Number.isFinite(n) ? n : undefined;
-      };
-      const grows = all.find(a => /\bstatModScalingMin=/.test(a) && /\bstatMod(Damage|NumShots)=/.test(a))
-        || all.find(a => /\bstatModScalingMin=/.test(a));
-      const shots = attr(all[0], 'numShots');
-      const from = grows && attr(grows, 'statModScalingMin');
-      if (shots === undefined && from === undefined) return undefined;
-      const out = {};
-      if (shots !== undefined) out.shots = shots;
-      if (from !== undefined) {
-        out.from = from;
-        const dmg = attr(grows, 'statModDamage');
-        const more = attr(grows, 'statModNumShots');
-        if (dmg !== undefined) out.dmg = dmg;
-        if (more !== undefined) out.more = more;
-        const stat = /\bscalingStat="([^"]+)"/.exec(grows);
-        // One item spells it MAHMP; it means MAXMP.
-        if (stat && stat[1] !== 'WIS') out.stat = stat[1] === 'MAHMP' ? 'MAXMP' : stat[1];
-      }
-      return out;
-    })(),
+    // How an ability really fires (castOf).
+    cast: castOf(one.body, type => (byType.get(type) || {}).body),
     set: text(one.body, 'SetName'),
     /*
      * How long the game makes you wait before using it again.
@@ -766,43 +921,8 @@ for (const m of enchantText.matchAll(
      * BonusStatRelative and takes its share of the bonus. Two rules, two
      * names, and the client keeps them apart.
      */
-    /*
-     * The ones that change what the weapon fires.
-     *
-     * Twenty-six enchantments carry a sub-attack: an object of their own with
-     * its own projectile, which either joins what the weapon throws or takes
-     * its place. Buzzing Bullets adds a burst of bees to every shot; Venom
-     * Coating replaces the shot outright. They are the whole reason a player
-     * puts an awakened enchantment on a weapon, and read as nothing they were
-     * an enchantment that did nothing at all.
-     */
-    sub: (() => {
-      const out = [];
-      for (const one of inner.matchAll(
-        /<(Add|Set)SubAttack([^>]*)>[^<]*<\/\1SubAttack>/g)) {
-        const where = /subAttackObject="([^"]+)"/.exec(one[2]);
-        const from = where && byName.get(where[1]);
-        if (!from) continue;
-        const shots = shotOf(from.body);
-        if (!shots || !shots.length) continue;
-        out.push({
-          how: one[1] === 'Set' ? 'set' : 'add',
-          shots,
-          many: num(from.body, 'NumProjectiles') || 1,
-          rate: num(from.body, 'RateOfFire'),
-          burst: (() => {
-            const runs = num(from.body, 'BurstCount');
-            if (!runs || runs < 2) return undefined;
-            const most = num(from.body, 'BurstDelay');
-            const least = num(from.body, 'BurstMinDelay');
-            if (most === undefined && least === undefined) return undefined;
-            return { many: runs, wait: most === undefined ? least : most,
-              rush: least === undefined ? most : least };
-          })()
-        });
-      }
-      return out.length ? out : undefined;
-    })(),
+    // The ones that change what the weapon fires.
+    sub: enchantShots(inner, byName),
     rel: (() => {
       const out = [];
       for (const one of inner.matchAll(
@@ -912,104 +1032,24 @@ const sets = [];
 
 /* ---------------- something to hit ---------------- */
 /*
- * The realm's own cast, as the atlas lists it: its Heroes of Oryx and its
- * encounters, by the name the game shows. A Hero of Oryx is a role the realm
- * gives a creature, not a label the client writes on it - half of them carry
- * no labels at all - so this list is the only thing that can say which they
- * are. It picks which client creatures are offered and says which group each
- * falls in; everything fought (life, armour, picture) is still the client's.
+ * Every declaration somebody could be stood in front of (tools/index-fights.js).
+ * Which one a name is belongs to the Index: build-index settles it once it has
+ * chosen the rows.
  */
-const castKey = name => String(name || '').toLowerCase().replace(/[‘’`]/g, "'")
-  .replace(/\s+/g, ' ').trim();
-const realmHeroes = new Set(), realmEncounters = new Set();
-try {
-  const realm = JSON.parse(fs.readFileSync(path.join(root, 'web', 'realmeye-data.json'), 'utf8'));
-  for (const biome of Object.values(realm.biomes || {})) {
-    const groups = biome.groups || {};
-    for (const one of groups.heroes || []) realmHeroes.add(castKey(one.name));
-    for (const one of groups.encounters || []) realmEncounters.add(castKey(one.name));
-  }
-} catch (error) { /* no realm list: the client's own labels still decide */ }
+const factsOf = one => ({
+  id: one.id, name: text(one.body, 'DisplayId') || one.id,
+  hp: num(one.body, 'MaxHitPoints'), def: num(one.body, 'Defense'),
+  labels: (text(one.body, 'Labels') || '').split(',').map(label => label.trim()),
+  quest: /<Quest\s*\/>/.test(one.body)
+});
 const bosses = [];
-for (const [, one] of byType) {
-  if (!/<Enemy\s*\/>/.test(one.body)) continue;
-  const hp = num(one.body, 'MaxHitPoints');
-  const listedAs = (() => {
-    const key = castKey(text(one.body, 'DisplayId') || one.id);
-    return realmHeroes.has(key) ? 'hero' : realmEncounters.has(key) ? 'encounter' : '';
-  })();
-  // The realm's cast is offered whatever its size; anything else has to be
-  // worth building against.
-  if (!hp || (hp < 1000 && !listedAs)) continue;
-  /*
-   * Only the two kinds of thing anybody builds against, and the client names
-   * them itself rather than leaving it to be inferred: an ENCOUNTER is what
-   * turns up in the realm, and a BOSS is what waits at the end of a dungeon.
-   * Quest was the wrong question - it marks anything that counts towards one,
-   * which is two and a half thousand things including every minion.
-   */
-  const labels = text(one.body, 'Labels') || '';
-  const labelSet = labels.split(',').map(one => one.trim());
-  if (!labelSet.includes('ENCOUNTER') && !labelSet.includes('BOSS') && !listedAs) continue;
-  /*
-   * And not the ones that come round once a year. This is the one filter here
-   * the client does not make for me: it labels a snowball chest and a marble
-   * colossus identically, so the seasons are recognised by name, which is
-   * where the game itself puts the difference. Anything whose name has not
-   * been resolved out of the localisation table goes too - a target called
-   * "{cave.Golden_Oryx_Effigy}" is not a target anybody picked.
-   */
-  const shown = text(one.body, 'DisplayId') || one.id;
-  if (/^[{]/.test(shown)) continue;
-  // Unless the realm lists it: a seasonal encounter the atlas shows in a zone
-  // is one somebody meets there, and so one somebody builds against.
-  if (!listedAs && /(^|[^a-z])(retro|snowball|present|chicken|bunny|carnival|party|beach bum|cupcake|effigy|lol|easter|santa|turkey|pumpkin|valentine|nostalgi)/i
-    .test(shown)) continue;
-    /*
-   * And not the loot. Nine things in the moonlight village are chests the
-   * client files as bosses so that a fight can drop them - MV Fishing Loot 3
-   * and its kind - with a working name, no name on screen and a picture of a
-   * crate. Nobody has ever fought one.
-   */
-  if (/\bloot\b/i.test(one.id)) continue;
-bosses.push({
-    name: shown,
-    // The portrait folder is filed under the object's own id, which is often
-    // not the name the game shows - "Oryx the Mad God 2" against "Oryx".
-    id: one.id,
-    hp,
-    def: num(one.body, 'Defense') || 0,
-    god: /\bGOD\b/.test(labels) || undefined,
-    hero: /\bHERO\b/.test(labels) || undefined,
-    quest: /<Quest\s*\/>/.test(one.body) || undefined,
-    /*
-     * Which of the three it is, for the target picker's groups: a Hero of
-     * Oryx by the realm's list, an encounter by the client's ENCOUNTER label
-     * or the realm's list, and otherwise the boss at the end of a dungeon.
-     */
-    role: listedAs === 'hero' ? 'hero'
-      : (labelSet.includes('ENCOUNTER') || listedAs === 'encounter') ? 'encounter' : 'boss'
-  });
-}
-// One entry a name: a boss appears once per dungeon it is used in.
 {
-  const seen = new Map();
-  for (const one of bosses) {
-    const had = seen.get(one.name);
-    /*
-     * A Hero of Oryx is often two objects under one name: an untouchable
-     * shell with a placeholder three hundred thousand life, and the body you
-     * actually hit ("Actual Ghost King", five thousand). The one fought is
-     * the one with the least life. Everything else keeps the most, as a boss
-     * used in several dungeons always has.
-     */
-    const better = one.role === 'hero' ? one.hp < had?.hp : one.hp > had?.hp;
-    if (!had || better) seen.set(one.name, one);
+  const cast = realmCast(root);
+  for (const [, one] of byType) {
+    const bout = /<Enemy\s*\/>/.test(one.body) && boutOf(factsOf(one), cast);
+    if (bout) bosses.push(bout);
   }
-  bosses.length = 0;
-  bosses.push(...seen.values());
 }
-bosses.sort((a, b) => b.hp - a.hp);
 
 /*
  * A picture for each of them, and for the things they will be hitting.
@@ -1032,42 +1072,12 @@ bosses.sort((a, b) => b.hp - a.hp);
     } catch (e) { /* no atlas yet: the page draws a plain figure instead */ }
   }
 }
-{
-  /*
-   * A portrait for whatever has one. The site already carries a folder of
-   * them, filed under the object's own id rather than the name the game
-   * shows, so both are tried - and what has none is drawn as a plain shape
-   * and says so in the list, rather than being hidden.
-   */
-  const index = path.join(root, 'web', 'assets', 'realm-monsters', 'index.json');
-  if (fs.existsSync(index)) {
-    try {
-      const have = JSON.parse(fs.readFileSync(index, 'utf8'));
-      /*
-       * The atlas is the better source where it has one - it cuts the whole
-       * run of poses, so the thing being hit can move - and the portrait
-       * folder covers the rest.
-       */
-      const moving = new Map();
-      const atlas = path.join(root, 'web', 'assets', 'atlas', 'atlas.json');
-      if (fs.existsSync(atlas)) {
-        const said = JSON.parse(fs.readFileSync(atlas, 'utf8'));
-        for (const owner of [...(said.zones || []), ...(said.biomes || [])]) {
-          for (const alive of owner.lives || []) {
-            if (alive.sprite && !moving.has(alive.name)) moving.set(alive.name, alive.sprite);
-          }
-        }
-      }
-      for (const one of bosses) {
-        const strip = moving.get(one.name) || moving.get(one.id);
-        if (strip) { one.strip = strip; continue; }
-        if (have[one.name]) one.art = one.name;
-        else if (have[one.id]) one.art = one.id;
-      }
-    } catch (e) { /* no portraits: plain shapes it is */ }
-  }
-}
+const portrait = portraits(root);
+for (const one of bosses) Object.assign(one, portrait(one));
+/* And the same of a creature none of whose labels makes it a fight, for the row that is one all the same. */
+const boutFor = (one, role) => { const bout = asBout(factsOf(one), role); return { ...bout, ...portrait(bout) }; };
 
 
-return { classes, items, enchants, sets, bosses, itemOf, shotOf, wornOf };
+return { classes, items, enchants, sets, bosses, boutFor, itemOf, shotOf, otherForms: body => otherForms(body, type => (byType.get(type) || {}).body), wornOf };
 };
+Object.assign(module.exports, { enchantShots, shotOf, otherForms, formsOf, castBolts, castOf, abilitiesOf, turns });

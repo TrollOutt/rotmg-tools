@@ -93,7 +93,10 @@ assert(/else drawInked\(thingArt, sx, pic\[1\], pic\[2\], pic\[3\],/.test(atlas)
 assert(atlas.includes('else drawInked(img, frame * sw, 0, sw, sh, -wide / 2, -tall / 2, wide, tall, 1);')
   && atlas.includes('if (carriesLine.has(s.visual.file)) ctx.drawImage(img, frame * sw'),
 'the Atlas draws its projectiles inked, but for a picture that carries a line');
-assert((atlas.match(/filter:url\(#ink-1\)/g) || []).length >= 2, 'the Atlas panel pictures of creatures wear the line');
+// The people and creatures in the character card and the spectator's frame are drawn, not styled: the same call as every canvas here.
+assert(/^function portrait\(canvas, kind\) \{/m.test(atlas) && atlas.includes('else RealmOutline.draw(pen, img, sx, sy, sw, sh, x, y, w, h, cls ? 1 : SS);')
+  && !atlas.includes('background-image:url(\' + asset(\'life/'),
+'the Atlas panel pictures of creatures wear the line');
 assert(skinsApp.includes('else inked(bg,thingArt,sx,pic[1]') && skinsApp.includes('else inked(fx,img,(v.x||0)+frame*sw')
   && skinsApp.includes('const carriesLine=new Set(realmCombat?.carriesLine||[]);'),
 'the Skin Viewer draws the atlas scenery and projectiles inked');

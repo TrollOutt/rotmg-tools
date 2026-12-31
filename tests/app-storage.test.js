@@ -19,7 +19,8 @@ for (const text of [source, source.replace(/\n/g, '\r\n')]) {
   assert.equal(h.state.loadingTab, false);
   assert.equal(h.state.activeTab, 'a');
   assert.equal(h.fields.awakenedItem.value, 'Saved item');
-  assert.deepEqual(plain(h.state.slots[0]), { index: 1, name: 'Known', locked: true });
+  assert.deepEqual(plain(h.state.slots[0]), { index: 1, name: 'Known', locked: true, tiers: [1, 3] },
+    'the one list of tiers a setup used to have is read into its slots');
   assert.equal(h.state.filters.tarot, false);
   assert.equal(h.values.get(L), 'legacy untouched');
   assert.equal(h.values.has(B), false);
@@ -40,6 +41,43 @@ for (const text of [source, source.replace(/\n/g, '\r\n')]) {
   assert.equal(historical.values.get(L), JSON.stringify(setup));
   assert.equal(JSON.parse(historical.values.get(T)).tabs[0].setup.item, 'Saved item');
   assert.notEqual(saved, good, 'normal save still normalizes active setup as before');
+
+  // Every slot keeps its own tiers; all four, or none at all, is any tier.
+  for (const [said, kept] of [[[4], [4]], [['3', '4'], [3, 4]], [[1, 2, 3, 4], null], [[], null], ['4', [1, 3]], [undefined, [1, 3]]]) {
+    const value = JSON.stringify({ tabs: [{ id: 'a', setup: { ...setup, slots: [{ name: 'Known', locked: false, tiers: said }] } }], active: 'a' });
+    const s = make({ [T]: value }); s.restore();
+    assert.deepEqual(plain(s.state.slots[0].tiers), kept);
+    const slot = JSON.parse(s.values.get(T)).tabs[0].setup.slots[0];
+    assert.deepEqual(slot, kept ? { name: 'Known', locked: false, tiers: kept } : { name: 'Known', locked: false });
+    const again = make(Object.fromEntries(s.values)); again.restore();
+    assert.deepEqual(plain(again.state.slots[0].tiers), kept, 'the tiers of a slot survive a reload');
+  }
+
+  // An item keeps the base the client gives it, even when what was saved or
+  // sent did not say it (a build from Theory Crafting never does).
+  for (const said of [undefined, [], ['NEO_ALIEN']]) {
+    const s = make({ [T]: JSON.stringify({ tabs: [{ id: 'a', setup: { ...setup, item: 'Alien item', subtypes: said } }], active: 'a' }) });
+    s.restore();
+    assert.deepEqual(s.subtypes.filter(box => box.checked).map(box => box.value), ['ALIEN', ...(said || [])], 'the item brings its base');
+  }
+
+  // The artifacts you do not have are one list for every tab: the first load
+  // gathers what each tab used to say, and from then on the one list is read.
+  {
+    const M = 'rotmg-enchant-calculator/missing-artifacts/1';
+    const tabs = JSON.stringify({ tabs: [{ id: 'a', setup }, { id: 'b', setup: { ...setup, artifactBlacklist: ['Artifact', 'Other', 7] } },
+      { id: 'c', setup: {} }], active: 'c' });
+    const s = make({ [T]: tabs }); s.restore(); s.loadMissingArtifacts();
+    assert.deepEqual([...s.state.artifactBlacklist], ['Artifact', 'Other'], 'the lists of every tab are gathered');
+    assert.deepEqual(JSON.parse(s.values.get(M)), ['Artifact', 'Other']);
+    s.state.artifactBlacklist.delete('Other'); s.saveMissingArtifacts();
+    s.switchTab('a'); while (s.timers.length) s.timers.shift().callback();
+    assert.deepEqual([...s.state.artifactBlacklist], ['Artifact'], 'changing tab does not change what you own');
+    const again = make(Object.fromEntries(s.values)); again.restore(); again.loadMissingArtifacts();
+    assert.deepEqual([...again.state.artifactBlacklist], ['Artifact'], 'an artifact taken back stays back after a reload');
+    const none = make({ [T]: good, [M]: '[]' }); none.restore(); none.loadMissingArtifacts();
+    assert.equal(none.state.artifactBlacklist.size, 0, 'an emptied list is not filled again from old tabs');
+  }
 
   for (const subtypes of [3, {}, true, 'ALIEN', null, false, 0, ['ALIEN']]) {
     const value = JSON.stringify({ tabs: [{ id: 'a', setup: { ...setup, subtypes } }], active: 'a' });

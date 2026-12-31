@@ -108,6 +108,42 @@ const dyeRecords = index.records.filter(one => one.family === 'dye' && !one.fold
 assert.equal(dyeCatalogue.dyes.length, dyeRecords.length, 'every dye the index holds must be offered');
 assert.equal(classCatalogue.classes.length, 19, 'the nineteen classes');
 
+/* ---------------- how each skin is had ---------------- */
+{
+  const had = read(generated + 'ways.json');
+  const community = read('data/Index/realmeye-skins.json');
+  const byId = new Map(catalogue.skins.map(one => [one.id, one]));
+  const text = value => value.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"');
+  for (const [words, client, to, art] of had.ways) {
+    assert(words && (client === 0 || client === 1), 'a way is its words and whose they are');
+    if (to !== undefined) assert.deepEqual(art, records.get(to).art, words + ' must be drawn as the record it leads to');
+  }
+  for (const [id, one] of Object.entries(had.skins)) {
+    assert(byId.has(id), id + ' is not a skin of the catalogue');
+    for (const at of one.ways) assert(had.ways[at], id + ' points at a way that is not there');
+  }
+  for (const id of Object.keys(community.records)) assert(byId.has(id), id + ' was joined to no skin of the Index');
+  const waysOf = id => ((had.skins[id] || {}).ways || []).map(at => had.ways[at]);
+  /* What the client says of a skin stands, whatever RealmEye lists beside it. */
+  for (const one of catalogue.skins) {
+    const note = text(one.given || '').replace(/\s*Sprite Credits?:.*$/i, '').replace(/[.!]$/, '').trim();
+    if (note && note !== 'Set Skin') assert.deepEqual(waysOf(one.id)[0].slice(0, 2), [note, 1], one.id + ' lost its own line');
+    for (const set of one.sets || []) {
+      for (const [piece] of had.sets[set]) {
+        assert((records.get(set).out || []).some(([how, to]) => how === 'made of' && to === piece), piece + ' is not a piece of ' + set);
+      }
+    }
+  }
+  assert.deepEqual(waysOf('skin:Assassin - Artist Extraordinaire').map(one => one[0]), ['Awarded to Community Spriters'],
+    'a reward skin every class has is found under its class');
+  /* A name inside a longer one is that longer thing's. */
+  for (const [words, , to] of had.ways) {
+    assert(to !== 'item:Mystery Skin' || words === 'Mystery Skin', words + ' is not the plain Mystery Skin');
+    assert(!/Tokens/.test(words) || !/^enemy:|Candy Cane$/.test(to || ''), words + ' names tokens, not ' + to);
+  }
+  assert(Object.keys(had.skins).length > 800, 'most skins a player can unlock say where they come from');
+}
+
 /* ---------------- the geometry meets it ---------------- */
 const sheet = looks.sheet;
 assert(sheet && sheet.wide > 0 && sheet.tall > 0, 'the geometry must name the sheet it packed');
@@ -204,6 +240,7 @@ assert(/one\.direction === 3 \? 0/.test(spriteSource),
   'index-sprites must still rank direction 3 as the one facing the reader');
 
 const viewerSource = fs.readFileSync(path.join(root, 'web/skins/app.js'), 'utf8');
+const contractsSource = fs.readFileSync(path.join(root, 'web/skins/contracts.mjs'), 'utf8');
 assert(viewerSource.includes('ctx.drawImage(img,rect.x,rect.y,rect.w,rect.h,'),
   'list thumbnails must continue to use their exact source rectangle');
 assert(/FACE_AWAY=2,FACE_YOU=3/.test(viewerSource),
@@ -263,20 +300,16 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
 }
 
 /*
- * The reworked browser gives the catalogue room instead of permanently
- * stacking both ways of filtering it.
+ * Class and family narrow the list together, and both stay in view.
  */
 {
   const markup = fs.readFileSync(path.join(root, 'web/skins/view.html'), 'utf8');
   const style = fs.readFileSync(path.join(root, 'web/skins/style.css'), 'utf8');
 
-  assert(markup.includes('data-skin-filter-mode="class"')
-    && markup.includes('data-skin-filter-mode="family"'),
-  'the skin browser must explicitly choose Class or Family');
-
-  assert(viewerSource.includes("skinViewerSkinFilterMode")
-    && viewerSource.includes("function setSkinFilterMode(mode)"),
-  'the chosen skin browsing mode must be stateful');
+  assert(markup.includes('id="classes" class="class-grid"')
+    && markup.includes('id="families" class="filter-chips"')
+    && !markup.includes('data-skin-filter-mode'),
+  'class and family are both on show, not one or the other');
 
   assert(markup.includes('id="dyeSlots" class="dye-target-switch"')
     && viewerSource.includes("className='dye-target-tab'"),
@@ -288,14 +321,9 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
 }
 
 /*
- * Rework V2: browse choices collapse after selection, SET comes from the
- * client's actual equipment-set relation, and either browser can temporarily
- * borrow width from the sandbox.
+ * SET comes from the client's actual equipment-set relation.
  */
 {
-  const markup = fs.readFileSync(path.join(root, 'web/skins/view.html'), 'utf8');
-  const style = fs.readFileSync(path.join(root, 'web/skins/style.css'), 'utf8');
-
   const setSkins = catalogue.skins.filter(one =>
     Array.isArray(one.sets) && one.sets.length
   );
@@ -303,16 +331,9 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
   assert(setSkins.length > 0,
     'the catalogue must contain skins granted by complete equipment sets');
 
-  assert(viewerSource.includes("const SET_FAMILY='__set__'")
-    && viewerSource.includes("familyDisplayName(name)")
-    && viewerSource.includes("if(name===SET_FAMILY)return'SET'"),
+  assert(contractsSource.includes("if(family===SET_FAMILY)return skin.sets.length>0")
+    && viewerSource.includes("if(name===SET_FAMILY)return'Set'"),
   'SET must be a dedicated family backed by set relations');
-
-  assert(viewerSource.includes('familyOpen:true')
-    && viewerSource.includes('dyeCategoryOpen:true')
-    && style.includes('.filter-choice-folded'),
-  'Family and Dye Type choices must collapse after selection');
-
 }
 
 /*
@@ -382,10 +403,7 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
     'function renderComboShelf(){'
   );
 
-  const comboClickEnd=viewerSource.indexOf(
-    '\nfunction renderFavoritesCatalogueUI(){',
-    comboClickStart
-  );
+  const comboClickEnd=viewerSource.indexOf('\n}\n',comboClickStart);
 
   const comboShelfSource=viewerSource.slice(
     comboClickStart,
@@ -394,21 +412,14 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
 
   assert(
     comboClickStart>=0
-      &&comboShelfSource.includes(
-        "select.className='combo-saved-select'"
-      )
-      &&comboShelfSource.includes(
-        'select.onclick=()=>{'
-      )
-      &&comboShelfSource.includes(
-        'applyComboFavorite(fav);'
-      ),
+      &&comboShelfSource.includes("make('button','combo-saved-select')")
+      &&comboShelfSource.includes('select.onclick=()=>applyComboFavorite(fav);'),
     'clicking a saved combo skin must apply that combo'
   );
 }
 
   const comboStart = viewerSource.indexOf('function renderComboShelf(){');
-  const comboEnd = viewerSource.indexOf('\nfunction renderFavoritesCatalogueUI(){', comboStart);
+  const comboEnd = viewerSource.indexOf('\n}\n', comboStart);
   const comboSource = viewerSource.slice(comboStart, comboEnd);
 
   assert(!comboSource.includes("textContent=active?'Current':'Use'")
@@ -418,37 +429,18 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
 }
 
 /*
- * Class and Family are independent browse memories.
- * Switching mode must not reset either to All; only the active mode filters.
+ * Class and family filter together, through the one rule file the tests run too.
  */
 {
   const style = fs.readFileSync(path.join(root, 'web/skins/style.css'), 'utf8');
 
-  const modeStart = viewerSource.indexOf('function setSkinFilterMode(mode){');
-  const modeEnd = viewerSource.indexOf(
-    "\nfor(const button of root.querySelectorAll('[data-skin-filter-mode]'))",
-    modeStart
-  );
-  const modeSource = viewerSource.slice(modeStart, modeEnd);
-
-  assert(modeStart >= 0
-    && !modeSource.includes("S.className=''")
-    && !modeSource.includes("S.family=''"),
-  'switching Class / Family must preserve the previous selection of each mode');
-
   const visibleStart = viewerSource.indexOf('function visibleSkins(){');
-  const visibleEnd = viewerSource.indexOf(
-    '\nfunction ensureVisibleSelection()',
-    visibleStart
-  );
-  const visibleSource = viewerSource.slice(visibleStart, visibleEnd);
+  const visibleSource = viewerSource.slice(visibleStart, viewerSource.indexOf('\n}\n', visibleStart));
 
-  assert(visibleSource.includes("if(S.skinFilterMode==='class')")
-    && visibleSource.includes("if(!S.family)return true"),
-  'only the active Class or Family browse mode may filter skins');
-
-  assert(viewerSource.includes('const pool=skins;'),
-  'Family counts must not be narrowed by an inactive remembered Class');
+  assert(visibleSource.includes('offered.filter(')
+    && visibleSource.includes('s.className===S.className')
+    && visibleSource.includes('inFamily(s,S.family,families)'),
+  'the list is what class, family and search allow at once');
 
   assert(style.includes(
     'var(--skin-browser-width, clamp(260px, 28.5vw, 620px))'
@@ -463,8 +455,8 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
 }
 
 /*
- * Filter controls use full-width themed boxes. Dye Type always exposes All
- * when reopened and consumes the complete width of its rail.
+ * Filter controls use full-width themed boxes. Dye Type exposes All and
+ * consumes the complete width of its rail.
  */
 {
   const markup = fs.readFileSync(path.join(root, 'web/skins/view.html'), 'utf8');
@@ -479,24 +471,14 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
     && viewerSource.includes("['colors','Colors'")
     && viewerSource.includes("['textiles','Textiles'")
     && viewerSource.includes("['animated','Animated'"),
-  'reopening Dye Type must always expose All and every subtype');
+  'Dye Type must always expose All and every subtype');
 
   assert(style.includes(
-    '.dye-type-box #dyeCategories:not(.is-folded)'
+    '.dye-type-box #dyeCategories {'
   ) && style.includes(
     'repeat(4, minmax(0, 1fr))'
   ),
   'Dye Type choices must use the complete available row');
-}
-
-/*
- * Opening a folded chooser means choosing again from All.
- */
-{
-  assert(viewerSource.includes("S.className='';")
-    && viewerSource.includes("S.family='';")
-    && viewerSource.includes("S.dyeCategory='all';"),
-  'Change controls must return Class, Family and Dye Type to All');
 }
 
 /*
@@ -551,17 +533,17 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
   );
   const selectedSource = viewerSource.slice(selectedStart, selectedEnd);
 
-  assert(selectedSource.includes(
-      "if(kind==='clothing'||kind==='accessory')"
-    )
-    && selectedSource.includes("S.dyes[kind]=null")
-    && selectedSource.includes("remove.className='chosen-remove'")
-    && selectedSource.includes("remove.textContent='Remove'"),
+  assert(selectedSource.includes("kind==='clothing'||kind==='accessory'")
+    && selectedSource.includes("make('button','chosen-remove','×')")
+    && selectedSource.includes('remove.onclick=()=>wearDye(kind,null)'),
   'Index selected Clothing and Accessory cards must expose Remove');
 
-  assert(selectedSource.includes('renderDyeSlots?.()')
-    && selectedSource.includes('syncDyeCatalogueSelection?.()')
-    && selectedSource.includes('renderComboShelf?.()'),
+  const wearStart = viewerSource.indexOf('function wearDye(target,dye){');
+  const wearSource = viewerSource.slice(wearStart, viewerSource.indexOf('\n}\n', wearStart));
+  assert(wearSource.includes('renderDyeSlots();')
+    && wearSource.includes('syncDyeCatalogueSelection(target)')
+    && wearSource.includes('lookChanged();')
+    && !wearSource.includes('renderDyePanel'),
   'removing a selected dye must update the viewer state without rebuilding the catalogue');
 
   assert(style.includes('.chosen-remove'),
@@ -660,10 +642,8 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
   );
 
   assert(
-    viewerSource.includes(
-      'makeFavoriteSkinThumb(skin,64)'
-    ),
-    'Saved combo skins must use a large recognizable thumbnail'
+    viewerSource.includes('makeDyedThumb(skin,{clothing:resolveComboDye(fav.clothing),accessory:resolveComboDye(fav.accessory)}'),
+    'a saved combo is pictured in the dyes it was saved with'
   );
 }
 
@@ -681,10 +661,7 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
     'function renderComboShelf(){'
   );
 
-  const comboEnd=viewerSource.indexOf(
-    '\nfunction renderFavoritesCatalogueUI(){',
-    comboStart
-  );
+  const comboEnd=viewerSource.indexOf('\n}\n',comboStart);
 
   const comboSource=viewerSource.slice(
     comboStart,
@@ -693,10 +670,10 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
 
   assert(
     comboSource.includes(
-      "select.className='combo-saved-select'"
+      "make('button','combo-saved-select')"
     )
       &&comboSource.includes(
-        "remove.className='combo-delete combo-delete-compact'"
+        "make('button','combo-delete','×')"
       )
       &&comboSource.includes(
         'card.append(select,remove)'
@@ -732,10 +709,7 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
     'function renderComboShelf(){'
   );
 
-  const comboEnd=viewerSource.indexOf(
-    '\nfunction renderFavoritesCatalogueUI(){',
-    comboStart
-  );
+  const comboEnd=viewerSource.indexOf('\n}\n',comboStart);
 
   const comboSource=viewerSource.slice(
     comboStart,
@@ -744,10 +718,10 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
 
   assert(
     comboSource.includes(
-      "select.className='combo-saved-select'"
+      "make('button','combo-saved-select')"
     )
       &&comboSource.includes(
-        "remove.className='combo-delete combo-delete-compact'"
+        "make('button','combo-delete','×')"
       )
       &&comboSource.includes(
         'card.append(select,remove)'
@@ -756,40 +730,9 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
   );
 
   assert(
-    style.includes(
-      'padding: 5px 17px 5px 5px'
-    )
-      &&style.includes(
-        '.combo-saved-card.current .combo-saved-select'
-      )
-      &&style.includes(
-        '.combo-saved-card:has(.combo-delete-compact:hover) .combo-saved-select'
-      ),
-    'Saved combo must use one complete selectable outline'
-  );
-}
-
-/*
- * Saved combo has one visual interaction frame, on the outer article.
- */
-{
-  const style = fs.readFileSync(
-    path.join(root, 'web/skins/style.css'),
-    'utf8'
-  );
-
-  assert(
-    style.includes('FINAL_COMBO_SINGLE_OUTER_FRAME')
-      && style.includes(
-        '.combo-workbench-top .combo-saved-card.combo-saved-skin-only:hover'
-      ),
-    'Saved combo hover frame must belong to the outer combo'
-  );
-
-  assert(
-    style.includes('border: 0 !important;')
-      && style.includes('background: transparent !important;'),
-    'Saved combo inner skin must remain frameless'
+    style.includes('.combo-saved-card.current .combo-saved-select')
+      &&!/\.combo-saved-card(?:\.current|:hover)?\s*\{[^}]*\bborder(?:-color)?:/.test(style),
+    'Saved combo must use one complete selectable outline, the button that wears it'
   );
 }
 
@@ -856,6 +799,153 @@ assert(/y<0\?FACE_AWAY:FACE_YOU/.test(viewerSource),
   /attackSpeedValue\.textContent\s*=\s*attackSpeedLabel\s*\(\s*\)\s*;?/s.test(viewerSource),
   'Attack speed UI must use the same cadence calculation as shooting'
 );
+}
+
+/*
+ * What the list offers, run on the real skins: nothing the client hides, class
+ * and family together, a family for each one large enough, and a search that
+ * takes its words in any order.
+ */
+{
+  const module = 'data:text/javascript;base64,' + Buffer.from(contractsSource).toString('base64');
+  const rows = catalogue.skins.map(one => ({ id: one.name, className: one.wears || '', family: one.look || 'Other', sets: one.sets || [], given: one.given || '', hidden: !!one.hidden }));
+  const check = `import { offeredSkins, familiesOf, inFamily, skinSearch, SET_FAMILY, SEASONAL_FAMILY, EVENT_FAMILY, OTHER_FAMILIES, FAMILY_LEAST } from ${JSON.stringify(module)};
+    let text='';for await(const part of process.stdin)text+=part;
+    const skins=JSON.parse(text),offered=offeredSkins(skins),named=familiesOf(offered),of=(list,family)=>list.filter(one=>inFamily(one,family,named));
+    const say=(ok,what)=>{if(!ok)throw Error(what)};
+    say(offered.length>1400&&offered.length<skins.length,'placeholders and test skins are left out');
+    say(!offered.some(one=>/Placeholder|Tester$/.test(one.id)),'no placeholder or tester in the list');
+    say(skins.some(one=>/Tester$/.test(one.id)),'which the client does ship, so a link still finds them');
+    say(named.length>10&&!named.includes('Other')&&named.every(name=>of(offered,name).length>=FAMILY_LEAST),'each named family is worth its chip');
+    for(const family of [SET_FAMILY,SEASONAL_FAMILY,EVENT_FAMILY,OTHER_FAMILIES])say(of(offered,family).length,'the '+family+' chip holds something');
+    say(offered.every(one=>['',...named,OTHER_FAMILIES].some(family=>family&&inFamily(one,family,named))),'every skin is in a named family or in the others');
+    const knights=offered.filter(one=>one.className==='Knight');
+    say(of(knights,'Oryxmas').map(one=>one.id).join()==='Oryxmas Knight','a class and a family narrow the list together');
+    const found=query=>offered.filter(skinSearch(query)).map(one=>one.id);
+    say(found('knight oryxmas').includes('Oryxmas Knight')&&found('knight oryxmas').join()===found('Oryxmas  KNIGHT').join(),'words in any order, any case');
+    say(found('zzzz').length===0&&found('').length===offered.length,'nothing for nonsense, everything for nothing');`;
+  execFileSync(process.execPath, ['--input-type=module', '-e', check], { input: JSON.stringify(rows), stdio: ['pipe', 'inherit', 'inherit'] });
+}
+
+/*
+ * The look is kept and written in the address, and which of the two, or the
+ * character being played, decides what the page opens on. The real code, with
+ * a page made of plain objects.
+ */
+{
+  const vm = require('vm');
+  const begin = viewerSource.indexOf('const ownPage=!options.stageOnly;');
+  const end = viewerSource.indexOf('/* Everything that says what is worn', begin);
+  assert(begin > 0 && end > begin, 'the look functions remain extractable');
+  const skin = (id, className, more) => ({ id, className, ...more });
+  const skins = [skin('Tester', 'Wizard', { hidden: true }), skin('Artemis', 'Huntress'), skin('Classic Wizard', 'Wizard'), skin('Classic Knight', 'Knight'), skin('Oryxmas Knight', 'Knight')];
+  const dyes = [{ id: 'Black Clothing Dye', target: 'clothing' }, { id: 'Small Bee Stripe Cloth', target: 'accessory' }];
+  const open = ({ hash = '#skins', kept = null, character = null, stageOnly = false } = {}) => {
+    const store = new Map(kept ? [['skinViewerLookV1', kept]] : []);
+    const context = {
+      options: { stageOnly }, skins, dyes, offered: skins.filter(one => !one.hidden), URLSearchParams,
+      S: { skin: null, dyes: { clothing: null, accessory: null } },
+      window: { Roster: { store: () => ({ active: () => character }) } },
+      location: { hash }, document: { body: { dataset: { page: 'skins' } } },
+      history: { state: null, replaceState: (state, title, to) => { context.location.hash = to; } },
+      storageGet: key => store.get(key) ?? null, storageSet: (key, value) => store.set(key, value),
+      select: one => { context.S.skin = one; }, renderDyePanel() {}, showInList() {}
+    };
+    vm.createContext(context);
+    const run = code => vm.runInContext(code, context);
+    run(viewerSource.slice(begin, end) + '\nwearLook(startingLook());remember();');
+    return { run, context, store, worn: () => [context.S.skin, context.S.dyes.clothing, context.S.dyes.accessory].map(one => one && one.id) };
+  };
+  assert.deepEqual(open().worn(), ['Classic Wizard', null, null], 'a first visit opens on a real skin, never a placeholder');
+  assert.deepEqual(open({ hash: '#skins?skin=Oryxmas+Knight&clothing=Black+Clothing+Dye' }).worn(), ['Oryxmas Knight', 'Black Clothing Dye', null], 'the address is worn');
+  assert.deepEqual(open({ hash: '#skins?skin=Gone' }).worn(), ['Classic Wizard', null, null], 'an address naming nothing is passed over');
+  assert.deepEqual(open({ hash: '#skins?skin=Tester' }).worn()[0], 'Tester', 'a skin kept out of the list still opens from a link');
+  assert.deepEqual(open({ hash: '#skins?clothing=Black+Clothing+Dye' }).worn(), ['Classic Wizard', 'Black Clothing Dye', null], 'an address with a dye alone still has somebody to wear it');
+  assert.deepEqual(open({ kept: '{"skin":"Gone","clothing":"Black Clothing Dye","who":""}' }).worn(), ['Classic Wizard', 'Black Clothing Dye', null], 'and so has a kept look whose skin is gone');
+
+  const first = open();
+  first.run("S.skin=skins[4];S.dyes.accessory=dyes[1];remember();");
+  assert.equal(first.context.location.hash, '#skins?skin=Oryxmas+Knight&accessory=Small+Bee+Stripe+Cloth', 'what is worn is in the address');
+  assert.equal(first.run('isWorn(lookFromAddress())'), true, 'coming back to the address of what is worn changes nothing');
+  assert.equal(first.run("location.hash='#skins?skin=Artemis';isWorn(lookFromAddress())"), false, 'another address does');
+  assert(viewerSource.includes('if(asked&&!isWorn(asked))wearLook(asked);else remember();'), 'so the two lists stay where they were left');
+  first.run('remember();');
+  const kept = first.store.get('skinViewerLookV1');
+  assert.deepEqual(open({ kept }).worn(), ['Oryxmas Knight', null, 'Small Bee Stripe Cloth'], 'and is worn again on the next visit');
+  assert.deepEqual(open({ kept: '{broken' }).worn(), ['Classic Wizard', null, null], 'an unreadable note is passed over');
+
+  const character = { id: 'c1', klass: 'Knight', skin: 'Oryxmas Knight' };
+  assert.equal(open({ character }).worn()[0], 'Oryxmas Knight', 'the character being played opens on its own skin');
+  assert.equal(open({ character: { id: 'c2', klass: 'Huntress', skin: '' } }).worn()[0], 'Artemis', 'and one without a skin on its class');
+  assert.equal(open({ character: { id: 'c1', klass: 'Knight', skin: '' }, kept }).worn()[0], 'Classic Knight', 'a look kept beside another character gives way to it');
+  const beside = open({ character });
+  beside.run('S.skin=skins[2];remember();');
+  assert.equal(open({ character, kept: beside.store.get('skinViewerLookV1') }).worn()[0], 'Classic Wizard', 'a look tried beside the same character is kept');
+
+  const stage = open({ stageOnly: true, hash: '#news', kept });
+  assert.equal(stage.context.location.hash, '#news', 'a stage inside another page leaves the address alone');
+  assert.equal(stage.store.get('skinViewerLookV1'), kept, 'and what the viewer keeps');
+}
+
+/* Clear is there whenever the slot being dyed holds a dye, however it was put on. */
+{
+  const start = viewerSource.indexOf('function renderDyeSlots(){');
+  const slots = viewerSource.slice(start, viewerSource.indexOf('\n}\n', start));
+  assert(slots.includes("$('clearDye').disabled=!S.dyes[S.dyeTarget];"), 'the Clear button follows the slot');
+  assert.equal(viewerSource.split("$('clearDye').disabled").length, 2, 'and nothing else sets it');
+}
+
+/*
+ * Giving the skin to a character, run on plain objects: the tick belongs to the
+ * look it was given for, the button keeps its width under any name, and the
+ * menu does not outlive the keyboard leaving it.
+ */
+{
+  const vm = require('vm');
+  const cut = (from, to) => {
+    const at = viewerSource.indexOf(from), end = viewerSource.indexOf(to, at);
+    assert(at >= 0 && end > at, from + ' remains extractable');
+    return viewerSource.slice(at, end);
+  };
+  let menu = null, focused = null;
+  const make = (tag, className, text) => {
+    const node = { tag, className, words: text || '', kids: [], style: {}, heard: {}, offsetWidth: 119,
+      append: (...more) => node.kids.push(...more), replaceChildren: (...more) => { node.kids = more; },
+      after: one => { menu = one; }, remove: () => { menu = null; }, focus: () => { focused = node; },
+      setAttribute() {}, classList: { toggle() {} }, addEventListener: (type, act) => { node.heard[type] = act; },
+      querySelector: () => node.kids[0], querySelectorAll: () => node.kids,
+      said: () => node.words + node.kids.map(kid => kid.said()).join('') };
+    return node;
+  };
+  const people = [{ id: 'k1', name: 'Bob', klass: 'Knight', skin: '' }];
+  let told = () => {};
+  const roster = { list: () => people, subscribe: act => { told = act; }, add() {}, update: (id, patch) => { Object.assign(people[0], patch); told(); return people[0]; } };
+  const bar = make('span');
+  const context = {
+    make, ownPage: true, skins: [], classes: [], makeSpriteThumb: () => make('canvas'), makeClassThumb: () => make('canvas'),
+    S: { skin: { id: 'Oryxmas Knight', className: 'Knight' } }, root: { querySelector: () => bar, activeElement: null },
+    $: () => menu, window: { Roster: { store: () => roster } }, setTimeout: () => 1, clearTimeout() {},
+    scheduleSelectedIndexPanel() {}, renderWays() {}, renderComboShelf() {}, remember() {}
+  };
+  vm.createContext(context);
+  vm.runInContext(cut('function lookChanged(){', '\n}\n') + '\n}\n' + cut("const characterButton=make('button','give-look');", '/* Pressed anywhere else'), context);
+  const button = bar.kids[0], look = () => vm.runInContext('lookChanged()', context);
+  look();
+  assert.equal(button.said(), 'Give to a character');
+  button.onclick();
+  menu.kids[0].onclick();
+  assert.equal(people[0].skin, 'Oryxmas Knight', 'the skin is given');
+  assert(button.said().includes('Bob'), 'and the button says to whom');
+  assert.equal(button.style.width, '119px', 'in the room it had, so the stage beside it does not move');
+  context.S.skin = { id: 'Classic Knight', className: 'Knight' };
+  look();
+  assert.equal(button.said(), 'Give to a character', 'another skin has not been given to anyone');
+  assert.equal(button.style.width, '');
+  button.onclick();
+  let kept = false;
+  menu.heard.keydown({ key: 'Tab', stopPropagation() {}, preventDefault() { kept = true; } });
+  assert.equal(menu, null, 'Tab leaves the menu and closes it');
+  assert(focused === button && !kept, 'from the button it hangs on');
 }
 
 console.log('Skin Viewer: ' + catalogue.skins.length + ' skins and '

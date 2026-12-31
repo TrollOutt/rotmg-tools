@@ -6,7 +6,7 @@ const flush = async () => { for (let i = 0; i < 20; i++) await new Promise(r => 
 
 function run({ bundle, answer, shared = null, source = read('web/fiches-c.js'), dataModule = read('web/fiches-data.js') }) {
   const fetched = []; let bigParses = 0; const realParse = JSON.parse;
-  const counted = Object.assign(Object.create(Object.getPrototypeOf(JSON)), JSON, { parse(text, ...rest) { if (typeof text === 'string' && text.length > 1000) bigParses++; return realParse.call(JSON, text, ...rest); } });
+  const counted = Object.assign(Object.create(Object.getPrototypeOf(JSON)), JSON, { stringify: JSON.stringify, parse(text, ...rest) { if (typeof text === 'string' && text.length > 1000) bigParses++; return realParse.call(JSON, text, ...rest); } });
   const element = () => ({ style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, appendChild() {}, setAttribute() {}, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ width: 0, height: 0 }) });
   const observer = class { observe() {} unobserve() {} disconnect() {} };
   const page = {
@@ -27,7 +27,7 @@ function run({ bundle, answer, shared = null, source = read('web/fiches-c.js'), 
   // The home page shows no card, so the cards read nothing until one is wanted; then everything is asked for at once.
   assert.deepEqual(fetched, [], 'nothing is fetched before a card is wanted');
   page.window.RealmCardExtras.warm();
-  return { creations: () => creations, fiches: page.window.__fiches, fetched, bigParses: () => bigParses };
+  return { extras: page.window.RealmCardExtras, creations: () => creations, fiches: page.window.__fiches, fetched, bigParses: () => bigParses };
 }
 
 module.exports = {run, flush};

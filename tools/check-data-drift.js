@@ -128,6 +128,16 @@ function committed(base, file) {
   }
 }
 
+// Whether git knows the commit at all (a shallow checkout may not hold it).
+function resolves(base) {
+  try {
+    execFileSync('git', ['rev-parse', '--verify', '--quiet', base + '^{commit}'], { cwd: root, stdio: 'ignore' });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 function main(argv) {
   const base = process.env.ROTMG_COMPARE_BASE || 'HEAD';
   const before = {};
@@ -139,6 +149,12 @@ function main(argv) {
     if (before[file] !== after[file]) same = false;
   }
   if (before['data/Index/index.json'] == null) {
+    // A base somebody named and git cannot read is a broken comparison, not
+    // "nothing to compare": the gate would pass without having looked.
+    if (process.env.ROTMG_COMPARE_BASE && !resolves(base)) {
+      console.error('data drift: cannot read the base ' + base + ' (ROTMG_COMPARE_BASE); is the checkout deep enough?');
+      return 1;
+    }
     console.log('data drift: no committed Index at ' + base + ', skipped');
     return 0;
   }

@@ -9,6 +9,9 @@
 }
 /* Both over the page (.app is z-index 1): the sky's sleigh and far snow first,
    then the settled snow, the village and the near snow. */
+/* Leaving with the bands when the map opens: the snow that was on them is
+   still falling, and the scene goes out under it rather than being cut. */
+.winter-scene.winter-leaving { opacity: 0; transition: opacity 1.2s ease .7s; }
 .winter-back { z-index: 1; }
 .winter-front { z-index: 2; }
 

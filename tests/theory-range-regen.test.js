@@ -253,6 +253,12 @@ const distanceEvidence = [];
   assert(t.numbersFor(state, 0).regen.mp.combat > mpBase + 20);
   near(t.scoreOf(state, goal('regen:mp')), mpBase);
 }
+// Two shots the client sends down one line (an arc gap of 0, every tiered staff) both land on a small target far off;
+// they were spread by the 12 degrees used when the client gives no gap, and counted for nothing from a few tiles on.
+{
+  const { fanHits } = require('../web/theory-engine'), hive = { d: 7, radius: 0.4 };
+  assert.deepEqual([fanHits(2, 0, false, hive), fanHits(2, undefined, false, hive), fanHits(3, 12, false, hive)], [2, 0, 1]);
+}
 const en = JSON.parse(read('web/locales/en/common.json'));
 for (const text of ['HP Regeneration (HP/s)', 'MP Regeneration (MP/s)', '{distance} tiles', '{distance} tile']) {
   assert(Object.values(en).includes(text), `UI text is catalogued exactly: ${text}`);

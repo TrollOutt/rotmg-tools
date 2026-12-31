@@ -1,0 +1,7796 @@
+{
+ "built": "2026-12-22T07:54:21+00:00",
+ "tool": "tools/database/export_realmeye_skins.py",
+ "from": {
+  "kind": "community",
+  "source": "RealmEye",
+  "home": "https://www.realmeye.com/wiki/"
+ },
+ "source": "RealmEye (community), not the client",
+ "pages": 19,
+ "records": {
+  "skin:Abyss Adventurer Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Adorable Lil' Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Agent": {
+   "ways": [
+    [
+     "600 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "2013 Steam Holiday Sale",
+     ""
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Bronze Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Airflow Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Alice Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Alien Abductor Summoner": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Amazonian Huntress": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Ancient Archivist Priest": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Ancient Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward, 2017 Winter Nest Event Chest",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Angler Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Angry Orc Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Ankou Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Antinomy Archer": {
+   "ways": [
+    [
+     "Path of Duality 9 Quest at the Tinkerer during Month of the Mad God 2021",
+     ""
+    ]
+   ]
+  },
+  "skin:Antinomy Assassin": {
+   "ways": [
+    [
+     "Tier 6 reward of the Antinomy: Chaos Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Antinomy Bard": {
+   "ways": [
+    [
+     "“Welcome To The Void” Free Pack",
+     ""
+    ]
+   ]
+  },
+  "skin:Antinomy Huntress": {
+   "ways": [
+    [
+     "Free Antinomy Winner #4 Pack from the shop in Month of the Mad God 2021",
+     ""
+    ]
+   ]
+  },
+  "skin:Antinomy Knight": {
+   "ways": [
+    [
+     "Path of Duality III Quest at the Tinkerer during Month of the Mad God 2021",
+     ""
+    ]
+   ]
+  },
+  "skin:Antinomy Mystic": {
+   "ways": [
+    [
+     "Tier 8 reward of the Antinomy: Chaos Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Antinomy Necromancer": {
+   "ways": [
+    [
+     "Free Embrace Justice Pack from the shop in Month of the Mad God 2021",
+     ""
+    ]
+   ]
+  },
+  "skin:Antinomy Ninja": {
+   "ways": [
+    [
+     "Free Antinomy Winner #5 Pack from the shop in Month of the Mad God 2021",
+     ""
+    ]
+   ]
+  },
+  "skin:Antinomy Paladin": {
+   "ways": [
+    [
+     "Tier 6 reward of the Antinomy: Light Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Antinomy Priest": {
+   "ways": [
+    [
+     "Path of Duality V Quest at the Tinkerer during Month of the Mad God 2021",
+     ""
+    ]
+   ]
+  },
+  "skin:Antinomy Rogue": {
+   "ways": [
+    [
+     "Free Embrace Justice Pack from the shop in Month of the Mad God 2021",
+     ""
+    ]
+   ]
+  },
+  "skin:Antinomy Samurai": {
+   "ways": [
+    [
+     "Path of Duality 11 Quest at the Tinkerer during Month of the Mad God 2021",
+     ""
+    ]
+   ]
+  },
+  "skin:Antinomy Sorcerer": {
+   "ways": [
+    [
+     "Path of Duality 7 Quest at the Tinkerer during Month of the Mad God 2021",
+     ""
+    ]
+   ]
+  },
+  "skin:Antinomy Summoner": {
+   "ways": [
+    [
+     "Tier 9 reward of the Antinomy: Light Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Antinomy Trickster": {
+   "ways": [
+    [
+     "Tier 11 reward of the Antinomy: Chaos Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Antinomy Warrior": {
+   "ways": [
+    [
+     "Free Antinomy Winner #2 Pack from the shop in Month of the Mad God 2021",
+     ""
+    ]
+   ]
+  },
+  "skin:Antinomy Wizard": {
+   "ways": [
+    [
+     "Free Antinomy Winner #1 Pack from the shop in Month of the Mad God 2021",
+     ""
+    ]
+   ]
+  },
+  "skin:Antique Diver Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "MotMG 2017: Ocean Trench Event Chest",
+     "ocean-trench"
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Antlered Behemoth Wizard": {
+   "ways": [
+    [
+     "Final tier reward of Oryxmas 2020 Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Anubis Necromancer": {
+   "ways": [
+    [
+     "July 2018 mystery shards",
+     ""
+    ]
+   ]
+  },
+  "skin:Aphrodite Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Apprentice Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Archbishop Priest": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Archer - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Archer - Content Master": {
+   "ways": [
+    [
+     "Awarded to Content Creators",
+     ""
+    ]
+   ]
+  },
+  "skin:Archer - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Archer - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeons Creators or Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Archer - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Archer - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Archer - Supporter Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to players who reached 24,000 Supporter Points in the Unity Support Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Armored Champion Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Arms Merchant Assassin": {
+   "ways": [
+    [
+     "The Shatters Chest Event",
+     "the-shatters"
+    ],
+    [
+     "Gold Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Artemis": {
+   "ways": [
+    [
+     "300 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Free (Mar. 2014)",
+     ""
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Bronze Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Ascended Sorcerer": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Silver Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Assassin - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Assassin - Content Master": {
+   "ways": [
+    [
+     "Awarded to Content Creators",
+     ""
+    ]
+   ]
+  },
+  "skin:Assassin - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Assassin - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeon Creators or Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Assassin - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Assassin - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Assassin - Supporter Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to players who reached 24,000 Supporter Points in the Unity Support Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Astronaut Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alien Event Tinkerer Quest",
+     "alien-invasion-tinkerer-quests"
+    ]
+   ]
+  },
+  "skin:Athena Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:B.B. Wolf": {
+   "ways": [
+    [
+     "1,500 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Baaard Bard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Baby Bard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Baby Djinja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Ocean Trench Event Chest (2016/9/9 - 2016/9/11)",
+     "ocean-trench"
+    ],
+    [
+     "Puppet Master’s Theatre Event Chest (2016/9/16 - 2016/09/18)",
+     "puppet-master-s-theatre"
+    ],
+    [
+     "Ocean Trench Event Chest (2016/9/18 - 2016/9/20)",
+     "ocean-trench"
+    ],
+    [
+     "Gold Mystery Skin",
+     ""
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Banana Boat Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Bandit Rogue": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Bard - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Bard - Content Master": {
+   "ways": [
+    [
+     "Awarded to Content Creators",
+     ""
+    ]
+   ]
+  },
+  "skin:Bard - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Bard - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeon Creators or Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Bard - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Bard - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Barefoot Rogue": {
+   "ways": [
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Bashing Bride": {
+   "ways": [
+    [
+     "Drops from Belladonna in Belladonna’s Garden",
+     "belladonna"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Basketball Player Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Baywatch Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Beach Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Beach Party Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Masked Party God drop",
+     "masked-party-god"
+    ]
+   ]
+  },
+  "skin:Beach Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Beachcake Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Beachcake Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Bear Suit Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Bedsheet Ghost Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Beefcake Brutus Warrior": {
+   "ways": [
+    [
+     "A prize given to players who completed the ‘Last Call’ quest in the very first RIFTS season",
+     ""
+    ]
+   ]
+  },
+  "skin:Beefcake Construction Knight": {
+   "ways": [
+    [
+     "MotMG 2020 Reconstruction Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Beefcake Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Beefcake Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "The Shatters Chest Event",
+     "the-shatters"
+    ]
+   ]
+  },
+  "skin:Big Monster Knight": {
+   "ways": [
+    [
+     "Developer-only skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Bird Masked Bard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Blackguard Mercenary Assassin": {
+   "ways": [
+    [
+     "Reward for collecting 10 Mad God Tokens during Month of the Mad God 2018",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Blessed Champion Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Blindfold Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Blizzard Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Bloody Victorian Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Blorph the Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Blue Frog Assassin": {
+   "ways": [
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Bolt Caster Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Brad the Bard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Brandon the Fish Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Brigand": {
+   "ways": [
+    [
+     "600 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "2013 Steam Holiday Sale reward",
+     ""
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Bronze Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Bruno the Rogue Steward": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Buckethead Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Bunny Magician": {
+   "ways": [
+    [
+     "Available by reaching 20,000 bonus points in the 2019 Easter Event",
+     ""
+    ]
+   ]
+  },
+  "skin:Bunny Sorcerer": {
+   "ways": [
+    [
+     "Easter 2020 Wine Cellar Event Chest",
+     "wine-cellar"
+    ]
+   ]
+  },
+  "skin:Bunny Summoner": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Bunny Trickster": {
+   "ways": [
+    [
+     "Drops from Biff the Buffed Bunny",
+     "biff-the-buffed-bunny"
+    ]
+   ]
+  },
+  "skin:Butterfly Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Candle Maid Sorceress": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Carnivalmancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Carthusian Monk Priest": {
+   "ways": [
+    [
+     "Reward for collecting 10 Mad God Tokens during Month of the Mad God 2018",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Catrina Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Cave Girl Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Cave Guy Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Celestial Archer": {
+   "ways": [
+    [
+     "Final tier reward of the Antinomy: Light Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Celtic Spearwoman Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Champagne Lady Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Charming Dancer Bard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Cheerleading Bard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Cheesecake Rogue": {
+   "ways": [
+    [
+     "Drops from The Appetizer",
+     "the-appetizer"
+    ]
+   ]
+  },
+  "skin:Chemist of Steel Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Chicken Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Chicken Suit Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Chinese Dress Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Chinese Princess Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Chonmage Samurai": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Chu-Ko-Nu Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Mystery halloween skin reward",
+     ""
+    ]
+   ]
+  },
+  "skin:Cleaner Maid Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Cleopatra Priestess": {
+   "ways": [
+    [
+     "Halloween Mystery Skin",
+     ""
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Cloaked Ascendant Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Clockwork Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Clown Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Coffin Dweller Samurai": {
+   "ways": [
+    [
+     "Tier 11 reward of the Blood and Spirit Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Construct Druid": {
+   "ways": [
+    [
+     "2,400 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Construction Archer": {
+   "ways": [
+    [
+     "Obtained by trading in a Construction Skin Agreement, or 15 Screws, 20 Nails, and 50 Planks at the Tinkerer during MotMG 2020",
+     "the-tinkerer"
+    ]
+   ]
+  },
+  "skin:Construction Assassin": {
+   "ways": [
+    [
+     "Obtained by trading in a Construction Skin Agreement, or 15 Screws, 20 Nails, and 50 Planks at the Tinkerer during MotMG 2020",
+     "the-tinkerer"
+    ]
+   ]
+  },
+  "skin:Construction Bard": {
+   "ways": [
+    [
+     "Obtained by trading in a Construction Skin Agreement, or 15 Screws, 20 Nails, and 50 Planks at the Tinkerer during MotMG 2020",
+     "the-tinkerer"
+    ]
+   ]
+  },
+  "skin:Construction Huntress": {
+   "ways": [
+    [
+     "Obtained by trading in a Construction Skin Agreement, or 15 Screws, 20 Nails, and 50 Planks at the Tinkerer during MotMG 2020",
+     "the-tinkerer"
+    ]
+   ]
+  },
+  "skin:Construction Knight": {
+   "ways": [
+    [
+     "Obtained by trading in a Construction Skin Agreement, or 15 Screws, 20 Nails, and 50 Planks at the Tinkerer during MotMG 2020",
+     "the-tinkerer"
+    ]
+   ]
+  },
+  "skin:Construction Mystic": {
+   "ways": [
+    [
+     "Obtained by trading in a Construction Skin Agreement, or 15 Screws, 20 Nails, and 50 Planks at the Tinkerer during MotMG 2020",
+     "the-tinkerer"
+    ]
+   ]
+  },
+  "skin:Construction Necromancer": {
+   "ways": [
+    [
+     "Obtained by trading in a Construction Skin Agreement, or 15 Screws, 20 Nails, and 50 Planks at the Tinkerer during MotMG 2020",
+     "the-tinkerer"
+    ]
+   ]
+  },
+  "skin:Construction Ninja": {
+   "ways": [
+    [
+     "Obtained by trading in a Construction Skin Agreement, or 15 Screws, 20 Nails, and 50 Planks at the Tinkerer during MotMG 2020",
+     "the-tinkerer"
+    ]
+   ]
+  },
+  "skin:Construction Paladin": {
+   "ways": [
+    [
+     "Obtained by trading in a Construction Skin Agreement, or 15 Screws, 20 Nails, and 50 Planks at the Tinkerer during MotMG 2020",
+     "the-tinkerer"
+    ]
+   ]
+  },
+  "skin:Construction Priest": {
+   "ways": [
+    [
+     "Obtained by trading in a Construction Skin Agreement, or 15 Screws, 20 Nails, and 50 Planks at the Tinkerer during MotMG 2020",
+     "the-tinkerer"
+    ]
+   ]
+  },
+  "skin:Construction Rogue": {
+   "ways": [
+    [
+     "Obtained by trading in a Construction Skin Agreement, or 15 Screws, 20 Nails, and 50 Planks at the Tinkerer during MotMG 2020",
+     "the-tinkerer"
+    ]
+   ]
+  },
+  "skin:Construction Samurai": {
+   "ways": [
+    [
+     "Obtained by trading in a Construction Skin Agreement, or 15 Screws, 20 Nails, and 50 Planks at the Tinkerer during MotMG 2020",
+     "the-tinkerer"
+    ]
+   ]
+  },
+  "skin:Construction Sorcerer": {
+   "ways": [
+    [
+     "Obtained by trading in a Construction Skin Agreement, or 15 Screws, 20 Nails, and 50 Planks at the Tinkerer during MotMG 2020",
+     "the-tinkerer"
+    ]
+   ]
+  },
+  "skin:Construction Summoner": {
+   "ways": [
+    [
+     "Free Pack available during the “A New Power” Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Construction Trickster": {
+   "ways": [
+    [
+     "Obtained by trading in a Construction Skin Agreement, or 15 Screws, 20 Nails, and 50 Planks at the Tinkerer during MotMG 2020",
+     "the-tinkerer"
+    ]
+   ]
+  },
+  "skin:Construction Warrior": {
+   "ways": [
+    [
+     "Obtained by trading in a Construction Skin Agreement, or 15 Screws, 20 Nails, and 50 Planks at the Tinkerer during MotMG 2020",
+     "the-tinkerer"
+    ]
+   ]
+  },
+  "skin:Construction Wizard": {
+   "ways": [
+    [
+     "Obtained by trading in a Construction Skin Agreement, or 15 Screws, 20 Nails, and 50 Planks at the Tinkerer during MotMG 2020",
+     "the-tinkerer"
+    ]
+   ]
+  },
+  "skin:Corporate Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Court Jester Summoner": {
+   "ways": [
+    [
+     "Tier 14 reward of the “A New Power” Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Court Wizard": {
+   "ways": [
+    [
+     "Reward for collecting 10 Mad God Tokens during Month of the Mad God 2018",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Cowboy Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Crab Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Cronus Entity Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Cultist of Unknown Origin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Cunning Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Cupid": {
+   "ways": [
+    [
+     "900 Realm Gold (Level 5 required)",
+     "realm-gold"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Cyberpunk Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Dancer Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Dante Trickster of the Abyss": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Dapper Disguiser Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Dark Elf Assassin": {
+   "ways": [
+    [
+     "Silver Mystery Skin",
+     ""
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Dark Elf Huntress": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Alchemist",
+     "the-alchemist"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Silver Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Dark Rider Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Deadly Raven Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Deadly Vixen": {
+   "ways": [
+    [
+     "600 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ],
+    [
+     "Bronze Mystery Skin",
+     ""
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Death": {
+   "ways": [
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Death Mage Necromancer": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Decapod Crustacean Warrior": {
+   "ways": [
+    [
+     "Developer-only skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Decorated Paladin": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Silver Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Demon Girl Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Demon Spawn": {
+   "ways": [
+    [
+     "Tinkerer reward (Oct. 2014)",
+     "the-tinkerer"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Demon Summoner Necromancer": {
+   "ways": [
+    [
+     "Reward for collecting 10 Mad God Tokens during Month of the Mad God 2018",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Demonhunter Huntress": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Dionysus Priest": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Discoverer Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Disgraced Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Djinja": {
+   "ways": [
+    [
+     "Used by Admins",
+     ""
+    ],
+    [
+     "Awarded to players who reached 39,000 Supporter Points in the Unity Support Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Doctor Priest": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Dousing Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Down Under": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Dr. Spellbomb": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Dragon Skull Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Dragon Slayer Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Dragon Tamer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Drake Hunter": {
+   "ways": [
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Drow Trickster": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ],
+    [
+     "Silver Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Druid - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Dual Duelist Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Duality Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Ducky Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Eagle Eye Hunter": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Earth Battlemaiden Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Ebony Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Elder Wizard": {
+   "ways": [
+    [
+     "900 Realm Gold (Level 15 required)",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Electronic Scholar Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Eligible Bachelor": {
+   "ways": [
+    [
+     "Drops from Belladonna in Belladonna’s Garden",
+     "belladonna"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Emo Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Ethereal Princess Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Exalted Archer": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Assassin": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Bard": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Druid": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Huntress": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Kensei": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the Kensei class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Knight": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Mystic": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Necromancer": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Ninja": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Paladin": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Priest": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Rogue": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Samurai": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Sorcerer": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Summoner": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Trickster": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Warrior": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exalted Wizard": {
+   "ways": [
+    [
+     "Obtained by fully Exalting the class",
+     "exaltation"
+    ]
+   ]
+  },
+  "skin:Exiled Princess Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Expectant Engager Priest": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Exploratory Bot Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Explorer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Exposed Samurai": {
+   "ways": [
+    [
+     "Using the NSFWakizashi",
+     "nsfwakizashi"
+    ]
+   ]
+  },
+  "skin:Eyeball Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:F.E.R.A.L. Sorcerer": {
+   "ways": [
+    [
+     "Developer-only skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Father Time Priest": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Feline Blade Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Festival Enjoyer Bard": {
+   "ways": [
+    [
+     "Moonlight Village drop",
+     "moonlight-village"
+    ]
+   ]
+  },
+  "skin:Festival Enjoyer Kensei": {
+   "ways": [
+    [
+     "Moonlight Village drop",
+     "moonlight-village"
+    ]
+   ]
+  },
+  "skin:Fire Battlemaiden Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Fire Flower Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Fire Goddess Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Floating Ghost Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Foreign General Samurai": {
+   "ways": [
+    [
+     "Mad God Bag",
+     ""
+    ]
+   ]
+  },
+  "skin:Foreign Prince Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Forest Tracker Huntress": {
+   "ways": [
+    [
+     "Reward for collecting 10 Mad God Tokens during Month of the Mad God 2018",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Fortune Teller Mystic": {
+   "ways": [
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Founding Father": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Fox Trickster": {
+   "ways": [
+    [
+     "June 2018 calendar reward",
+     ""
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Frankenstein's Monster Knight": {
+   "ways": [
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Fries Huntress": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Frimar Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Ice Tomb Event Chest 2017 & 2021",
+     ""
+    ],
+    [
+     "Gold Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Frog Druid": {
+   "ways": [
+    [
+     "2,400 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Frost Raider Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Ice Tomb Chest Event",
+     "ice-tomb"
+    ]
+   ]
+  },
+  "skin:Frozen King": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Gardener Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Gentleman": {
+   "ways": [
+    [
+     "2013 Steam Holiday Sale",
+     ""
+    ],
+    [
+     "Gentleman Keys Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Ghost Captain Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Ghost Huntress": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Giant Sword Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Glacius Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Ice Tomb Event Chest 2021",
+     ""
+    ]
+   ]
+  },
+  "skin:Gladiator": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Glyph Researcher Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Gnome Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Grail Warden Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Grand Enchantress Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Gravekeeper Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Gravekeeper Hunter": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Gravekeeper Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Grey Gal Summoner": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Grey Pal Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Guerilla Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Guillotiner Samurai": {
+   "ways": [
+    [
+     "Halloween Mystery Skin",
+     ""
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Halberdier Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Hammer Constructor Priest": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Haori Hakama Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward / Superior Mystery Skin from login seer",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Harrowed Slinger Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Haunted Doll Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Haunted Knight": {
+   "ways": [
+    [
+     "Halloween Mystery Skin",
+     ""
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Haunted Robe": {
+   "ways": [
+    [
+     "Exchanged for 50 Bone Tokens",
+     ""
+    ]
+   ]
+  },
+  "skin:Hazmat Suit Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Headless Rider": {
+   "ways": [
+    [
+     "Collect a stack of 50 Halloween Candy Tokens (Halloween 2016)",
+     "tokens"
+    ],
+    [
+     "Drops from the Headless Horseman",
+     "headless-horseman"
+    ]
+   ]
+  },
+  "skin:Heart Thief Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Heartless Dodger Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Heartless Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Heartseeker": {
+   "ways": [
+    [
+     "Belladonna’s Garden Event Chest (2017/02/17 - 2017/02/22)",
+     "belladonna-s-garden"
+    ],
+    [
+     "Drops from Belladonna in Belladonna’s Garden",
+     "belladonna"
+    ]
+   ]
+  },
+  "skin:Helping Huntress": {
+   "ways": [
+    [
+     "Collect a stack of 25 Ornaments Tokens (Winter 2017)",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Hermit Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Hermit God drop",
+     "hermit-god"
+    ]
+   ]
+  },
+  "skin:Hero Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Heroic Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Hollow Prince Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Holy Avenger": {
+   "ways": [
+    [
+     "600 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ],
+    [
+     "Bronze Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Holy Guide Priest": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Hoodoo Priestess": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:House Painter Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Hula Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Hunchback": {
+   "ways": [
+    [
+     "600 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Huntress - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Huntress - Content Master": {
+   "ways": [
+    [
+     "Awarded to Content Creators",
+     ""
+    ]
+   ]
+  },
+  "skin:Huntress - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Huntress - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeons Creators or Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Huntress - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Huntress - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Huntress - Supporter Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to players who reached 24,000 Supporter Points in the Unity Support Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Huntsman": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Silver Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Ice King Priest": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Silver Mystery Skin",
+     ""
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Iceman": {
+   "ways": [
+    [
+     "300 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Free (Dec. 2013)",
+     ""
+    ],
+    [
+     "Tinkerer reward (Dec. 2014)",
+     "the-tinkerer"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Bronze Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Icicle Dial Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Gold Mystery Skin",
+     ""
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ],
+    [
+     "Ice Tomb Event Chest 2021",
+     ""
+    ]
+   ]
+  },
+  "skin:Inari Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Indecisive Reaper Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Indian Beauty Sorceress": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Indy James Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Infected Assassin": {
+   "ways": [
+    [
+     "Drops from Zombie Horde",
+     "zombie-horde"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Infested Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Inuit": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Gold Mystery Skin",
+     ""
+    ],
+    [
+     "Ice Tomb Event Chest 2021",
+     ""
+    ]
+   ]
+  },
+  "skin:Invisible Investigator Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Irish Dancer Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Iron Maiden": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Ocean Trench Chest Event",
+     "ocean-trench"
+    ],
+    [
+     "Gold Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Ivory Gladiator": {
+   "ways": [
+    [
+     "Top prize from the Gladiator Arena event (MotMG 2016)",
+     "the-arena"
+    ]
+   ]
+  },
+  "skin:Ivory Priest": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Jack the Ripper": {
+   "ways": [
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Jack-o-mancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Mystery halloween skin reward",
+     ""
+    ],
+    [
+     "Drops from The Pumpkin Master",
+     "the-pumpkin-master"
+    ]
+   ]
+  },
+  "skin:Jackhammer Constructor Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Jellyhead Trickster": {
+   "ways": [
+    [
+     "Drops from Royal Cnidarian",
+     "royal-cnidarian"
+    ]
+   ]
+  },
+  "skin:Jester": {
+   "ways": [
+    [
+     "Drops from The Puppet Master and Oryx Puppet",
+     "the-puppet-master"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Jiangshi Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Juggernaut Warrior": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Juliet": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Kabuki Ninja": {
+   "ways": [
+    [
+     "Halloween Mystery Skin",
+     ""
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Karate Master Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Kensei - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Kensei - Content Master": {
+   "ways": [
+    [
+     "Awarded to Content Creators",
+     ""
+    ]
+   ]
+  },
+  "skin:Kensei - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Kensei - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeon Creators and Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Kensei - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Kensei - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Keyper Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "The Keyper drop",
+     "the-keyper"
+    ]
+   ]
+  },
+  "skin:Kilnmaster Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:King Knifeula": {
+   "ways": [
+    [
+     "600 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:King of Thieves Rogue": {
+   "ways": [
+    [
+     "Reward for collecting 10 Mad God Tokens during Month of the Mad God 2018",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Kings Bowman Archer": {
+   "ways": [
+    [
+     "Reward for collecting 10 Mad God Tokens during Month of the Mad God 2018",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Kingsman Armorbearer Paladin": {
+   "ways": [
+    [
+     "Reward for collecting 10 Mad God Tokens during Month of the Mad God 2018",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Kingsman Cavalry Warrior": {
+   "ways": [
+    [
+     "Reward for collecting 10 Mad God Tokens during Month of the Mad God 2018",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Kingsman Guard Knight": {
+   "ways": [
+    [
+     "Reward for collecting 10 Mad God Tokens during Month of the Mad God 2018",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Knight - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Knight - Content Master": {
+   "ways": [
+    [
+     "Awarded to Content Creators",
+     ""
+    ]
+   ]
+  },
+  "skin:Knight - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Knight - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeon Creators or Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Knight - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Knight - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Knight - Supporter Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to players who reached 24,000 Supporter Points in the Unity Support Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Knight Lady": {
+   "ways": [
+    [
+     "The Shatters Chest Event",
+     "the-shatters"
+    ]
+   ]
+  },
+  "skin:Knight of the Round Knight": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Krathman": {
+   "ways": [
+    [
+     "Developer-only skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Lady Violetta Necromancer": {
+   "ways": [
+    [
+     "Halloween Mystery Skin",
+     ""
+    ],
+    [
+     "Gold Mystery Skin",
+     ""
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Lady of Locks Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Lazy Skeleton Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Leech Robot Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Leprechaun Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Dungeon Leprechaun and Yellow Leprechaun drop",
+     "dungeon-leprechaun"
+    ]
+   ]
+  },
+  "skin:Lifeguard Priest": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Ocean Trench Chest Event",
+     "ocean-trench"
+    ]
+   ]
+  },
+  "skin:Light Cavalry Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Mad God Bag reward",
+     "mystery-bags"
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Lighthouse Keeper Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Lightning Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Lil Beach Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Lil Red": {
+   "ways": [
+    [
+     "600 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Free in Month of the Mad God",
+     ""
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ],
+    [
+     "Bronze Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Lil' Bo-Peep Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Lil' Carrot Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Little Bunny Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Little Evil Doer Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Little Helper": {
+   "ways": [
+    [
+     "900 Realm Gold (Dec. 2012)",
+     "realm-gold"
+    ],
+    [
+     "Tinkerer reward (Dec. 2014)",
+     "the-tinkerer"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Little Prince Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Drops from Belladonna in Belladonna’s Garden",
+     "belladonna"
+    ]
+   ]
+  },
+  "skin:Living Armor Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Lizardman Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Locomotive Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Lodestar Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward, 2017 Winter Nest Event Chest",
+     "mystery-boxes"
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Loki Trickster": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Lone Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Lonesome Swordswoman Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Lord Doku Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Lost Lands Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Lucky Sapling Priest": {
+   "ways": [
+    [
+     "Developer-only skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Lunar High Priestess": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Lunar Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Moon Festival Pack",
+     ""
+    ]
+   ]
+  },
+  "skin:Lunatic Bunny Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Lustrous Champion Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Lyrical Priestess": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Mad Dwarf Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Mad Hatter Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "The Shatters Chest Event",
+     "the-shatters"
+    ],
+    [
+     "Gold Mystery Skin",
+     ""
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Mad Punk Vocalist Bard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Magma Dweller Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Marching Band Drummer Bard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Markswoman Huntress": {
+   "ways": [
+    [
+     "Mystery Box reward, 2017 Winter Nest Event Chest",
+     "mystery-boxes"
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Masked Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Masked Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Masked Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mauve Magus Summoner": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Merfolk Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Merlin Wizard": {
+   "ways": [
+    [
+     "900 Realm Gold (Level 10 required)",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Miner Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Acidified Assassin": {
+   "ways": [
+    [
+     "A STory of War II Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Mini Akuma": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Angelic Bard": {
+   "ways": [
+    [
+     "Rank 12 reward of the “Little Notes to Heaven” Bonus Program",
+     ""
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Mystery ST Skin",
+     "mystery-st-skin"
+    ]
+   ]
+  },
+  "skin:Mini Corrupted Appetizer Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Corrupted Paladin": {
+   "ways": [
+    [
+     "Mystery Paladin ST Crate",
+     "mystery-paladin-st-crate"
+    ]
+   ]
+  },
+  "skin:Mini Court Magician Sorcerer": {
+   "ways": [
+    [
+     "Mystery Sorcerer ST Crate",
+     "mystery-sorcerer-st-crate"
+    ]
+   ]
+  },
+  "skin:Mini Crystal Kunoichi": {
+   "ways": [
+    [
+     "A STory of War II Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Mini Cuboid Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Daeva Trickster": {
+   "ways": [
+    [
+     "Mystery Trickster ST Crate",
+     "mystery-trickster-st-crate"
+    ]
+   ]
+  },
+  "skin:Mini Discoverer Samurai": {
+   "ways": [
+    [
+     "Mystery Samurai ST Crate",
+     "mystery-samurai-st-crate"
+    ]
+   ]
+  },
+  "skin:Mini Fire Warlock Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Flesh Collector": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Geb": {
+   "ways": [
+    [
+     "Drops from Geb",
+     "geb"
+    ],
+    [
+     "Mystery Box reward",
+     ""
+    ]
+   ]
+  },
+  "skin:Mini Ghost Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Horrific Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Horticultural Huntress": {
+   "ways": [
+    [
+     "A STory of War Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Mini Magmatic Mystic": {
+   "ways": [
+    [
+     "A STory of War II Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Mini Malus Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Malus drop",
+     "malus"
+    ],
+    [
+     "Mystery halloween skin reward",
+     ""
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Mini Messenger Priest": {
+   "ways": [
+    [
+     "A STory of War Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Mini Nordic Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Nut": {
+   "ways": [
+    [
+     "Drops from Nut",
+     "nut"
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Mini Oryx": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Phylactery": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Pirate King Warrior": {
+   "ways": [
+    [
+     "A STory of War Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Mini Queen Bee Huntress": {
+   "ways": [
+    [
+     "Mystery Box reward, 2017 Winter Nest Event Chest",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Raijin Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Rosen": {
+   "ways": [
+    [
+     "Ocean Trench Event Chest (2016/9/18 - 2016/9/20)",
+     "ocean-trench"
+    ],
+    [
+     "Bronze Mystery Skin",
+     ""
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Mini Royal Crossbowman Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Royal Gladiator Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Royal Thaumaturge Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Scientific Summoner": {
+   "ways": [
+    [
+     "Tier 11 reward of the “For Science!” Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Mini Skuld": {
+   "ways": [
+    [
+     "Mystery Box reward (Skuld Redux Box)",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Slurp Scion Wizard": {
+   "ways": [
+    [
+     "Mystery Wizard ST Crate",
+     "mystery-wizard-st-crate"
+    ]
+   ]
+  },
+  "skin:Mini Stheno": {
+   "ways": [
+    [
+     "Drops from Stheno the Snake Queen",
+     "stheno-the-snake-queen"
+    ]
+   ]
+  },
+  "skin:Mini Swoll": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Thessal": {
+   "ways": [
+    [
+     "Ocean Trench Event Chest (2016/10/22 - 2016/10/24)",
+     "ocean-trench"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Mini Totalia Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Treasure Hunter Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mini Vampire Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mischievous Imp": {
+   "ways": [
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Misery Ghost Bride Huntress": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Miss Santa": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Miss Shamrock": {
+   "ways": [
+    [
+     "Pot of Gold drop",
+     "pot-of-gold"
+    ],
+    [
+     "Dungeon Leprechaun and Yellow Leprechaun drop",
+     "dungeon-leprechaun"
+    ]
+   ]
+  },
+  "skin:Monk Paladin": {
+   "ways": [
+    [
+     "Mountain Temple Event Chest (2019/02/08 - 2019/02/12)",
+     "mountain-temple"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Monkey King Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Monster Hunter Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Moon Maiden Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Moonlight Elf Huntress": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Morris Dancer Priest": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Moss Magus Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mouse King Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mouse Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mushroom Girl Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mysterious Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mystery Archer": {
+   "ways": [
+    [
+     "April Fools Skin Bag (From The Machine event chest 2020)",
+     "april-fools-skin-bag"
+    ]
+   ]
+  },
+  "skin:Mystery Assassin": {
+   "ways": [
+    [
+     "April Fools Skin Bag (From The Machine event chest 2020)",
+     "april-fools-skin-bag"
+    ]
+   ]
+  },
+  "skin:Mystery Bard": {
+   "ways": [
+    [
+     "2021 April Fools Tinkerer reward",
+     ""
+    ]
+   ]
+  },
+  "skin:Mystery Huntress": {
+   "ways": [
+    [
+     "April Fools Skin Bag (From The Machine event chest 2020)",
+     "april-fools-skin-bag"
+    ]
+   ]
+  },
+  "skin:Mystery Knight": {
+   "ways": [
+    [
+     "April Fools Skin Bag (From The Machine event chest 2020)",
+     "april-fools-skin-bag"
+    ]
+   ]
+  },
+  "skin:Mystery Mystic": {
+   "ways": [
+    [
+     "April Fools Skin Bag (From The Machine event chest 2020)",
+     "april-fools-skin-bag"
+    ]
+   ]
+  },
+  "skin:Mystery Necromancer": {
+   "ways": [
+    [
+     "April Fools Skin Bag (From The Machine event chest 2020)",
+     "april-fools-skin-bag"
+    ]
+   ]
+  },
+  "skin:Mystery Ninja": {
+   "ways": [
+    [
+     "April Fools Skin Bag (From The Machine event chest 2020)",
+     "april-fools-skin-bag"
+    ]
+   ]
+  },
+  "skin:Mystery Paladin": {
+   "ways": [
+    [
+     "April Fools Skin Bag (From The Machine event chest 2020)",
+     "april-fools-skin-bag"
+    ]
+   ]
+  },
+  "skin:Mystery Priest": {
+   "ways": [
+    [
+     "April Fools Skin Bag (From The Machine event chest 2020)",
+     "april-fools-skin-bag"
+    ]
+   ]
+  },
+  "skin:Mystery Rogue": {
+   "ways": [
+    [
+     "April Fools Skin Bag (From The Machine event chest 2020)",
+     "april-fools-skin-bag"
+    ]
+   ]
+  },
+  "skin:Mystery Samurai": {
+   "ways": [
+    [
+     "April Fools Skin Bag",
+     "april-fools-skin-bag"
+    ],
+    [
+     "Exchanging a Mystery Mystery Skin at The Tinkerer (2021)",
+     "mystery-mystery-skin"
+    ]
+   ]
+  },
+  "skin:Mystery Sorcerer": {
+   "ways": [
+    [
+     "April Fools Skin Bag (From The Machine event chest 2020)",
+     "april-fools-skin-bag"
+    ]
+   ]
+  },
+  "skin:Mystery Trickster": {
+   "ways": [
+    [
+     "April Fools Skin Bag (From The Machine event chest 2020)",
+     "april-fools-skin-bag"
+    ]
+   ]
+  },
+  "skin:Mystery Warrior": {
+   "ways": [
+    [
+     "April Fools Skin Bag (From The Machine event chest 2020)",
+     "april-fools-skin-bag"
+    ]
+   ]
+  },
+  "skin:Mystery Wizard": {
+   "ways": [
+    [
+     "April Fools Skin Bag (From The Machine event chest 2020)",
+     "april-fools-skin-bag"
+    ]
+   ]
+  },
+  "skin:Mystic - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Mystic - Content Master": {
+   "ways": [
+    [
+     "Awarded to Content Creators",
+     ""
+    ]
+   ]
+  },
+  "skin:Mystic - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Mystic - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeons Creators or Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Mystic - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Mystic - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Mystic - Supporter Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to players who reached 24,000 Supporter Points in the Unity Support Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Mystic Emeritus": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mystic of Christmas Past": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Mystical Owl": {
+   "ways": [
+    [
+     "Free in March 2018 Login Calendar",
+     ""
+    ]
+   ]
+  },
+  "skin:Nameless Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Gold Mystery Skin",
+     ""
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Necro of Christmas Yet-to-Come": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Necromancer - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Necromancer - Content Master": {
+   "ways": [
+    [
+     "Awarded to Content Creators",
+     ""
+    ]
+   ]
+  },
+  "skin:Necromancer - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Necromancer - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeons Creators or Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Necromancer - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Necromancer - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Necromancer - Supporter Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to players who reached 24,000 Supporter Points in the Unity Support Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Nerd Paladin": {
+   "ways": [
+    [
+     "Mystery halloween skin reward",
+     ""
+    ],
+    [
+     "Gold Mystery Skin",
+     ""
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Nexus no Miko": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Night Elf Queen Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Night Elf Summoner": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Night Huntress": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Nightstalker Elf Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Ninja - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Ninja - Content Master": {
+   "ways": [
+    [
+     "Awarded to Content Creators",
+     ""
+    ]
+   ]
+  },
+  "skin:Ninja - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Ninja - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeons Creators or Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Ninja - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Ninja - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Ninja - Supporter Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to players who reached 24,000 Supporter Points in the Unity Support Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Nun": {
+   "ways": [
+    [
+     "300 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Free (Feb. 2014)",
+     ""
+    ],
+    [
+     "Bronze Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Nurse Priest": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Nutcracker Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Occult Mercenary Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Octoberfest Bard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Odyssey Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Old Man Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Olive Gladiator": {
+   "ways": [
+    [
+     "Prize from the Gladiator Arena event (MotMG 2016)",
+     "the-arena"
+    ]
+   ]
+  },
+  "skin:Oni Demon Samurai": {
+   "ways": [
+    [
+     "Halloween Mystery Skin",
+     ""
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Oni Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Onna Bugeisha Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Ordinary Box Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Ordinary Magician": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Oryxmas Archer": {
+   "ways": [
+    [
+     "Oryxmas Mystery Gift",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Oryxmas Assassin": {
+   "ways": [
+    [
+     "Oryxmas Mystery Gift",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Oryxmas Bard": {
+   "ways": [
+    [
+     "Oryxmas Mystery Gift",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Oryxmas Huntress": {
+   "ways": [
+    [
+     "Oryxmas Mystery Gift",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Oryxmas Kensei": {
+   "ways": [],
+   "trades": true
+  },
+  "skin:Oryxmas Knight": {
+   "ways": [
+    [
+     "Oryxmas Mystery Gift",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Oryxmas Mystic": {
+   "ways": [
+    [
+     "Oryxmas Mystery Gift",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Oryxmas Necromancer": {
+   "ways": [
+    [
+     "Oryxmas Mystery Gift",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Oryxmas Ninja": {
+   "ways": [
+    [
+     "Oryxmas Mystery Gift",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Oryxmas Paladin": {
+   "ways": [
+    [
+     "Oryxmas Mystery Gift",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Oryxmas Priest": {
+   "ways": [
+    [
+     "Oryxmas Mystery Gift",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Oryxmas Rogue": {
+   "ways": [
+    [
+     "Oryxmas Mystery Gift",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Oryxmas Samurai": {
+   "ways": [
+    [
+     "Oryxmas Mystery Gift",
+     "oryxmas-mystery-gift"
+    ]
+   ]
+  },
+  "skin:Oryxmas Sorcerer": {
+   "ways": [
+    [
+     "Oryxmas Mystery Gift",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Oryxmas Trickster": {
+   "ways": [
+    [
+     "Oryxmas Mystery Gift",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Oryxmas Warrior": {
+   "ways": [
+    [
+     "Oryxmas Mystery Gift",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Oryxmas Wizard": {
+   "ways": [
+    [
+     "Oryxmas Mystery Gift",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Paladin - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Paladin - Content Master": {
+   "ways": [
+    [
+     "Awarded to Content Creators",
+     ""
+    ]
+   ]
+  },
+  "skin:Paladin - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to the moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Paladin - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeon Creators or Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Paladin - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Paladin - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Paladin - Supporter Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to players who reached 24,000 Supporter Points in the Unity Support Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Paladuck Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Panda Priest": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Pandora Priestess": {
+   "ways": [
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Paper Kensei": {
+   "ways": [
+    [
+     "Using the Paper Machete",
+     "paper-machete"
+    ]
+   ]
+  },
+  "skin:Parasol Maiden Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Patriot Paladin": {
+   "ways": [
+    [
+     "Independence Day US Pack",
+     ""
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Peddler Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Pegasus Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Penguin Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Penguin Warrior": {
+   "ways": [
+    [
+     "Reward for collecting April’s O, R, Y, and X during April 2018",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Pharaoh Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "MotMG 2017: Drops from Tomb of the Ancients",
+     "tomb-of-the-ancients"
+    ]
+   ]
+  },
+  "skin:Piglet Sorcerer": {
+   "ways": [
+    [
+     "Oryx the Mad God drop",
+     "oryx-the-mad-god"
+    ]
+   ]
+  },
+  "skin:Pilgrim Father": {
+   "ways": [
+    [
+     "Ocean Trench Event Chest (2016/11/25 - 2016/11/28)",
+     "ocean-trench"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Pilgrim Mother": {
+   "ways": [
+    [
+     "Ocean Trench Event Chest (2016/11/25 - 2016/11/28) Mystery Box reward",
+     "ocean-trench"
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Pirate Chief Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Plague Doctor Assassin": {
+   "ways": [
+    [
+     "Month of the Mad God Bags",
+     ""
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Plague Doctor Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Plague Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Platinum Knight": {
+   "ways": [
+    [
+     "1,500 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ],
+    [
+     "Silver Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Platinum Rogue": {
+   "ways": [
+    [
+     "1,500 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ],
+    [
+     "Silver Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Platinum Warrior": {
+   "ways": [
+    [
+     "1,500 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ],
+    [
+     "Silver Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Playful Demon Trickster": {
+   "ways": [
+    [
+     "Reward for players who completed all 8 Mad Pass Quests in the 3rd RIFTS season",
+     ""
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Playful Spirit Summoner": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Poisson d'Avril Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Poltergeist": {
+   "ways": [
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Posessed Earring Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Prankster Primate Summoner": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Presidential Paladin": {
+   "ways": [
+    [
+     "Leader of Tomorrow Pack (during the 4th of July)",
+     ""
+    ]
+   ]
+  },
+  "skin:Priest - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Priest - Content Master": {
+   "ways": [
+    [
+     "Awarded to Content Creators",
+     ""
+    ]
+   ]
+  },
+  "skin:Priest - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Priest - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeon Creators or Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Priest - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Priest - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Priest - Supporter Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to players who reached 24,000 Supporter Points in the Unity Support Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Princess Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Mad God Bag reward",
+     "mystery-bags"
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Puppet Master": {
+   "ways": [
+    [
+     "Drops from The Puppet Master and Oryx Puppet",
+     "the-puppet-master"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Queen Of Hearts Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Queen of Misrule Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Quickdraw Cowboy Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Rabbit Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Rainmaker Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Random Mad Scientist": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "r4ndomSXD Farewell Pack",
+     ""
+    ]
+   ]
+  },
+  "skin:Ranger": {
+   "ways": [
+    [
+     "500 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ],
+    [
+     "Bronze Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Raven Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Raven Grandmaster Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Rebel Commando Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Red Outlaw": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Red Prismed Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Redcoat Assassin": {
+   "ways": [
+    [
+     "Independence Day UK Pack",
+     ""
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Reptilian Hunter": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Robed Priest": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Robin Hood": {
+   "ways": [
+    [
+     "600 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Rogue - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Rogue - Content Master": {
+   "ways": [
+    [
+     "Awarded to Content Creators",
+     ""
+    ]
+   ]
+  },
+  "skin:Rogue - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Rogue - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeons Creators or Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Rogue - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Rogue - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Rogue - Supporter Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to players who reached 24,000 Supporter Points in the Unity Support Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Roguish Business Partner": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Romeo": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Rosen Blade": {
+   "ways": [
+    [
+     "MotMG 2016: Dropped from The Shatters, Ocean Trench, and Davy Jones’ Locker",
+     "the-shatters"
+    ]
+   ]
+  },
+  "skin:Royal Champion Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Royal Sorcerer": {
+   "ways": [
+    [
+     "Reward for collecting 10 Mad God Tokens during Month of the Mad God 2018",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Rudolph the Berzerk": {
+   "ways": [
+    [
+     "Collect a stack of 50 Candy Cane Tokens (Winter 2016)",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Saber Wielder Warrior": {
+   "ways": [
+    [
+     "Oryxmas Bonus Program Rank #17 reward",
+     ""
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Samurai - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Samurai - Content Master": {
+   "ways": [
+    [
+     "Awarded to Content Creators",
+     ""
+    ]
+   ]
+  },
+  "skin:Samurai - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Samurai - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeon Creators and Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Samurai - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Samurai - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Samurai - Supporter Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to players who reached 24,000 Supporter Points in the Unity Support Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Samurai Quack": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Sand Monk Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Sand Wanderer Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Drops from Sandstone Titan and Genie",
+     "sandstone-titan"
+    ]
+   ]
+  },
+  "skin:Santa": {
+   "ways": [
+    [
+     "900 Realm Gold (Dec. 2012; Level 5 required)",
+     "realm-gold"
+    ],
+    [
+     "Tinkerer reward (Dec. 2014)",
+     "the-tinkerer"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Santa Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Scalette Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Scarecrow Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Scarecrow Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Scarlett": {
+   "ways": [
+    [
+     "600 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Schankmaid Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Oktobrosia Fest Pack",
+     ""
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Scorpion Hunter Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Scrooge Priest": {
+   "ways": [
+    [
+     "Oryxmas Skin Quest reward",
+     ""
+    ]
+   ]
+  },
+  "skin:Scuba Diver Huntress": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Season Spring Huntress": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Seer Mystic": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Sensei Ninja": {
+   "ways": [
+    [
+     "Reward for collecting 10 Mad God Tokens during Month of the Mad God 2018",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Sentinel of the Void Warrior": {
+   "ways": [
+    [
+     "Final tier reward of the Antinomy: Chaos Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Serenading Bard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Valentine’s Mystery Skin",
+     "valentine-s-mystery-skin"
+    ]
+   ]
+  },
+  "skin:Shadow Land Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Shadow Mage": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Shadow Ninja": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Shadow Stalker Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Shark Hunter Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Sheep Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Sheep Priest": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Sheep Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Gold Mystery Skin",
+     ""
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Sheep Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Gold Mystery Skin",
+     ""
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Sheep Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Gold Mystery Skin",
+     ""
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Shield Maiden": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Gold Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Shielded Pal Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Shogun Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Shoveguy": {
+   "ways": [
+    [
+     "600 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ],
+    [
+     "Bronze Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Shrine Priestess": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Shroom Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Silent Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Silex Almighty Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Silver Ninja": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Silver Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Singer Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Skeleton Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Skeleton Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Skeleton Trumpeter Bard": {
+   "ways": [
+    [
+     "Rank 10 reward of the “Little Notes to Heaven” Bonus Program",
+     ""
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Skeleton Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Skier Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Skink Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Slashing Beauty Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Sleepover Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Sleepover Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Sleepover Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Sleepover Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Slime Archer": {
+   "ways": [
+    [
+     "2013 Steam Holiday Sale",
+     ""
+    ],
+    [
+     "Tinkerer reward",
+     "the-tinkerer"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Slime Assassin": {
+   "ways": [
+    [
+     "Original Tinkerer reward",
+     "the-tinkerer-prior-to-release-x17"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Slime Bard": {
+   "ways": [
+    [
+     "Shop Pack reward (2020 Recontruction campaign)",
+     ""
+    ]
+   ]
+  },
+  "skin:Slime Huntress": {
+   "ways": [
+    [
+     "Original Tinkerer reward",
+     "the-tinkerer-prior-to-release-x17"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Slime Kensei": {
+   "ways": [],
+   "trades": true
+  },
+  "skin:Slime Knight": {
+   "ways": [
+    [
+     "2013 Steam Holiday Sale",
+     ""
+    ],
+    [
+     "Original Tinkerer reward",
+     "the-tinkerer-prior-to-release-x17"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Slime Mystic": {
+   "ways": [
+    [
+     "Original Tinkerer reward",
+     "the-tinkerer-prior-to-release-x17"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Slime Necromancer": {
+   "ways": [
+    [
+     "Original Tinkerer reward",
+     "the-tinkerer-prior-to-release-x17"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Slime Ninja": {
+   "ways": [
+    [
+     "Original Tinkerer reward",
+     "the-tinkerer-prior-to-release-x17"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Slime Paladin": {
+   "ways": [
+    [
+     "Original Tinkerer reward",
+     "the-tinkerer-prior-to-release-x17"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Slime Priest": {
+   "ways": [
+    [
+     "2013 Steam Holiday Sale",
+     ""
+    ],
+    [
+     "Original Tinkerer reward",
+     "the-tinkerer-prior-to-release-x17"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Slime Rogue": {
+   "ways": [
+    [
+     "Tinkerer reward",
+     "the-tinkerer"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Slime Samurai": {
+   "ways": [
+    [
+     "Moss Bag",
+     ""
+    ]
+   ]
+  },
+  "skin:Slime Sorcerer": {
+   "ways": [
+    [
+     "Original Tinkerer reward",
+     "the-tinkerer-prior-to-release-x17"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Slime Summoner": {
+   "ways": [
+    [
+     "Tier 7 reward of the “A New Power” Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Slime Trickster": {
+   "ways": [
+    [
+     "Original Tinkerer reward",
+     "the-tinkerer-prior-to-release-x17"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Slime Warrior": {
+   "ways": [
+    [
+     "Original Tinkerer reward",
+     "the-tinkerer-prior-to-release-x17"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Slime Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Original Tinkerer reward",
+     "the-tinkerer-prior-to-release-x17"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Slurp Knight": {
+   "ways": [
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ],
+    [
+     "Gulpord the Slime God drop",
+     "gulpord-the-slime-god"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Snorkeler Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Snow Queen": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Ice Tomb Event Chest",
+     "ice-tomb"
+    ]
+   ]
+  },
+  "skin:Snowball Kid Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Snowboarder Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Snowcloaked Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Ice Tomb Event Chest 2017",
+     ""
+    ],
+    [
+     "Gold Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Snowland Priestess": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Ice Tomb Chest Event",
+     "ice-tomb"
+    ]
+   ]
+  },
+  "skin:Sorcerer - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Sorcerer - Content Master": {
+   "ways": [
+    [
+     "Awarded to Content Creators",
+     ""
+    ]
+   ]
+  },
+  "skin:Sorcerer - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Sorcerer - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeons Creators or Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Sorcerer - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Sorcerer - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Sorcerer - Supporter Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to players who reached 24,000 Supporter Points in the Unity Support Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Sorceress": {
+   "ways": [
+    [
+     "300 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Free in Player Appreciation Event",
+     ""
+    ],
+    [
+     "Bronze Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Soubrette Trickster": {
+   "ways": [
+    [
+     "Mystery halloween skin reward",
+     ""
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Space Cowboy Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alien Event Tinkerer Quest",
+     "alien-invasion-tinkerer-quests"
+    ]
+   ]
+  },
+  "skin:Space Smuggler Rogue": {
+   "ways": [
+    [
+     "Drops from Alien UFO",
+     "alien-ufo"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alien Event Tinkerer Quest",
+     "alien-invasion-tinkerer-quests"
+    ]
+   ]
+  },
+  "skin:Spellmaster Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Spooky Roommate Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Stanley the Spring Bunny": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Free in March 2017 Login Calendar",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Star Shooter Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alien Event Tinkerer Quest",
+     "alien-invasion-tinkerer-quests"
+    ]
+   ]
+  },
+  "skin:Stealth Assassin": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Stone Archer": {
+   "ways": [
+    [
+     "Month of the Mad God Bags",
+     ""
+    ]
+   ]
+  },
+  "skin:Stone Assassin": {
+   "ways": [
+    [
+     "Month of the Mad God Bags",
+     ""
+    ]
+   ]
+  },
+  "skin:Stone Huntress": {
+   "ways": [
+    [
+     "Month of the Mad God Bags",
+     ""
+    ]
+   ]
+  },
+  "skin:Stone Knight": {
+   "ways": [
+    [
+     "Month of the Mad God Bags",
+     ""
+    ]
+   ]
+  },
+  "skin:Stone Mystic": {
+   "ways": [
+    [
+     "Month of the Mad God Bags",
+     ""
+    ]
+   ]
+  },
+  "skin:Stone Necromancer": {
+   "ways": [
+    [
+     "Month of the Mad God Bags",
+     ""
+    ]
+   ]
+  },
+  "skin:Stone Ninja": {
+   "ways": [
+    [
+     "Month of the Mad God Bags",
+     ""
+    ]
+   ]
+  },
+  "skin:Stone Paladin": {
+   "ways": [
+    [
+     "Month of the Mad God Bags",
+     ""
+    ]
+   ]
+  },
+  "skin:Stone Priest": {
+   "ways": [
+    [
+     "Month of the Mad God Bags",
+     ""
+    ]
+   ]
+  },
+  "skin:Stone Rogue": {
+   "ways": [
+    [
+     "Month of the Mad God Bags",
+     ""
+    ]
+   ]
+  },
+  "skin:Stone Sorcerer": {
+   "ways": [
+    [
+     "Month of the Mad God Bags",
+     ""
+    ]
+   ]
+  },
+  "skin:Stone Summoner": {
+   "ways": [
+    [
+     "Tier 9 reward of the “A New Power” Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Stone Trickster": {
+   "ways": [
+    [
+     "Month of the Mad God Bags",
+     ""
+    ]
+   ]
+  },
+  "skin:Stone Warrior": {
+   "ways": [
+    [
+     "Month of the Mad God Bags",
+     ""
+    ]
+   ]
+  },
+  "skin:Stone Wizard": {
+   "ways": [
+    [
+     "Month of the Mad God Bags",
+     ""
+    ]
+   ]
+  },
+  "skin:Storm Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Stygian Figure Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Summer Vacation Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Summoner - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Summoner - Content Master": {
+   "ways": [
+    [
+     "Awarded to Content Creators",
+     ""
+    ]
+   ]
+  },
+  "skin:Summoner - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Summoner - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeon Creators or Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Summoner - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Summoner - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Sunflower Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Drops from Belladonna in Belladonna’s Garden",
+     "belladonna"
+    ]
+   ]
+  },
+  "skin:Sunrise Hunter": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Moon Festival Pack",
+     ""
+    ]
+   ]
+  },
+  "skin:Surprise Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Sushi Chef Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Swan Suit Huntress": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Sweet Chocolatier Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Swimsuit Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Swimsuit Huntress": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Swimsuit Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Swimsuit Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Swimsuit Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Swimsuit Summoner": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Swimsuit Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Sworded Inquisitor Paladin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Synthwave Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Synthwave Priest": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Synthwave Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Synthwave Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Synthwave Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Tattooed Yakuza Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Tavern Bard": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Teacher's Pet Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Templar Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Tennis Player Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:The 10th Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:The 11th Priest": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:The 12th Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:The Fiddler Bard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:The Flamingo Wizard": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Silver Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Thief Queen": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Thunder God Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Mystery halloween skin reward",
+     ""
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Tim the Tiny Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Time Traveler Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Timelock Mystic": {
+   "ways": [
+    [
+     "Halloween Mystery Skin",
+     ""
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Tiny Avatar": {
+   "ways": [
+    [
+     "600 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ],
+    [
+     "Bronze Mystery Skin",
+     ""
+    ],
+    [
+     "The Shatters Chest Event",
+     "the-shatters"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Toast Slice Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Torched Paleolithic Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Traditional": {
+   "ways": [
+    [
+     "600 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Traffic Cone Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Traveling Songster Bard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Treacherous Trout Bard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Trickster - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Trickster - Content Master": {
+   "ways": [
+    [
+     "Awarded to Content Creators",
+     ""
+    ]
+   ]
+  },
+  "skin:Trickster - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Trickster - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeons Creators or Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Trickster - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Trickster - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Trickster - Supporter Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to players who reached 24,000 Supporter Points in the Unity Support Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Turkey Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Turtle Knight": {
+   "ways": [
+    [
+     "Collect all four Weekly Dungeon Trinket (February 2018)",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Twilight Acolyte Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Twilight Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Twintailed Vocalist Bard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Two-Faced Gentleman": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Ukulele Girl Bard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Ultimate Vampire Ninja": {
+   "ways": [
+    [
+     "Developer-only skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Underworld Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Undine Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "MotMG 2017: Ocean Trench Event Chest",
+     "ocean-trench"
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Unicorn Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Urglemancer Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Valkyrie Paladin": {
+   "ways": [
+    [
+     "Halloween Mystery Skin",
+     ""
+    ],
+    [
+     "Legendary Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Vampire Beast Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Halloween Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Vampire Groom Assassin": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Vampire Hunter": {
+   "ways": [
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Vampire Lord": {
+   "ways": [
+    [
+     "Mystery Box reward and (2016 Tomb chest event) Drops from Lord Ruthven in Manor of the Immortals",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Vampire Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Vampire Slayer Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Vampire Slayer Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Vampiress": {
+   "ways": [
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Vengeful Yokai Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Victorian Dandy Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Village Peasant Trickster": {
+   "ways": [
+    [
+     "Reward for collecting 10 Mad God Tokens during Month of the Mad God 2018",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Virgil the Rockstar of the Abyss": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Void Demon Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Voodoo Magus Necromancer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Silver Mystery Skin",
+     ""
+    ],
+    [
+     "Rare Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Wanderer Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Wandering Gypsy Mystic": {
+   "ways": [
+    [
+     "Reward for collecting 10 Mad God Tokens during Month of the Mad God 2018",
+     "tokens"
+    ]
+   ]
+  },
+  "skin:Wandering Spellcaster Bard": {
+   "ways": [
+    [
+     "Rank 6 reward of the “Little Notes to Heaven” Bonus Program",
+     ""
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Warlock Sorcerer": {
+   "ways": [
+    [
+     "900 Realm Gold",
+     "realm-gold"
+    ]
+   ]
+  },
+  "skin:Warrior - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Warrior - Content Master": {
+   "ways": [
+    [
+     "Awarded to Content Creators",
+     ""
+    ]
+   ]
+  },
+  "skin:Warrior - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord",
+     ""
+    ]
+   ]
+  },
+  "skin:Warrior - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeon Creators or Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Warrior - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Warrior - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Warrior - Supporter Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to players who reached 24,000 Supporter Points in the Unity Support Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Wasteland Mercenary Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Water Battlemaiden Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Water Lily Archer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Web Kid Trickster": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Wererat Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Western Miguel Rogue": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Whack-a-Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:White Bag-chan Priestess": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Wicked Dragon Wizard": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Pyyr the Crimson Dragon drop",
+     ""
+    ]
+   ]
+  },
+  "skin:Wind Flower Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Epic Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Wind Samurai": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Wise Elder Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Wise Swine Knight": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Witch": {
+   "ways": [
+    [
+     "300 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Free (June 2014)",
+     ""
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Bronze Mystery Skin",
+     ""
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Witch Doctor": {
+   "ways": [
+    [
+     "300 Realm Gold",
+     "realm-gold"
+    ],
+    [
+     "Free (Feb. 2014) Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Wizard - Artist Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to Community Spriters",
+     ""
+    ]
+   ]
+  },
+  "skin:Wizard - Cyber Cop": {
+   "ways": [
+    [
+     "Awarded to moderators of the official RotMG Discord server",
+     ""
+    ]
+   ]
+  },
+  "skin:Wizard - Dungeon Mastermind": {
+   "ways": [
+    [
+     "Awarded to Dungeon Creators or Designers",
+     ""
+    ]
+   ]
+  },
+  "skin:Wizard - Future Seeker Tester": {
+   "ways": [
+    [
+     "Awarded to the active Closed Testers",
+     ""
+    ]
+   ]
+  },
+  "skin:Wizard - Magnificent Maestro": {
+   "ways": [
+    [
+     "Awarded to Soundtrack Composers",
+     ""
+    ]
+   ]
+  },
+  "skin:Wizard - Supporter Extraordinaire": {
+   "ways": [
+    [
+     "Awarded to players who reached 24,000 Supporter Points in the Unity Support Campaign",
+     ""
+    ]
+   ]
+  },
+  "skin:Wizard Supreme": {
+   "ways": [
+    [
+     "Guild Dungeon Opener Raffle (2016/12/3 - 2016/12/5)",
+     ""
+    ],
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Gold Mystery Skin",
+     ""
+    ]
+   ]
+  },
+  "skin:Wizard of Christmas Present": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Wolf Headdress Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Woodland Huntress": {
+   "ways": [
+    [
+     "Mighty Quest Chest Mountain Temple Event Chest (2017/04/28 - 2017/05/2)",
+     "mighty-quest-chest"
+    ],
+    [
+     "Gold Mystery Skin",
+     ""
+    ],
+    [
+     "Drops from Murderous Megamoth",
+     "murderous-megamoth"
+    ]
+   ]
+  },
+  "skin:Wrench Constructor Ninja": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Yin Yang Sorcerer": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Yuki Onna Mystic": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ],
+    [
+     "Silver Mystery Skin",
+     ""
+    ],
+    [
+     "Ice Tomb Event Chest 2021",
+     ""
+    ]
+   ]
+  },
+  "skin:Zombie Gal Warrior": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  },
+  "skin:Zombie Nurse": {
+   "ways": [
+    [
+     "Alchemist reward",
+     "the-alchemist"
+    ]
+   ],
+   "trades": true
+  },
+  "skin:Zoologist Summoner": {
+   "ways": [
+    [
+     "Mystery Box reward",
+     "mystery-boxes"
+    ]
+   ]
+  }
+ }
+}

@@ -45,7 +45,9 @@ for (const one of raw.enchants) {
   if (/^AWAKENED/.test(one.id)) continue;
   probe.gear.weapon.ench = [one.id, null, null, null];
   const said = t.handoverFor('weapon');
-  if (said && said.slots.length === 1 && !usable.some(u => u.name === said.slots[0])) {
+  // One of each: the four tiers of an enchantment are the same one to the calculator.
+  const bare = name => name.replace(/ (?:I{1,3}|IV)$/, '');
+  if (said && said.slots.length === 1 && !usable.some(u => bare(u.name) === bare(said.slots[0]))) {
     usable.push({ id: one.id, name: said.slots[0] });
   }
 }
@@ -71,6 +73,18 @@ whole.forEach((said, i) => {
 const everyName = whole.flatMap(said => said.slots);
 assert.equal(new Set(everyName).size, everyName.length,
   'HANDOVER-004 no enchantment is carried by two items');
+
+{
+  // The tier worn is the tier asked for: a IV and a I are not the same price.
+  const tiered = raw.enchants.filter(one => /^Attack Bonus (?:I|II|III|IV)$/.test(one.name));
+  assert.equal(tiered.length, 4, 'HANDOVER-007 the fixture has the four tiers of one enchantment');
+  for (const one of tiered) {
+    probe.gear.weapon.ench = [one.id, null, null, null];
+    t.use(probe);
+    assert.deepEqual([...t.handoverFor('weapon').slots], [one.name], 'HANDOVER-007 the tier is handed over with the name');
+  }
+  t.use(state);
+}
 
 state.gear.ability.name = null;
 const gap = t.buildHandover();

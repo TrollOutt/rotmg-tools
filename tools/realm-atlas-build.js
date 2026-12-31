@@ -1622,11 +1622,12 @@ const atlasDataSource = fs.readFileSync(path.join(root, 'web', 'atlas-data.js'),
 // How every page animates a client picture (web/sprite-animation.js), carried inside the page like the rest.
 if (!template.includes('/*SPRITE_ANIMATION*/')) throw new Error('the page has lost its place for sprite animation');
 if (!template.includes('/*CLASSPICS*/null')) throw new Error('the page has lost its place for the class pictures');
+if (!template.includes('/*INDEXART*/null')) throw new Error('the page has lost its place for the pictures and names it takes from the Index');
 const spriteAnimationSource = fs.readFileSync(path.join(root, 'web', 'sprite-animation.js'), 'utf8').replace(/<\/script/gi, '<\\/script');
 fs.writeFileSync(path.join(OUT, 'index.html'),
   template.replace('/*OUTLINE*/', () => outlineSource).replace('/*ATLAS_DATA*/', () => atlasDataSource).replace('/*ATLAS_GEOMETRY*/', () => atlasGeometrySource).replace('/*ATLAS_SPATIAL*/', () => atlasSpatialSource).replace('/*SPRITE_ANIMATION*/', () => spriteAnimationSource)
     .replace('/*ATLAS*/null', JSON.stringify(summary))
-    .replace('/*LOOTKIN*/null', JSON.stringify(lootKin())).replace('/*CLASSPICS*/null', () => JSON.stringify(classPics(summary))).replace(/\r\n/g, '\n'));
+    .replace('/*LOOTKIN*/null', JSON.stringify(lootKin())).replace('/*CLASSPICS*/null', () => JSON.stringify(classPics(summary))).replace('/*INDEXART*/null', () => JSON.stringify(indexArt(summary))).replace(/\r\n/g, '\n'));
 }
 
 /*
@@ -1647,6 +1648,85 @@ function classPics(summary) {
     out[one.type] = { x: pic.x, y: pic.y, w: pic.w, h: pic.h, size: pic.size || 100, poses: pic.poses };
   }
   return Object.keys(out).length ? out : null;
+}
+
+/*
+ * What only the Index can say, written into the page when it is built:
+ *
+ *   life    the name and the record of each wandering creature, by its client
+ *           type: the client calls it "AI Alien Soldier", a player reads "Alien
+ *           Soldier" and its page is filed under that
+ *   cast    the name, the life and the defence each encounter and Hero of Oryx
+ *           has in the Index today, where the reference the zones were read
+ *           from says something else (castNow, below)
+ *   knobs   the pictures on the map's switches, each cut out of the Index's own
+ *           sheet and carried whole: a place on that sheet would go stale the
+ *           next time the sheet is laid out, a picture does not
+ *
+ * Null without the Index beside the page; the switches then show their letter.
+ */
+function indexArt(summary) {
+  // Asked for here: --page-only writes the page before anything below it in this file has run.
+  const png = require('./png');
+  const KNOBS = { names: 'Treasure Map', rank: 'Crossbones Skull', watch: 'Eyes (emote)',
+    chat: 'Motivational Megaphone', fit: 'Compass (emote)' };
+  const at = file => path.join(root, 'web', 'assets', 'index', file);
+  if (!['index.json', 'item-art.json', 'sheet.png'].every(file => fs.existsSync(at(file)))) return null;
+  const byType = new Map();
+  const records = JSON.parse(fs.readFileSync(at('index.json'), 'utf8')).records || [];
+  for (const one of records) {
+    if (one.kind !== 'enemy' || !one.from || !one.name) continue;
+    const type = Number(one.from[1]);
+    // Two records of one creature: the one filed under its plain name.
+    if (!byType.has(type) || !one.id.includes('#')) byType.set(type, one);
+  }
+  const life = {};
+  for (const zone of summary.zones || []) for (const kind of zone.lives || []) {
+    const one = byType.get(kind.type);
+    if (one) life[kind.type] = one.id === 'enemy:' + one.name ? [one.name] : [one.name, one.id];
+  }
+  const art = JSON.parse(fs.readFileSync(at('item-art.json'), 'utf8')).art || {};
+  const sheet = png.readPng(fs.readFileSync(at('sheet.png')));
+  const knobs = {};
+  for (const [knob, name] of Object.entries(KNOBS)) {
+    if (!art[name]) continue;
+    const [x, y, w, h] = art[name];
+    const cut = Buffer.alloc(w * h * 4);
+    for (let row = 0; row < h; row++) {
+      const from = ((y + row) * sheet.width + x) * 4;
+      sheet.pixels.copy(cut, row * w * 4, from, from + w * 4);
+    }
+    knobs[knob] = 'data:image/png;base64,' + png.writePng(w, h, cut).toString('base64');
+  }
+  const combat = path.join(OUT, 'combat.json');
+  const bound = fs.existsSync(combat) ? JSON.parse(fs.readFileSync(combat, 'utf8')).landmarkBindings : null;
+  return { life, cast: castNow(summary, records, byType, bound || {}), knobs };
+}
+
+/*
+ * What the Index says today of the encounters and the Heroes of Oryx.
+ *
+ * The reference states them once and for all; the client renames one for a
+ * season - in December it shows its Cube God as the "Ice Cube God" - and gives
+ * another more life. Each is taken from the object the map stands up for it
+ * (`bound`, by client type), or from the Index's row of its name when the map
+ * has no object for it. Only what differs is kept, with the record it is, so
+ * that the panel, the map and the card it opens give one figure.
+ */
+function castNow(summary, records, byType, bound) {
+  const letters = name => String(name).toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const byId = new Map(records.map(one => [one.id, one]));
+  const rows = new Map(records.filter(one => one.kind === 'enemy' && !one.folded).map(one => [one.name, one]));
+  const cast = {};
+  for (const zone of summary.zones || []) for (const said of [...(zone.encounters || []), ...(zone.heroes || [])]) {
+    const one = byType.get(Number(bound[said.name])) || rows.get(said.name);
+    if (!one || !one.hp || !said.hp || cast[said.name]) continue;
+    const now = {}, row = one.folded && byId.get(one.folded);
+    if (letters(one.name) !== letters(said.name)) now.name = one.name;
+    if (one.hp !== said.hp || (one.def || 0) !== (said.def || 0)) Object.assign(now, { hp: one.hp, def: one.def || 0 });
+    if (Object.keys(now).length || (row && row.hp !== one.hp)) cast[said.name] = { ...now, id: one.id };
+  }
+  return cast;
 }
 
 /*

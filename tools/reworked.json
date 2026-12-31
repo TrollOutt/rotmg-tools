@@ -8,7 +8,8 @@
     }
   ],
   "pages": {
-    "enemy:Masquarerader": "enemy:The Masquarerader"
+    "enemy:Masquarerader": "enemy:The Masquarerader",
+    "enemy:Lord of the Lol 0": "enemy:Lord of the Lost Lands"
   },
   "slugs": {
     "chicken": "enemy:Oryx Chicken Minion",

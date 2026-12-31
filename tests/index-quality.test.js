@@ -399,6 +399,40 @@ assert(new Set(snakePit.filmFor).size > 1,
     'the card header star keeps its larger 32px hitbox');
 }
 
+/*
+ * A dropped request.
+ *
+ * The status effects, the events, the wiki pages and the skins are read beside
+ * the Index, once. One of them lost used to leave its family empty for the
+ * whole visit; it is asked for twice more, then again whenever the reader does.
+ */
+(async () => {
+  const marker = 'return { start, show, open, card, door, close, data, __test: { createOpenController } };';
+  const pageSource = fs.readFileSync(path.join(root, 'web', 'index-page.js'), 'utf8');
+  assert(pageSource.includes(marker), 'Index page export marker moved');
+  const waits = []; let asks = 0, drops = 0, told = 0;
+  const page = { window: {}, module: { exports: {} }, CustomEvent: class { constructor(type) { this.type = type; } },
+    document: { dispatchEvent: () => { told++; } }, setTimeout: (f, ms) => { waits.push([ms, f]); return 0; },
+    fetch: async () => { asks++; if (drops > 0) { drops--; throw new TypeError('Failed to fetch'); } return { ok: true, text: async () => '{"events":[]}' }; } };
+  require('vm').runInNewContext(pageSource.replace(marker, 'classic = () => false; showing = null; all = new Map();\n return { loadEvents, data: () => { started = true; return data(); } };')
+    .replace(/const classic = /, 'let classic = '), page);
+  const { loadEvents, data } = page.module.exports;
+  const settle = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
+
+  drops = 1; await loadEvents();
+  assert.equal(data().missing('events'), 'asking', 'the page knows what did not come');
+  assert.equal(waits.length, 1); waits.shift()[1](); await settle();
+  assert.equal(data().missing('events'), '', 'the next answer fills it'); assert.equal(asks, 2); assert.equal(told, 1, 'and the page is told');
+
+  drops = 9; await loadEvents();
+  waits.shift()[1](); await settle(); waits.shift()[1](); await settle();
+  assert.equal(waits.length, 0, 'two more tries, then it waits for the reader');
+  assert.equal(data().missing('events'), 'lost'); assert.equal(asks, 5);
+  drops = 0; await data().again('events');
+  assert.equal(data().missing('events'), '', 'asked by hand, it comes');
+  console.log('A file dropped once comes back by itself; dropped three times, it comes when asked for.');
+})().catch(error => { console.error(error); process.exitCode = 1; });
+
 const i18nSource = fs.readFileSync(path.join(root, 'web', 'i18n.js'), 'utf8');
 assert(/const LOCALES = \['en'\]/.test(i18nSource),
   'the Index must run against the English-only locale catalogue');

@@ -652,8 +652,9 @@ async function checkWhatsNewRetry() {
   try {
     const news = require(modulePath);
 
-    assert.equal(await news.init(null), false, 'first failed load remains retryable');
-    assert.equal(await news.init(null), false, 'second failed load remains retryable');
+    // The page says it could not be loaded and offers to try again, so the failure reaches it.
+    await assert.rejects(news.init(null), /offline/, 'first failed load remains retryable');
+    await assert.rejects(news.init(null), /offline/, 'second failed load remains retryable');
 
     assert.equal(
       listeners.get('click'),
@@ -737,7 +738,7 @@ assert(
     && theory.includes('const resultCalculations = TheoryEngine.createResults({')
     && theory.includes('enchantFitsItem, optimiseSteps: (...args) => optimiseSteps(...args), scoreOf, sayGoal,')
     && theory.includes('await optimiseAsync(plain, aim, null, gather);')
-    && theory.includes('await optimiseAsync(build, aim, null, gather);')
+    && theory.includes('await optimiseAsync(mine, aim, null, gather);')
     && theory.includes('await alternativesOfAsync(got, gather, aim);'),
   'PERF: Theory optimizer must yield inside scored candidate work'
 );

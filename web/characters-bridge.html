@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Characters</title>
+<!--
+  Hands the characters kept by roster.js to a training game run on this
+  machine (Dodge Hell's local trial on 127.0.0.1:5173). Each port is its own
+  origin with its own storage, so that game puts this page in a hidden frame
+  and asks; the answer goes only to a page served from this machine.
+  Read only: nothing here writes the list.
+-->
+</head>
+<body>
+<script>
+(() => {
+  const KEY = 'rotmg-tools/characters/v1';
+  const local = origin => /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(origin);
+  const read = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      const list = saved && Array.isArray(saved.characters) ? saved.characters : [];
+      return {
+        active: saved && typeof saved.active === 'string' ? saved.active : null,
+        characters: list.filter(one => one && typeof one === 'object').map(one => ({
+          id: String(one.id || ''),
+          name: String(one.name || 'Character'),
+          klass: String(one.klass || ''),
+          skin: String(one.skin || ''),
+          pet: one.pet && typeof one.pet === 'object' ? {
+            look: String(one.pet.look || ''), rarity: String(one.pet.rarity || ''),
+            abilities: (Array.isArray(one.pet.abilities) ? one.pet.abilities : [])
+              .map(a => ({ name: String((a && a.name) || ''), level: Number(a && a.level) || 1 })).filter(a => a.name)
+          } : null,
+          gear: one.gear && typeof one.gear === 'object' ? {
+            weapon: String(one.gear.weapon || ''), ability: String(one.gear.ability || ''),
+            armor: String(one.gear.armor || ''), ring: String(one.gear.ring || '')
+          } : null,
+          stats: one.stats && typeof one.stats === 'object' ? one.stats : null
+        }))
+      };
+    } catch {
+      return { active: null, characters: [] };
+    }
+  };
+  const answer = target => origin => target.postMessage({ type: 'realm-tools/characters', ...read() }, origin);
+  addEventListener('message', event => {
+    if (!local(event.origin) || !event.source || !event.data || event.data.type !== 'realm-tools/characters?') return;
+    answer(event.source)(event.origin);
+  });
+  // The list changed in another tab of Realm Tools: tell the game again.
+  addEventListener('storage', event => {
+    if (event.key !== KEY || parent === window) return;
+    const origin = document.referrer ? new URL(document.referrer).origin : '';
+    if (local(origin)) answer(parent)(origin);
+  });
+})();
+</script>
+</body>
+</html>

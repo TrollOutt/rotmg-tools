@@ -10,13 +10,17 @@
  * @property {number} [high]
  * @property {boolean} [pierce]
  * @property {boolean} [subattack]
+ * @property {number[]} [volley]
  * @property {number} [rate]
  * @property {number} [many]
+ * @property {number} [fan] degrees between its bolts, where the shot says it and not the item (a sigil)
  * @property {TheoryBurst} [burst]
- * @property {number} [reach]
+ * @property {number} [reach] tiles it flies
+ * @property {number} [ahead] tiles in front of the fighter where it starts, when not from him
  * @property {number} [fast]
  * @typedef {{shots?: TheoryShot[], rate?: number, many?: number, burst?: TheoryBurst, fan?: number}} TheoryWeapon
- * @typedef {{how: string, shots: TheoryShot[], many?: number}} TheorySubattack
+ * @typedef {{how: string, at?: number, shots: TheoryShot[]}} TheorySubattack What an enchantment sets at a place of the weapon's, or adds.
+ * @typedef {{each: number, many: number, hits: number, often: number, turn: boolean}} TheoryFired One kind of shot: what one lands for, how many leave and how many of them hit, how often a second (pauses included); `turn` when a combo fires it only at times.
  * @typedef {{att: number, dex: number}} TheoryWeaponStats
  * @typedef {{dmg: number, rate: number, life: number, fast: number}} TheoryScale
  * @typedef {(roll: number, att: number, def: number, pierce?: boolean) => number} TheoryOnShot
@@ -27,7 +31,8 @@
  * @property {number} dps
  * @property {number} [many]
  * @property {TheoryBurstCycle | null} [burst]
- * @property {number} [along]
+ * @property {number} [along] damage a second of what enchantments add beside the weapon's own shots
+ * @property {TheoryFired[]} [fires] every kind of shot, when an enchantment changes them
  * @property {number} [reach]
  * @property {number} [fast]
  */
@@ -142,7 +147,7 @@
  *   accessible: (name: string) => boolean}} TheoryItemSearchDependencies
  */
 /**
- * @typedef {TheoryStatEnchantment & {id: string, name: string,
+ * @typedef {TheoryStatEnchantment & {id: string, name: string, fits?: string, notFits?: string,
  *   heal?: {flatHP?: number, partHP?: number, flatMP?: number, partMP?: number,
  *     soak?: number}}} TheoryCharm
  * @typedef {import('./engine').Enchantment} TheoryEnchantment
@@ -151,7 +156,7 @@
  * @typedef {TheoryEnchantment[]} TheoryEnchantPool
  * @typedef {Pick<typeof import('./engine'), 'obtainablePool' | 'subtypesForItem'>} TheoryEnchantEngine
  * @typedef {{enchants: TheoryCharm[], byEnch: Record<string, TheoryCharm | undefined>,
- *   byItem: Record<string, {hand: string} | undefined>}} TheoryEnchantCatalogue
+ *   byItem: Record<string, {hand: string, labels?: string} | undefined>}} TheoryEnchantCatalogue
  * @typedef {(string | null | undefined)[]} TheoryEnchantSlots
  * @typedef {TheoryCharm & {roll: number}} TheoryEnchantChoice
  * @typedef {Object} TheoryEnchantDependencies
@@ -163,6 +168,7 @@
  * @property {() => TheoryEnchantEngine} getEngine Resolve only when loaded rules need the engine.
  * @property {() => TheoryEnchantRules | false | null | undefined} rulesFor
  * @property {Readonly<Record<string, string | undefined>>} ofHand
+ * @property {(name: string) => boolean} [canEnchant] Whether the game lets the item carry enchantments at all; every item when not given.
  */
 /**
  * @typedef {TheoryScoreState & {goals?: string[], goal?: string,
@@ -210,6 +216,7 @@
  * @property {(name: string, already: TheoryOptimiserSlots, at: number) => boolean} enchantFitsItem
  * @property {(one: TheoryCharm | undefined) => number} worth
  * @property {(state: TheoryOptimiserState, goal: TheoryScoreGoal) => number} scoreOf
+ * @property {(name: string) => boolean} [canEnchant] As in TheoryEnchantDependencies.
  */
 /**
  * @typedef {{key: string, state: TheoryOptimiserState, score: number}} TheoryProposal
@@ -285,6 +292,16 @@ var TheoryEngine = (function () {
     return !(gap !== undefined && gap !== null && gap > 0) || reach === undefined || reach >= gap;
   };
   /*
+   * The same of a shot that an enchantment may start in front of the fighter: Fractured Blade's splinters leave from
+   * three tiles ahead of him. They get that much further, and are past a target that stands nearer.
+   */
+  /** @param {TheoryShot} shot @param {TheoryScale} by @param {TheoryAim} [aim] @returns {boolean} */
+  const arrives = (shot, by, aim) => {
+    const ahead = shot.ahead || 0;
+    if (ahead && aim && typeof aim === 'object' && aim.d > 0 && aim.d + aim.radius < ahead) return false;
+    return reaches(shot.reach === undefined ? undefined : ahead + shot.reach * by.life * by.fast, aim);
+  };
+  /*
    * A volley is not a wall: its shots leave at angles, and one aimed at the middle of a target that is far off may
    * pass either side of it. Of `many` shots, those whose line is no more than the target's radius from its middle when
    * it gets there (distance times the tangent of the angle) hit; a round volley is spread over the whole circle, a
@@ -296,12 +313,36 @@ var TheoryEngine = (function () {
     if (!aim || typeof aim !== 'object' || !(aim.d > 0) || !(many > 1)) return many;
     let hit = 0;
     for (let i = 0; i < many; i++) {
-      let angle = round ? (i / many) * 2 * Math.PI : (i - (many - 1) / 2) * (fan || 12) * Math.PI / 180;
+      let angle = round ? (i / many) * 2 * Math.PI : (i - (many - 1) / 2) * (fan === undefined || fan === null ? 12 : fan) * Math.PI / 180;
       angle = Math.abs(((angle + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI);
       if (angle < Math.PI / 2 && aim.d * Math.tan(angle) <= aim.radius) hit++;
     }
     return hit;
   }
+
+  /*
+   * The weapon's own channels, once its enchantments have had their say.
+   *
+   * An enchantment that "sets" puts a sub-attack of its own in the place of
+   * the weapon's sub-attack `at`: Spellsword Mastery the Rapier's lunge, and
+   * not its slash. A weapon with a single plain shot has it at 0. A place the
+   * weapon holds empty is filled - the Aspirant's Staff keeps one for the
+   * meteor of the Magus - and the blank some put there (Bar Brawler's second)
+   * is no shot. The catalogue lists a weapon's channels in the order of their
+   * places (tests/enchant-shots.test.js holds it to that).
+   */
+  /** @param {TheoryWeapon} item @param {TheorySubattack[] | null} [extra] @returns {TheoryShot[]} */
+  function channelsOf(item, extra) {
+    const shots = item.shots || [], own = shots.filter(one => one.subattack);
+    const sets = (extra || []).filter(one => one.how === 'set');
+    if (!sets.length) return own;
+    const places = (own.length ? own : [{ ...shots[0], subattack: true, rate: item.rate, many: item.many }]).map(one => [one]);
+    for (const one of sets) places[one.at || 0] = one.shots;
+    const all = places.flat(), harmful = all.filter(harms);
+    return harmful.length ? harmful : all;
+  }
+  /** @param {TheoryShot} shot @returns {boolean} */
+  const harms = shot => !!(shot.low || shot.high);
 
   /**
    * @param {TheoryWeapon | null | undefined} item
@@ -317,19 +358,40 @@ var TheoryEngine = (function () {
     const by = scale || { dmg: 1, rate: 1, life: 1, fast: 1 };
     // Berserk, when it is up: the weapon fires that much faster.
     const haste = (fx && fx.haste) || 1;
+    // Said only of a weapon whose enchantments change what it fires; the search does not pay for it otherwise.
+    /** @type {TheoryFired[] | undefined} */
+    const fires = extra && extra.length ? [] : undefined;
+    /** @param {TheoryShot} shot @param {number} each @param {number} many @param {number} rate @param {TheoryBurstCycle | null} cycle @param {number} [hits] */
+    const note = (shot, each, many, rate, cycle, hits = many) => {
+      if (fires) fires.push({ each, many, hits, often: cycle ? cycle.shots / cycle.every : rate, turn: !!shot.volley });
+    };
     /*
-     * A sub-attack that says "set" is the shot now; the weapon's own is gone.
+     * And what "add" fires beside the weapon: a sub-attack like any other,
+     * with its own damage, at its own rate and in its own bursts. Soul
+     * Collector's ghost leaves at 45% whatever the weapon does.
      */
-    const swaps = (extra || []).filter(one => one.how === 'set');
+    const beside = () => {
+      let along = 0;
+      for (const one of extra || []) {
+        if (one.how !== 'add') continue;
+        for (const shot of one.shots) {
+          if (!harms(shot) || !arrives(shot, by, gap)) continue;
+          const each = landed((shot.low + (shot.high === undefined ? shot.low : shot.high)) / 2 * by.dmg, stats.att, def, shot.pierce, fx);
+          const rate = SHOTS_AT(stats.dex) * (shot.rate === undefined ? 1 : shot.rate) * by.rate * haste, many = shot.many || 1;
+          const cycle = burstCycle(shot.burst, rate, stats.dex);
+          along += cycle ? each * many * cycle.shots / cycle.every : each * many * rate;
+          note(shot, each, many, rate, cycle);
+        }
+      }
+      return along;
+    };
 
     /*
      * Some weapons are made from several Subattack channels rather than one
      * top-level projectile. Each channel has its own projectile, rate and
      * burst. They fire together and their damage must be added.
      */
-    const channels = !swaps.length
-      ? item.shots.filter(one => one.subattack)
-      : [];
+    const channels = channelsOf(item, extra);
 
     if (channels.length) {
       let dps = 0;
@@ -341,7 +403,7 @@ var TheoryEngine = (function () {
       let fast = 0;
 
       for (const shot of channels) {
-        if (!reaches(shot.reach === undefined ? undefined : shot.reach * by.life * by.fast, gap)) continue;
+        if (!arrives(shot, by, gap)) continue;
         const roll = (shot.low + (shot.high === undefined ? shot.low : shot.high)) / 2
           * by.dmg;
         const each = landed(roll, stats.att, def, shot.pierce, fx);
@@ -354,8 +416,9 @@ var TheoryEngine = (function () {
           * by.rate * haste;
 
         const many = shot.many || item.many || 1;
+        // An enchantment's shot has its own bursts or none; the weapon's are not its.
         const cycle = burstCycle(
-          shot.burst || item.burst,
+          shot.burst || (shot.subattack ? item.burst : undefined),
           rate,
           stats.dex
         );
@@ -367,41 +430,18 @@ var TheoryEngine = (function () {
         totalRate += rate * many;
         totalMany += many;
         totalEach += each * many;
+        note(shot, each, many, rate, cycle);
 
         if (!burst && cycle) burst = cycle;
         reach = Math.max(reach, (shot.reach || 0) * by.life * by.fast);
         fast = Math.max(fast, (shot.fast || 8) * by.fast);
       }
 
-      /*
-       * Added enchantment volleys still happen once for the weapon firing
-       * event. Use the first real channel as that trigger.
-       */
-      let along = 0;
-      for (const one of (extra || [])) {
-        if (one.how !== 'add') continue;
-        const its = one.shots[0];
-        if (!reaches(its.reach === undefined ? undefined : its.reach * by.life * by.fast, gap)) continue;
-        const mid = (its.low + (its.high === undefined ? its.low : its.high)) / 2
-          * by.dmg;
-        along += landed(mid, stats.att, def, its.pierce, fx) * (one.many || 1);
-      }
+      const along = beside();
+      dps += along;
 
-      if (along && channels.length) {
-        const first = channels[0];
-        const triggerOwnRate = first.rate === undefined
-          ? (item.rate === undefined ? 1 : item.rate)
-          : first.rate;
-
-        const triggerRate = SHOTS_AT(stats.dex)
-          * triggerOwnRate
-          * by.rate * haste;
-
-        if (burst) dps += along * burst.shots / burst.every;
-        else dps += along * triggerRate;
-      }
-
-      return {
+      /** @type {TheoryWeaponResult} */
+      const out = {
         each: totalMany ? totalEach / totalMany : 0,
         rate: totalMany ? totalRate / totalMany : 0,
         many: totalMany || 1,
@@ -411,15 +451,17 @@ var TheoryEngine = (function () {
         reach,
         fast
       };
+      if (fires) out.fires = fires;
+      return out;
     }
 
-    const shot = swaps.length ? swaps[swaps.length - 1].shots[0] : item.shots[0];
+    const shot = item.shots[0];
     const roll = (shot.low + (shot.high === undefined ? shot.low : shot.high)) / 2
       * by.dmg;
     const each = landed(roll, stats.att, def, shot.pierce, fx);
     const rate = SHOTS_AT(stats.dex) * (item.rate === undefined ? 1 : item.rate)
       * by.rate * haste;
-    const many = (swaps.length ? swaps[swaps.length - 1].many : item.many) || 1;
+    const many = item.many || 1;
     /*
      * A burst weapon does not fire steadily.
      *
@@ -433,29 +475,23 @@ var TheoryEngine = (function () {
      * these weapons with about twice what they do.
      */
     const cycle = burstCycle(item.burst, rate, stats.dex);
-    /*
-     * And one that says "add" throws its own volley alongside, at the same
-     * rate the weapon fires, with its own damage and its own count.
-     */
-    let along = 0;
-    for (const one of (extra || [])) {
-      if (one.how !== 'add') continue;
-      const its = one.shots[0];
-      if (!reaches(its.reach === undefined ? undefined : its.reach * by.life * by.fast, gap)) continue;
-      const mid = (its.low + (its.high === undefined ? its.low : its.high)) / 2 * by.dmg;
-      along += landed(mid, stats.att, def, its.pierce, fx) * (one.many || 1);
-    }
     // Out of reach of the target, the weapon's own shot does nothing.
     const near = reaches(shot.reach === undefined ? undefined : shot.reach * by.life * by.fast, gap);
-    const perShot = (near ? each * (curves ? many : fanHits(many, item.fan, false, gap)) : 0) + along;
-    const dps = cycle
+    const hits = near ? (curves ? many : fanHits(many, item.fan, false, gap)) : 0;
+    const perShot = near ? each * hits : 0;
+    if (near) note(shot, each, many, rate, cycle, hits);
+    const along = beside();
+    const dps = (cycle
       ? perShot * cycle.shots / cycle.every
-      : perShot * rate;
-    return {
+      : perShot * rate) + along;
+    /** @type {TheoryWeaponResult} */
+    const out = {
       each, rate, many, dps, burst: cycle, along,
       reach: (shot.reach || 0) * by.life * by.fast,
       fast: (shot.fast || 8) * by.fast
     };
+    if (fires) out.fires = fires;
+    return out;
   }
 
   /**
@@ -797,7 +833,8 @@ var TheoryEngine = (function () {
       const gun = using === 'spell' ? NONE
         : weaponRate(weapon, fought.now, def, scale, subOf(state), fx, gap);
       // The ability is worked out, but kept apart from the total: see the note above on what the page judges a build by.
-      const spell = abilityRate(ability, fought.now, def, fx, regen.mp.combat, cost, gun.each > 0 ? gun.dps / gun.each : 0, gap);
+      const struck = gun.fires ? gun.fires.reduce((all, one) => all + one.hits * one.often, 0) : gun.each > 0 ? gun.dps / gun.each : 0;
+      const spell = abilityRate(ability, fought.now, def, fx, regen.mp.combat, cost, struck, gap);
       const bleed = effects ? effects.bleed : 0;
       const special = specialsOf(state, fought.now, def, gun.rate, effects && effects.up, spell.every > 0 ? 1 / spell.every : 0, gap);
       // Where the damage a second comes from: each worn piece's own shots and what they set off, and all of it together.
@@ -943,11 +980,16 @@ var TheoryEngine = (function () {
 
     /** @param {TheoryGoalState} state @param {TheoryGoal[]} list @returns {TheoryGoalBest} */
     function bestAlone(state, list) {
-      const key = JSON.stringify([state.klass, state.level, state.boss, state.against,
-        state.gear, state.locked, state.exalt, getBanned() || null,
-        (state.searchOwned && state.owned) || null,
-        state.range, state.damage,
-        list.map(one => one.id)]);
+      /*
+       * Everything on the build but the one thing this is remembered for: how
+       * much of each goal is asked for. Listing the fields by hand left out
+       * whatever was added to a build after the list was written - maxed
+       * statistics, the party's effects, which shelves the search may open -
+       * and the page went on measuring against the best of another question.
+       */
+      const rest = /** @type {Record<string, unknown>} */ (Object.assign({}, state));
+      delete rest.share; delete rest.pinned; delete rest.name;
+      const key = JSON.stringify([rest, getBanned() || null, list.map(one => one.id)]);
       if (ideals.key === key) return ideals.best;
       /** @type {TheoryGoalBest} */
       const best = {};
@@ -1066,12 +1108,32 @@ var TheoryEngine = (function () {
       }
 
       /* Gear, within one hand and one slot, on its statistics and its shot. */
-      /** @param {TheoryBeatenItem} one @returns {number} */
-      const hurt = one => (one.shots && one.shots[0])
-        ? (one.shots[0].low + (one.shots[0].high === undefined
-          ? one.shots[0].low : one.shots[0].high)) / 2 : 0;
-      /** @param {TheoryBeatenItem} one @returns {number} */
-      const far = one => (one.shots && one.shots[0] && one.shots[0].reach) || 0;
+      for (const kin of shelves().values()) {
+        for (const one of kin) {
+          if (deeper(one)) continue;
+          if (kin.some(other => beatsGear(other, one))) {
+            beaten.gear.add(one.name);
+          }
+        }
+      }
+      return beaten;
+    }
+
+    /** @param {TheoryBeatenItem} one @returns {number} */
+    const hurt = one => (one.shots && one.shots[0])
+      ? (one.shots[0].low + (one.shots[0].high === undefined
+        ? one.shots[0].low : one.shots[0].high)) / 2 : 0;
+    /** @param {TheoryBeatenItem} one @returns {number} */
+    const far = one => (one.shots && one.shots[0] && one.shots[0].reach) || 0;
+    /** @param {TheoryBeatenItem} other @param {TheoryBeatenItem} one @returns {boolean} */
+    const beatsGear = (other, one) => other !== one && !deeper(other)
+      && COUNTS.every(key => stat(other, key) >= stat(one, key))
+      && hurt(other) >= hurt(one) && far(other) >= far(one)
+      && (other.mp || 0) <= (one.mp || 0)
+      && (COUNTS.some(key => stat(other, key) > stat(one, key))
+        || hurt(other) > hurt(one));
+    /** @returns {Map<string, TheoryBeatenItem[]>} */
+    function shelves() {
       /** @type {Map<string, TheoryBeatenItem[]>} */
       const shelf = new Map();
       for (const one of getData().items) {
@@ -1079,22 +1141,35 @@ var TheoryEngine = (function () {
         if (!shelf.has(key)) shelf.set(key, []);
         shelf.get(key)?.push(one);
       }
-      for (const kin of shelf.values()) {
-        for (const one of kin) {
-          if (deeper(one)) continue;
-          if (kin.some(other => other !== one && !deeper(other)
-            && COUNTS.every(key => stat(other, key) >= stat(one, key))
-            && hurt(other) >= hurt(one) && far(other) >= far(one)
-            && (other.mp || 0) <= (one.mp || 0)
-            && (COUNTS.some(key => stat(other, key) > stat(one, key))
-              || hurt(other) > hurt(one)))) {
-            beaten.gear.add(one.name);
+      return shelf;
+    }
+
+    /*
+     * And who beats it.
+     *
+     * "Beaten" is said of the whole catalogue, and a search does not always
+     * have the whole catalogue: the reader can rule an item out by name, or
+     * close the shelf it is on. An item beaten only by things that search may
+     * not use is the best there is left, and must not be dropped on the word
+     * of something that is not there. So the search can ask by whom.
+     */
+    /** @type {Map<string, string[]> | null} */
+    let beaters = null;
+    /** @param {string} name @returns {string[]} */
+    function beatersOf(name) {
+      if (!beaters) {
+        beaters = new Map();
+        for (const kin of shelves().values()) {
+          for (const one of kin) {
+            if (deeper(one)) continue;
+            const by = kin.filter(other => beatsGear(other, one)).map(other => other.name);
+            if (by.length) beaters.set(one.name, by);
           }
         }
       }
-      return beaten;
+      return beaters.get(name) || [];
     }
-    return { beatenOnes, invalidate() { beaten = null; } };
+    return { beatenOnes, beatersOf, invalidate() { beaten = null; beaters = null; } };
   }
 
   /**
@@ -1166,7 +1241,8 @@ var TheoryEngine = (function () {
    * Catalogue replacement alone did not invalidate them in the page or its harness.
    * @param {TheoryEnchantDependencies} dependencies
    */
-  function createEnchants({ getData, plainly, enchantKey, worth, numeral, getEngine, rulesFor, ofHand }) {
+  function createEnchants({ getData, plainly, enchantKey, worth, numeral, getEngine, rulesFor, ofHand,
+    canEnchant = () => true }) {
     /** @type {Map<string, TheoryCharm> | null} */
     let enchByName = null;
     /** @type {Map<string, TheoryCharm | undefined>} */
@@ -1188,6 +1264,57 @@ var TheoryEngine = (function () {
         || enchByName.get(enchantKey(name));
       charmByQuery.set(name, found);
       return found;
+    }
+
+    /*
+     * One name, several enchantments.
+     *
+     * The client files "Path of the Magus" eight times: one for each weapon
+     * type, one for armour, one for the ring, each doing something else, and
+     * says which items each goes on by their labels. Asked by name alone, the
+     * strongest of the eight answered for all of them - so a robe was given
+     * the sword's extra shots, and an Acidic Slasher its Neo twin's. The item
+     * decides: the one whose labels it carries, all of them, and none of the
+     * ones it refuses. Where the labels cannot tell two apart (or tell none),
+     * the answer is the one the name alone gave before.
+     */
+    /** @type {Map<string, TheoryCharm[]> | null} */
+    let variants = null;
+    /** @type {Map<string, TheoryCharm | null> | null} the one the labels single out, if they do */
+    let charmByItem = null;
+    /** @param {string | undefined} text @returns {string[]} */
+    const tokens = text => String(text || '').split(',').filter(Boolean);
+    /**
+     * @param {string} name @param {string | null | undefined} itemName
+     * @param {TheoryCharm | null} [held] the one of that name already on the
+     *   item: it stays when the labels do not single another out
+     * @returns {TheoryCharm | undefined}
+     */
+    function charmFor(name, itemName, held) {
+      const any = charmNamed(name);
+      const fallback = (held && any && held.name === any.name) ? held : any;
+      const item = any && itemName ? getData().byItem[itemName] : undefined;
+      if (!any || !item || !item.labels) return fallback;
+      if (!variants || !charmByItem) {
+        variants = new Map();
+        charmByItem = new Map();
+        for (const one of getData().enchants) {
+          const list = variants.get(one.name);
+          if (list) list.push(one); else variants.set(one.name, [one]);
+        }
+      }
+      const kin = variants.get(any.name);
+      if (!kin || kin.length < 2) return fallback;
+      const key = any.name + '\n' + itemName;
+      let found = charmByItem.get(key);
+      if (found === undefined) {
+        const labels = new Set(tokens(item.labels));
+        const mine = kin.filter(one => tokens(one.fits).every(label => labels.has(label))
+          && !tokens(one.notFits).some(label => labels.has(label)));
+        found = mine.length === 1 ? mine[0] : null;
+        charmByItem.set(key, found);
+      }
+      return found || fallback;
     }
 
     /*
@@ -1227,7 +1354,8 @@ var TheoryEngine = (function () {
      * @returns {TheoryEnchantPool} */
     function rollableEnchantsFor(itemName, already, at) {
       const item = getData().byItem[itemName];
-      if (!item) return [];
+      // Starter gear, the Void weapons, a few reskins: the game gives them no enchantment, so nothing may be put on them.
+      if (!item || !canEnchant(itemName)) return [];
       const held = rulesFor();
       if (held) {
         const locks = locksOn(held, already, at);
@@ -1269,7 +1397,7 @@ var TheoryEngine = (function () {
          */
         if (seen.has(mod.name)) continue;
         seen.add(mod.name);
-        const mine = charmNamed(mod.name);
+        const mine = charmFor(mod.name, itemName);
         // How likely it is to come out, kept for the slot that has nothing
         // countable left to put in it.
         out.push(Object.assign(
@@ -1285,12 +1413,13 @@ var TheoryEngine = (function () {
      * @returns {boolean} */
     function enchantFitsItem(itemName, already, at) {
       const wanted = already[at];
+      const held = wanted ? getData().byEnch[wanted] : undefined;
       return rollableEnchantsFor(itemName, already, at).some(mod => {
-        const mine = charmNamed(mod.name);
+        const mine = charmFor(mod.name, itemName, held);
         return (mine ? mine.id : 'n:' + mod.name) === wanted;
       });
     }
-    return { charmNamed, locksOn, rollableEnchantsFor, enchantsFor, enchantFitsItem };
+    return { charmNamed, charmFor, locksOn, rollableEnchantsFor, enchantsFor, enchantFitsItem };
   }
 
   /**
@@ -1299,7 +1428,7 @@ var TheoryEngine = (function () {
    */
   function createOptimiser({ getProfile, getAccess, getData, hands: HANDS,
     gatherKeep: GATHER_KEEP, byScoreThenSignature, gearSignature, prepareSearchable,
-    searchItems, searchEnchants, enchantFitsItem, worth, scoreOf }) {
+    searchItems, searchEnchants, enchantFitsItem, worth, scoreOf, canEnchant = () => true }) {
     /**
      * @param {TheoryOptimiserState} state @param {TheoryScoreGoal} goal
      * @param {TheoryOptimiserReport | null} [report]
@@ -1478,6 +1607,22 @@ var TheoryEngine = (function () {
         }
       };
       note(work, score);
+      /*
+       * An item the game does not let be enchanted waits for the second pass.
+       *
+       * The first pass compares items bare, before anything is on them. There
+       * such an item can look the best of its shelf and then keep the slot:
+       * every rival is judged against it without the four enchantments it
+       * would have carried. From the second pass on what is worn has its
+       * enchantments, so the bare item has to beat an enchanted one.
+       */
+      let waited = 0;
+      /** @param {string} name @param {number} pass */
+      const waits = (name, pass) => {
+        if (pass || work.scope === 'gear' || canEnchant(name)) return false;
+        waited++;
+        return true;
+      };
       for (let pass = 0; pass < 4; pass++) {
         let moved = false;
         for (const [hand] of HANDS) {
@@ -1485,6 +1630,7 @@ var TheoryEngine = (function () {
           const was = work.gear[hand].name;
           let best = was;
           for (const one of candidatesForHand(hand)) {
+            if (waits(one.name, pass)) continue;
             // An enchantment that no longer fits the item cannot be counted,
             // and an item that cannot carry a kept one is not a candidate.
             const kept = work.gear[hand].ench.slice();
@@ -1515,7 +1661,17 @@ var TheoryEngine = (function () {
             work.gear[hand].ench = kept;
           }
           work.gear[hand].name = best;
-          if (best !== was) moved = true;
+          if (best !== was) {
+            /*
+             * Each candidate was scored with only the enchantments it can
+             * wear; the one that won has to be left wearing exactly those.
+             * Putting the old item's enchantments back on it kept ones the
+             * new item cannot roll - counted in the answer, and shown on it.
+             */
+            work.gear[hand].ench = carried(work, hand, /** @type {string} */ (best), work.gear[hand].ench)
+              || work.gear[hand].ench;
+            moved = true;
+          }
         }
         /*
          * And whole sets, which no single swap can ever reach.
@@ -1536,7 +1692,7 @@ var TheoryEngine = (function () {
             let best = null, mark = -Infinity;
             const mine = new Set(kit.pieces);
             for (const one of candidatesForHand(hand)) {
-              if (!mine.has(one.name)) continue;
+              if (!mine.has(one.name) || waits(one.name, pass)) continue;
               if (!carried(trial, hand, one.name, trial.gear[hand].ench)) continue;
               const was = trial.gear[hand].name;
               trial.gear[hand].name = one.name;
@@ -1655,7 +1811,8 @@ var TheoryEngine = (function () {
           }
         }
         if (report) report(pass + 1, looked, score);
-        if (!moved) break;
+        // The items that waited still have to be tried, moved or not.
+        if (!moved && (pass || !waited)) break;
       }
       // The answer itself, enchanted, is the best this gear set has shown.
       note(work, score);
@@ -1692,7 +1849,8 @@ var TheoryEngine = (function () {
         out.gear[hand] = {
           name: held ? (worn.name || null)
                      : ((plain && getData().byItem[plain]) ? plain : null),
-          slots: held ? (worn.slots || 4) : 4,
+          // None is a count too: the copy in the bag may have no slot at all.
+          slots: held ? (worn.slots ?? 4) : 4,
           ench: [0, 1, 2, 3].map(at =>
             out.locked[hand + ':' + at] ? (worn.ench || [])[at] || null : null)
         };
@@ -1808,7 +1966,7 @@ var TheoryEngine = (function () {
       alternativeContext, alternativesLive, describeAlternative, goalChange, rememberAlternatives };
   }
 
-  return { SHOTS_AT, landed, burstCycle, reaches, fanHits, weaponRate, createStatistics, createSets, createNumbers, createScore, createResults, createOptimiser, createShares, createGoals, createBeaten, createItemSearch, createEnchants };
+  return { SHOTS_AT, landed, burstCycle, reaches, arrives, fanHits, weaponRate, createStatistics, createSets, createNumbers, createScore, createResults, createOptimiser, createShares, createGoals, createBeaten, createItemSearch, createEnchants };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = TheoryEngine;

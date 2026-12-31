@@ -11,9 +11,9 @@
  * Every figure is the game's own drawing (tools/build-winter-sprites.js cuts
  * them into assets/winter). Nothing here stands in the way: both canvases let
  * the pointer through, the scene sleeps off the home page and in a hidden
- * tab, a reader who asks for less motion gets the settled snow and the
- * village standing still, and the "Snow" button in the corner turns it all off
- * for this browser.
+ * tab, and the "Snow" button in the corner turns it all off for this browser.
+ * On or off, nothing between: the system's "less motion" is not read, because
+ * a remote desktop says it for people who never asked.
  *
  * To retire it, remove the two winter-scene tags and the #winterToggle button
  * from index.html, or let SEASON_END pass: the scene then never starts.
@@ -34,7 +34,6 @@
 
   const OFF_KEY = 'winter-scene-off';
   const toggle = document.getElementById('winterToggle');
-  const reduced = host.matchMedia ? host.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener() {} };
   const store = {
     /** @returns {boolean} */
     off() { try { return host.localStorage.getItem(OFF_KEY) === '1'; } catch (_) { return false; } },
@@ -68,10 +67,19 @@
   /** @param {number} v @param {number} a @param {number} b */
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  function active() {
-    return document.body.dataset.page === 'home' && !document.hidden && !store.off()
-      && !document.body.classList.contains('ring-away') && !document.body.classList.contains('globe-wide');
-  }
+  /** The map opened out over the page: the bands leave, and the scene with them. */
+  const mapOpen = () => document.body.classList.contains('ring-away') || document.body.classList.contains('globe-wide');
+  const shown = () => document.body.dataset.page === 'home' && !document.hidden && !store.off();
+  function active() { return shown() && !mapOpen(); }
+  /*
+   * When the map opens the bands slide off the window, and what was lying on
+   * them does not go with them: it comes off as powder. So the scene is not
+   * put away the instant the map is asked for - it stays for LEAVE, fading,
+   * while the snow falls off everything that is leaving.
+   */
+  const LEAVE = 2000;
+  let leavingUntil = 0;
+  const leaving = () => leavingUntil > 0 && shown() && mapOpen() && clock() < leavingUntil;
 
   /* ---- drawing one of the game's pictures ---- */
   /**
@@ -138,7 +146,7 @@
   let crumbs = [];
   // Not the title: its picture is mostly air above the letters, and snow on
   // its box would float over the word.
-  const FLAT = '.news-bell:not([hidden]), .home-card, .corner-button';
+  const FLAT = '.news-bell:not([hidden]), .home-card, .corner-button, .home-plate';
   /** Its shape, to the nearest few pixels: drifting does not change it, opening does. @param {any} r */
   const keyOf = r => [r.width, r.height].map(v => Math.round(v / 4)).join(',');
 
@@ -216,15 +224,44 @@
     for (let c = 0; c < s.depth.length; c++) {
       const d = s.depth[c];
       if (d < 1 || Number.isNaN(s.top[c])) continue;
-      for (let k = 0; k < Math.min(3, d); k++) {
+      for (let k = 0; k < Math.min(2, d); k++) {
         crumbs.push({ x: s.x0 + s.ox + c * COL + rnd(0, COL), y: s.top[c] + s.oy - rnd(0, d), vx: rnd(-25, 25) + wind * .5, vy: rnd(-40, 5), life: 1 });
       }
     }
     s.depth.fill(0);
   }
+  /** Soft mounds, never even: what a surface gathers. @param {number} n */
+  function moundsFor(n) {
+    const a = rnd(0, 6), b = rnd(0, 6), mounds = new Float32Array(n);
+    for (let c = 0; c < n; c++) mounds[c] = clamp(3 + Math.sin(c * .09 + a) * 1.6 + Math.sin(c * .31 + b) * .9 + rnd(-.4, .4), 0, MAX);
+    return mounds;
+  }
+  /*
+   * How far a surface may travel between two looks and keep its snow. The
+   * bands float all the time, a pixel or so a step, and the snow rides along;
+   * a band stepping aside for its neighbour, standing off the world as it
+   * wakes or leaving the window covers many times that, and what is on it
+   * comes off. Every band that moves sheds, not only the one that changed
+   * shape.
+   */
+  const JOLT = 5;
+  let scrolledAt = 0;
+  /** How far the page scrolls before its foot, where the village stands. */
+  let foot = 0;
+  const below = () => (foot ? Math.max(0, foot - (host.scrollY || 0)) : 0);
+  /** Where the Training Ground's card stands under the world: the village passes behind it. @type {any} */
+  let card = null;
+  let cardRound = 0;
   /** Look at what snow can rest on; cheap, run a few times a second. @param {number} now */
   function measure(now) {
+    const entry = document.body.dataset.ring === 'wheel' && !mapOpen() && document.querySelector('.training-entry');
+    const look = entry && host.getComputedStyle(entry);
+    card = look && look.visibility !== 'hidden' ? entry.getBoundingClientRect() : null;
+    if (card) cardRound = parseFloat(look.borderTopLeftRadius) || 0;
     const live = new Set();
+    // The page scrolling moves everything at once and shakes nothing.
+    const scroll = host.scrollY || 0, scrolled = scroll !== scrolledAt;
+    scrolledAt = scroll;
     /** @param {any} el @param {any} r @param {boolean} curved */
     const visit = (el, r, curved) => {
       if (r.width < 24 || r.height < 10 || r.bottom < 0 || r.top > H || r.top < 4) return;
@@ -259,21 +296,34 @@
         // The first time, it has been snowing a while already: soft mounds, never
         // even. After a shake, the same mounds gather again over a few seconds.
         if (s.seed || s.regrow) {
-          const a = rnd(0, 6), b = rnd(0, 6), mounds = new Float32Array(n);
-          for (let c = 0; c < n; c++) mounds[c] = clamp(3 + Math.sin(c * .09 + a) * 1.6 + Math.sin(c * .31 + b) * .9 + rnd(-.4, .4), 0, MAX);
+          const mounds = moundsFor(n);
           if (s.seed) s.depth.set(mounds); else { s.target = mounds; s.regrowLeft = 6; }
           s.seed = false; s.regrow = false;
         }
       }
-      if (s.top) { s.ox = r.left - s.x0; s.oy = r.top - s.y0; } else { s.x0 = r.left; s.y0 = r.top; s.ox = 0; s.oy = 0; }
+      if (s.top) {
+        const ox = r.left - s.x0, oy = r.top - s.y0;
+        if (!scrolled && Math.abs(ox - s.ox) + Math.abs(oy - s.oy) > JOLT) {
+          shake(s);
+          // And it gathers again from where it comes to rest.
+          s.target = moundsFor(s.depth.length); s.regrowLeft = 6;
+        }
+        s.ox = ox; s.oy = oy;
+      } else { s.x0 = r.left; s.y0 = r.top; s.ox = 0; s.oy = 0; }
     };
+    // In the cards arrangement the page scrolls and the village stands at its
+    // foot, not over the cards' writing: this is how far down it still is.
+    const root = document.documentElement;
+    foot = document.body.dataset.home === 'cards' ? Math.max(0, root.scrollHeight - root.clientHeight) : 0;
     const bands = faces();
+    // Only an open band lies over its neighbours; its own edge is over theirs.
+    const open = bands.filter(face => face.closest('.ring-seg.on'));
     for (const face of bands) visit(face, face.getBoundingClientRect(), true);
     for (const face of bands) {
       const s = surfaces.get(face);
       if (!s) continue;
       const was = s.hidden;
-      s.hidden = covered(s, bands.filter(other => other !== face));
+      s.hidden = covered(s, open.filter(other => other !== face));
       // Uncovered again: the bare stretch gathers snow back like the rest.
       if (was && !s.hidden && s.top && !s.target) {
         const n = s.depth.length, a = rnd(0, 6);
@@ -289,7 +339,7 @@
       if (el.classList.contains('home-card')) continue;
       visit(el, el.getBoundingClientRect(), false);
     }
-    for (const [el, s] of surfaces) if (!live.has(el)) { shake(s); surfaces.delete(el); }
+    for (const [el, s] of surfaces) if (!live.has(el)) { if (!scrolled) shake(s); surfaces.delete(el); }
   }
   /** Snow finds its level: steep steps slide, a mound spreads a little. @param {Surface} s @param {number} dt */
   function settle(s, dt) {
@@ -361,6 +411,8 @@
   /** @param {number} x */
   const bankAt = x => bank[clamp(Math.floor(x / COL), 0, bank.length - 1)] || 0;
   const BASE = () => 10 * S;
+  /** The scale of what is drawn a step smaller; never one to one, where it is a speck. */
+  const LESS = () => Math.max(2, S - 1);
 
   function buildVillage() {
     const cols = Math.ceil(W / COL) + 2;
@@ -380,7 +432,7 @@
       let x = step * (i + .5) + rnd(-step * .25, step * .25);
       if (x > pond.from - 20 && x < pond.to + 20) x = i % 2 ? pond.from - 40 - rnd(0, 30) : pond.to + 20 + rnd(0, 30);
       const small = pics[key] && pics[key].w <= 8;
-      props.push({ key, x, scale: small ? S + 1 : S - (key.startsWith('present') ? 1 : 0) });
+      props.push({ key, x, scale: small ? S + 1 : key.startsWith('present') ? LESS() : S });
     });
     props.sort((a, b) => a.x - b.x);
     // The Snowman Bard plays in the open, left of the pond.
@@ -394,9 +446,9 @@
     ];
     if (narrow) walkers.length = 3;
     skaters = [
-      { key: 'skater', x: pond.from + 20, dir: 1, speed: 55, scale: S - 1 },
+      { key: 'skater', x: pond.from + 20, dir: 1, speed: 55, scale: LESS() },
       { key: 'penguin', x: pond.to - 40, dir: -1, speed: 38, scale: S + 1 },
-      { key: 'santaPenguin', x: (pond.from + pond.to) / 2, dir: 1, speed: 30, scale: S - 1 }
+      { key: 'santaPenguin', x: (pond.from + pond.to) / 2, dir: 1, speed: 30, scale: LESS() }
     ];
     if (narrow) skaters.length = 2;
   }
@@ -418,7 +470,7 @@
   function sleighParts() {
     if (!sleigh) return null;
     const s = S, d = sleigh.dir, bob = Math.sin(t * 3.2) * 6, y = sleigh.y + bob;
-    const sleighW = widthOf('sleigh', s), deerW = widthOf('reindeer', s - 1);
+    const sleighW = widthOf('sleigh', s), deerW = widthOf('reindeer', LESS());
     const left = sleigh.x;
     // Moving right: reindeer ahead on the right. Moving left: mirrored.
     const deer1 = d > 0 ? left + sleighW + 18 : left - deerW - 18;
@@ -467,7 +519,7 @@
       if (w.santa && w.dropped !== undefined && w.dir > 0 && w.x > W * .2 && Math.random() < dt * .12 && t - w.dropped > 12) {
         w.pause = 2.6; w.dropped = t;
         presents.push({ key: Math.random() < .5 ? 'presentSmall' : 'giftBox', x: w.x + widthOf(w.key, w.scale) + 4,
-          y: H - bankAt(w.x) - 30, vy: -90, sway: 0, scale: S - 1, landed: false, age: 0 });
+          y: H - bankAt(w.x) - 30, vy: -90, sway: 0, scale: LESS(), landed: false, age: 0 });
       } else if (!w.santa && Math.random() < dt * .04) w.pause = rnd(1, 3);
       const wide = widthOf(w.key, w.scale);
       if (w.x > W + 40) { w.dir = -1; w.x = W + 40; }
@@ -494,7 +546,7 @@
             sleigh.drops.splice(sleigh.drops.indexOf(at), 1);
             const keys = ['presentSmall', 'presentMedium', 'giftBox', 'bag'];
             presents.push({ key: keys[Math.floor(rnd(0, keys.length))], x: parts.left + parts.sleighW / 2, y: parts.y,
-              vy: 0, sway: rnd(0, 6.28), scale: S - 1, landed: false, age: 0 });
+              vy: 0, sway: rnd(0, 6.28), scale: LESS(), landed: false, age: 0 });
           }
         }
       }
@@ -520,7 +572,9 @@
     for (const s of surfaces.values()) settle(s, dt);
     for (const c of crumbs) { c.life -= dt * .7; c.vy += 220 * dt; c.vx *= 1 - dt * 1.5; c.x += c.vx * dt; c.y += c.vy * dt; }
     crumbs = crumbs.filter(c => c.life > 0 && c.y < H);
-    if (crumbs.length > 600) crumbs.splice(0, crumbs.length - 600);
+    // Thinned evenly rather than from the oldest: when every band sheds at
+    // once, cutting the oldest left the powder of the last band alone.
+    while (crumbs.length > 2400) crumbs = crumbs.filter((_, i) => i % 3 !== 0);
   }
   /** @param {number} x @param {number} y @param {number} n @param {boolean} gold */
   function burst(x, y, n, gold) {
@@ -550,12 +604,12 @@
       // Reins from the sleigh's front to the leading reindeer.
       const front = d > 0 ? left + sleighW - 6 : left + 6;
       sky.strokeStyle = '#c99a4a'; sky.lineWidth = 2; sky.beginPath();
-      sky.moveTo(front, y - 10 * s / 3); sky.lineTo(d > 0 ? deer2 + 10 : deer2 + widthOf('reindeer', s - 1) - 10, y - 8 + Math.sin(t * 9) * 2);
+      sky.moveTo(front, y - 10 * s / 3); sky.lineTo(d > 0 ? deer2 + 10 : deer2 + widthOf('reindeer', LESS()) - 10, y - 8 + Math.sin(t * 9) * 2);
       sky.stroke();
       // The client draws the reindeer facing left and the sleigh and Santa
       // facing right: each is turned to face the way the sleigh flies.
       for (const [x, k] of [[deer1, 0], [deer2, 1.4]]) {
-        draw(sky, 'reindeer', x, y - 2 + Math.sin(t * 9 + k) * 3, { scale: s - 1, flip: d > 0 });
+        draw(sky, 'reindeer', x, y - 2 + Math.sin(t * 9 + k) * 3, { scale: LESS(), flip: d > 0 });
       }
       // Santa sits on the back seat, beside the sack; the sleigh's side hides his legs.
       const santaW = widthOf('santaIdle', s);
@@ -590,6 +644,7 @@
       fore.fillRect(Math.round(c.x), Math.round(c.y), 2, 2);
     }
     // The village: a pale hill behind, the pond, the bank in front.
+    fore.save(); fore.translate(0, below());
     fore.fillStyle = 'rgba(190, 206, 236, .28)';
     fore.beginPath(); fore.moveTo(0, H);
     for (let x = 0; x <= W; x += 12) fore.lineTo(x, H - bankAt(x) - 4 * S - Math.sin(x * .007 + 2) * 3 * S);
@@ -624,6 +679,14 @@
       draw(fore, key, w.x, H - bankAt(w.x + widthOf(key, w.scale) / 2) + 2 * S, { frame: still ? 0 : t * w.fps, scale: w.scale, flip: w.dir < 0 });
     }
     paintSparks(fore, sparks);
+    fore.restore();
+    // The Training Ground's card is in front of the village: a short window brings the two together, and the card is to be read.
+    if (card && card.width && fore.roundRect) {
+      fore.save();
+      fore.globalCompositeOperation = 'destination-out'; fore.fillStyle = '#000';
+      fore.beginPath(); fore.roundRect(card.left, card.top, card.width, card.height, cardRound); fore.fill();
+      fore.restore();
+    }
     for (const f of flakes) {
       if (f.depth === 0) continue;
       fore.fillStyle = f.depth === 2 ? 'rgba(250, 252, 255, .95)' : 'rgba(236, 243, 255, .85)';
@@ -639,8 +702,12 @@
     // a whole ratio, the browser enlarges the rest without smoothing (the
     // canvases are image-rendering: pixelated), as pixel art should be.
     const ratio = clamp(Math.floor(host.devicePixelRatio || 1), 1, 2);
-    W = host.innerWidth; H = host.innerHeight;
-    S = W < 700 ? 3 : 4;
+    // The room inside the scrollbar, which is what the canvases cover: sized by
+    // the window, they were squeezed by its width and the snow slid off its edges.
+    W = document.documentElement.clientWidth || host.innerWidth;
+    H = document.documentElement.clientHeight || host.innerHeight;
+    // The village is drawn small where it would stand in front of the writing: on a phone, and in a short window.
+    S = W < 700 || H < 760 ? 2 : W < 900 || H < 860 ? 3 : 4;
     for (const [c, pen] of [[back, sky], [front, fore]]) {
       c.width = Math.round(W * ratio); c.height = Math.round(H * ratio);
       pen.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -648,21 +715,19 @@
     }
     measure(clock());
     if (started) { makeFlakes(); buildVillage(); }
+    room();
+  }
+  /** How tall the village stands, told to the page: a list of cards ends above it (style.css, --village). */
+  function room() {
+    const tall = !started || !active() ? 0
+      : Math.max(...bank) + Math.max(...props.map(p => (pics[p.key] ? pics[p.key].h * p.scale : 0))) - 2 * S;
+    document.documentElement.style.setProperty('--village', Math.ceil(tall) + 'px');
   }
   const clock = () => (host.performance ? host.performance.now() : Date.now());
-  function still() {
-    // Less motion: the snow already settled, the village standing, nothing falling.
-    flakes = []; sleigh = null; crumbs = [];
-    measure(clock());
-    for (const s of surfaces.values()) s.stillAt = 0;
-    measure(clock());
-    for (const s of surfaces.values()) for (let c = 0; c < s.depth.length; c++) s.depth[c] = 3 + Math.sin(c * .35) * 1.2;
-    paintSky(); paintFront();
-  }
   let measuredAt = 0;
   /** @param {number} now */
   function tick(now) {
-    if (!active() || reduced.matches) { frame = 0; sync(); return; }
+    if (!(active() || leaving())) { frame = 0; sync(); return; }
     const dt = previous ? Math.min(.05, (now - previous) / 1000) : 0;
     previous = now;
     // Often enough to see a band open under the pointer as it happens.
@@ -670,26 +735,48 @@
     step(dt); paintSky(); paintFront();
     frame = host.requestAnimationFrame(tick);
   }
+  let wasActive = false;
   function sync() {
-    const on = active();
+    const live = active();
+    // The map has just been opened over a running scene: everything sheds its
+    // snow at once, and the scene stays to let it fall.
+    if (wasActive && !live && shown() && mapOpen() && frame) {
+      leavingUntil = clock() + LEAVE;
+      for (const s of surfaces.values()) shake(s);
+    }
+    if (live) leavingUntil = 0;
+    wasActive = live;
+    const on = live || leaving();
+    back.classList.toggle('winter-leaving', !live && on);
+    front.classList.toggle('winter-leaving', !live && on);
     back.hidden = !on; front.hidden = !on;
     if (toggle) {
       toggle.setAttribute('aria-pressed', String(!store.off()));
       toggle.hidden = document.body.dataset.page !== 'home';
     }
-    if (!on) { if (frame) host.cancelAnimationFrame(frame); frame = 0; previous = 0; return; }
+    if (!on) { room(); if (frame) host.cancelAnimationFrame(frame); frame = 0; previous = 0; return; }
     if (!started) { started = true; size(); }
-    if (reduced.matches) { if (frame) host.cancelAnimationFrame(frame); frame = 0; still(); return; }
+    room();
+    // Behind the Training Ground's glass the scene holds its last picture: a
+    // moving village blurred again every frame flickered at the bottom of the
+    // screen as the glass came up, and the fights in the layer need the time.
+    if (document.body.classList.contains('training-open')) {
+      if (frame) host.cancelAnimationFrame(frame);
+      frame = 0; previous = 0;
+      paintSky(); paintFront();
+      return;
+    }
     if (!frame) { previous = 0; frame = host.requestAnimationFrame(tick); }
   }
 
   /** @param {any} event */
   function presentAt(event) {
     if (!active() || (event.target && event.target.closest && event.target.closest('button, a, input, select, textarea, [role="dialog"]'))) return;
+    const y = event.clientY - below();
     for (const p of presents) {
       if (!p.landed) continue;
       const w = widthOf(p.key, p.scale), h = pics[p.key] ? pics[p.key].h * p.scale : 0;
-      if (event.clientX >= p.x && event.clientX <= p.x + w && event.clientY >= p.y - h && event.clientY <= p.y) {
+      if (event.clientX >= p.x && event.clientX <= p.x + w && y >= p.y - h && y <= p.y) {
         burst(p.x + w / 2, p.y - h / 2, 22, true);
         presents.splice(presents.indexOf(p), 1);
         return;
@@ -698,14 +785,21 @@
   }
 
   function start() {
-    host.addEventListener('resize', () => { if (started) size(); });
+    // Sizing a canvas empties it; behind the Training Ground no frame follows
+    // to repaint it, so the held picture is drawn again by sync().
+    host.addEventListener('resize', () => { if (started) { size(); sync(); } });
     host.addEventListener('pointermove', (/** @type {any} */ e) => { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
     host.addEventListener('pointerleave', () => { pointer.x = -1e4; });
     host.addEventListener('pointerdown', presentAt);
     host.addEventListener('scroll', () => { measuredAt = 0; }, { passive: true });
     document.addEventListener('visibilitychange', sync);
     host.addEventListener('hashchange', sync);
-    if (reduced.addEventListener) reduced.addEventListener('change', sync);
+    if (host.ResizeObserver) {
+      // A scrollbar coming or going changes the room without a resize of the window.
+      new host.ResizeObserver(() => {
+        if (started && document.documentElement.clientWidth !== W) { size(); sync(); }
+      }).observe(document.documentElement);
+    }
     new host.MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-page', 'data-home'] });
     if (toggle) {
       toggle.addEventListener('click', () => {

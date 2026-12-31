@@ -165,10 +165,8 @@ function printHelp() {
 `  --full               Disable conditional GET and download every page body\n` +
 `  --seed URL           Add a crawl seed (repeatable)\n` +
 `  --bundle DIR         Existing RealmEye bundle used as an additional seed source\n` +
-`  --from-dir DIR       Offline: read <slug>.html files saved from a real browser instead of
-` +
-`                       fetching; only those pages are archived, nothing is requested
-` +
+`  --from-dir DIR       Read <slug>.html files saved from a browser instead of fetching;\n` +
+`                       only those pages are archived, nothing is requested\n` +
 `  --no-sitemap         Do not probe sitemap.xml / robots Sitemap entries\n` +
 `  --no-robots          Do not enforce robots.txt (use only if you have permission)\n` +
 `  --verbose            Print each fetched URL\n` +

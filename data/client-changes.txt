@@ -1,4 +1,15 @@
-## provenance: {"built":"2026-12-01T20:20:45.218Z","from":{"kind":"client","build":"2969be89f1434adea0e37bd5bd7f60da","date":"2026-12-01"},"tool":"tools/read-client.js"}
+## provenance: {"built":"2026-12-15T19:42:43.578Z","from":{"kind":"client","build":"63e7fcbcd03b4c0fbbae2a3cbc3100cb","date":"2026-12-15"},"tool":"tools/read-client.js"}
+## 2026-12-15 — build 63e7fcbcd03b4c0fbbae2a3cbc3100cb
+~ ench: Endemic Adaptation [ENDEMIC_ADAPTATION]: Incompatible Labels AWAKENED,ONHITSTAT,PROCVITALITY -> AWAKENED,ONHITSTAT,PROCVITALITY,SINGLESTAT
++ item: Pirate King's Cutlass Not Gold
++ item: WWizardST0
++ item: WWizardST1
++ item: WWizardST2
++ item: WWizardST3
+
+## 2026-12-09 — build 27b86e6e72e54d6d96841cbc85f38dd0
+= nothing moved
+
 ## 2026-12-01 — build 2969be89f1434adea0e37bd5bd7f60da
 ~ pool: Fire Coral Branch Pool #4: rule ModifyEnchantmentWeight id=AWAKENED_CORAL_BOW mult=15 -> ModifyEnchantmentWeight id=CORAL_VOLLEY mult=15
 ~ item: 3RogueST0: dust greenDust -> purpleDust

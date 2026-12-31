@@ -72,7 +72,7 @@ const game = new Game(42, { ...options, classId: 'class:Paladin', swaps: {
 }, consumableId: catalog.consumables[0].id });
 assert(game.activateAbility());
 const values = new Map();
-const context = { g: game, scene: 'arena', keys: {}, cv: { focus() {} }, acc: 0, last: 0, fps: 60, countdown: 0,
+const context = { g: game, scene: 'arena', keys: {}, cv: { focus() {} }, acc: 0, last: 0, countdown: 0,
   performance: { now: () => 0 }, requestAnimationFrame() {}, setTimeout() {},
   document: { getElementById: () => ({ hidden: true, addEventListener() {} }) }, addEventListener() {},
   localStorage: { getItem: k => values.get(k) || null, setItem: (k, v) => values.set(k, v) },
@@ -81,7 +81,7 @@ vm.createContext(context);
 const ui = fs.readFileSync(path.join(root, 'web/training/ui_game.js'), 'utf8');
 vm.runInContext(ui + '\nshowOverlay=function(){};', context);
 const loop = fs.readFileSync(path.join(root, 'web/training/loop.js'), 'utf8');
-vm.runInContext(loop.slice(loop.indexOf('let fpsFrames=0'), loop.indexOf('Promise.all')), context);
+vm.runInContext(loop.slice(loop.indexOf('function loop(t)'), loop.indexOf('Promise.all')), context);
 context.setPause(true); context.loop(1000);
 assert.equal(game.frames, 0); assert.equal(game.consumableUntil, catalog.consumables[0].duration * 60);
 assert.equal(game.invuln, 0); assert.equal(game.activeUntil, 132);
