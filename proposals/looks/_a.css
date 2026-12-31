@@ -25,7 +25,7 @@ html[data-look] {
 }
 html[data-look] body {
   --s-hi: var(--c); --s-lo: var(--g77); --s-glow: 0 0 0;
-  background: var(--night) radial-gradient(90% 60% at 50% -10%, rgb(var(--glass) / .13), transparent 70%) no-repeat fixed;
+  background: radial-gradient(90% 60% at 50% -10%, rgb(var(--glass) / .13), transparent 70%) no-repeat fixed, var(--tex,) var(--night);
   color: var(--ink); font: 500 15px/1.42 var(--face); font-variant-numeric: tabular-nums;
 }
 html[data-look] body *:not(:where(code, pre, kbd, .formula)) { letter-spacing: 0 !important; }
@@ -37,7 +37,7 @@ html[data-look] .card > header h2 { font: 600 23px/1 var(--sign); color: var(--g
 html[data-look] .step-badge { display: none; }
 
 /* A pane of dark glass held by a lead line; no shadow, no round corner. */
-html[data-look] .card { background: rgb(var(--panel-rgb) / .82); border: 1px solid var(--lead); border-radius: var(--radius); box-shadow: none; backdrop-filter: none; }
+html[data-look] .card { background: var(--tex,) rgb(var(--panel-rgb) / .82); border: 1px solid var(--lead); border-radius: var(--radius); box-shadow: none; backdrop-filter: none; }
 
 /* The menu: words and pictures on the night, a gold sill under the one you are in. */
 html[data-look] .site-nav { background: var(--well) !important; border-bottom: 1px solid var(--lead) !important; box-shadow: none !important; }

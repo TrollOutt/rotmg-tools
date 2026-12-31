@@ -147,7 +147,9 @@
 
   let chosen = load();
   /* What is worn: the reader's choices, or the plain dressing under a theme. */
-  const worn = () => chosen.theme ? { ...chosen, ...PLAIN } : chosen;
+  /* An interface being tried (look-loader.js) draws its own boxes: the picture chosen is laid on them by its own script (looks/_kit.js). */
+  const tried = Boolean(document.documentElement.dataset.look);
+  const worn = () => chosen.theme ? { ...chosen, ...PLAIN } : tried ? { ...chosen, bg: 'simple', frame: 'simple' } : chosen;
   const hosts = new Set();
   const dressedRoots = new WeakSet();
   const sizes = new WeakMap();
@@ -226,7 +228,7 @@
   function paint(host, values) {
     host.classList.add('ui-host');
     // An interface being tried (look-loader.js) draws its own boxes in the reader's colour: nothing is washed over them.
-    const now = worn(), colored = now.color !== 'current' && !document.documentElement.dataset.look;
+    const now = worn(), colored = now.color !== 'current' && !tried;
     host.classList.toggle('ui-textured', now.bg !== 'simple');
     host.classList.toggle('ui-washed', now.bg === 'simple' && colored);
     host.classList.toggle('ui-ornate', now.frame === 'ornate');
@@ -414,6 +416,7 @@
     if (chosen.theme) root.dataset.uiTheme = chosen.theme; else delete root.dataset.uiTheme;
     root.dataset.uiNav = chosen.nav;
     root.dataset.uiBg = now.bg;
+    if (tried) root.dataset.lookBg = chosen.bg;
     root.dataset.uiFrame = now.frame;
     root.dataset.uiColor = now.color;
     setAll(root, values);

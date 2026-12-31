@@ -21,7 +21,7 @@ html[data-look="theory-b"] .site-nav-item[aria-current] { background: var(--on) 
 #tcBody.tc-layout { display: grid !important; gap: 0; align-items: stretch; grid-template-columns: var(--left) minmax(0, 1fr) var(--right) !important; grid-template-rows: minmax(0, 1fr) !important; grid-template-areas: "foe main side" !important; }
 #tcBody .tc-target { grid-area: foe; border-right: 1px solid var(--rule) !important; }
 #tcBody .tc-main { grid-area: main; display: flex !important; flex-direction: column; min-width: 0; min-height: 0; gap: 0; container-type: normal; }
-#tcBody .b-side { grid-area: side; min-width: 0; min-height: 0; border-left: 1px solid var(--rule); background: var(--area); }
+#tcBody .b-side { grid-area: side; min-width: 0; min-height: 0; border-left: 1px solid var(--rule); background: var(--tex,) var(--area); }
 #tcBody .tc-optimize { border-top: 1px solid var(--rule) !important; } #tcBody .step-badge { display: none !important; }
 /* The names of the areas, all on one model: small, bright, always at the head. */
 #tcBody :is(.tc-char, .tc-target, .tc-gear-card, .tc-fight, .tc-optimize) > header { display: flex !important; align-items: center; margin: 0; padding: 0; border: 0; min-height: 0; }
@@ -34,7 +34,7 @@ html[data-look="theory-b"] .site-nav-item[aria-current] { background: var(--on) 
   .is-one #tcBody :is(.tc-main, .b-side) { overflow-y: auto; scrollbar-width: thin; }
   .is-one #tcBody .tc-gear-card { flex: none; }
   .is-one #tcBody .tc-fight { flex: 1 0 var(--fight, 164px); }
-  .is-one #tcBody .b-side .tc-calc-row { position: sticky; bottom: 0; z-index: 3; background: var(--area); }
+  .is-one #tcBody .b-side .tc-calc-row { position: sticky; bottom: 0; z-index: 3; background: var(--tex,) var(--area); }
 }
 
 /* ---- the target ---- */
@@ -174,7 +174,7 @@ html[data-look="theory-b"] .site-nav-item[aria-current] { background: var(--on) 
 #tcBody .tc-next-wear { padding: 0; } #tcBody .tc-next-drops { padding: 0; }
 #tcBody .tc-alts-pick { position: relative; margin: 0; padding: 3px 7px; border: 0; border-radius: 2px; background: var(--lift); } #tcBody .tc-alts-pick:hover { background: var(--lift-2); } #tcBody .tc-alts-pick.is-on { background: var(--on); }
 #tcBody .tc-alts-pick .tc-alts-tag { position: static; display: block; transform: none; margin: 0; padding: 0; background: none; font-size: 14px; line-height: 17px; color: var(--soft); } #tcBody .tc-alts-pick.is-on .tc-alts-tag, #tcBody .tc-alts-pick.is-on .tc-alts-tag u { color: var(--on-ink); }
-#tcBody .tc-gear-foot { flex-wrap: wrap; } #tcBody .tc-next { flex: 1 1 0; } #tcBody .tc-alts { flex: 1 0 auto; margin: 0; gap: 6px; justify-content: flex-start; } #tcBody .tc-alts-cell { background: var(--page); }
+#tcBody .tc-gear-foot { flex-wrap: wrap; } #tcBody .tc-next { flex: 1 1 0; } #tcBody .tc-alts { flex: 1 0 auto; margin: 0; gap: 6px; justify-content: flex-start; } #tcBody .tc-alts-cell { background: var(--tex,) var(--page); }
 #tcBody .link-button { font-size: 15px; color: var(--soft); text-decoration: none; cursor: pointer; } #tcBody .link-button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 #tcBody .link-button::first-letter, #tcBody .tc-gear-foot > .tc-take::first-letter { text-transform: uppercase !important; }
 #tcBody .tc-gear-foot > .tc-take { background: var(--lift-2) !important; color: var(--ink) !important; border: 0; box-shadow: none; border-radius: 2px; font-size: 15px; font-weight: 600; padding: 6px 12px; white-space: nowrap; } #tcBody .tc-gear-foot > .tc-take:hover { background: var(--rule-2) !important; }
@@ -233,7 +233,7 @@ html[data-look="theory-b"] .site-nav-item[aria-current] { background: var(--on) 
 #tcBody .tc-goal:not([data-goal^="stat"]):not([data-goal^="regen"]) { color: var(--soft); }
 #tcBody .tc-goal.is-on:not([data-goal^="stat"], [data-goal^="regen"]) { background: var(--on) !important; color: var(--on-ink) !important; }
 /* A stat keeps its colour when it is asked for: the ring says it is. */
-#tcBody .tc-goal.is-on:is([data-goal^="stat"], [data-goal^="regen"]) { background: var(--page) !important; box-shadow: inset 0 0 0 2px var(--on) !important; }
+#tcBody .tc-goal.is-on:is([data-goal^="stat"], [data-goal^="regen"]) { background: var(--tex,) var(--page) !important; box-shadow: inset 0 0 0 2px var(--on) !important; }
 #tcBody #tcGoals > .tc-goal-row:last-child .tc-goal { color: var(--faint); } #tcBody #tcGoals > .tc-goal-row:last-child .tc-goal.is-on { background: var(--half) !important; color: var(--title) !important; }
 #tcBody .tc-goal-row:not(:has(.tc-goal.is-on[data-goal*="regen" i])) .tc-objective-note { display: none; }
 #tcBody .tc-objective-note { font-size: 14px !important; line-height: 1.2; color: var(--soft); margin: 2px 0 0; }
@@ -265,7 +265,7 @@ html[data-look="theory-b"] .site-nav-item[aria-current] { background: var(--on) 
 
 /* ---- the two dialogs: the picker is a drawer over the targets, so the figures and the gear stay in sight ---- */
 #tcPickerWrap { background: rgb(var(--g12) / .45); padding: 0; align-items: stretch; justify-content: flex-start; }
-#tcPickerWrap .tc-picker-box { width: min(620px, 100%); max-height: none; margin-top: var(--nav-top, 46px); background: var(--area); border-right: 1px solid var(--rule-2); }
+#tcPickerWrap .tc-picker-box { width: min(620px, 100%); max-height: none; margin-top: var(--nav-top, 46px); background: var(--tex,) var(--area); border-right: 1px solid var(--rule-2); }
 #tcPickerWrap .tc-picker-head { border-color: var(--rule); } #tcPickerWrap .tc-picker-head b { font-size: 19px; font-weight: 600; }
 #tcPickerWrap .tc-picker-head input { background: var(--lift); border-color: transparent; }
 #tcPickerWrap .tc-picker { padding: 0; }
@@ -274,7 +274,7 @@ html[data-look="theory-b"] .site-nav-item[aria-current] { background: var(--on) 
 #tcPickerWrap .tc-row-said > b { font-size: 16.5px; font-weight: 600; } #tcPickerWrap .tc-row u { font-size: 14.5px; color: var(--soft); }
 #tcPickerWrap .tc-row-gain b { font-size: 20px; } #tcPickerWrap .tc-row-gain i { font-size: 14px; }
 #tcPickerWrap .tc-picker-tools button { border-radius: 2px !important; }
-#tcWelcome { background: var(--area) !important; border: 1px solid var(--rule-2) !important; }
+#tcWelcome { background: var(--tex,) var(--area) !important; border: 1px solid var(--rule-2) !important; }
 #tcWelcome h2 { font-size: 27px; font-weight: 600; }
 #tcWelcome :is(.tc-biome-rank, .tc-dungeon-card, .tc-zone-list, input[type="search"], button) { border-radius: 2px; } #tcWelcome .tc-dungeon-card { background: var(--lift); border-color: transparent; }
 #tcWelcome .tc-biome-rank small { font-size: 14px; }
@@ -287,7 +287,7 @@ html[data-look="theory-b"] .site-nav-item[aria-current] { background: var(--on) 
 /* ---- narrower windows: the target, the character and the search take turns in the left area ---- */
 @container bench (max-width: 1340px) {
   #tcBody.tc-layout { --left: 300px; grid-template-columns: var(--left) minmax(0, 1fr) !important; grid-template-rows: auto minmax(0, 1fr) !important; grid-template-areas: "turns main" "foe main" !important; }
-  #tcBody .b-turns { grid-area: turns; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; padding: 10px var(--pad) 0; background: var(--area); border-right: 1px solid var(--rule); }
+  #tcBody .b-turns { grid-area: turns; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; padding: 10px var(--pad) 0; background: var(--tex,) var(--area); border-right: 1px solid var(--rule); }
   #tcBody .b-turns button { height: 32px; border: 0; border-radius: 2px; background: var(--lift); color: var(--soft); font-size: 16px; font-weight: 600; cursor: pointer; } #tcBody .b-turns button:hover { background: var(--lift-2); color: var(--ink); }
   #tcBody .b-turns button[aria-pressed="true"] { background: var(--on); color: var(--on-ink); }
   #tcBody .b-side { grid-area: foe; border-left: 0; border-right: 1px solid var(--rule); }

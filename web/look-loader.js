@@ -6,11 +6,11 @@
  * looks/): a stylesheet over the page's own, and a script that runs once the
  * page's are done. Without the parameter nothing here does anything.
  *
- * What the reader chose in the Style panel holds: their colour is the one the
- * proposal is drawn in (looks/_kit.js), and choosing another is kept as ever.
- * The menu's place, the theme, the background and the frame are the proposal's
- * own: the page is told the plain ones, their rows leave the panel, and the
- * reader's are left as they were.
+ * What the reader chose in the Style panel holds: the proposal is drawn in their
+ * colour and on their background (looks/_kit.js), and choosing others is kept as
+ * ever. The menu's place, the theme and the frame are the proposal's own: the
+ * page is told the plain ones, their rows leave the panel, and the reader's are
+ * left as they were.
  *
  * Which ones may be voted for, and the vote itself: look-vote.js.
  */
@@ -23,15 +23,15 @@
   host.document.documentElement.dataset.look = look;
   const own = () => { try { return JSON.parse(get.call(host.localStorage, style) || '{}') || {}; } catch (e) { return {}; } };
   store.getItem = function (/** @type {string} */ key) {
-    return key === style ? JSON.stringify({ ...own(), theme: '', nav: 'bar', bg: 'simple', frame: 'simple' }) : get.call(this, key);
+    return key === style ? JSON.stringify({ ...own(), theme: '', nav: 'bar', frame: 'simple' }) : get.call(this, key);
   };
   store.setItem = function (/** @type {string} */ key, /** @type {string} */ value) {
     if (key !== style) { set.call(this, key, value); return; }
-    const { color, custom, tint } = JSON.parse(value);
-    set.call(this, key, JSON.stringify({ ...own(), color, custom, tint }));
+    const { bg, color, custom, tint } = JSON.parse(value);
+    set.call(this, key, JSON.stringify({ ...own(), bg, color, custom, tint }));
   };
   // Written, not appended: the page waits for the sheet, and the proposal's script comes after every one of the page's.
-  host.document.write('<style>.ui-style-row:has([data-ui-nav-pick], [data-ui-theme-pick], [data-ui-look], [data-ui-bg], [data-ui-frame], [data-ui-slide="clear"]), .ui-style-reset { display: none !important; }</style>'
+  host.document.write('<style>.ui-style-row:has([data-ui-nav-pick], [data-ui-theme-pick], [data-ui-look], [data-ui-frame], [data-ui-slide="clear"]), .ui-style-reset { display: none !important; }</style>'
     + '<link rel="stylesheet" href="looks/' + look + '.css"><script src="looks/_kit.js"></' + 'script>'
     + '<script defer src="looks/' + look + '.js"></' + 'script>');
 })();

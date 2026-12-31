@@ -9,7 +9,7 @@ body[data-ring="wheel"] :is(.lk-base, .lk-square) { display: block; position: fi
 body:is(.ring-away, .globe-wide) :is(.lk-base, .lk-square) { opacity: 0; }
 
 /* The step that carries a name: dark, and the reader's colour under the mouse. The same one for the rooms, the gate and the character. */
-.lk-room :is(.ring-copy, .news-bell-words)::before, .home-plate.home-plate, body[data-ring="wheel"] .ring-core::before { background: rgb(var(--g24)); transition: background-color .12s; }
+.lk-room :is(.ring-copy, .news-bell-words)::before, .home-plate.home-plate, body[data-ring="wheel"] .ring-core::before { background: var(--tex,) rgb(var(--g24)); transition: background-color .12s; }
 :is(.lk-room :is(.t, .lk-name), .ring-core b, .home-plate .home-plate-title) { font: 400 28px/1 var(--pix) !important; color: var(--title) !important; text-shadow: none !important; text-transform: none; }
 :is(.lk-room :is(.s, .d, .news-bell-kick, .news-bell-text), .ring-core i) { font: 500 15.5px/18px var(--face) !important; color: rgb(var(--g210)) !important; text-shadow: none !important; text-transform: none; font-style: normal; }
 .lk-room .s b { font-weight: 600 !important; color: #fff !important; }
@@ -28,7 +28,7 @@ body:is(.ring-away, .globe-wide) :is(.lk-base, .lk-square) { opacity: 0; }
 
 /* ---------------- a room: all of it is the thing to press ---------------- */
 body .lk-room.lk-room.lk-room {
-  position: relative; display: block; box-sizing: border-box; min-height: 0; min-width: 0; max-width: none; margin: 0 !important; padding: 0 !important; background: rgb(var(--g24)) !important; border: 0 !important; border-radius: 0 !important; outline: 0 !important; text-align: center !important;
+  position: relative; display: block; box-sizing: border-box; min-height: 0; min-width: 0; max-width: none; margin: 0 !important; padding: 0 !important; background: var(--tex,) rgb(var(--g24)) !important; border: 0 !important; border-radius: 0 !important; outline: 0 !important; text-align: center !important;
   box-shadow: 0 0 0 calc(var(--lk-k) * 1px) rgb(var(--g12)) !important; transform: none !important; translate: none !important; animation: none !important; opacity: 1 !important; cursor: pointer; overflow: hidden; backdrop-filter: none !important;
 }
 body .lk-room.lk-room.lk-room.lk-on { box-shadow: 0 0 0 calc(var(--lk-k) * 1px) var(--coin) !important; }
@@ -52,7 +52,7 @@ body:is(.ring-away, .globe-wide) .lk-room.lk-room.lk-room { opacity: 0 !importan
 .lk-room :is(.s, .d) { white-space: normal !important; overflow: visible !important; text-wrap: balance; }
 .lk-room .s { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden !important; overflow-wrap: anywhere; }
 /* Under the mouse a board comes down over the wall and says the rest, as the page's bands do: the scene stays in sight. */
-.lk-room .d { display: none !important; position: absolute !important; left: 0; right: 0; top: 0; height: auto !important; max-height: none !important; box-sizing: border-box; padding: 6px 8px 7px !important; line-height: 17px !important; background: rgb(var(--g24)); }
+.lk-room .d { display: none !important; position: absolute !important; left: 0; right: 0; top: 0; height: auto !important; max-height: none !important; box-sizing: border-box; padding: 6px 8px 7px !important; line-height: 17px !important; background: var(--tex,) rgb(var(--g24)); }
 body[data-ring="wheel"] .lk-room.lk-on .d:not(:empty) { display: block !important; }
 
 /* What the season brought, in the crier's room. */

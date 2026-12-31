@@ -89,7 +89,8 @@ for (const key of themes) {
 
 /* ---- under a theme the dressing is the plain one, and the reader's is kept ---- */
 assert.match(script, /const PLAIN = \{ bg: 'simple', frame: 'simple', color: 'current' \}/);
-assert.match(script, /const worn = \(\) => chosen\.theme \? \{ \.\.\.chosen, \.\.\.PLAIN \} : chosen/);
+assert.match(script, /const worn = \(\) => chosen\.theme \? \{ \.\.\.chosen, \.\.\.PLAIN \} : tried \? \{ \.\.\.chosen, bg: 'simple', frame: 'simple' \} : chosen;/);
+assert.match(script, /if \(tried\) root\.dataset\.lookBg = chosen\.bg;/, 'an interface being tried is told the background, and lays it itself');
 assert.match(script, /root\.dataset\.uiTheme = chosen\.theme; else delete root\.dataset\.uiTheme/, 'the root says which theme is on');
 assert.match(script, /viewer\.dataset\.uiTheme = chosen\.theme; else delete viewer\.dataset\.uiTheme/, 'and so does the Skin Viewer\'s host');
 /* Whatever was saved, only a theme that exists is put on. */

@@ -11,9 +11,9 @@ html[data-look] #newsTop > * { pointer-events: auto; } html[data-look] #newsTop:
 html[data-look] #newsTop h1 { font-size: 30px; }
 html[data-look] #pageNews[data-at="overview"] #newsTop h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 html[data-look] #newsHead { font-size: 17px; color: var(--ink); }
-html[data-look] #newsTop .pm-upd { border: 0; border-radius: 0; background: var(--plate); clip-path: var(--step); font: 400 21px/1 var(--pix); padding: 9px 18px; color: var(--title); }
+html[data-look] #newsTop .pm-upd { border: 0; border-radius: 0; background: var(--tex,) var(--plate); clip-path: var(--step); font: 400 21px/1 var(--pix); padding: 9px 18px; color: var(--title); }
 html[data-look] #newsTop .pm-upd:hover, html[data-look] #newsTop .pm-upd[aria-expanded="true"] { background: var(--plate-2); }
-html[data-look] .pm-menu { background: var(--plate) !important; border: 0 !important; border-radius: 0 !important; box-shadow: 0 0 0 4px rgb(var(--g8)) !important; }
+html[data-look] .pm-menu { background: var(--tex,) var(--plate) !important; border: 0 !important; border-radius: 0 !important; box-shadow: 0 0 0 4px rgb(var(--g8)) !important; }
 html[data-look] .pm-menu button { border: 0; border-radius: 0; } html[data-look] .pm-menu button:hover { background: var(--plate-2); }
 html[data-look] .pm-mhead { font: 400 21px/1 var(--pix); color: var(--title); text-transform: none; }
 html[data-look] .pm-menu button.is-on { background: var(--plate-2); color: var(--coin); }
@@ -23,7 +23,7 @@ html[data-look] :is(.pm-menu, .pm-upd) em { background: none !important; color: 
 html[data-look] #pageNews { --nc-face: color-mix(in srgb, rgb(var(--c-pale)) 40%, #fff); --nc-side: rgb(var(--c)); --nc-under: rgb(var(--c-deep)); }
 /* Whatever is longer than its room is turned: the arrows on the plate of the tools, or under a column. */
 html[data-look] .is-off { display: none !important; }
-html[data-look] .nc-name .look-pages { flex: none; padding: 0 4px 0 8px; } html[data-look] .nc-name .look-pages button { height: 34px; width: 32px; font-size: 26px; } html[data-look] .nc-name > .look-pages { padding: 6px; background: var(--plate); clip-path: var(--step); }
+html[data-look] .nc-name .look-pages { flex: none; padding: 0 4px 0 8px; } html[data-look] .nc-name .look-pages button { height: 34px; width: 32px; font-size: 26px; } html[data-look] .nc-name > .look-pages { padding: 6px; background: var(--tex,) var(--plate); clip-path: var(--step); }
 html[data-look] .cr-top .look-pages { justify-content: flex-start; margin-top: 10px; }
 html[data-look] :is(.pl-story > nav, .pl-text, .figs) > .look-pages { margin-top: auto; padding-top: 8px; flex: none; }
 html[data-look] .pl-story nav .look-pages button, html[data-look] .pl-text > .look-pages button { flex: none; display: grid; width: 40px; height: 30px; padding: 0 0 3px; background: var(--plate-2); text-align: center; } html[data-look] .pl-story nav .look-pages button:hover:not(:disabled) { background: var(--rim); }
@@ -42,7 +42,7 @@ html[data-look] .pm-tabs button:hover { color: var(--coin); }
 html[data-look] .pm-tabs button.is-on { background: var(--coin); color: rgb(var(--on-c)); font-weight: 400; clip-path: var(--step); }
 html[data-look] .pm-tabs .is-on small { color: rgb(var(--on-c) / .75); }
 /* Turning pages: at the end of the line above, on a plate of its own. */
-html[data-look] .pm-nav { position: absolute; z-index: 6; right: 0; top: -45px; height: 38px; padding: 0 5px; gap: 8px; background: var(--plate); clip-path: var(--step); }
+html[data-look] .pm-nav { position: absolute; z-index: 6; right: 0; top: -45px; height: 38px; padding: 0 5px; gap: 8px; background: var(--tex,) var(--plate); clip-path: var(--step); }
 html[data-look] .pm-nav .arrow { width: 32px; height: 28px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--title); font: 600 18px/1 var(--face); }
 html[data-look] .pm-nav .arrow:hover:not(:disabled) { background: var(--coin); color: rgb(var(--on-c)); }
 html[data-look] .pm-dots { flex-wrap: nowrap; gap: 7px; }
@@ -54,7 +54,7 @@ html[data-look] .pm-card { animation: none !important; }
 html[data-look] .pm-over.pm-card, html[data-look] .pm-card:has(> .pm-over), html[data-look] .pm-card:has(.pl-story), html[data-look] .pl-story.pm-card { background: none; clip-path: none; overflow: visible; }
 html[data-look] .pm-cover { --band: clamp(180px, 26.5vh, 320px); display: grid; grid-template-columns: minmax(0, 41fr) minmax(0, 59fr); grid-template-rows: var(--band) minmax(0, 1fr); gap: 0 12px; padding: 0; align-items: stretch; }
 html[data-look] .pm-over .text { grid-column: 1; grid-row: 1 / 3; position: relative; isolation: isolate; display: block; padding: 0; overflow: visible; }
-html[data-look] .pm-over .text::before { content: ""; position: absolute; z-index: -1; inset: var(--band) 0 0; background: var(--plate); clip-path: var(--step); }
+html[data-look] .pm-over .text::before { content: ""; position: absolute; z-index: -1; inset: var(--band) 0 0; background: var(--tex,) var(--plate); clip-path: var(--step); }
 html[data-look] .pm-kick { display: none; }
 html[data-look] .pm-title { display: flex; align-items: center; box-sizing: border-box; height: var(--band); width: 140cqw; margin: 0; padding: 0 0 16px 4px; font: 400 min(14.4vh, 31cqw)/.76 var(--pix); color: var(--nc-face); text-wrap: balance; pointer-events: none;
   text-shadow: 0 5px 0 var(--nc-side), 0 10px 0 var(--nc-under), 0 15px 0 rgb(var(--g8)), 5px 0 0 rgb(var(--g8)), -5px 0 0 rgb(var(--g8)), 0 -5px 0 rgb(var(--g8)), 5px 10px 0 rgb(var(--g8)), -5px 10px 0 rgb(var(--g8)); }
@@ -85,7 +85,7 @@ html[data-look] .pm-cover:has(.rc-strip) .cr-mode { margin-top: 9px; gap: 5px; }
 html[data-look] #pageNews:has(.pm-drawer.is-docked:not([hidden])) .pm-over .pm-title { width: 100cqw; font-size: min(14.4vh, 21.5cqw); }
 
 /* The exhibition: every new thing, as large as the plate lets it be. */
-html[data-look] .pm-right { grid-column: 2; grid-row: 2; height: auto; min-height: 0; gap: 0; justify-content: flex-start; padding: 13px 20px 10px; background: var(--plate); clip-path: var(--step); }
+html[data-look] .pm-right { grid-column: 2; grid-row: 2; height: auto; min-height: 0; gap: 0; justify-content: flex-start; padding: 13px 20px 10px; background: var(--tex,) var(--plate); clip-path: var(--step); }
 html[data-look] .pm-count { margin: 0 0 6px; font-size: 16px; line-height: 1; color: var(--soft); }
 html[data-look] .pm-count b { font: 400 27px/1 var(--pix); color: var(--coin); }
 html[data-look] .pw-key { border: 0; border-radius: 0; background: rgb(var(--c) / .4); }
@@ -102,7 +102,7 @@ html[data-look] .pw-tile:hover { background: var(--rim); }
 
 /* ---- the summary: the list of chapters, and the one read, its name and its pictures standing over it ---- */
 html[data-look] .pl-story { display: grid; grid-template-columns: clamp(290px, 30%, 450px) minmax(0, 1fr); gap: 0 12px; padding-top: 10px; }
-html[data-look] .pl-story > nav { gap: 0; border: 0; padding: 8px; background: var(--plate); clip-path: var(--step); }
+html[data-look] .pl-story > nav { gap: 0; border: 0; padding: 8px; background: var(--tex,) var(--plate); clip-path: var(--step); }
 html[data-look] .pl-story nav button { flex: none; gap: 4px; padding: 8px 10px 9px; border: 0; border-radius: 0; background: none; }
 html[data-look] .pl-story nav button:hover { background: var(--plate-2); }
 html[data-look] .pl-story nav button.is-on { background: var(--coin); clip-path: var(--step); }
@@ -117,8 +117,8 @@ html[data-look] .pl-read > .st-head { grid-column: 1 / -1; align-self: center; p
 html[data-look] .pl-read h2 { margin: 0; font: 400 min(62px, 6.2vw)/.76 var(--pix); color: var(--nc-face); text-wrap: balance;
   text-shadow: 0 3px 0 var(--nc-side), 0 6px 0 var(--nc-under), 0 9px 0 rgb(var(--g8)), 3px 0 0 rgb(var(--g8)), -3px 0 0 rgb(var(--g8)), 0 -3px 0 rgb(var(--g8)), 3px 6px 0 rgb(var(--g8)), -3px 6px 0 rgb(var(--g8)); }
 html[data-look] .pl-read .pj { margin: 13px 0 0; font-size: 17px; line-height: 1.2; color: var(--ink); opacity: 1; text-shadow: 2px 0 0 rgb(var(--g8)), -2px 0 0 rgb(var(--g8)), 0 2px 0 rgb(var(--g8)), 0 -2px 0 rgb(var(--g8)); }
-html[data-look] .pl-read .pl-text { display: flex; flex-direction: column; padding: 20px 24px 14px; background: var(--plate); clip-path: var(--step); -webkit-mask-image: none; mask-image: none; }
-html[data-look] .pl-read .pl-side { align-content: start; padding: 14px; background: var(--plate); clip-path: var(--step); }
+html[data-look] .pl-read .pl-text { display: flex; flex-direction: column; padding: 20px 24px 14px; background: var(--tex,) var(--plate); clip-path: var(--step); -webkit-mask-image: none; mask-image: none; }
+html[data-look] .pl-read .pl-side { align-content: start; padding: 14px; background: var(--tex,) var(--plate); clip-path: var(--step); }
 html[data-look] .pn-tile { border: 0; border-radius: 0; background: rgb(var(--g17)); } html[data-look] .pn-tile:hover { background: var(--plate-2); } html[data-look] .pn-tile span.t { font-size: 14.5px; opacity: 1; }
 html[data-look] .pl-read :is(.st-prose, .pts p) { font-size: 17px; line-height: 1.5; opacity: 1; max-width: 72ch; }
 html[data-look] .pl-read .pts p { padding: 0; border: 0; background: none; }
@@ -142,7 +142,7 @@ html[data-look] .st-launch:hover b { background: var(--title); }
 html[data-look] .nc-name { flex: none; display: flex; align-items: center; gap: 10px 26px; height: 74px; padding: 4px 0 6px 4px; }
 html[data-look] .nc-name h2 { margin: 0; font: 400 72px/.7 var(--pix); color: var(--nc-face); text-shadow: 0 4px 0 var(--nc-side), 0 8px 0 var(--nc-under), 0 12px 0 rgb(var(--g8)), 4px 0 0 rgb(var(--g8)), -4px 0 0 rgb(var(--g8)), 0 -4px 0 rgb(var(--g8)), 4px 8px 0 rgb(var(--g8)), -4px 8px 0 rgb(var(--g8)); }
 html[data-look] .nc-name h2 b { font-weight: 400; color: var(--coin); text-shadow: 0 4px 0 var(--nc-under), 0 8px 0 var(--nc-under), 0 12px 0 rgb(var(--g8)), 4px 0 0 rgb(var(--g8)), -4px 0 0 rgb(var(--g8)), 0 -4px 0 rgb(var(--g8)), 4px 8px 0 rgb(var(--g8)), -4px 8px 0 rgb(var(--g8)); }
-html[data-look] .nc-name .pl-tools { flex-wrap: nowrap; padding: 6px; gap: 6px; background: var(--plate); clip-path: var(--step); }
+html[data-look] .nc-name .pl-tools { flex-wrap: nowrap; padding: 6px; gap: 6px; background: var(--tex,) var(--plate); clip-path: var(--step); }
 html[data-look] .nc-name .pl-tools .grow { display: none; }
 html[data-look] .pl-count { padding: 0 8px; font-size: 15px; opacity: 1; color: var(--soft); }
 html[data-look] .pn-seg { flex: none; border: 0; border-radius: 0; background: none; }
@@ -154,7 +154,7 @@ html[data-look] #newsApp input.pn-find { height: 34px; border-radius: 0; border:
 html[data-look] #newsApp input.pn-find:focus { border-color: var(--coin); }
 html[data-look] .pl-scroll, html[data-look] .pl-scroll:first-child { padding: 0 12px 10px; }
 html[data-look] .pl-table { font-size: 17px; }
-html[data-look] .pl-table thead th { background: var(--plate); color: var(--soft); text-transform: none; font: 600 16px/1 var(--face); border: 0 !important; border-radius: 0 !important; }
+html[data-look] .pl-table thead th { background: var(--tex,) var(--plate); color: var(--soft); text-transform: none; font: 600 16px/1 var(--face); border: 0 !important; border-radius: 0 !important; }
 html[data-look] .pl-table th button:hover { color: var(--coin); }
 html[data-look] .pl-table td { padding: 7px 10px; border-bottom: 2px solid rgb(var(--g17)); font-weight: 500; }
 html[data-look] .pl-table td.is-stat { font-weight: 600; }
@@ -225,7 +225,7 @@ html[data-look] .cr-table .is-on td { background: var(--rim); border: 0 !importa
 html[data-look] .wn-tip { background: var(--plate-2); border: 0; border-radius: 0; clip-path: var(--step); box-shadow: none; }
 html[data-look] .wn-tip b { font: 400 22px/1 var(--pix); color: var(--title); }
 html[data-look] .wn-tip .pn-bigstat { padding: 0; border: 0; background: none; } html[data-look] .wn-tip .pn-stage { border-radius: 0; } html[data-look] .wn-tip .d { opacity: 1; font-size: 15px; font-style: normal; color: var(--soft); }
-html[data-look] .pm-drawer { background: var(--plate); border: 0; border-radius: 0; box-shadow: none; clip-path: var(--step); }
+html[data-look] .pm-drawer { background: var(--tex,) var(--plate); border: 0; border-radius: 0; box-shadow: none; clip-path: var(--step); }
 html[data-look] .pm-drawer * { border-radius: 0 !important; text-transform: none !important; }
 html[data-look] .pm-dhead { border-bottom: 2px solid rgb(var(--g17)); }
 html[data-look] .pm-dhead b { font: 400 27px/1 var(--pix); color: var(--title); }

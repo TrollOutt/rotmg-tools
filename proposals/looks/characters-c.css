@@ -78,7 +78,7 @@ html[data-look] .c-folk { position: absolute; right: 16px; top: 18px; z-index: 1
 
 /* ---- its sheet, on a plate beside ---- */
 html[data-look] .roster-layout { position: absolute; inset: 0; display: block; pointer-events: none; }
-html[data-look] .roster-sheet:not(.class-select) { position: absolute; right: 20px; top: 20px; max-height: calc(100% - 40px); width: calc(var(--aside) - 20px); box-sizing: border-box; overflow: auto; padding: 22px 24px 18px; pointer-events: auto; background: var(--plate); display: flex; flex-direction: column; gap: 12px; container: none; scrollbar-width: thin; }
+html[data-look] .roster-sheet:not(.class-select) { position: absolute; right: 20px; top: 20px; max-height: calc(100% - 40px); width: calc(var(--aside) - 20px); box-sizing: border-box; overflow: auto; padding: 22px 24px 18px; pointer-events: auto; background: var(--tex,) var(--plate); display: flex; flex-direction: column; gap: 12px; container: none; scrollbar-width: thin; }
 html[data-look] .roster-sheet .sheet-stage { display: none; }
 html[data-look] .c-skin { color: var(--faint); }
 html[data-look] .roster-sheet:not(.is-editing) .sheet-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0; background: none; border: 0; }
@@ -161,9 +161,9 @@ html[data-look] .class-name { font: 400 25px/1 var(--pix); color: var(--title); 
 html[data-look] .class-kit { gap: 7px; margin-top: 5px; opacity: 1; }
 
 /* ---- the form: the same clearing, plates and lettering, on the plate where its sheet was ---- */
-html[data-look] .roster-sheet.is-editing { padding: 0 24px 16px; gap: 16px; background: var(--plate); }
+html[data-look] .roster-sheet.is-editing { padding: 0 24px 16px; gap: 16px; background: var(--tex,) var(--plate); }
 html[data-look] .roster-sheet.is-editing:focus { outline: none; }
-html[data-look] .is-editing .form-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; margin: 0 -24px; padding: 20px 24px 12px; border: 0; background: var(--plate); }
+html[data-look] .is-editing .form-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; margin: 0 -24px; padding: 20px 24px 12px; border: 0; background: var(--tex,) var(--plate); }
 html[data-look] .is-editing .sheet-id { flex: 1; display: block; min-width: 0; }
 html[data-look] .is-editing .sheet-kick { display: none; }
 html[data-look] .roster .roster-name { font: 400 42px/1 var(--pix); color: var(--title); height: 56px; max-width: none; padding: 0 12px 2px; }
@@ -237,7 +237,7 @@ html[data-look] #charactersRoot .roster-choice:focus-visible { border-image: var
 html[data-look] #charactersRoot :is(.act-button.roster-go, .roster-rarity.is-on, .c-steps button[aria-pressed="true"]):focus-visible::after { border-image-source: var(--frame-dark); inset: 4px; }
 
 /* ---- removed, and how to have it back ---- */
-html[data-look] .roster-undo { position: absolute; z-index: 1000; left: calc((100% - var(--aside)) / 2); top: 14px; translate: -50% 0; margin: 0; padding: 10px 16px 12px; max-width: calc(100% - var(--aside) - 240px); box-sizing: border-box; background: var(--plate); clip-path: var(--step); font: 400 22px/1.1 var(--pix); color: var(--ink); overflow-wrap: anywhere; }
+html[data-look] .roster-undo { position: absolute; z-index: 1000; left: calc((100% - var(--aside)) / 2); top: 14px; translate: -50% 0; margin: 0; padding: 10px 16px 12px; max-width: calc(100% - var(--aside) - 240px); box-sizing: border-box; background: var(--tex,) var(--plate); clip-path: var(--step); font: 400 22px/1.1 var(--pix); color: var(--ink); overflow-wrap: anywhere; }
 html[data-look] .c-picking .roster-undo { top: auto; bottom: 16px; width: max-content; max-width: calc(100% - 28px); }
 html[data-look] .roster-undo .link-button { font: inherit; color: var(--coin); background: none; border: 0; padding: 0 2px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 html[data-look] .roster-undo .link-button:hover { color: var(--title); }

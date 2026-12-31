@@ -118,7 +118,7 @@ html[data-look] :is(.ixb-tools select.is-set, .ixb-dd.is-set .ixb-dd-btn, .ixb-c
 
 /* Lines with their words, where the word is what tells one from the next. */
 .ixb-rows { gap: 4px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); margin-top: 6px; }
-.ixb-row { grid-template-columns: 44px minmax(0, 1fr) auto; min-height: 44px; padding: 0 9px 0 0; border: 0; border-radius: 0; background: var(--plate); }
+.ixb-row { grid-template-columns: 44px minmax(0, 1fr) auto; min-height: 44px; padding: 0 9px 0 0; border: 0; border-radius: 0; background: var(--tex,) var(--plate); }
 .ixb-row:hover { background: var(--plate-2); }
 .ixb-row.is-on { background: rgb(var(--c-deep) / .6); box-shadow: inset 0 0 0 2px var(--coin); }
 .ixb-cell { width: 44px; height: 44px; border-radius: 0; background: rgb(var(--g17)); }
@@ -218,7 +218,7 @@ html[data-look] .ixb-walls:has(.ixb-fig, .ixb-loot, .ixb-vars) { --h: 140px; }
 
 /* The events: a cupboard each. */
 html[data-look] .ixb-evgrid { gap: 8px; padding-top: 8px; }
-html[data-look] .ixb-evgrid .ixb-famcard { border: 0; border-radius: 0; background: var(--plate); box-shadow: 0 6px 0 rgb(0 0 0 / .45); padding: 0 12px 12px; }
+html[data-look] .ixb-evgrid .ixb-famcard { border: 0; border-radius: 0; background: var(--tex,) var(--plate); box-shadow: 0 6px 0 rgb(0 0 0 / .45); padding: 0 12px 12px; }
 html[data-look] .ixb-evgrid .ixb-t { margin: 0 -12px; padding: 0 12px; justify-content: space-between; }
 html[data-look] .ixb-evgrid .ixb-t small { font: 400 20px/1 var(--pix); color: var(--coin); }
 html[data-look] .ixb-evgrid .ixb-t b { font: 400 24px/1 var(--pix); color: rgb(var(--c-pale)); }
@@ -291,7 +291,7 @@ html[data-look] .ixb-evlines b { font: 600 14.5px var(--face); }
 }
 
 /* ---- the card: a plate of the vault, the thing on its stone ---- */
-html[data-look] .ixb-layout .ix-card.card { background: var(--plate); padding: 14px 18px 22px; }
+html[data-look] .ixb-layout .ix-card.card { background: var(--tex,) var(--plate); padding: 14px 18px 22px; }
 .ixb-bar { top: 24px; right: 30px; }
 .ixb-bar button { border: 0; border-radius: 0; background: var(--plate-2); color: var(--ink); padding: 3px 10px; }
 .ixb-bar button:hover { background: rgb(var(--g60)); }
