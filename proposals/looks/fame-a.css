@@ -3,7 +3,7 @@
  * "The Rosette": the collections as small rose windows in a row, every dungeon under
  * them. What is lit is done; the figures in gold are fame. Nothing scrolls on a computer.
  */
-html[data-look] body { background: var(--night); }
+html[data-look] body { background: var(--tex,) var(--night); }
 html[data-look] #pageFame .is-fresh > *, html[data-look] #pageFame .is-fresh { animation: none !important; }
 html[data-look] #pageFame :is(.back, .fame-legend, .fame-grid, #fameTotals, .fame-now > .fame-sign, .config) { display: none; }
 @media (min-width: 761px) {
@@ -52,7 +52,7 @@ html[data-look] .fame-next-gain small { display: none; }
 /* ---- the rosettes ---- */
 html[data-look] .r-small { --ring: 92px; flex: none; width: 100%; max-width: none; display: grid; grid-template-columns: repeat(var(--many, 13), minmax(0, 1fr)); gap: 0 2px; padding: 8px 0 6px; }
 html[data-look] .r-coll { display: grid; grid-template-rows: auto 32px auto 26px; justify-items: center; gap: 1px; background: none; border: 0; border-radius: 3px; padding: 4px 2px 3px; cursor: pointer; color: var(--ink); min-width: 0; }
-html[data-look] .r-coll:hover { background: var(--pane); }
+html[data-look] .r-coll:hover { background: var(--tex,) var(--pane); }
 html[data-look] .r-coll.is-on { background: rgb(var(--glass) / .16); }
 html[data-look] .r-mini { position: relative; width: var(--ring); height: var(--ring); }
 html[data-look] .r-mini svg { display: block; width: 100%; height: 100%; }

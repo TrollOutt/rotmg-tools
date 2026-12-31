@@ -59,7 +59,7 @@ html[data-look] { --glass: var(--c); }
 .enchant-optimizer .tc-undo { border-color: var(--lead); border-radius: 3px; }
 
 /* ---- the two windows beside the rose ---- */
-#pageEnchant .step[data-step="1"], #pageEnchant .plan-total { border: 1px solid var(--lead-2); border-radius: 50% 50% 3px 3px / 40px 40px 3px 3px; background: var(--pane); }
+#pageEnchant .step[data-step="1"], #pageEnchant .plan-total { border: 1px solid var(--lead-2); border-radius: 50% 50% 3px 3px / 40px 40px 3px 3px; background: var(--tex,) var(--pane); }
 #pageEnchant .step[data-step="1"] { grid-column: 1; grid-row: 2; padding: 26px 14px 12px; display: flex; flex-direction: column; gap: 12px; }
 #pageEnchant .step[data-step="1"] > header, #pageEnchant .item-art { display: none; }
 #pageEnchant .item-card { display: block; padding: 0; border: 0; background: none; box-shadow: none; text-align: center; }
@@ -262,9 +262,9 @@ html[data-look] .rose-heart:focus-visible { outline-offset: 3px !important; }
 #pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard .filter-chips { grid-column: 2 / -1; grid-row: 1; justify-self: end; align-self: start; padding: 1px 0; margin: 0; }
 #pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard .summary-head { grid-column: 3; grid-row: 2; align-self: start; z-index: 1; margin: 0; padding: 26px 14px 0; display: grid; justify-items: center; gap: 10px; }
 #pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard .summary-title { flex-wrap: wrap; justify-content: center; text-align: center; font-size: 15.5px; } #pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard .summary-head button { margin: 0; }
-#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard .summary-figures { grid-column: 3; grid-row: 2; margin: 0; padding: 128px 14px 14px; display: flex; flex-flow: column; justify-content: space-between; gap: 6px; border: 1px solid var(--lead-2); border-radius: 50% 50% 3px 3px / 40px 40px 3px 3px; background: var(--pane); }
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard .summary-figures { grid-column: 3; grid-row: 2; margin: 0; padding: 128px 14px 14px; display: flex; flex-flow: column; justify-content: space-between; gap: 6px; border: 1px solid var(--lead-2); border-radius: 50% 50% 3px 3px / 40px 40px 3px 3px; background: var(--tex,) var(--pane); }
 #pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard .figure { display: grid; gap: 2px; text-align: center; justify-items: center; }
-#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard .table-scroll { grid-column: 1 / -1; grid-row: 3; min-height: 0; overflow: hidden; margin: 0; border: 1px solid var(--lead-2); border-radius: 3px; background: var(--pane); padding: 0 6px; max-height: calc(30px + round(down, 100% - 30px, 29px)); }
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard .table-scroll { grid-column: 1 / -1; grid-row: 3; min-height: 0; overflow: hidden; margin: 0; border: 1px solid var(--lead-2); border-radius: 3px; background: var(--tex,) var(--pane); padding: 0 6px; max-height: calc(30px + round(down, 100% - 30px, 29px)); }
 #pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #results td:not(.empty) { height: 29px; padding-top: 1px; padding-bottom: 1px; } #pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #results thead th { padding-top: 5px; padding-bottom: 5px; }
 #pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard > .look-pages { grid-column: 1 / -1; grid-row: 3; justify-self: start; align-self: start; margin: 3px 0 0 110px; }
 /* nothing asked for yet: the rose alone, and no window for a total */
@@ -290,7 +290,7 @@ html[data-look] .rose-heart:focus-visible { outline-offset: 3px !important; }
 #pageEnchant #wallSearch { background: var(--well); border-color: var(--lead); border-radius: 3px; font-size: 15px; }
 #pageEnchant .wall-count { font-size: 14px; }
 /* the rail: weapons, abilities, armor, rings; a sprite, a name, how many */
-.wall-rail { grid-area: rail; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; padding: 10px; overflow: hidden; border: 1px solid var(--lead-2); border-radius: 3px; background: var(--pane); }
+.wall-rail { grid-area: rail; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; padding: 10px; overflow: hidden; border: 1px solid var(--lead-2); border-radius: 3px; background: var(--tex,) var(--pane); }
 .wall-rail section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px 6px; flex: 0 1 auto; min-height: 0; }
 .wall-rail h3 { grid-column: 1 / -1; margin: 0; font: 600 18px/20px var(--sign); color: var(--gold-pale); }
 .wall-rail button { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: clamp(22px, calc((100vh - 290px) / 25), 38px); padding: 0 7px 0 4px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--ink); font: 600 14.5px/1.1 var(--face); text-align: left; cursor: pointer; }
@@ -303,7 +303,7 @@ html[data-look] .rose-heart:focus-visible { outline-offset: 3px !important; }
 /* the window: lighter than the page, so that a black outline shows whatever it surrounds */
 #pageEnchant .wall-main { padding: 0; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
 #pageEnchant .wall-mine { flex: none; display: flex; gap: 8px; padding: 0; } .wall-who { flex: 0 0 84px; } #pageEnchant .wall-mine[hidden] { display: none; }
-#pageEnchant .wall-item > b { font-size: 14.5px; } #pageEnchant .wall-item.is-worn { background: var(--pane); border-color: var(--lead-2); flex: 0 1 236px; min-width: 0; height: 56px; }
+#pageEnchant .wall-item > b { font-size: 14.5px; } #pageEnchant .wall-item.is-worn { background: var(--tex,) var(--pane); border-color: var(--lead-2); flex: 0 1 236px; min-width: 0; height: 56px; }
 .wall-window { flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 8px 6px 8px 14px; border: 1px solid var(--lead-2); border-radius: 3px; background: rgb(var(--g60)); }
 .wall-window > header { display: flex; align-items: center; gap: 12px; min-height: 30px; padding: 0 8px 4px 0; }
 .wall-window > header b { font: 600 25px/1 var(--sign); color: var(--gold-pale); } .wall-window > header span { font: 600 15px/1 var(--face); color: rgb(var(--g210)); } .wall-window .look-pages { margin-left: auto; }
@@ -315,7 +315,7 @@ html[data-look] .rose-heart:focus-visible { outline-offset: 3px !important; }
 #pageEnchant .wall-list .wall-item:hover { background: rgb(var(--c) / .3); border-color: rgb(var(--c)); }
 #pageEnchant .picker-empty { grid-column: 1 / -1; }
 /* the artifacts */
-#pageEnchant .wall-shelf { border: 1px solid var(--lead-2); border-radius: 3px; background: var(--pane); padding: 10px 12px; overflow: hidden; }
+#pageEnchant .wall-shelf { border: 1px solid var(--lead-2); border-radius: 3px; background: var(--tex,) var(--pane); padding: 10px 12px; overflow: hidden; }
 #pageEnchant .wall-shelf h3 { font: 600 22px/1 var(--sign); color: var(--gold-pale); } #pageEnchant .wall-shelf p { font-size: 13.5px; margin: 3px 0 9px; }
 #pageEnchant .shelf-item { font-size: 13.5px; border-radius: 3px; } #pageEnchant .shelf-item small { font-size: 12.5px; }
 .shelf-turn { grid-area: turn; } .shelf-turn:not(:has(.look-pages:not([hidden]))) { display: none; }
@@ -324,7 +324,7 @@ html[data-look] .rose-heart:focus-visible { outline-offset: 3px !important; }
 
 /* ---------------- the picker, as one more window ---------------- */
 .picker-backdrop { background: rgb(var(--g8) / .84); }
-.picker { width: min(720px, 100%); border: 1px solid var(--gold); border-radius: 4px; background: var(--pane); box-shadow: none; outline: 1px solid var(--lead-2); outline-offset: 5px; }
+.picker { width: min(720px, 100%); border: 1px solid var(--gold); border-radius: 4px; background: var(--tex,) var(--pane); box-shadow: none; outline: 1px solid var(--lead-2); outline-offset: 5px; }
 .picker > header strong { font: 600 26px/1 var(--sign); color: var(--gold-pale); } .picker > header .header-aside { font-size: 13.5px; margin-top: 4px; }
 .picker .filter-chip { background: none; border: 1px solid var(--lead); color: var(--soft); font: 600 14px/1 var(--face); padding: 5px 9px; border-radius: 3px; }
 .picker .filter-chip[aria-pressed="true"] { background: rgb(var(--glass) / .3); border-color: rgb(var(--glass)); color: var(--gold-pale); }

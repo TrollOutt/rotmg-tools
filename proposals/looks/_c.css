@@ -19,13 +19,13 @@ html[data-look] {
   --step: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px,
     100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px));
 }
-html[data-look] body { --s-hi: var(--c); --s-lo: var(--g77); --s-glow: 0 0 0; background: var(--bg); color: var(--ink); font: 500 15px/1.4 var(--face); font-variant-numeric: tabular-nums; }
+html[data-look] body { --s-hi: var(--c); --s-lo: var(--g77); --s-glow: 0 0 0; background: var(--tex,) var(--bg); color: var(--ink); font: 500 15px/1.4 var(--face); font-variant-numeric: tabular-nums; }
 html[data-look] body *:not(:where(code, pre, kbd, .formula)) { letter-spacing: 0 !important; }
 html[data-look] :is(button, input, select, textarea) { font-family: var(--face); }
 html[data-look] .masthead h1 { font: 400 38px/1 var(--pix); color: var(--title); text-shadow: 0 3px 0 #000; }
 html[data-look] .card > header h2 { font: 400 25px/1 var(--pix); color: var(--title); }
 html[data-look] .step-badge { display: none; }
-html[data-look] :is(.card, .px) { background: var(--plate); border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; clip-path: var(--step); }
+html[data-look] :is(.card, .px) { background: var(--tex,) var(--plate); border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; clip-path: var(--step); }
 
 html[data-look] .site-nav { background: rgb(var(--g12) / .92) !important; border-bottom: 0 !important; box-shadow: none !important; }
 html[data-look] .site-nav-item { border-radius: 0 !important; border: 0 !important; background: none !important; color: var(--soft); font: 400 20px/1 var(--pix); }

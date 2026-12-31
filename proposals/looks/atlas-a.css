@@ -11,7 +11,7 @@ body:is(.ring-away, .globe-wide) .globe-shut.globe-shut {
 body:is(.ring-away, .globe-wide) .globe-box.has-atlas-panel .globe-shut.globe-shut { right: calc(var(--atlas-panel, 0px) + 36px); }
 body:is(.ring-away, .globe-wide) #atlasIndex.atlas-index:not([hidden]) {
   top: 14px !important; left: 14px !important; bottom: 14px !important; max-width: max(280px, calc(100% - var(--atlas-panel, 0px) - 160px));
-  background: rgb(var(--g17) / .96) !important; border: 1px solid var(--lead-2) !important; outline: 1px solid var(--gold); outline-offset: -6px; border-radius: 0; box-shadow: none !important; backdrop-filter: none; padding: 6px; box-sizing: border-box;
+  background: var(--tex,) rgb(var(--g17) / .96) !important; border: 1px solid var(--lead-2) !important; outline: 1px solid var(--gold); outline-offset: -6px; border-radius: 0; box-shadow: none !important; backdrop-filter: none; padding: 6px; box-sizing: border-box;
 }
 #atlasIndex .atlas-index-head { border-bottom: 1px solid var(--lead); background: none; }
 #atlasIndex .atlas-index-full { background: none; border: 0; color: var(--gold); font: 600 15px/1 var(--face); padding: 8px 6px; }
@@ -48,7 +48,7 @@ html.lk-atlas {
 .lk-atlas #findInput { font: 500 16px/1 var(--face); text-align: center; }
 .lk-atlas .find-lens { color: var(--gold); }
 .lk-atlas .find-field kbd { margin-right: 6px; }
-.lk-atlas #findList { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); margin: 0; border-radius: 0; background: rgb(var(--g17) / .98); border-color: var(--lead-2); outline: 1px solid var(--gold); outline-offset: -5px; padding: 9px; }
+.lk-atlas #findList { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); margin: 0; border-radius: 0; background: var(--tex,) rgb(var(--g17) / .98); border-color: var(--lead-2); outline: 1px solid var(--gold); outline-offset: -5px; padding: 9px; }
 .lk-atlas .find-name b { font-size: 15px; }
 .lk-atlas .find-name i { font-size: 13px; }
 
@@ -87,7 +87,7 @@ html.lk-atlas {
 /* A fight watched: one on each side of the ring, or both under the plate when there is no side. */
 .lk-atlas #watching { position: absolute; left: 0; right: 0; top: 0; margin: 0; justify-content: center; pointer-events: none; z-index: 2; }
 .lk-atlas #watching > * { pointer-events: auto; }
-.lk-atlas :is(.fighter, .fight-step) { border-radius: 0; background: rgb(var(--g17) / .94); border-color: var(--lead-2); }
+.lk-atlas :is(.fighter, .fight-step) { border-radius: 0; background: var(--tex,) rgb(var(--g17) / .94); border-color: var(--lead-2); }
 .lk-atlas .fighter { outline: 1px solid var(--lead); outline-offset: -4px; padding: 7px 11px; height: 78px; }
 .lk-atlas .fighter-name b { font: 600 18px/1.05 var(--sign); color: var(--gold-pale); }
 .lk-atlas .lk-sides #watching { top: 0; bottom: 0; }
@@ -101,7 +101,7 @@ html.lk-atlas {
 .lk-atlas body.watching #zone { display: none; }
 
 /* ---------------- a place, a leaf held in lead ---------------- */
-.lk-atlas #panel { top: 14px; right: 14px; bottom: 14px; background: rgb(var(--g17) / .96); border: 1px solid var(--lead-2) !important; backdrop-filter: none; font: 500 14px/1.35 var(--face); transform: translateX(calc(100% + 20px)); }
+.lk-atlas #panel { top: 14px; right: 14px; bottom: 14px; background: var(--tex,) rgb(var(--g17) / .96); border: 1px solid var(--lead-2) !important; backdrop-filter: none; font: 500 14px/1.35 var(--face); transform: translateX(calc(100% + 20px)); }
 .lk-atlas #panel.is-open { transform: none; }
 .lk-atlas #panel::before { content: ''; position: absolute; inset: 5px; background: none; mix-blend-mode: normal; border: 1px solid var(--gold); pointer-events: none; z-index: 1;
   /* the line stops short of each corner, where a lead lozenge holds it */

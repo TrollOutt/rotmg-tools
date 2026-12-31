@@ -1,7 +1,7 @@
 @import url(_c.css);
 /* "The HUD": the first part dresses the page round the map, the second (html.lk-atlas) the map's own frame. */
 body:is(.ring-away, .globe-wide) .globe-shut.globe-shut { top: 12px; right: 12px; width: 48px; height: 48px; border-radius: 0; border: 0 !important; background: var(--rim) !important; color: var(--ink); font-size: 20px; clip-path: var(--step); box-shadow: none !important; isolation: isolate; }
-body:is(.ring-away, .globe-wide) .globe-shut::before { content: ''; position: absolute; inset: 4px; background: var(--plate); clip-path: var(--step); z-index: -1; }
+body:is(.ring-away, .globe-wide) .globe-shut::before { content: ''; position: absolute; inset: 4px; background: var(--tex,) var(--plate); clip-path: var(--step); z-index: -1; }
 body:is(.ring-away, .globe-wide) .globe-shut:focus-visible { background: var(--coin) !important; color: var(--coin); } @media (hover: hover) { body:is(.ring-away, .globe-wide) .globe-shut:hover { background: var(--coin) !important; color: var(--coin); } }
 body:is(.ring-away, .globe-wide) .globe-box.has-atlas-panel .globe-shut.globe-shut { right: calc(var(--atlas-panel, 0px) + 24px); }
 body:is(.ring-away, .globe-wide) #atlasIndex.atlas-index:not([hidden]) {
@@ -39,7 +39,7 @@ html.lk-atlas {
 /* The belt: six slots, and the two who fight over it. */
 .lk-atlas #lkBelt { position: absolute; left: 0; right: 0; bottom: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; z-index: 2; }
 .lk-atlas #knobs { position: relative; isolation: isolate; gap: 4px; padding: 10px; background: var(--rim-c); clip-path: var(--step); pointer-events: auto; }
-.lk-atlas #knobs::before { content: ''; position: absolute; inset: 4px; z-index: -1; background: var(--plate); clip-path: var(--step); }
+.lk-atlas #knobs::before { content: ''; position: absolute; inset: 4px; z-index: -1; background: var(--tex,) var(--plate); clip-path: var(--step); }
 .lk-atlas #knobs button { width: 76px; height: 80px; padding: 6px 0 5px; border: 0; background: var(--slot); box-shadow: inset 0 4px 0 rgb(var(--g8)); color: var(--soft); font: 400 18px/1 var(--pix); }
 @media (hover: hover) { .lk-atlas #knobs button:hover { background: rgb(var(--g40)); color: #fff; } }
 .lk-atlas #knobs button[aria-pressed="true"] { background: var(--lit); box-shadow: inset 0 0 0 4px var(--coin); color: #fff; }
@@ -59,7 +59,7 @@ html.lk-atlas {
 .lk-atlas .find-lens { color: var(--coin); }
 .lk-atlas #findSaid { font: 400 18px/1 var(--pix); }
 .lk-atlas :is(.find-step button, #findShut) { height: 30px; border: 0; background: var(--plate-2); } @media (hover: hover) { .lk-atlas :is(.find-step button, #findShut):hover { background: var(--coin); color: rgb(var(--on-c)); } }
-.lk-atlas #findList { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); margin: 0; padding: 4px; border: 4px solid var(--rim-c); background: var(--plate); z-index: 5; }
+.lk-atlas #findList { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); margin: 0; padding: 4px; border: 4px solid var(--rim-c); background: var(--tex,) var(--plate); z-index: 5; }
 .lk-atlas #findList li { border: 0; padding: 5px 8px 5px 5px; } .lk-atlas #findList li[aria-selected="true"] { background: var(--lit); }
 .lk-atlas .find-name b { font: 400 20px/1 var(--pix); } .lk-atlas .find-name i { font-size: 13px; } .lk-atlas #findList li > em { font: 400 17px/1 var(--pix); }
 
@@ -76,7 +76,7 @@ html.lk-atlas {
 
 .lk-atlas #watching { pointer-events: auto; margin: 0; gap: 6px; }
 .lk-atlas .fighter, .lk-atlas .fight-step { position: relative; isolation: isolate; border: 0; background: var(--rim-c); clip-path: var(--step); }
-.lk-atlas .fighter::before, .lk-atlas .fight-step::before { content: ''; position: absolute; inset: 4px; z-index: -1; background: var(--plate); clip-path: var(--step); }
+.lk-atlas .fighter::before, .lk-atlas .fight-step::before { content: ''; position: absolute; inset: 4px; z-index: -1; background: var(--tex,) var(--plate); clip-path: var(--step); }
 .lk-atlas .fighter { width: 320px; height: 84px; padding: 10px 12px; } .lk-atlas .fighter.is-foe { width: 280px; } .lk-atlas .fight-step { width: 40px; }
 @media (hover: hover) { .lk-atlas .fight-step:not(:disabled):hover { background: var(--coin); color: var(--coin); } }
 .lk-atlas #hud .portrait { border: 0; } .lk-atlas .fighter-gear > * { border: 0; }
@@ -86,7 +86,7 @@ html.lk-atlas {
 /* ---------------- the side window ---------------- */
 .lk-atlas #panel { top: 12px; right: 12px; bottom: 12px; padding: 4px; border: 0; isolation: isolate; background: var(--rim-c); clip-path: var(--step); backdrop-filter: none; transform: translateX(calc(100% + 16px)); font: 500 15px/1.35 var(--face); }
 .lk-atlas #panel.is-open { transform: none; }
-.lk-atlas #panel::before { content: ''; position: absolute; inset: 4px; z-index: -1; mix-blend-mode: normal; background: var(--plate); clip-path: var(--step); }
+.lk-atlas #panel::before { content: ''; position: absolute; inset: 4px; z-index: -1; mix-blend-mode: normal; background: var(--tex,) var(--plate); clip-path: var(--step); }
 .lk-atlas #panelGrip { left: 0; width: 8px; } .lk-atlas #panelGrip::after { left: 0; width: 4px; border-radius: 0; background: rgb(var(--g175)); }
 .lk-atlas #panelBody { padding: 4px 8px 16px; }
 .lk-atlas #panel .shut { top: 14px; right: 16px; width: 36px; height: 36px; border: 0; background: var(--slot); font-size: 18px; }

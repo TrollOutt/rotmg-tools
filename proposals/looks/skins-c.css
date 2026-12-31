@@ -32,7 +32,7 @@ html[data-look] #skinViewerRoot { border: 0; border-radius: 0; background: none;
 :host #canvas { cursor: crosshair; }
 :host #missing { font-size: 15px; }
 :host .sandbox-help { left: 0; right: 0; bottom: 14px; gap: 4px; flex-wrap: wrap; font-size: 14px; color: var(--ink); }
-:host .sandbox-help span { padding: 4px 11px 5px; border-radius: 0; background: var(--plate); clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)); }
+:host .sandbox-help span { padding: 4px 11px 5px; border-radius: 0; background: var(--tex,) var(--plate); clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)); }
 :host .sandbox-help b { color: var(--coin); font-weight: 600; }
 
 /* ---- plates ---- */
@@ -144,7 +144,7 @@ html[data-look] #skinViewerRoot { border: 0; border-radius: 0; background: none;
 :host .look-actions > .give-look { background: var(--coin); color: rgb(var(--on-c)); font-weight: 600; }
 @media (hover: hover) { :host .look-actions > .give-look:hover:not(:disabled) { background: rgb(var(--c-pale)); } }
 :host .look-actions > .give-look small { color: rgb(var(--on-c) / .78); font-size: 13.5px; }
-:host .give-menu, :host .combo-dialog { border: 2px solid var(--rim); border-radius: 0; background: var(--plate); }
+:host .give-menu, :host .combo-dialog { border: 2px solid var(--rim); border-radius: 0; background: var(--tex,) var(--plate); }
 :host .give-row { border-radius: 0; }
 :host .combo-dialog-backdrop { background: rgb(var(--g8) / .7); }
 :host .combo-shelf { flex: 1 1 0; scrollbar-width: none; }
@@ -158,7 +158,7 @@ html[data-look] #skinViewerRoot { border: 0; border-radius: 0; background: none;
   :host .sandbox-help { left: calc(var(--kit) + 28px); right: calc(var(--drawer) + 14px); bottom: calc(var(--shelf) + 26px); }
 
   /* what is worn, and where it comes from */
-  :host .sign { position: absolute; z-index: 4; top: var(--under); left: calc(50% + (var(--kit) + 14px - var(--drawer)) / 2); transform: translateX(-50%); box-sizing: border-box; width: min(700px, 100% - var(--kit) - var(--drawer) - 42px); background: var(--plate); clip-path: var(--step); }
+  :host .sign { position: absolute; z-index: 4; top: var(--under); left: calc(50% + (var(--kit) + 14px - var(--drawer)) / 2); transform: translateX(-50%); box-sizing: border-box; width: min(700px, 100% - var(--kit) - var(--drawer) - 42px); background: var(--tex,) var(--plate); clip-path: var(--step); }
   :host .selected-index-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: 0; padding: 6px 10px 4px; min-height: 0; }
   :host .chosen-card { height: auto; min-height: 62px; }
   :host .chosen-card[data-kind="skin"] { order: 2; }
@@ -170,7 +170,7 @@ html[data-look] #skinViewerRoot { border: 0; border-radius: 0; background: none;
   :host .skin-ways { height: 38px; padding: 0; justify-content: safe center; }
 
   :host .kit { position: absolute; z-index: 4; left: 14px; top: var(--under); box-sizing: border-box; width: var(--kit); padding: 10px; display: grid; gap: 8px; }
-  :host .kit.px { background: var(--plate); clip-path: var(--step); }
+  :host .kit.px { background: var(--tex,) var(--plate); clip-path: var(--step); }
   :host .kit:has(.give-menu) { clip-path: none; }
   :host .sandbox-bar { display: grid; gap: 8px; }
   :host .sandbox-speed { display: grid; grid-template-columns: 1fr auto; gap: 0 6px; min-width: 0; }
@@ -178,13 +178,13 @@ html[data-look] #skinViewerRoot { border: 0; border-radius: 0; background: none;
   :host .look-actions { display: grid; grid-template-columns: 1fr; gap: 5px; margin: 0; }
   :host .look-actions > button { width: 100%; justify-content: center; }
   :host .give-menu { left: 0; right: auto; top: calc(100% + 6px); bottom: auto; }
-  :host .combo-workbench:not([hidden]) { position: absolute; z-index: 3; left: 14px; bottom: calc(var(--shelf) + 26px); width: var(--kit); box-sizing: border-box; background: var(--plate); clip-path: var(--step); padding: 6px 10px 8px; display: grid; grid-template: "title turn" 26px "shelf shelf" auto / minmax(0, 1fr) auto; gap: 2px 0; align-items: center; }
+  :host .combo-workbench:not([hidden]) { position: absolute; z-index: 3; left: 14px; bottom: calc(var(--shelf) + 26px); width: var(--kit); box-sizing: border-box; background: var(--tex,) var(--plate); clip-path: var(--step); padding: 6px 10px 8px; display: grid; grid-template: "title turn" 26px "shelf shelf" auto / minmax(0, 1fr) auto; gap: 2px 0; align-items: center; }
   :host .combo-workbench-title { flex-direction: row; gap: 7px; white-space: nowrap; }
   :host .combo-workbench .turn { grid-area: turn; }
   :host .combo-shelf { grid-area: shelf; display: grid; grid-auto-flow: column; grid-auto-columns: max-content; justify-content: start; overflow: hidden; }
 
   /* the skins, two rows at a time along the bottom */
-  :host .catalogue { position: absolute; z-index: 5; left: 14px; right: calc(var(--drawer) + 14px); bottom: 12px; height: var(--shelf); box-sizing: border-box; background: var(--plate); clip-path: var(--step); padding: 6px 12px 0; display: grid; grid-template: "t s p c" 40px "f f f f" var(--fams) "l l l l" minmax(0, 1fr) / auto minmax(120px, 200px) auto minmax(0, 1fr); gap: 0 12px; align-items: center; }
+  :host .catalogue { position: absolute; z-index: 5; left: 14px; right: calc(var(--drawer) + 14px); bottom: 12px; height: var(--shelf); box-sizing: border-box; background: var(--tex,) var(--plate); clip-path: var(--step); padding: 6px 12px 0; display: grid; grid-template: "t s p c" 40px "f f f f" var(--fams) "l l l l" minmax(0, 1fr) / auto minmax(120px, 200px) auto minmax(0, 1fr); gap: 0 12px; align-items: center; }
   :host main:has(.dyes.is-shut) .catalogue { right: 14px; }
   :host :is(.catalogue .panel-body, .skin-browse-box) { display: contents; }
   :host .catalogue .panel-title { grid-area: t; gap: 8px; align-items: baseline; }
@@ -199,13 +199,13 @@ html[data-look] #skinViewerRoot { border: 0; border-radius: 0; background: none;
   :host #skins.browse-grid { grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); gap: 2px; padding: 0; }
 
   /* the drawer of dyes */
-  :host .dyes { position: absolute; z-index: 6; right: 0; top: 46px; bottom: 0; width: var(--drawer); box-sizing: border-box; background: var(--plate); padding: 10px 12px 6px 14px; display: flex; flex-direction: column; gap: 8px; overflow: visible; transition: transform .2s; }
+  :host .dyes { position: absolute; z-index: 6; right: 0; top: 46px; bottom: 0; width: var(--drawer); box-sizing: border-box; background: var(--tex,) var(--plate); padding: 10px 12px 6px 14px; display: flex; flex-direction: column; gap: 8px; overflow: visible; transition: transform .2s; }
   :host .dyes .panel-title { justify-content: flex-start; gap: 8px; align-items: baseline; }
   :host .dyes .panel-body { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; flex: 1; min-height: 0; padding: 0; gap: 8px; }
   :host .dyes #dyeList { min-height: 0; margin: 0 -4px; align-self: start; height: round(down, 100%, 40px); }
   :host .dyes.is-shut { transform: translateX(100%); }
   :host .dyes.is-shut > :not(.drawer-handle) { visibility: hidden; }
-  :host .drawer-handle { display: block; position: absolute; right: 100%; top: 190px; height: 76px; width: 30px; border: 0; padding: 0; cursor: pointer; writing-mode: vertical-rl; background: var(--plate); color: var(--ink); font: 400 20px/30px var(--pix); clip-path: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, 100% 0, 100% 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px)); }
+  :host .drawer-handle { display: block; position: absolute; right: 100%; top: 190px; height: 76px; width: 30px; border: 0; padding: 0; cursor: pointer; writing-mode: vertical-rl; background: var(--tex,) var(--plate); color: var(--ink); font: 400 20px/30px var(--pix); clip-path: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, 100% 0, 100% 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px)); }
   @media (hover: hover) { :host .drawer-handle:hover { background: var(--coin); color: rgb(var(--on-c)); } }
 }
 /* Room for more at once: every family, more dyes, more rows of skins. */
@@ -223,18 +223,18 @@ html[data-look] #skinViewerRoot { border: 0; border-radius: 0; background: none;
 :host .list-tabs button.selected { background: var(--coin); color: rgb(var(--on-c)); }
 @media (max-width: 700px) {
   :host main { gap: 0 !important; padding: 0 !important; }
-  :host .sign { order: 0; background: var(--plate); padding: 8px; }
+  :host .sign { order: 0; background: var(--tex,) var(--plate); padding: 8px; }
   :host .selected-index-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   :host .chosen-card:not([data-kind="skin"]) { height: 58px; } :host .chosen-card:not([data-kind="skin"]) .chosen-actions { flex-direction: column; }
   :host .chosen-card:not([data-kind="skin"]) .chosen-name { font-size: 15px; }
   :host .ground { flex: none; order: 0; min-height: 0; height: var(--stage-high); position: sticky; top: var(--nav-top, 46px); z-index: 6; }
-  :host .kit { order: 1; background: var(--plate); }
+  :host .kit { order: 1; background: var(--tex,) var(--plate); }
   :host .kit > * { flex: 1 1 100%; } :host .kit.px { clip-path: none; }
-  :host .combo-workbench { order: 2; background: var(--plate); padding: 6px 10px; }
+  :host .combo-workbench { order: 2; background: var(--tex,) var(--plate); padding: 6px 10px; }
   :host .sandbox-bar { flex-wrap: wrap; width: 100%; min-width: 0; } :host .sandbox-speed { width: 100%; } :host .sandbox-speed input { flex: 1; min-width: 0; } :host .look-actions { width: 100%; margin: 0; } :host .look-actions > button { flex: 1; min-width: 0; justify-content: center; min-height: 40px; }
   :host .stage-tools button { min-height: 40px; }
   :host .list-tabs { gap: 2px; margin-top: 8px; } :host .list-tabs button { height: 44px; }
-  :host .catalogue, :host .dyes { background: var(--plate); padding: 8px; }
+  :host .catalogue, :host .dyes { background: var(--tex,) var(--plate); padding: 8px; }
   /* Scrolled to the lists, the stage stays under the bar: what is chosen there is seen on it at once. */
   :host .catalogue, :host .dyes { height: calc(100vh - var(--stage-high) - var(--nav-top, 46px) - 58px); min-height: 400px; }
 }

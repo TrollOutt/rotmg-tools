@@ -20,10 +20,10 @@ html[data-look] #skinViewerRoot { border: 0; border-radius: 0; background: none;
 :host :is(button, input) { font-family: var(--face); }
 :host b { letter-spacing: 0 !important; }
 :host .panel-resize-grip { display: none; }
-:host .panel { background: var(--area); border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+:host .panel { background: var(--tex,) var(--area); border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 
 /* ---- the stage: the skin, its ground, the scene, one line of controls, then its two dyes as large swatches ---- */
-:host .stage-panel { gap: 0; background: var(--area); container-type: normal; position: relative; }
+:host .stage-panel { gap: 0; background: var(--tex,) var(--area); container-type: normal; position: relative; }
 :host .ground { position: relative; min-height: 0; overflow: hidden; background: rgb(var(--g20)); }
 :host .stage-body { position: absolute; left: 0; top: 0; padding: 0; transform-origin: 0 0; will-change: transform; }
 :host .far { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
@@ -102,7 +102,7 @@ html[data-look] #skinViewerRoot { border: 0; border-radius: 0; background: none;
 :host .panel-title { border: 0; padding: 0 10px; }
 :host .panel-title b { font: 600 15px/1 var(--face); }
 :host .panel-title span { font-size: 13px; color: var(--soft); }
-:host :is(.panel-search, .dye-tools input) { background: var(--page); border: 0; border-left: 1px solid var(--rule); border-radius: 0; font-size: 14px; height: 32px; padding: 3px 10px; }
+:host :is(.panel-search, .dye-tools input) { background: var(--tex,) var(--page); border: 0; border-left: 1px solid var(--rule); border-radius: 0; font-size: 14px; height: 32px; padding: 3px 10px; }
 :host .dye-tools { gap: 0; }
 :host .dye-tools button { height: 32px; border: 0; border-left: 1px solid var(--rule); border-radius: 0; background: none; font-size: 13.5px; }
 :host .filter-chip { border: 0; border-radius: 0; background: none; font-size: 13px; font-weight: 500; color: var(--soft); min-height: 24px; padding: 0 10px; }
@@ -135,15 +135,15 @@ html[data-look] #skinViewerRoot { border: 0; border-radius: 0; background: none;
 @media (pointer: coarse) { :host .is-paged { overflow-y: auto !important; } :host :is(.look-pages, .turn) { display: none; } }
 
 /* ---- the wall and the chart ---- */
-:host #skins.browse-grid { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 0; padding: 0; background: var(--page); }
+:host #skins.browse-grid { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 0; padding: 0; background: var(--tex,) var(--page); }
 :host #skins .skin.card { min-height: 0; height: 60px; padding: 0; justify-content: center; border: 0; border-radius: 0; background: none; box-shadow: none; }
 :host #skins .skin.card .thumb { border: 0; background: none; width: 52px; height: 52px; }
 :host #skins .skin.card .card-copy { display: none; }
 @media (hover: hover) { :host #skins .skin.card:hover { background: var(--lift-2); box-shadow: none; } }
 :host #skins .skin.card.chosen { background: var(--picked); box-shadow: none; }
-:host :is(.wall-said, .pane-said) { display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 30px; padding: 0 4px 0 10px; background: var(--area); border-top: 1px solid var(--rule); }
+:host :is(.wall-said, .pane-said) { display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 30px; padding: 0 4px 0 10px; background: var(--tex,) var(--area); border-top: 1px solid var(--rule); }
 :host :is(.wall-said, .pane-said) p { flex: 1; min-width: 0; margin: 0; font-size: 15px; line-height: 1.2; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:host #dyeList.browse-grid { grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 2px; padding: 0; background: var(--page); }
+:host #dyeList.browse-grid { grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 2px; padding: 0; background: var(--tex,) var(--page); }
 :host #dyeList .dye.card { min-height: 0; height: 36px; padding: 0; border: 0; border-radius: 0; box-shadow: none; background-color: var(--lift); background-position: center; image-rendering: pixelated; }
 :host #dyeList .dye.card > * { display: none; }
 :host #dyeList .dye.card:has(.anim-mark)::after { content: ""; position: absolute; right: 0; bottom: 0; border: 5px solid; border-color: transparent #fff #fff transparent; }
@@ -174,17 +174,17 @@ html[data-look] #skinViewerRoot { border: 0; border-radius: 0; background: none;
   }
   :host :is(.catalogue, .dyes, .panel-body, .skin-browse-box) { display: contents; }
   :host .stage-panel { grid-area: stage; border-right: 1px solid var(--rule-2); }
-  :host #classes { grid-area: class; grid-template-columns: repeat(auto-fit, minmax(20px, 1fr)); gap: 0; background: var(--area); border-bottom: 1px solid var(--rule); }
+  :host #classes { grid-area: class; grid-template-columns: repeat(auto-fit, minmax(20px, 1fr)); gap: 0; background: var(--tex,) var(--area); border-bottom: 1px solid var(--rule); }
   :host .catalogue .panel-title { grid-area: shead; justify-self: start; align-self: center; gap: 8px; justify-content: flex-start; align-items: baseline; }
   :host #search { grid-area: shead; width: 46%; justify-self: end; height: 34px; }
   /* Every family at once, set as the lines of an index are: from edge to edge. */
-  :host #families { grid-area: fams; margin: 0; padding: 3px 4px; max-height: none; display: flex; flex-wrap: wrap; gap: 0; overflow: visible; border-top: 1px solid var(--rule); background: var(--area); }
+  :host #families { grid-area: fams; margin: 0; padding: 3px 4px; max-height: none; display: flex; flex-wrap: wrap; gap: 0; overflow: visible; border-top: 1px solid var(--rule); background: var(--tex,) var(--area); }
   :host #families::after { content: ""; flex: 1000 1 0; }
   :host #families .filter-chip { flex: 1 0 auto; display: flex; justify-content: center; align-items: center; gap: 5px; padding: 0 8px; }
   :host #skins { grid-area: wall; align-self: start; margin: 0; height: calc(100% - 30px); }
   :host .wall-said { grid-area: wall; align-self: end; }
   :host .dyes .panel-title { grid-area: dhead; justify-self: start; align-self: center; display: flex; line-height: 1; gap: 8px; justify-content: flex-start; align-items: baseline; }
-  :host :is(.wall-said, .pane-said) { background: var(--area); }
+  :host :is(.wall-said, .pane-said) { background: var(--tex,) var(--area); }
   :host .dye-tools { grid-area: dhead; width: 46%; box-sizing: border-box; padding: 0; justify-self: end; border-top: 1px solid var(--rule); }
   :host .dye-tools :is(input, button) { height: 33px; }
   /* What a dye is put on, then its kinds: one column, as the families have. */
@@ -194,7 +194,7 @@ html[data-look] #skinViewerRoot { border: 0; border-radius: 0; background: none;
   :host .dye-target-tab strong { font-size: 15px; line-height: 1.1; }
   :host .dye-target-tab small { font-size: 13.5px; line-height: 1.1; opacity: 1; color: var(--soft); }
   @media (hover: hover) { :host .dye-target-tab:hover:not(.active) { background: var(--lift); } }
-  :host .dye-type-box { grid-area: chart; width: var(--col); box-sizing: border-box; padding-top: 100px; border-top: 1px solid var(--rule); border-right: 1px solid var(--rule); background: var(--area); display: block; height: 100%; overflow: hidden; }
+  :host .dye-type-box { grid-area: chart; width: var(--col); box-sizing: border-box; padding-top: 100px; border-top: 1px solid var(--rule); border-right: 1px solid var(--rule); background: var(--tex,) var(--area); display: block; height: 100%; overflow: hidden; }
   :host #dyeCategories { display: block !important; }
   :host #dyeCategories .filter-chip { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0 10px; min-height: 26px; }
   :host #dyeList { grid-area: chart; align-self: start; margin: 1px 0 0 var(--col); height: calc(100% - 31px); }
@@ -220,7 +220,7 @@ html[data-look] #skinViewerRoot { border: 0; border-radius: 0; background: none;
   :host .stage-camera, :host .studio-theme-controls { min-height: 44px; }
   :host .stage-camera { grid-column: 1; } :host .studio-theme-controls { grid-column: 2; justify-self: end; }
   :host .chosen-card[data-kind="skin"] { order: 0; }
-  :host .chosen-card:not([data-kind="skin"]) { order: 2; background: var(--area); border-block: 1px solid var(--rule); }
+  :host .chosen-card:not([data-kind="skin"]) { order: 2; background: var(--tex,) var(--area); border-block: 1px solid var(--rule); }
   :host .chosen-card[data-kind="clothing"] { grid-column: 1; } :host .chosen-card[data-kind="accessory"] { grid-column: 2; border-left: 1px solid var(--rule); }
   :host .chosen-card:not([data-kind="skin"]) .chosen-main { gap: 8px; }
   :host .chosen-card:not([data-kind="skin"]) .chosen-art { width: 48px; height: 48px; }

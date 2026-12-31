@@ -56,9 +56,46 @@
     root.dispatchEvent(new CustomEvent('look-colour'));
   }
   /* Another document (the Atlas in its frame) is given them on its own root, now and at every choice. */
-  function wear(one) { worn.add(one); for (const name in tones) one.style.setProperty(name, tones[name]); }
-  dye();
-  new MutationObserver(dye).observe(root, { attributes: true, attributeFilter: ['style'] });
+  function wear(one) {
+    worn.add(one);
+    for (const name in tones) one.style.setProperty(name, tones[name]);
+    if (texture) one.style.setProperty('--tex', texture); else one.style.removeProperty('--tex');
+  }
+  /*
+   * The reader's background (Style panel), one of the site's grey pictures. What it has above and below its own
+   * mean is made a thin light and shade, laid over the surface under it: that one keeps its level and its colour.
+   *   background: var(--tex,) var(--plate)
+   * It stands still behind the whole window, so two boxes side by side show one picture.
+   */
+  let laid = '', texture = '';
+  function lay() {
+    const key = root.dataset.lookBg || 'simple';
+    if (key === laid) return;
+    laid = key;
+    const put = said => { if (key !== laid) return; const old = texture; texture = said; for (const one of worn) wear(one); if (old) URL.revokeObjectURL(old.slice(5, old.indexOf('")'))); };
+    if (key === 'simple') { put(''); return; }
+    const source = new Image();
+    source.onload = () => {
+      const canvas = document.createElement('canvas'), pen = canvas.getContext('2d');
+      canvas.width = source.naturalWidth; canvas.height = source.naturalHeight;
+      pen.drawImage(source, 0, 0);
+      const picture = pen.getImageData(0, 0, canvas.width, canvas.height), data = picture.data;
+      let mean = 0;
+      for (let i = 0; i < data.length; i += 4) mean += data[i + 1];
+      mean /= data.length / 4;
+      for (let i = 0; i < data.length; i += 4) {
+        const off = (data[i + 1] - mean) * .8, up = off > 0;
+        data[i] = data[i + 1] = data[i + 2] = up ? 255 : 0;
+        data[i + 3] = up ? off * 1.12 : Math.min(150, -off * 9);
+      }
+      pen.putImageData(picture, 0, 0);
+      const still = matchMedia('(pointer: coarse)').matches ? '' : ' fixed';
+      canvas.toBlob(blob => { if (blob) put('url("' + URL.createObjectURL(blob) + '") center / max(1672px, 100vw, 178vh) auto' + still); }, 'image/webp', .9);
+    };
+    source.src = new URL('assets/ui/backgrounds/' + key + '.webp', document.baseURI).href;
+  }
+  dye(); lay();
+  new MutationObserver(() => { dye(); lay(); }).observe(root, { attributes: true, attributeFilter: ['style', 'data-look-bg'] });
   /* For a canvas: Look.tone('--g24', .8) is 'rgb(26 24 20 / .8)'. Drawn again on 'look-colour', sent to the root. */
   const tone = (name, alpha) => 'rgb(' + tones[name] + (alpha === undefined ? '' : ' / ' + alpha) + ')';
 

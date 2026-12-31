@@ -9,12 +9,12 @@
 html[data-look] #pagePets { --u: 14px; --sm: 13px; --xs: 13px; --line: var(--rim); --line-soft: rgb(var(--g60)); --side: 360px; --bill: 400px; --yard: 354px; --find: 84px; --more: 80px; --bar: 76px; --plank: rgb(var(--c-deep)); --plank-lo: color-mix(in srgb, rgb(var(--c-deep)) 62%, #000); font-variant-numeric: tabular-nums; }
 html[data-look] #pagePets:not([hidden]) { position: relative; max-width: none; padding: 0; gap: 0; background: #1d3a22 var(--grass, none) 0 -2px / 48px; image-rendering: pixelated; }
 html[data-look] #pagePets .masthead { position: absolute; z-index: 5; left: 14px; top: 54px; gap: 6px 8px; }
-html[data-look] #pagePets .masthead > * { background: var(--plate); clip-path: var(--step); padding: 5px 10px; }
+html[data-look] #pagePets .masthead > * { background: var(--tex,) var(--plate); clip-path: var(--step); padding: 5px 10px; }
 html[data-look] #pagePets .masthead h1 { font: 400 26px/30px var(--pix); padding-inline: 12px; }
 html[data-look] #pagePets .masthead .roster-pick { clip-path: none; padding: 0; background: none; }
-html[data-look] #pagePets .masthead .roster-pick-button { min-height: 40px; border: 0; border-radius: 0; background: var(--plate); clip-path: var(--step); padding-inline: 10px; }
+html[data-look] #pagePets .masthead .roster-pick-button { min-height: 40px; border: 0; border-radius: 0; background: var(--tex,) var(--plate); clip-path: var(--step); padding-inline: 10px; }
 html[data-look] #pagePets .masthead .roster-pick-button:hover { background: var(--rim); }
-html[data-look] #pagePets .roster-pick-menu { border-radius: 0; border: 2px solid var(--rim); background: var(--plate); box-shadow: none; } html[data-look] #pagePets .roster-pick-menu :is(.roster-pick-item, .roster-pick-look) { border-radius: 0; }
+html[data-look] #pagePets .roster-pick-menu { border-radius: 0; border: 2px solid var(--rim); background: var(--tex,) var(--plate); box-shadow: none; } html[data-look] #pagePets .roster-pick-menu :is(.roster-pick-item, .roster-pick-look) { border-radius: 0; }
 html[data-look] #pagePets .roster-pick-head { text-transform: none; font-size: 14px; }
 html[data-look] #pagePets .masthead .back, html[data-look] #pagePets .masthead [hidden] { display: none; }
 html[data-look] #pagePets .fame-avail { background: rgb(var(--g17)); border: 0; border-radius: 0; }
@@ -27,7 +27,7 @@ html[data-look] #pagePets .lbl { color: var(--soft); }
 
 html[data-look] #pagePets .pf-main:not([hidden]) { grid-template: "yard yard yard" var(--yard) "find pets pets" var(--find) "eff pets pets" var(--more) "eff road road" minmax(0, 1fr) "food food food" var(--bar) / var(--side) minmax(0, 1fr) var(--bill); gap: 0; min-height: 0; background: rgb(var(--g12)); }
 html[data-look] #pagePets :is(.pf-col, .pf-top) { display: contents; }
-html[data-look] #pagePets .pf-main section.card { border: 0; border-radius: 0; box-shadow: none; padding: 0; background: var(--plate); clip-path: none; }
+html[data-look] #pagePets .pf-main section.card { border: 0; border-radius: 0; box-shadow: none; padding: 0; background: var(--tex,) var(--plate); clip-path: none; }
 html[data-look] #pagePets .card > header { margin: 0; border: 0; padding: 0; min-height: 26px; }
 html[data-look] #pagePets .card > header h2 { font: 400 22px/1 var(--pix); }
 html[data-look] #pagePets .header-aside { color: var(--soft); font-size: 13px; }
@@ -38,9 +38,9 @@ html[data-look] #pagePets .yd-ground { position: absolute; left: 0; top: 0; imag
 html[data-look] #pagePets .arena { position: absolute; top: 46px; bottom: 0; left: min(var(--side), calc(50% + (var(--side) - var(--bill)) / 2 - 240px)); right: min(var(--bill), calc(50% - (var(--side) - var(--bill)) / 2 - 240px)); border: 0; border-radius: 0; }
 html[data-look] #pagePets .arena-near { position: absolute; left: 0; top: 0; width: calc(100% / 3); height: calc(100% / 3); }
 html[data-look] #pagePets .arena-near canvas { transform: scale(3); transform-origin: 0 0; }
-html[data-look] #pagePets .caps { left: 50%; right: auto; bottom: 8px; width: max-content; max-width: calc(100% - 40px); transform: translateX(-50%); justify-content: center; box-sizing: border-box; padding: 4px 14px 5px; gap: 0 16px; background: var(--plate); clip-path: var(--step); font-size: 13px; text-shadow: none; }
+html[data-look] #pagePets .caps { left: 50%; right: auto; bottom: 8px; width: max-content; max-width: calc(100% - 40px); transform: translateX(-50%); justify-content: center; box-sizing: border-box; padding: 4px 14px 5px; gap: 0 16px; background: var(--tex,) var(--plate); clip-path: var(--step); font-size: 13px; text-shadow: none; }
 html[data-look] #pagePets .caps:empty { display: none; }
-html[data-look] #pagePets .pf-c-yard > header { position: absolute; z-index: 1; right: calc(var(--bill) + 8px); top: 54px; min-height: 0; background: var(--plate); clip-path: var(--step); padding: 5px 10px; }
+html[data-look] #pagePets .pf-c-yard > header { position: absolute; z-index: 1; right: calc(var(--bill) + 8px); top: 54px; min-height: 0; background: var(--tex,) var(--plate); clip-path: var(--step); padding: 5px 10px; }
 html[data-look] #pagePets .pf-c-yard > header h2 { display: none; }
 
 /* ---- the two plates lying on it: the pet, and what its road costs ---- */
@@ -71,7 +71,7 @@ html[data-look] #pagePets .ab input[type=range] { grid-area: range; cursor: poin
 html[data-look] #pagePets .ab input[type=number] { border: 0; border-radius: 0; background: none; padding: 0; text-align: right; color: var(--c); font: 400 26px/1 var(--pix); }
 html[data-look] #pagePets .ab input[type=number]:hover { background: rgb(var(--g17)); }
 
-html[data-look] #pagePets .yd-bill { grid-area: 1 / 3; z-index: 2; position: relative; align-self: end; margin: 0 14px 8px 6px; padding: 6px 12px 9px; display: grid; gap: 6px; background: var(--plate); clip-path: var(--step); min-width: 0; }
+html[data-look] #pagePets .yd-bill { grid-area: 1 / 3; z-index: 2; position: relative; align-self: end; margin: 0 14px 8px 6px; padding: 6px 12px 9px; display: grid; gap: 6px; background: var(--tex,) var(--plate); clip-path: var(--step); min-width: 0; }
 html[data-look] #pagePets .yd-bill > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
 html[data-look] #pagePets .yd-bill > header h2 { margin: 0; font: 400 22px/1 var(--pix); color: var(--title); white-space: nowrap; }
 html[data-look] #pagePets .yd-bill > header .step-badge { display: none; }
@@ -89,7 +89,7 @@ html[data-look] #pagePets .yd-bill .yard-sel { padding: 4px 6px; }
 
 /* ---- the fence, who waits at it, and the pets of the family that was called ---- */
 html[data-look] #pagePets .pf-main section.pf-c-pets, html[data-look] #pagePets .pf-c-pets .pf-body { display: contents; }
-html[data-look] #pagePets .pf-main:not([hidden])::before { content: ""; grid-area: 2 / 1 / 5 / 2; background: var(--plate); }
+html[data-look] #pagePets .pf-main:not([hidden])::before { content: ""; grid-area: 2 / 1 / 5 / 2; background: var(--tex,) var(--plate); }
 html[data-look] #pagePets .pf-c-pets > header { grid-area: find; align-self: start; min-height: 32px; margin: 8px 14px 0; }
 html[data-look] #pagePets .pf-c-pets > header .header-aside { margin-left: auto; }
 html[data-look] #pagePets .gems { grid-area: find; align-self: start; margin: 8px 88px 0 70px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
@@ -116,7 +116,7 @@ html[data-look] #pagePets .fam :is(.tw, b) { display: none; }
 html[data-look] #pagePets .fam .face { grid-area: face; gap: 0; align-items: end; overflow: hidden; }
 html[data-look] #pagePets .fam canvas { width: 36px; height: 36px; opacity: 1; filter: var(--inked, none); }
 html[data-look] #pagePets .fam canvas:nth-child(3) { display: none; }
-html[data-look] #pagePets .fam .nm { grid-area: nm; flex: none; max-width: 100%; box-sizing: border-box; padding: 0 6px; line-height: 19px; background: var(--plate); color: var(--ink); }
+html[data-look] #pagePets .fam .nm { grid-area: nm; flex: none; max-width: 100%; box-sizing: border-box; padding: 0 6px; line-height: 19px; background: var(--tex,) var(--plate); color: var(--ink); }
 html[data-look] #pagePets .fam:hover .nm { background: var(--rim); }
 html[data-look] #pagePets .fam:is(.cur) .nm { color: var(--coin); }
 html[data-look] #pagePets .fam.open { background-color: #6aa84f; }
@@ -197,11 +197,11 @@ html[data-look] #pagePets .tip { border: 0; border-radius: 0; background: rgb(va
 html[data-look] #pagePets.cheap-on .masthead { right: 14px; }
 html[data-look] #pagePets .pf-grid:has(.pf-cheap:not([hidden])) { padding: 104px 14px 12px; }
 html[data-look] #pagePets section.pf-cheap { background: none; border: 0; box-shadow: none; padding: 0; overflow: visible; clip-path: none; }
-html[data-look] #pagePets .pf-cheap > header { background: var(--plate); clip-path: var(--step); padding: 6px 14px; margin-bottom: 8px; }
+html[data-look] #pagePets .pf-cheap > header { background: var(--tex,) var(--plate); clip-path: var(--step); padding: 6px 14px; margin-bottom: 8px; }
 html[data-look] #pagePets .pf-cheap .pf-body { gap: 8px; }
-html[data-look] #pagePets .lc-tree { border: 0; border-radius: 0; background: var(--plate); clip-path: var(--step); min-height: 285px; }
-html[data-look] #pagePets .lc-best { gap: 8px; } html[data-look] #pagePets .lc-wrap { background: var(--plate); clip-path: var(--step); padding: 6px 10px; }
-html[data-look] #pagePets .lc-best > button { border: 0; border-radius: 0; background: var(--plate); clip-path: var(--step); }
+html[data-look] #pagePets .lc-tree { border: 0; border-radius: 0; background: var(--tex,) var(--plate); clip-path: var(--step); min-height: 285px; }
+html[data-look] #pagePets .lc-best { gap: 8px; } html[data-look] #pagePets .lc-wrap { background: var(--tex,) var(--plate); clip-path: var(--step); padding: 6px 10px; }
+html[data-look] #pagePets .lc-best > button { border: 0; border-radius: 0; background: var(--tex,) var(--plate); clip-path: var(--step); }
 html[data-look] #pagePets .lc-best > button:hover { background: var(--plate-2); }
 html[data-look] #pagePets .lc-best > [aria-pressed="true"] { background: var(--coin); } html[data-look] #pagePets .lc-best > [aria-pressed="true"] :is(span, b, small, i) { color: rgb(var(--on-c)); }
 html[data-look] #pagePets .lc-best canvas { width: 48px; height: 48px; } html[data-look] #pagePets .lc-best b { font: 400 30px/1 var(--pix); }

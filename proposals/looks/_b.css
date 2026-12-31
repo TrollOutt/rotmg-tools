@@ -21,7 +21,7 @@ html[data-look] {
   --face: "Barlow SC", "Barlow Semi Condensed", "Segoe UI", sans-serif;
   --mono: var(--face); --ixb-pixel: var(--face);
 }
-html[data-look] body { --s-hi: var(--c); --s-lo: var(--g66); --s-glow: 0 0 0; background: var(--page); color: var(--ink); font: 500 15px/1.35 var(--face); font-variant-numeric: tabular-nums; }
+html[data-look] body { --s-hi: var(--c); --s-lo: var(--g66); --s-glow: 0 0 0; background: var(--tex,) var(--page); color: var(--ink); font: 500 15px/1.35 var(--face); font-variant-numeric: tabular-nums; }
 html[data-look] body *:not(:where(code, pre, kbd, .formula)) { letter-spacing: 0 !important; text-transform: none !important; text-shadow: none !important; }
 html[data-look] body *:not(:where(code, pre, kbd, .formula, [class*="icon"])) { font-family: var(--face) !important; }
 
@@ -29,14 +29,14 @@ html[data-look] body *:not(:where(code, pre, kbd, .formula, [class*="icon"])) { 
 html[data-look] body:not([data-page="home"]) .app { max-width: none !important; margin: 0 !important; padding: var(--nav-top) 0 0 !important; }
 html[data-look] body:not([data-page="home"]) .masthead {
   margin: 0 !important; min-height: 44px; padding: 0 14px !important; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  background: var(--area); border-bottom: 1px solid var(--rule);
+  background: var(--tex,) var(--area); border-bottom: 1px solid var(--rule);
 }
 html[data-look] .masthead h1 { margin: 0; font-size: 19px; font-weight: 600; color: var(--title); }
-html[data-look] .card { background: var(--area); border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; }
+html[data-look] .card { background: var(--tex,) var(--area); border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; }
 html[data-look] .card > header h2 { font-size: 16px; font-weight: 600; color: var(--title); }
 html[data-look] .step-badge { display: none; }
 
-html[data-look] .site-nav { background: var(--page) !important; border-bottom: 1px solid var(--rule) !important; box-shadow: none !important; }
+html[data-look] .site-nav { background: var(--tex,) var(--page) !important; border-bottom: 1px solid var(--rule) !important; box-shadow: none !important; }
 html[data-look] .site-nav-item { border-radius: 0 !important; border: 0 !important; background: none !important; color: var(--soft); font-weight: 500; font-size: 15px; }
 html[data-look] .site-nav-item b { font-weight: 500; }
 html[data-look] .site-nav-item:hover { color: var(--ink); background: var(--lift) !important; }
