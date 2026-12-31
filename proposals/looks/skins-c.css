@@ -1,0 +1,240 @@
+@import url(_c.css);
+/*
+ * Skins, "The Fitting Room": the beach fills the whole window and the skin stands in the middle of
+ * what is left free. What it wears hangs at the top on one plate, the skins turn along the
+ * bottom, two rows at a time, the dyes are a drawer as high as the window at the right, and
+ * the controls a small plate at the left.
+ */
+@media (min-width: 1041px) { html[data-look] body[data-page="skins"] { overflow: hidden; } }
+html[data-look] #pageSkins { max-width: none; padding: 0; }
+html[data-look] #pageSkins .masthead { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); margin: 0; }
+html[data-look] #skinViewerRoot { border: 0; border-radius: 0; background: none; margin: 0; }
+
+:host {
+  --sk-bg: var(--plate); --sk-panel: var(--plate); --sk-raised: var(--plate-2); --sk-line: var(--rim); --sk-line-soft: rgb(var(--g60));
+  --sk-text: var(--ink); --sk-muted: var(--soft); --sk-dim: var(--faint); --sk-accent: var(--coin); --sk-gold: var(--coin); --sk-on-accent: rgb(var(--on-c));
+  --sk-radius: 0; --sk-radius-sm: 0; --sk-mono: var(--face); --well: rgb(var(--g17)); --rows: 2; --fams: 32px; --shelf: calc(48px + var(--fams) + 102px * var(--rows)); --drawer: 300px; --kit: 216px; --under: 58px;
+  font: 500 14px/1.35 var(--face) !important; font-variant-numeric: tabular-nums; background: none !important; border: 0 !important; border-radius: 0 !important;
+}
+:host :is(button, input) { font-family: var(--face); }
+:host b { letter-spacing: 0 !important; }
+:host .panel-resize-grip { display: none; }
+:host .panel { background: none; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* ---- the place ---- */
+:host .ground { position: relative; overflow: hidden; flex: 1 1 0; min-height: 0; background: rgb(var(--g20)); }
+:host .stage-body { position: absolute; left: 0; top: 0; padding: 0; transform-origin: 0 0; will-change: transform; }
+:host .far { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
+/* The studio's floor is the one behind, whole and in the reader's colour. */
+:host main:has([data-world-mode="studio"].selected) #worldBg { visibility: hidden; }
+:host .stage-body::after { content: none; }
+:host .sandbox-stack { border: 0; border-radius: 0; background: none; }
+:host #canvas { cursor: crosshair; }
+:host #missing { font-size: 15px; }
+:host .sandbox-help { left: 0; right: 0; bottom: 14px; gap: 4px; flex-wrap: wrap; font-size: 14px; color: var(--ink); }
+:host .sandbox-help span { padding: 4px 11px 5px; border-radius: 0; background: var(--plate); clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)); }
+:host .sandbox-help b { color: var(--coin); font-weight: 600; }
+
+/* ---- plates ---- */
+:host .filter-chip { border: 0; border-radius: 0; background: none; font-size: 14px; font-weight: 500; color: var(--soft); min-height: 26px; padding: 0 8px; white-space: nowrap; }
+:host .filter-chip small { font-size: 13px; color: var(--faint); }
+@media (hover: hover) { :host .filter-chip:hover { color: var(--ink); background: var(--plate-2); } }
+:host .filter-chip.chosen { background: var(--coin); color: rgb(var(--on-c)); font-weight: 600; }
+:host .filter-chip.chosen small { color: rgb(var(--on-c) / .78); }
+:host .filter-box-head { display: none; }
+:host :is(.panel-search, .dye-tools input) { height: 32px; border: 2px solid var(--well); background: var(--well); border-radius: 0; font-size: 14px; padding: 2px 10px; }
+@media (hover: hover) { :host :is(.panel-search, .dye-tools input):hover { border-color: var(--rim); } }
+:host .dye-tools { padding: 0; }
+:host .dye-tools button { height: 32px; border: 0; background: var(--plate-2); border-radius: 0; font-size: 14px; }
+@media (hover: hover) { :host .dye-tools button:hover:not(:disabled) { background: var(--rim); } }
+:host .panel-title { border: 0; padding: 0; }
+:host .panel-title b { font: 400 26px/1 var(--pix); color: var(--title); }
+:host .panel-title span { font-size: 14px; color: var(--soft); }
+:host .class-pick { height: 38px; width: 36px; padding: 0; justify-content: center; border: 0; border-radius: 0; background: none; box-shadow: none; }
+:host .class-pick .class-name { display: none; }
+@media (hover: hover) { :host .class-pick:hover { background: var(--plate-2); box-shadow: none; } }
+:host .class-pick.chosen { background: var(--coin); box-shadow: none; }
+
+:host #skins .skin.card { min-height: 0; height: 100px; padding: 2px 2px 0; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; gap: 0; border: 0; border-radius: 0; background: none; box-shadow: none; clip-path: var(--step); scroll-snap-align: start; }
+:host #skins .skin.card .thumb { flex: none; width: 52px; height: 52px; border: 0; background: none; }
+:host #skins .skin.card .card-copy { width: 100%; text-align: center; }
+:host #skins .skin.card .card-copy b { display: block; font-size: 13px; line-height: 14px; font-weight: 500; color: var(--soft); white-space: normal; overflow: visible; -webkit-line-clamp: none; }
+:host #skins .skin.card .card-copy small { display: none; }
+@media (hover: hover) { :host #skins .skin.card:hover { background: var(--plate-2); box-shadow: none; } }
+@media (hover: hover) { :host #skins .skin.card:hover .card-copy b { color: var(--ink); } }
+:host #skins .skin.card.chosen { background: var(--coin); box-shadow: none; }
+:host #skins .skin.card.chosen .card-copy b { color: rgb(var(--on-c)); font-weight: 600; }
+
+:host #dyeList.browse-grid { grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 3px; padding: 0; }
+:host #dyeList .dye.card { min-height: 0; height: 37px; padding: 0; border: 0; border-radius: 0; box-shadow: none; background-color: var(--plate-2); background-position: center; image-rendering: pixelated; }
+:host #dyeList .dye.card > * { display: none; }
+:host #dyeList .dye.card:has(.anim-mark)::after { content: ""; position: absolute; inset: auto 3px 3px auto; width: 6px; height: 6px; background: #fff; box-shadow: 0 0 0 2px rgb(var(--g24)); }
+@media (hover: hover) { :host #dyeList .dye.card:hover { outline: 2px solid var(--ink); outline-offset: 0; z-index: 1; } }
+:host #dyeList .dye.card.chosen { outline: 4px solid var(--coin); outline-offset: -3px; box-shadow: inset 0 0 0 3px rgb(var(--g24)); z-index: 2; }
+:host .pane-said { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+:host .pane-said p { flex: 1; min-width: 0; margin: 0; font-size: 15px; line-height: 1.15; color: var(--ink); }
+:host .dye-target-box { grid-template-columns: minmax(0, 1fr); padding: 0; }
+:host .dye-target-switch { border: 0; background: var(--well); border-radius: 0; }
+:host .dye-target-tab { border-radius: 0; height: 46px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 0 10px; text-align: left; font-size: 14px; }
+:host .dye-target-tab strong { font-size: 15px; line-height: 1.1; }
+:host .dye-target-tab small { font-size: 13.5px; line-height: 1.1; opacity: 1; color: var(--soft); max-width: 100%; }
+@media (hover: hover) { :host .dye-target-tab:hover:not(.active) { background: var(--plate-2); } }
+:host .dye-target-tab.active { background: var(--coin); color: rgb(var(--on-c)); }
+:host .dye-target-tab.active small { color: rgb(var(--on-c) / .78); }
+:host .dye-type-box { padding: 0; }
+:host #dyeCategories { display: grid !important; grid-template-columns: repeat(2, 1fr); gap: 2px; }
+:host #dyeCategories .filter-chip { display: flex; justify-content: space-between; align-items: center; }
+
+/* ---- lists that are turned, not scrolled ---- */
+:host .is-paged { overflow: hidden !important; }
+:host .look-pages { flex: none; display: flex; align-items: center; gap: 4px; margin-left: auto; color: var(--soft); font: 600 14px/1 var(--face); }
+:host .look-pages[hidden], :host .turn[hidden] { display: none; }
+:host .look-pages span { min-width: 48px; text-align: center; }
+:host :is(.look-pages, .turn) button { display: grid; place-items: center; width: 30px; height: 26px; padding: 0 0 2px; border: 0; border-radius: 0; background: var(--plate-2); color: rgb(var(--c)); font: 600 20px/1 var(--face); }
+@media (hover: hover) { :host :is(.look-pages, .turn) button:hover:not(:disabled) { background: var(--rim); } }
+:host :is(.look-pages, .turn) button:disabled { color: var(--faint); opacity: .5; cursor: default; }
+:host .turner { display: flex; align-items: center; gap: 4px; min-width: 0; }
+:host .turner > :first-child { flex: 1 1 0; min-width: 0; margin: 0; }
+:host .turn { flex: none; display: flex; gap: 2px; }
+@media (pointer: coarse) { :host .is-paged { overflow-y: auto !important; } :host :is(.look-pages, .turn) { display: none; } }
+
+/* ---- what is worn ---- */
+:host .chosen-card { border: 0; background: none; border-radius: 0; overflow: visible; }
+:host .chosen-card[data-kind="skin"] .chosen-art { display: none; }
+:host .chosen-card[data-kind="skin"] .chosen-name { font: 400 34px/.86 var(--pix); color: var(--title); -webkit-line-clamp: 2; }
+:host :is(.chosen-kind, .chosen-sub) { font-size: 14px; color: var(--soft); }
+:host .chosen-card:not([data-kind="skin"]) .chosen-art { box-sizing: border-box; width: 52px; height: 52px; margin: 0; border: 0; border-radius: 0; background-color: var(--well); background-position: center; image-rendering: pixelated; }
+:host .chosen-card.is-empty .chosen-art { border: 2px dashed var(--rim) !important; }
+:host .chosen-card .chosen-art[data-pane] > * { display: none; }
+:host .chosen-card:not([data-kind="skin"]) .chosen-name { font-size: 16px; line-height: 1.1; font-weight: 600; -webkit-line-clamp: 2; }
+:host button.chosen-main { border-radius: 0; }
+@media (hover: hover) { :host button.chosen-main:hover { background: var(--plate-2); } }
+:host .chosen-main[aria-pressed="true"] { background: none; }
+@media (hover: hover) { :host .chosen-main[aria-pressed="true"]:hover { background: var(--plate-2); } }
+:host .chosen-main[aria-pressed="true"] .chosen-kind { color: var(--coin); }
+:host .chosen-actions { padding: 0; }
+:host .chosen-actions button { width: 28px; height: 28px; border: 0; border-radius: 0; }
+@media (hover: hover) { :host .chosen-actions button:hover { background: var(--rim); color: #fff; } }
+:host .chosen-actions .chosen-remove { font-size: 21px; line-height: 1; color: var(--soft); }
+:host .way { flex: none; width: max-content; max-width: 430px; height: 34px; border: 0; background: none; font-size: 14px; border-radius: 0; }
+@media (hover: hover) { :host button.way:hover, :host a.way:hover { background: var(--plate-2); } }
+:host .way small, :host .ways-head, :host .way-none { font-size: 14px; color: var(--soft); }
+
+/* ---- the controls ---- */
+:host .stage-tools { position: static; display: grid; gap: 6px; }
+:host :is(.world-mode, .stage-camera, .studio-theme-controls) { border: 0; background: var(--well); border-radius: 0; margin: 0; color: var(--soft); }
+:host .studio-theme-controls[hidden] { display: none; }
+:host .stage-tools button { min-height: 32px; font-size: 14px; border-radius: 0; flex: 1; }
+@media (hover: hover) { :host .stage-tools button:hover { background: var(--plate-2); color: var(--ink); } }
+:host .stage-tools button.selected { background: var(--coin); color: rgb(var(--on-c)); }
+:host .world-mode { display: grid; gap: 2px; background: none; }
+:host .world-mode button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; background: var(--well); font: 400 21px/1 var(--pix); color: var(--ink); }
+:host .world-mode button::before { content: ""; flex: none; width: 24px; height: 24px; background: url(../assets/ui/nav.png) calc(var(--i) * -24px) 0 / auto 24px no-repeat; image-rendering: pixelated; }
+:host .world-mode [data-world-mode="studio"] { --i: 8; } :host .world-mode [data-world-mode="beach"] { --i: 1; order: -1; }
+:host .stage-zoom { font: 600 16px/1 var(--face); color: var(--ink); min-width: 32px; }
+:host .stage-camera .zoom-step { font-size: 18px; color: var(--ink); }
+:host .sandbox-bar { padding: 0; }
+:host .sandbox-speed { font-size: 14px; }
+:host .sandbox-speed strong { font-weight: 500; }
+:host .sandbox-speed input { accent-color: var(--coin); }
+:host .sandbox-speed output { font-size: 14px; color: var(--ink); }
+:host .look-actions > button { border: 0; border-radius: 0; background: var(--plate-2); font-size: 15px; min-height: 34px; }
+:host .look-actions > button:not(.give-look) { color: var(--ink); }
+@media (hover: hover) { :host .look-actions > button:hover:not(:disabled) { background: var(--rim); } }
+:host .look-actions > .give-look { background: var(--coin); color: rgb(var(--on-c)); font-weight: 600; }
+@media (hover: hover) { :host .look-actions > .give-look:hover:not(:disabled) { background: rgb(var(--c-pale)); } }
+:host .look-actions > .give-look small { color: rgb(var(--on-c) / .78); font-size: 13.5px; }
+:host .give-menu, :host .combo-dialog { border: 2px solid var(--rim); border-radius: 0; background: var(--plate); }
+:host .give-row { border-radius: 0; }
+:host .combo-dialog-backdrop { background: rgb(var(--g8) / .7); }
+:host .combo-shelf { flex: 1 1 0; scrollbar-width: none; }
+:host .combo-workbench-title :is(strong, small) { font-size: 14px; color: var(--soft); }
+:host .drawer-handle { display: none; }
+
+@media (min-width: 1041px) {
+  :host main { display: block !important; position: relative; padding: 0 !important; overflow: hidden; }
+  :host .stage-panel { position: absolute; inset: 0; display: block; container-type: normal; }
+  :host .ground { position: absolute; inset: 0; }
+  :host .sandbox-help { left: calc(var(--kit) + 28px); right: calc(var(--drawer) + 14px); bottom: calc(var(--shelf) + 26px); }
+
+  /* what is worn, and where it comes from */
+  :host .sign { position: absolute; z-index: 4; top: var(--under); left: calc(50% + (var(--kit) + 14px - var(--drawer)) / 2); transform: translateX(-50%); box-sizing: border-box; width: min(700px, 100% - var(--kit) - var(--drawer) - 42px); background: var(--plate); clip-path: var(--step); }
+  :host .selected-index-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: 0; padding: 6px 10px 4px; min-height: 0; }
+  :host .chosen-card { height: auto; min-height: 62px; }
+  :host .chosen-card[data-kind="skin"] { order: 2; }
+  :host .chosen-card[data-kind="clothing"] { order: 1; }
+  :host .chosen-card[data-kind="accessory"] { order: 3; }
+  :host .chosen-card .chosen-main { gap: 9px; padding: 0 5px; }
+  :host .chosen-card[data-kind="skin"] .chosen-copy { align-items: center; text-align: center; }
+  :host .ways-box { margin: 0 10px; border-top: 2px solid var(--plate-2); }
+  :host .skin-ways { height: 38px; padding: 0; justify-content: safe center; }
+
+  :host .kit { position: absolute; z-index: 4; left: 14px; top: var(--under); box-sizing: border-box; width: var(--kit); padding: 10px; display: grid; gap: 8px; }
+  :host .kit.px { background: var(--plate); clip-path: var(--step); }
+  :host .kit:has(.give-menu) { clip-path: none; }
+  :host .sandbox-bar { display: grid; gap: 8px; }
+  :host .sandbox-speed { display: grid; grid-template-columns: 1fr auto; gap: 0 6px; min-width: 0; }
+  :host .sandbox-speed input { grid-column: 1 / -1; width: 100%; }
+  :host .look-actions { display: grid; grid-template-columns: 1fr; gap: 5px; margin: 0; }
+  :host .look-actions > button { width: 100%; justify-content: center; }
+  :host .give-menu { left: 0; right: auto; top: calc(100% + 6px); bottom: auto; }
+  :host .combo-workbench:not([hidden]) { position: absolute; z-index: 3; left: 14px; bottom: calc(var(--shelf) + 26px); width: var(--kit); box-sizing: border-box; background: var(--plate); clip-path: var(--step); padding: 6px 10px 8px; display: grid; grid-template: "title turn" 26px "shelf shelf" auto / minmax(0, 1fr) auto; gap: 2px 0; align-items: center; }
+  :host .combo-workbench-title { flex-direction: row; gap: 7px; white-space: nowrap; }
+  :host .combo-workbench .turn { grid-area: turn; }
+  :host .combo-shelf { grid-area: shelf; display: grid; grid-auto-flow: column; grid-auto-columns: max-content; justify-content: start; overflow: hidden; }
+
+  /* the skins, two rows at a time along the bottom */
+  :host .catalogue { position: absolute; z-index: 5; left: 14px; right: calc(var(--drawer) + 14px); bottom: 12px; height: var(--shelf); box-sizing: border-box; background: var(--plate); clip-path: var(--step); padding: 6px 12px 0; display: grid; grid-template: "t s p c" 40px "f f f f" var(--fams) "l l l l" minmax(0, 1fr) / auto minmax(120px, 200px) auto minmax(0, 1fr); gap: 0 12px; align-items: center; }
+  :host main:has(.dyes.is-shut) .catalogue { right: 14px; }
+  :host :is(.catalogue .panel-body, .skin-browse-box) { display: contents; }
+  :host .catalogue .panel-title { grid-area: t; gap: 8px; align-items: baseline; }
+  :host #search { grid-area: s; }
+  :host #classes { grid-area: c; display: grid; grid-template-columns: repeat(20, minmax(0, 36px)); justify-content: end; gap: 0; }
+  :host .class-pick { width: auto; min-width: 0; }
+  :host .pager { grid-area: p; }
+  :host .fams-box { grid-area: f; align-self: start; }
+  :host #families { display: flex; flex-wrap: nowrap; overflow: hidden; max-height: none; padding: 0; gap: 2px; }
+  :host #families .filter-chip { flex: none; }
+  :host #skins { grid-area: l; height: calc(102px * var(--rows)); align-self: start; }
+  :host #skins.browse-grid { grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); gap: 2px; padding: 0; }
+
+  /* the drawer of dyes */
+  :host .dyes { position: absolute; z-index: 6; right: 0; top: 46px; bottom: 0; width: var(--drawer); box-sizing: border-box; background: var(--plate); padding: 10px 12px 6px 14px; display: flex; flex-direction: column; gap: 8px; overflow: visible; transition: transform .2s; }
+  :host .dyes .panel-title { justify-content: flex-start; gap: 8px; align-items: baseline; }
+  :host .dyes .panel-body { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; flex: 1; min-height: 0; padding: 0; gap: 8px; }
+  :host .dyes #dyeList { min-height: 0; margin: 0 -4px; align-self: start; height: round(down, 100%, 40px); }
+  :host .dyes.is-shut { transform: translateX(100%); }
+  :host .dyes.is-shut > :not(.drawer-handle) { visibility: hidden; }
+  :host .drawer-handle { display: block; position: absolute; right: 100%; top: 190px; height: 76px; width: 30px; border: 0; padding: 0; cursor: pointer; writing-mode: vertical-rl; background: var(--plate); color: var(--ink); font: 400 20px/30px var(--pix); clip-path: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, 100% 0, 100% 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px)); }
+  @media (hover: hover) { :host .drawer-handle:hover { background: var(--coin); color: rgb(var(--on-c)); } }
+}
+/* Room for more at once: every family, more dyes, more rows of skins. */
+@media (min-width: 1600px) and (min-height: 860px) {
+  :host { --drawer: 380px; --fams: 92px; }
+  :host #families { flex-wrap: wrap; row-gap: 3px; } :host #families::after { content: ""; flex: 1000 1 0; } :host #families .filter-chip { flex: 1 0 auto; text-align: center; }
+}
+@media (min-width: 1041px) and (min-height: 900px) { :host .combo-shelf { grid-template-rows: repeat(2, auto); } }
+@media (min-width: 2200px) and (min-height: 1160px) { :host { --drawer: 680px; --rows: 3; --fams: 62px; } }
+@media (min-width: 1041px) and (max-width: 1320px) { :host { --drawer: 264px; --kit: 196px; } :host .world-mode button { padding: 0 8px; gap: 7px; } :host .chosen-card[data-kind="skin"] .chosen-name { font-size: 30px; } :host .catalogue .panel-title span { display: none; } :host .catalogue { grid-template-columns: auto 132px auto minmax(0, 1fr); } :host .combo-workbench-title small { display: none; } }
+@media (prefers-reduced-motion: reduce) { :host .dyes { transition: none !important; } }
+@media (min-width: 701px) and (max-width: 1040px) { :host main { grid-template: "stage stage" auto "skins dyes" 640px / minmax(0, 1fr) minmax(0, 1fr) !important; height: auto !important; min-height: 0 !important; } }
+@media (max-width: 1040px) { html[data-look] #pageSkins { padding-top: var(--nav-top, 46px); } :host .ground { flex: none; height: 420px; } :host .kit { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; } :host .kit > * { flex: 1 1 260px; } :host .world-mode { grid-template-columns: 1fr 1fr; } }
+:host .list-tabs button { border: 0; border-radius: 0; background: var(--plate-2); font: 400 21px/1 var(--pix); }
+:host .list-tabs button.selected { background: var(--coin); color: rgb(var(--on-c)); }
+@media (max-width: 700px) {
+  :host main { gap: 0 !important; padding: 0 !important; }
+  :host .sign { order: 0; background: var(--plate); padding: 8px; }
+  :host .selected-index-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  :host .chosen-card:not([data-kind="skin"]) { height: 58px; } :host .chosen-card:not([data-kind="skin"]) .chosen-actions { flex-direction: column; }
+  :host .chosen-card:not([data-kind="skin"]) .chosen-name { font-size: 15px; }
+  :host .ground { flex: none; order: 0; min-height: 0; height: var(--stage-high); position: sticky; top: var(--nav-top, 46px); z-index: 6; }
+  :host .kit { order: 1; background: var(--plate); }
+  :host .kit > * { flex: 1 1 100%; } :host .kit.px { clip-path: none; }
+  :host .combo-workbench { order: 2; background: var(--plate); padding: 6px 10px; }
+  :host .sandbox-bar { flex-wrap: wrap; width: 100%; min-width: 0; } :host .sandbox-speed { width: 100%; } :host .sandbox-speed input { flex: 1; min-width: 0; } :host .look-actions { width: 100%; margin: 0; } :host .look-actions > button { flex: 1; min-width: 0; justify-content: center; min-height: 40px; }
+  :host .stage-tools button { min-height: 40px; }
+  :host .list-tabs { gap: 2px; margin-top: 8px; } :host .list-tabs button { height: 44px; }
+  :host .catalogue, :host .dyes { background: var(--plate); padding: 8px; }
+  /* Scrolled to the lists, the stage stays under the bar: what is chosen there is seen on it at once. */
+  :host .catalogue, :host .dyes { height: calc(100vh - var(--stage-high) - var(--nav-top, 46px) - 58px); min-height: 400px; }
+}

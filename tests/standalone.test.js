@@ -174,8 +174,9 @@ for (const version of [served, offline]) {
   for (const part of ["default-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-src 'self'"]) {
     assert(policy.includes(part), 'CSP keeps ' + part);
   }
+  const voteOrigin = /const VOTE_ORIGIN = '([^']*)';/.exec(read('web/look-vote.js'))[1];
   const connect = /connect-src ([^;]+)/.exec(policy)[1].split(' ');
-  assert.equal(connect.filter(source => source.startsWith('https://')).length, 3, 'CSP lets the page reach exactly three remote services');
+  assert.equal(connect.filter(source => source.startsWith('https://')).length, voteOrigin ? 4 : 3, 'CSP lets the page reach exactly three remote services, and the vote once it has one');
   assert(connect.includes('https://docs.google.com'), 'CSP lets the White Snake leaderboard read its Google Sheet');
   assert(!offline.html.includes('Content-Security-Policy'), 'the downloadable copy carries no CSP');
 }

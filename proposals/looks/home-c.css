@@ -1,0 +1,138 @@
+@import url(_c.css);
+/* "The Nexus": eight rooms round a square, seen from above. home-c.js lays the ground and plays the rooms; the page's own buttons are the rooms. */
+html[data-look] body[data-page="home"] { background: rgb(var(--g12)); }
+body[data-page="home"] .starfield { opacity: 0; }
+#ringWheel .ring-seg:not(.lk-ledges), .ring-shade, #ringWaveSheet { display: none !important; }
+.lk-ledges { opacity: 0; transform: none !important; }
+.lk-base, .lk-square { display: none; }
+body[data-ring="wheel"] :is(.lk-base, .lk-square) { display: block; position: fixed; left: 0; top: 0; z-index: 0; pointer-events: none; image-rendering: pixelated; transition: opacity .4s ease; }
+body:is(.ring-away, .globe-wide) :is(.lk-base, .lk-square) { opacity: 0; }
+
+/* The step that carries a name: dark, and the reader's colour under the mouse. The same one for the rooms, the gate and the character. */
+.lk-room :is(.ring-copy, .news-bell-words)::before, .home-plate.home-plate, body[data-ring="wheel"] .ring-core::before { background: rgb(var(--g24)); transition: background-color .12s; }
+:is(.lk-room :is(.t, .lk-name), .ring-core b, .home-plate .home-plate-title) { font: 400 28px/1 var(--pix) !important; color: var(--title) !important; text-shadow: none !important; text-transform: none; }
+:is(.lk-room :is(.s, .d, .news-bell-kick, .news-bell-text), .ring-core i) { font: 500 15.5px/18px var(--face) !important; color: rgb(var(--g210)) !important; text-shadow: none !important; text-transform: none; font-style: normal; }
+.lk-room .s b { font-weight: 600 !important; color: #fff !important; }
+.lk-room .s b.is-fame { color: #ffcf4a !important; }
+[data-lk-room="small"] .lk-room :is(.t, .lk-name) { font-size: 24px !important; }
+[data-lk-room="small"] .lk-room :is(.s, .d, .news-bell-kick, .news-bell-text) { font-size: 15px !important; line-height: 17px !important; }
+[data-lk-room="large"] :is(.lk-room :is(.t, .lk-name), .ring-core b, .home-plate .home-plate-title) { font-size: 32px !important; }
+[data-lk-room="large"] :is(.lk-room :is(.s, .d, .news-bell-kick, .news-bell-text), .ring-core i) { font-size: 17px !important; line-height: 20px !important; }
+/* "Under the mouse"is under a mouse: a finger has no hover, and a press opens. */
+@media (hover: hover) {
+  .home-plate.home-plate:hover, body[data-ring="wheel"] .ring-core:hover::before { background: var(--coin); }
+  :is(.home-plate:hover .home-plate-title, body[data-ring="wheel"] .ring-core:hover :is(b, i)) { color: rgb(var(--on-c)) !important; }
+}
+.lk-room.lk-on :is(.ring-copy, .news-bell-words)::before, .home-plate.home-plate:focus-visible, body[data-ring="wheel"] .ring-core:focus-visible::before { background: var(--coin); }
+:is(.lk-room.lk-on :is(.t, .lk-name, .s, .s b, .s b.is-fame, .news-bell-kick, .news-bell-text), .home-plate:focus-visible .home-plate-title, body[data-ring="wheel"] .ring-core:focus-visible :is(b, i)) { color: rgb(var(--on-c)) !important; }
+
+/* ---------------- a room: all of it is the thing to press ---------------- */
+body .lk-room.lk-room.lk-room {
+  position: relative; display: block; box-sizing: border-box; min-height: 0; min-width: 0; max-width: none; margin: 0 !important; padding: 0 !important; background: rgb(var(--g24)) !important; border: 0 !important; border-radius: 0 !important; outline: 0 !important; text-align: center !important;
+  box-shadow: 0 0 0 calc(var(--lk-k) * 1px) rgb(var(--g12)) !important; transform: none !important; translate: none !important; animation: none !important; opacity: 1 !important; cursor: pointer; overflow: hidden; backdrop-filter: none !important;
+}
+body .lk-room.lk-room.lk-room.lk-on { box-shadow: 0 0 0 calc(var(--lk-k) * 1px) var(--coin) !important; }
+body[data-ring="wheel"] .lk-room.lk-room.lk-room { position: fixed !important; left: var(--x) !important; right: auto !important; top: var(--y) !important; bottom: auto !important; width: var(--w) !important; height: var(--h) !important; z-index: 4; transition: opacity .3s ease !important; }
+body:is(.ring-away, .globe-wide) .lk-room.lk-room.lk-room { opacity: 0 !important; pointer-events: none; }
+.lk-room::before, .lk-room::after, .home-plate::before, .home-plate::after { display: none !important; }
+.lk-floor, .lk-life { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; filter: brightness(.86); transition: filter .15s; }
+.lk-life { z-index: 2; }
+.lk-room.lk-on > canvas { filter: none; }
+.lk-room.lk-on:active > canvas { filter: brightness(.8); }
+.lk-busy .lk-room:not(.lk-on) > canvas, .lk-busy .lk-room:not(.lk-on) :is(.ring-art-pic, .news-bell-art) { filter: brightness(.6) !important; }
+
+.lk-room .ring-float { display: contents !important; }
+.lk-room .ring-art, .lk-room :is(.training-entry-arch, .training-entry-lancets) { display: none !important; }
+.lk-room[data-room="index"] .ring-art { display: contents !important; }
+.lk-room .ring-art-pic { position: absolute !important; left: 50% !important; top: var(--cy) !important; width: calc(var(--lk-k) * 32px) !important; height: calc(var(--lk-k) * 32px) !important; margin: 0 !important; transform: translate(-50%, -54%) !important; filter: none !important; border: 0; box-shadow: none !important; z-index: 1; }
+.lk-room :is(.ring-copy, .news-bell-words) { position: absolute; inset: 0; z-index: 3; box-sizing: border-box; padding: calc(var(--rh) - var(--lk-step) + 9px) 8px 0; display: flex !important; flex-direction: column; align-items: center !important; justify-content: flex-start; gap: 4px; text-align: center; pointer-events: none; }
+.lk-room :is(.ring-copy, .news-bell-words)::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--lk-step); z-index: -1; }
+.lk-room :is(.t, .s, .d, .news-bell-kick, .news-bell-text) { margin: 0 !important; padding: 0; width: auto; max-width: 100%; opacity: 1 !important; transform: none !important; }
+.lk-room .t { white-space: nowrap; }
+.lk-room :is(.s, .d) { white-space: normal !important; overflow: visible !important; text-wrap: balance; }
+.lk-room .s { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden !important; overflow-wrap: anywhere; }
+/* Under the mouse a board comes down over the wall and says the rest, as the page's bands do: the scene stays in sight. */
+.lk-room .d { display: none !important; position: absolute !important; left: 0; right: 0; top: 0; height: auto !important; max-height: none !important; box-sizing: border-box; padding: 6px 8px 7px !important; line-height: 17px !important; background: rgb(var(--g24)); }
+body[data-ring="wheel"] .lk-room.lk-on .d:not(:empty) { display: block !important; }
+
+/* What the season brought, in the crier's room. */
+.news-bell.lk-room .news-bell-art { position: absolute; left: 50%; top: var(--cy); display: flex; gap: 6px; transform: translate(-50%, -85%); z-index: 2; }
+.news-bell.lk-room .news-bell-art > * { zoom: 1.66667; }
+.news-bell.lk-room .news-bell-words { gap: 1px; }
+.news-bell.lk-room .lk-name { position: relative; margin-bottom: 3px; }
+.news-bell.lk-room .news-bell-dot { position: absolute; left: calc(100% + 8px); top: 8px; width: 12px; height: 12px; border-radius: 0; background: var(--coin); box-shadow: none !important; animation: none !important; }
+.news-bell.lk-room .news-bell-dot::after { display: none; }
+.news-bell.lk-room.lk-on .news-bell-dot { background: rgb(var(--on-c)); }
+@media (prefers-reduced-motion: no-preference) {
+  .news-bell.lk-room.lk-on .news-bell-art > * { animation: lk-hop .84s steps(1) infinite; }
+  .news-bell.lk-room.lk-on .news-bell-art > :nth-child(2) { animation-delay: .14s; } .news-bell.lk-room.lk-on .news-bell-art > :nth-child(3) { animation-delay: .28s; }
+  .home-plate:focus-visible .roster-look > * { animation: lk-hop .56s steps(1) infinite; }
+  .home-plate:focus-visible .roster-look > :nth-child(2) { animation-delay: .14s; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .home-plate:hover .roster-look > * { animation: lk-hop .56s steps(1) infinite; }
+  .home-plate:hover .roster-look > :nth-child(2) { animation-delay: .14s; }
+}
+@keyframes lk-hop { 0%, 100% { translate: 0 0; } 17% { translate: 0 -4px; } 34% { translate: 0 -6px; } 50% { translate: 0 -4px; } 67% { translate: 0 0; } }
+.home-notes { transform: none !important; }
+
+/* ---------------- the realm gate: the page's own globe behind the ring of stones ---------------- */
+body[data-home="ring"][data-ring="wheel"]:not(.ring-away):not(.globe-wide) .globe-box { transform: translateY(var(--lk-gdy)); }
+body[data-ring="wheel"] .globe-box { transition: transform .5s cubic-bezier(.2, .7, .3, 1); }
+body[data-ring="wheel"] .ring-core { left: var(--lk-gx) !important; top: var(--lk-gy) !important; width: var(--lk-gd) !important; height: var(--lk-gd) !important; margin: 0; transform: translate(-50%, -50%) !important; border-radius: 50%; overflow: visible; cursor: pointer; outline: 0 !important; z-index: 4; }
+body[data-ring="wheel"] .ring-core::before { content: ""; position: absolute; left: 50%; top: var(--lk-sign); width: 244px; height: 58px; transform: translateX(-50%); box-shadow: 0 0 0 calc(var(--lk-k) * 1px) rgb(var(--g12)); }
+body[data-ring="wheel"] .ring-core:focus-visible::before { box-shadow: 0 0 0 calc(var(--lk-k) * 1px) rgb(var(--g12)), 0 0 0 calc(var(--lk-k) * 2px) var(--coin); }
+@media (hover: hover) { body[data-ring="wheel"] .ring-core:hover::before { box-shadow: 0 0 0 calc(var(--lk-k) * 1px) rgb(var(--g12)), 0 0 0 calc(var(--lk-k) * 2px) var(--coin); } }
+body[data-ring="wheel"] .ring-core :is(b, i) { position: absolute; left: 50%; right: auto; transform: translateX(-50%) !important; white-space: nowrap; opacity: 1 !important; margin: 0; }
+body[data-ring="wheel"] .ring-core b { top: calc(var(--lk-sign) + 6px); }
+body[data-ring="wheel"] .ring-core i { top: calc(var(--lk-sign) + 34px); }
+
+/* ---------------- the character on the square ---------------- */
+body[data-ring="wheel"] .home-corner { position: fixed; left: 50%; top: var(--lk-plate); bottom: auto; transform: translateX(-50%); max-width: none; z-index: 5; display: block; }
+.home-plate.home-plate { position: relative; display: block; box-sizing: border-box; padding: 9px 10px 10px; width: max(184px, calc(var(--lk-k) * 46px)); margin: 0 auto; border: 0; border-radius: 0; box-shadow: 0 0 0 calc(var(--lk-k) * 1px) rgb(var(--g12)); translate: none; text-align: center; cursor: pointer; }
+.home-plate.home-plate:focus-visible { box-shadow: 0 0 0 calc(var(--lk-k) * 1px) rgb(var(--g12)), 0 0 0 calc(var(--lk-k) * 2px) var(--coin); outline: 0; }
+@media (hover: hover) { .home-plate.home-plate:hover { box-shadow: 0 0 0 calc(var(--lk-k) * 1px) rgb(var(--g12)), 0 0 0 calc(var(--lk-k) * 2px) var(--coin); } }
+.home-plate .home-plate-art { position: absolute; left: 50%; bottom: calc(100% + var(--lk-rise)); transform: translateX(-50%); width: auto; height: auto; padding: 0; background: none !important; box-shadow: none !important; border-radius: 0; }
+.home-plate .home-plate-art .roster-look { zoom: var(--lk-zoom); }
+.home-plate :is(.home-plate-kick, .home-plate-art:empty) { display: none; }
+.home-plate .home-plate-words { display: grid; gap: 7px; justify-items: stretch; }
+.home-plate .home-plate-title { font-size: 26px !important; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; display: block; overflow: visible; }
+.home-plate .home-plate-line { min-width: 0; margin: 0; gap: 4px; }
+.home-plate .home-plate-line:empty { display: none; }
+.home-plate .home-plate-class { font: 500 15.5px/18px var(--face); color: rgb(var(--g210)); text-align: center; }
+.home-plate:focus-visible .home-plate-class { color: rgb(var(--on-c)); }
+@media (hover: hover) { .home-plate:hover .home-plate-class { color: rgb(var(--on-c)); } }
+.home-plate .home-plate-bar { height: 19px; border-radius: 0; font: 600 15px/1 var(--face); padding: 0 7px; color: #fff; background: color-mix(in srgb, var(--c) 58%, #000); box-shadow: 0 0 0 2px #000; text-shadow: 0 1px #000, 1px 0 #000, -1px 0 #000, 0 -1px #000; }
+.home-plate .home-plate-bar b { font: inherit; opacity: 1; }
+body:is(.ring-away, .globe-wide) .home-corner { opacity: 0; }
+
+/* ---------------- over the walls: the sign, the count, the buttons ---------------- */
+body[data-ring="wheel"] #pageHome .home-head { position: fixed; left: 0; top: 0; right: auto; bottom: auto; transform: none; margin: 0; padding: 0; max-width: none; height: var(--lk-band); display: flex; align-items: center; gap: 18px; z-index: 5; }
+body[data-ring="wheel"] #pageHome .home-head .home-mark { margin: 0 0 0 14px; }
+body[data-ring="wheel"] #pageHome .home-head .home-mark img { height: calc(var(--lk-band) - 8px) !important; filter: none !important; animation: none; margin: 0; }
+body[data-ring="wheel"] #pageHome .home-head .seen { font: 500 15px/1 var(--face); color: var(--soft); margin: 0; gap: 12px; text-shadow: none; white-space: nowrap; }
+body[data-ring="wheel"] #pageHome .home-head .seen b { font: 600 17px/1 var(--face); color: var(--ink); }
+body[data-page="home"] .corner { top: 6px; }
+body[data-page="home"] .corner-button { font: 400 20px/1 var(--pix); clip-path: none; box-shadow: 0 0 0 3px #000 !important; }
+
+/* ---------------- a phone: the rooms two by two ---------------- */
+body[data-home="ring"][data-ring="list"] #pageHome { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: calc(var(--corner-h, 36px) + 16px) 12px calc(var(--village, 0px) + 18px) !important; }
+body[data-ring="list"] #pageHome > :is(.home-head, .home-corner, .app-foot) { grid-column: 1 / -1; margin: 0 !important; padding: 0 !important; max-width: none; }
+body[data-ring="list"] #pageHome .home-head { order: -4; }
+body[data-ring="list"] #pageHome .home-corner { order: -2; width: auto; display: block; padding: 6px 0 8px !important; }
+body[data-ring="list"] #pageHome .home-corner:has(.roster-look) { padding-top: 104px !important; }
+body[data-ring="list"] .home-plate .home-plate-art { bottom: calc(100% + 3px); }
+body[data-ring="list"] .home-plate .home-plate-art .roster-look { zoom: 3; }
+body[data-ring="list"] .home-plate.home-plate { width: 216px; }
+body[data-ring="list"] :is(#ringStage, .home-notes) { display: contents; }
+body[data-ring="list"] .lk-room.lk-room.lk-room { width: auto !important; height: 246px; display: block; justify-self: stretch; }
+body[data-ring="list"] .lk-room :is(.t, .lk-name) { font-size: 23px !important; }
+body[data-ring="list"] .ring-atlas-card.ring-atlas-card { order: -3; grid-column: 1 / -1; display: block; background: none; border: 0; padding: 0; margin: 0; width: auto; text-align: center; --ring-art: 168px; }
+body[data-ring="list"] .ring-atlas-card .ring-float { display: grid; justify-items: center; gap: 6px; animation: none; }
+body[data-ring="list"] .ring-atlas-card .ring-copy { display: grid; justify-items: center; gap: 2px; }
+body[data-ring="list"] .ring-atlas-card .t { font: 400 32px/1 var(--pix); color: var(--title); }
+body[data-ring="list"] .ring-atlas-card .s { font: 500 15.5px/18px var(--face); color: rgb(var(--g210)); }
+body[data-ring="list"] .ring-atlas-card .d { display: none; }
+@media (prefers-reduced-motion: reduce) { .lk-floor, .lk-life, .lk-room.lk-room, body[data-ring="wheel"] .globe-box { transition: none !important; } }
+.lk-tall .ring-art-pic { width: calc(var(--lk-k) * 48px) !important; height: calc(var(--lk-k) * 48px) !important; }
+body[data-ring="list"] .news-bell.lk-room .news-bell-art > * { zoom: 1.33333; }

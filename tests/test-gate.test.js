@@ -91,6 +91,7 @@ const deployCritical = [
   'theory.test.js',
   'ui-cache.test.js',
   'visit-counter.test.js',
+  'look-vote.test.js',
   'whats-new-sheet.test.js',
   'whats-new.test.js',
   // Pipeline guards (ROT-B-01 to B-15), offline.

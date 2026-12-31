@@ -1,0 +1,51 @@
+/*
+ * Family C, "The Place": each tool is a place of the game, drawn with the
+ * game's own ground, sprites and pixel lettering. The place is the module's
+ * own idea; what is shared here is only the material: pixel names, plates with
+ * stepped corners (.px, or the --step clip), and a menu that lies over the scene.
+ * Every pixel is a whole number of screen pixels (image-rendering: pixelated).
+ */
+@import url(_fonts.css);
+html[data-look] {
+  --bg: rgb(var(--g12)); --bg-2: rgb(var(--g20)); --panel: rgb(var(--g28)); --panel-2: rgb(var(--g40)); --line: rgb(var(--g60)); --line-soft: rgb(var(--g46));
+  --plate: rgb(var(--g28)); --plate-2: rgb(var(--g40)); --rim: rgb(var(--g77)); --ink: #f1ebdd; --soft: rgb(var(--g175)); --faint: rgb(var(--g145)); --coin: rgb(var(--c));
+  --text: #f1ebdd; --muted: rgb(var(--g175)); --dim: rgb(var(--g145)); --title: rgb(var(--c-pale)); --focus: var(--coin);
+  --accent: rgb(var(--c)); --accent-deep: rgb(var(--c-deep)); --on-accent: rgb(var(--on-c));
+  --bg-rgb: var(--g12); --bg-2-rgb: var(--g20); --panel-rgb: var(--g28); --panel-2-rgb: var(--g40); --chip-rgb: var(--g20);
+  --radius: 0px; --radius-sm: 0px; --shade-k: 0;
+  --face: "Barlow SC", "Barlow Semi Condensed", "Segoe UI", sans-serif; --pix: "Jersey 10", var(--face);
+  --mono: var(--face); --ixb-pixel: var(--pix);
+  /* A box with corners cut in 4-pixel steps, as the game's frames are. */
+  --step: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px,
+    100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px));
+}
+html[data-look] body { --s-hi: var(--c); --s-lo: var(--g77); --s-glow: 0 0 0; background: var(--bg); color: var(--ink); font: 500 15px/1.4 var(--face); font-variant-numeric: tabular-nums; }
+html[data-look] body *:not(:where(code, pre, kbd, .formula)) { letter-spacing: 0 !important; }
+html[data-look] :is(button, input, select, textarea) { font-family: var(--face); }
+html[data-look] .masthead h1 { font: 400 38px/1 var(--pix); color: var(--title); text-shadow: 0 3px 0 #000; }
+html[data-look] .card > header h2 { font: 400 25px/1 var(--pix); color: var(--title); }
+html[data-look] .step-badge { display: none; }
+html[data-look] :is(.card, .px) { background: var(--plate); border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; clip-path: var(--step); }
+
+html[data-look] .site-nav { background: rgb(var(--g12) / .92) !important; border-bottom: 0 !important; box-shadow: none !important; }
+html[data-look] .site-nav-item { border-radius: 0 !important; border: 0 !important; background: none !important; color: var(--soft); font: 400 20px/1 var(--pix); }
+html[data-look] .site-nav-item b { font-weight: 400; }
+html[data-look] .site-nav-item:hover { color: var(--ink); }
+html[data-look] .site-nav-item[aria-current] { color: var(--coin); }
+html[data-look] .corner-button { background: var(--plate-2) !important; border: 0 !important; border-radius: 0 !important; color: var(--ink); box-shadow: none !important; }
+
+html[data-look] :is(.filter-chip, .chip, .tab, .link-button, .roster-pick-button, .status) { border-radius: 0; }
+html[data-look] :is(input[type="search"], input[type="text"], input[type="number"], input:not([type]), select, textarea) {
+  background-color: rgb(var(--g17)); border: 2px solid rgb(var(--g17)); border-radius: 0; color: var(--ink);
+}
+html[data-look] :is(input, select, textarea):hover { border-color: var(--rim); }
+html[data-look] ::placeholder { color: var(--faint); }
+
+/* A list that is turned, not scrolled (Look.pages). */
+html[data-look] .is-paged { overflow-y: hidden !important; }
+html[data-look] .look-pages { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--soft); font: 600 14px/1 var(--face); }
+html[data-look] .look-pages[hidden] { display: none; }
+html[data-look] .look-pages button { width: 28px; height: 24px; display: grid; place-items: center; padding: 0 0 2px; border: 0; border-radius: 0; background: var(--plate-2); color: rgb(var(--c)); font: 600 20px/1 var(--face); cursor: pointer; }
+html[data-look] .look-pages button:hover:not(:disabled) { background: var(--rim); }
+html[data-look] .look-pages button:disabled { opacity: .35; cursor: default; }
+@media (pointer: coarse) { html[data-look] .is-paged { overflow-y: auto !important; } html[data-look] .look-pages { display: none; } }

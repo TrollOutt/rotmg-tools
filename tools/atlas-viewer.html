@@ -6871,6 +6871,25 @@ function spotOf(zone) {
   spots.set(zone.id, best);
   return best;
 }
+/*
+ * Seen whole, the planet has an edge, and a name near it would run out into
+ * space: it is drawn in towards the middle until all of it stands on the
+ * ground, or not at all when the planet is too small to hold it. `w` and `h`
+ * are the writing's, `at` its middle.
+ */
+const NAME_RIM = 6;                      // pixels kept between a name and the edge of the world
+function heldOnGlobe(at, w, h, box) {
+  if (!roundWorld(box)) return at;
+  const R = globe() - NAME_RIM, cx = box.w / 2, cy = box.h / 2;
+  const across = Math.abs(at.x - cx) + w / 2, up = Math.abs(at.y - cy) + h / 2;
+  if (across * across + up * up <= R * R) return at;
+  // As high as it stands if there is a line's length there; else down to where there is.
+  const highest = Math.sqrt(Math.max(0, R * R - w * w / 4)) - h / 2;
+  if (highest < 0) return null;
+  const y = cy + Math.sign(at.y - cy) * Math.min(Math.abs(at.y - cy), highest);
+  const widest = Math.sqrt(Math.max(0, R * R - (Math.abs(y - cy) + h / 2) ** 2)) - w / 2;
+  return { x: cx + Math.sign(at.x - cx) * Math.min(Math.abs(at.x - cx), Math.max(0, widest)), y };
+}
 const BY_SIZE = [...A.zones].sort((a, b) => b.tiles - a.tiles);
 const nameShown = new Map();
 let namesAt = 0;
@@ -6882,10 +6901,12 @@ function drawAllNames(box) {
   for (const zone of BY_SIZE) {
     const sought = found && found.zones.includes(zone.id);
     if (!namesOn && !sought) continue;
-    const spot = spotOf(zone), at = place(spot[0], spot[1], box);
-    if (!at || at.x < 0 || at.y < 0 || at.x > box.w || at.y > box.h) { nameShown.delete(zone.id); continue; }
+    const spot = spotOf(zone), stands = place(spot[0], spot[1], box);
+    if (!stands || stands.x < 0 || stands.y < 0 || stands.x > box.w || stands.y > box.h) { nameShown.delete(zone.id); continue; }
     const lit = zone.id === chosen || zone.id === hovered;
     const art = labelArt(view.scale < 0.9 ? zone.name.replace(' ', '\n') : zone.name, px, lit || sought ? '#ffe6b0' : '#e8eef8');
+    const at = heldOnGlobe(stands, art.w - 8, art.h - 8, box);
+    if (!at) { nameShown.delete(zone.id); continue; }
     const x = at.x - art.w / 2, y = at.y - art.h / 2;
     const clear = lit || taken.every(t => x + art.w - 4 < t[0] || x + 4 > t[2] || y + art.h - 4 < t[1] || y + 4 > t[3]);
     const was = nameShown.get(zone.id) || 0;
@@ -6934,10 +6955,14 @@ function drawNames(box) {
   ctx.font = '600 ' + scale.toFixed(2) + 'px ui-monospace, Consolas, monospace';
   ctx.globalAlpha = 0.55;
   ctx.lineWidth = 4; ctx.strokeStyle = '#05080d';
-  ctx.strokeText(zone.name, at.x, at.y);
+  const held = heldOnGlobe(at, ctx.measureText(zone.name).width, scale, box);
+  if (held) {
+    ctx.strokeText(zone.name, held.x, held.y);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = show === chosen ? '#ffe6b0' : '#e8eef8';
+    ctx.fillText(zone.name, held.x, held.y);
+  }
   ctx.globalAlpha = 1;
-  ctx.fillStyle = show === chosen ? '#ffe6b0' : '#e8eef8';
-  ctx.fillText(zone.name, at.x, at.y);
 }
 
 /* ---------------- the panel ---------------- */

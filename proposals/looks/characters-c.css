@@ -1,0 +1,351 @@
+@import url(_c.css);
+/* "The Campfire": the page is a clearing at night. */
+html[data-look] body:has(#pageCharacters:not([hidden])) { background: rgb(var(--g12)); }
+html[data-look] #pageCharacters { position: relative; max-width: none !important; width: 100%; padding: var(--nav-top) 0 0 !important; margin: 0; }
+html[data-look] #pageCharacters .masthead { position: absolute; z-index: 4; left: 28px; top: calc(var(--nav-top) + 14px); margin: 0; padding: 0; background: none; border: 0; width: auto; height: auto; }
+html[data-look] #charactersRoot {
+  --aside: clamp(500px, 42%, 600px); --high: calc(100vh - var(--nav-top)); --mid: 47%;
+  position: relative; height: var(--high); min-height: 640px; max-height: none; width: 100%; margin: 0; padding: 0; overflow: clip; background: rgb(var(--g12)); --fx: 50%;
+}
+html[data-look] #charactersRoot.c-picking { --aside: 0px; }
+/* 400 by 200 squares of the ground at 6 screen pixels each; the fire burns at (200, 92). */
+html[data-look] #charactersRoot::before {
+  content: ""; position: absolute; image-rendering: pixelated; pointer-events: none; width: 7200px; height: 4800px;
+  left: calc(var(--fx) - 3600px); top: calc(var(--mid) - 1752px); background: url(characters-ground.png) 0 0 / 2400px 1200px;
+}
+html[data-look] .c-fire {
+  position: absolute; left: var(--fx); top: var(--mid); width: 128px; height: 128px; margin: -100px 0 0 -64px; image-rendering: pixelated; pointer-events: none;
+  background: url(characters-fire.png) 0 0 / 512px 128px no-repeat; animation: c-burn .56s steps(4) infinite;
+}
+@keyframes c-burn { to { background-position-x: -512px; } }
+
+/* ---- who stands there: the page's own list, each with its feet on its spot and its name under them ---- */
+html[data-look] .roster-rail { display: block; position: absolute; inset: 0 var(--aside) 0 0; max-height: none; padding: 0; background: none; clip-path: none; pointer-events: none; overflow: hidden auto; scrollbar-width: thin; }
+html[data-look] .roster-layout:has(.class-select) .roster-rail { display: none; }
+html[data-look] .roster-rail-head { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+html[data-look] .roster-tiles { display: block; position: static; margin: 0; padding: 0; overflow: visible; max-height: none; }
+html[data-look] :is(.roster-tile, .roster-new) {
+  position: absolute; translate: -50% 0; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 11px; margin: 0; padding: 6px 4px 4px; min-height: 0;
+  background: none !important; border: 0; border-radius: 0; box-shadow: none !important; color: var(--ink); text-align: center; cursor: pointer; pointer-events: auto;
+}
+html[data-look] .roster-tile-stage { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 4px; width: auto; height: var(--side, 96px); padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+/* A shadow under the feet, in squares of the ground. */
+html[data-look] :is(.roster-tile-stage, .c-plus)::before, html[data-look] .class-stage::before {
+  content: ""; position: absolute; z-index: -1; left: 4%; right: 4%; bottom: -9px; height: 16px; background: rgb(0 0 0 / .55); border: 0; border-radius: 0; box-shadow: none;
+  clip-path: polygon(0 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, 100% 4px, 100% 12px, calc(100% - 8px) 12px, calc(100% - 8px) 100%, 8px 100%, 8px 12px, 0 12px);
+}
+html[data-look] :is(.roster-tile-stage, .class-stage)::after { display: none; }
+html[data-look] .c-right :is(.roster-tile-stage, .class-stage) { transform: scaleX(-1); }
+html[data-look] .c-nobody { width: var(--side); height: var(--side); background: rgb(var(--g12) / .8);
+  clip-path: polygon(25% 0, 75% 0, 75% 12.5%, 87.5% 12.5%, 87.5% 50%, 100% 50%, 100% 75%, 87.5% 75%, 87.5% 87.5%, 75% 87.5%, 75% 100%, 25% 100%, 25% 87.5%, 12.5% 87.5%, 12.5% 75%, 0 75%, 0 50%, 12.5% 50%, 12.5% 12.5%, 25% 12.5%); }
+html[data-look] :is(.roster-tile-words, .roster-new b) { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 8px; width: 100%; font: 400 20px/1 var(--pix); }
+html[data-look] .roster-tile-head { display: contents; }
+html[data-look] :is(.roster-tile-name, .roster-new b) {
+  flex: 1 0 100%; font: 400 25px/.92 var(--pix); color: var(--title); text-shadow: 0 2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 -2px 0 #000;
+  white-space: normal; overflow: visible; overflow-wrap: break-word; text-wrap: balance; min-width: 0;
+}
+html[data-look] :is(.roster-tile-sub, .roster-tile-tag) { order: 1; font: 400 20px/.95 var(--pix); color: rgb(var(--g210)); text-shadow: 0 2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 -2px 0 #000; white-space: normal; overflow: visible; padding: 0; margin: 0; border: 0; background: none; box-shadow: none; text-transform: none; }
+html[data-look] .roster-tile-tag { order: 2; color: var(--good); }
+html[data-look] .roster-tile-facts { display: none; }
+html[data-look] .c-plus { position: relative; width: 72px; height: 72px; margin-top: 12px; }
+html[data-look] .c-plus::after { content: ""; position: absolute; inset: 0; background: conic-gradient(rgb(var(--g210)) 0 0) center / 32px 8px no-repeat, conic-gradient(rgb(var(--g210)) 0 0) center / 8px 32px no-repeat, rgb(var(--g12) / .72); clip-path: var(--step); }
+html[data-look] [data-size="72"] :is(.roster-tile:not(.is-shown) .roster-tile-name, .roster-new b) { font-size: 22px; }
+html[data-look] [data-size="72"] .roster-tile:not(.is-shown) :is(.roster-tile-sub, .roster-tile-tag) { font-size: 19px; }
+html[data-look] [data-size="72"] .c-plus { width: 56px; height: 56px; margin-top: 8px; }
+html[data-look] [data-size="48"] :is(.roster-tile:not(.is-shown) .roster-tile-name, .roster-new b) { font-size: 19px; }
+html[data-look] [data-size="48"] .roster-tile:not(.is-shown) :is(.roster-tile-sub, .roster-tile-tag) { font-size: 18px; }
+html[data-look] [data-size="48"] :is(.roster-tile:not(.is-shown), .roster-new) { padding-inline: 0; gap: 9px; }
+html[data-look] [data-size="48"] .c-plus { width: 48px; height: 48px; margin-top: 0; }
+html[data-look] [data-size="48"] .c-plus::after { background-size: 24px 8px, 8px 24px, auto; }
+/* The one chosen: larger, in front, its name in the reader's colour. Pressing it leaves it chosen. */
+html[data-look] .roster-tile.is-shown { gap: 13px; cursor: default; }
+html[data-look] .roster-tile.is-shown .roster-tile-stage { gap: 18px; }
+html[data-look] .roster-tile.is-shown .roster-tile-name { font-size: 32px; color: var(--coin); }
+html[data-look] .roster-tile.is-shown :is(.roster-tile-sub, .roster-tile-tag) { font-size: 22px; }
+/* What can be pressed takes a step up, and its name lights. */
+html[data-look] :is(.roster-tile, .roster-new, .class-tile):focus-visible :is(.roster-tile-name, b, .class-name) { color: var(--coin); }
+html[data-look] :is(.roster-tile:not(.is-shown), .class-tile):focus-visible :is(.roster-look, .roster-sprite) { translate: 0 -8px; }
+html[data-look] .roster-new:focus-visible .c-plus::after { background-color: var(--rim); }
+/* Under a mouse only: a finger has no hover, and one left behind by a press is not a choice. */
+@media (hover: hover) {
+  html[data-look] :is(.roster-tile, .roster-new, .class-tile):hover :is(.roster-tile-name, b, .class-name) { color: var(--coin); }
+  html[data-look] :is(.roster-tile:not(.is-shown), .class-tile):hover :is(.roster-look, .roster-sprite) { translate: 0 -8px; }
+  html[data-look] .roster-new:hover .c-plus::after { background-color: var(--rim); }
+}
+
+/* More of them than the place holds: they come by turns. */
+html[data-look] .c-folk { position: absolute; right: 16px; top: 18px; z-index: 1000; pointer-events: auto; }
+
+/* ---- its sheet, on a plate beside ---- */
+html[data-look] .roster-layout { position: absolute; inset: 0; display: block; pointer-events: none; }
+html[data-look] .roster-sheet:not(.class-select) { position: absolute; right: 20px; top: 20px; max-height: calc(100% - 40px); width: calc(var(--aside) - 20px); box-sizing: border-box; overflow: auto; padding: 22px 24px 18px; pointer-events: auto; background: var(--plate); display: flex; flex-direction: column; gap: 12px; container: none; scrollbar-width: thin; }
+html[data-look] .roster-sheet .sheet-stage { display: none; }
+html[data-look] .c-skin { color: var(--faint); }
+html[data-look] .roster-sheet:not(.is-editing) .sheet-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0; background: none; border: 0; }
+html[data-look] .sheet-id { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 4px 12px; }
+html[data-look] .roster-sheet .sheet-name { font: 400 54px/.8 var(--pix); color: var(--title); grid-column: 1; grid-row: 1; overflow-wrap: anywhere; }
+html[data-look] .roster-sheet .sheet-name.c-long { font-size: 36px; }
+html[data-look] .sheet-kick { font: 400 24px/1 var(--pix); text-transform: none; color: var(--soft); grid-column: 1; }
+html[data-look] .sheet-fame { font: 400 26px/1 var(--pix); color: #ffcf4a; grid-column: 2; grid-row: 2; justify-self: end; }
+html[data-look] .sheet-fame b { font: 400 20px/1 var(--pix); text-transform: none; color: var(--soft); margin-right: 6px; }
+html[data-look] .sheet-id .sheet-actions { grid-column: 2; grid-row: 1; flex-direction: row-reverse; margin: 0; gap: 12px; }
+html[data-look] .sheet-playing { font: 400 21px/1 var(--pix); margin: 0; }
+
+html[data-look] .sheet-stats { background: none; border: 0; padding: 0; box-shadow: none; }
+html[data-look] .sheet-stats ul { grid-template-columns: 1fr 1fr; gap: 9px 26px; }
+html[data-look] .sheet-stat { grid-template-columns: 44px auto minmax(0, 1fr); gap: 3px 6px; align-items: baseline; }
+html[data-look] .sheet-stat b { font: 400 25px/1 var(--pix); }
+html[data-look] .sheet-stat strong { font: 400 33px/.85 var(--pix); color: var(--title); }
+html[data-look] .sheet-stat small { font: 400 20px/1 var(--pix); color: var(--soft); justify-self: start; }
+html[data-look] .sheet-stat i { height: 8px; border-radius: 0; box-shadow: none; }
+
+html[data-look] .roster-sheet .sheet-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 0; border: 0; }
+html[data-look] .sheet-block { background: none; border: 0; padding: 0; gap: 8px; border-radius: 0; box-shadow: none; }
+html[data-look] .sheet-block h3 { font: 400 26px/1 var(--pix); text-transform: none; color: var(--title); }
+html[data-look] .sheet-block h3 { flex-wrap: wrap; gap: 2px 10px; min-width: 0; } html[data-look] .sheet-block h3 small { font: 400 20px/1 var(--pix); color: var(--soft); white-space: normal; overflow: visible; }
+html[data-look] .sheet-gear { grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+html[data-look] .is-bare .sheet-item { grid-template-columns: minmax(0, 1fr); justify-items: start; text-align: left; gap: 6px; }
+html[data-look] .sheet-gear.is-bare { grid-template-columns: repeat(4, 1fr); }
+html[data-look] .sheet-item { border: 0; border-radius: 0; padding: 0; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; background: none !important; box-shadow: none; align-items: center; }
+html[data-look] .roster-item { width: 56px; height: 56px; background: var(--plate-2); border: 0; border-radius: 0; clip-path: var(--step); box-shadow: none; }
+html[data-look] .sheet-item-words small { font: 500 14px/1 var(--face); text-transform: none; color: var(--soft); }
+html[data-look] .sheet-item-words > span:not(.sheet-gems) { font: 600 15.5px/1.15 var(--face); }
+html[data-look] .sheet-tag { border-radius: 0; font: 600 12.5px/1 var(--face); padding: 2px 5px; }
+html[data-look] .sheet-pet-block { grid-template-columns: minmax(0, 1fr); position: relative; }
+html[data-look] .sheet-pet-pic { width: 56px; height: 56px; padding: 0; background: var(--plate-2); border-radius: 0; box-shadow: none; clip-path: var(--step); }
+html[data-look] .sheet-pet-words { display: flex; gap: 10px; align-items: baseline; }
+html[data-look] :is(.sheet-pet-name, .sheet-rarity) { font: 400 23px/1 var(--pix); text-transform: none; }
+html[data-look] .sheet-pet-block > .sheet-row-end { position: absolute; right: 0; top: 0; }
+html[data-look] .sheet-abilities { gap: 6px; }
+html[data-look] .sheet-abilities li { grid-template-columns: 24px minmax(0, 1fr); gap: 10px; }
+html[data-look] .roster-slot { width: 24px; height: 24px; border-radius: 0; border: 0; font: 400 21px/1 var(--pix); }
+html[data-look] .sheet-ability { font: 600 15px/1.25 var(--face); }
+html[data-look] .sheet-ability small { font: 500 14px/1.3 var(--face); color: var(--soft); }
+html[data-look] .c-gap { display: inline-block; width: 10px; }
+/* What is not there yet is said as plainly as the rest. */
+html[data-look] .sheet-stats.is-bare :is(b, strong), html[data-look] :is(.sheet-item.is-empty, .sheet-pet-id.is-none) { opacity: 1; }
+html[data-look] .sheet-stats.is-bare i { opacity: .6; }
+html[data-look] .sheet-stats p { font: 400 20px/1 var(--pix); color: var(--soft); }
+html[data-look] .sheet-empty { font: 400 21px/1 var(--pix); color: var(--soft); }
+/* A pet of any look is still in its egg, that of its rarity; no pet, no square. */
+html[data-look] .c-egg { width: 40px; height: 40px; image-rendering: pixelated; background: url(characters-egg.png) calc(var(--n) * -40px) 0 / 160px 40px no-repeat; }
+html[data-look] .sheet-pet-id.is-none .sheet-pet-pic { display: none; }
+html[data-look] .sheet-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
+html[data-look] .sheet-tool { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 2px 10px; padding: 5px 10px; border: 0; border-radius: 0; background: var(--plate-2); clip-path: var(--step); box-shadow: none !important; width: 100%; height: 100%; }
+/* The menu's own pictures, at the size they are drawn in; by a name, at the menu's. */
+html[data-look] .sheet-tool .site-nav-art { width: 48px; height: 48px; background-size: auto 48px; background-position-x: calc(var(--n, 0) * -48px); }
+html[data-look] .sheet-block .act-button { display: inline-flex; align-items: center; gap: 8px; }
+html[data-look] .sheet-block .act-button .site-nav-art { width: 24px; height: 24px; margin-block: -4px; background-size: auto 24px; background-position-x: calc(var(--n, 0) * -24px); }
+html[data-look] .sheet-tool-words b { font: 400 20px/1 var(--pix); color: var(--title); }
+html[data-look] .sheet-tool-words small { font: 500 13.5px/1.2 var(--face); color: var(--soft); }
+html[data-look] .sheet-tool-act { display: none; }
+
+html[data-look] .roster .act-button { border: 0; border-radius: 0; background: var(--plate-2); color: var(--ink); font: 400 21px/1 var(--pix); padding: 8px 14px 9px; min-height: 0; box-shadow: none; clip-path: var(--step); }
+html[data-look] .roster .act-button.roster-go { background: var(--coin); color: rgb(var(--on-c)); }
+@media (hover: hover) {
+  html[data-look] button.sheet-item:hover .roster-item, html[data-look] .sheet-tool:hover, html[data-look] .roster .act-button:hover { background: var(--rim); }
+  html[data-look] .roster .act-button.roster-go:hover { background: rgb(var(--c-pale)); }
+}
+
+/* ---- the nineteen classes, standing ---- */
+html[data-look] .class-select, html[data-look] .class-tiles { display: block; position: absolute; inset: 0; clip-path: none; background: none; padding: 0; container: none; pointer-events: auto; }
+html[data-look] .class-say { position: absolute; left: 0; right: 0; top: 14px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 18px; padding: 0; z-index: 3; pointer-events: none; }
+html[data-look] .class-say > * { pointer-events: auto; }
+html[data-look] .roster .class-say h2 { font: 400 42px/1 var(--pix); color: var(--title); text-shadow: 0 3px 0 #000; }
+html[data-look] .class-say p { flex: 0 0 100%; text-align: center; font: 400 23px/1 var(--pix); color: rgb(var(--g210)); text-shadow: 0 2px 0 #000, 2px 0 0 #000, -2px 0 0 #000; }
+html[data-look] .class-tile { position: absolute; translate: -50% -62%; width: auto; display: grid; justify-items: center; gap: 0; padding: 4px 8px; background: none; border: 0; border-radius: 0; box-shadow: none !important; overflow: visible; cursor: pointer; }
+html[data-look] .class-stage { position: relative; isolation: isolate; background: none; height: 96px !important; padding: 0; place-items: end center; overflow: visible; }
+html[data-look] .roster-layout:not(.is-first) .class-stage .roster-sprite { zoom: 2; }
+html[data-look] .is-first .class-stage .roster-sprite { zoom: 1.3334; }
+html[data-look] .class-name { font: 400 25px/1 var(--pix); color: var(--title); text-shadow: 0 2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 -2px 0 #000; margin-top: 9px; }
+html[data-look] .class-kit { gap: 7px; margin-top: 5px; opacity: 1; }
+
+/* ---- the form: the same clearing, plates and lettering, on the plate where its sheet was ---- */
+html[data-look] .roster-sheet.is-editing { padding: 0 24px 16px; gap: 16px; background: var(--plate); }
+html[data-look] .roster-sheet.is-editing:focus { outline: none; }
+html[data-look] .is-editing .form-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; margin: 0 -24px; padding: 20px 24px 12px; border: 0; background: var(--plate); }
+html[data-look] .is-editing .sheet-id { flex: 1; display: block; min-width: 0; }
+html[data-look] .is-editing .sheet-kick { display: none; }
+html[data-look] .roster .roster-name { font: 400 42px/1 var(--pix); color: var(--title); height: 56px; max-width: none; padding: 0 12px 2px; }
+html[data-look] .roster .form-done { font-size: 26px; height: 56px; padding: 0 22px 2px; }
+html[data-look] .form-cols { display: grid; grid-template: "class class" auto "skin pet" auto "skin tools" 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: 22px 28px; }
+html[data-look] .form-col { display: contents; }
+html[data-look] .form-col:first-child > :first-child { grid-area: class; } html[data-look] .form-col:first-child > :last-child { grid-area: skin; }
+html[data-look] .form-col:last-child > :first-child { grid-area: pet; } html[data-look] .form-col:last-child > :last-child { grid-area: tools; }
+html[data-look] .form-step { border: 0; padding: 0; gap: 10px; align-content: start; scroll-margin-top: 96px; }
+html[data-look] .form-step legend { font: 400 28px/1 var(--pix); text-transform: none; color: var(--title); }
+html[data-look] .form-step legend small { font: 400 21px/1 var(--pix); color: var(--soft); margin-left: 8px; }
+html[data-look] .form-sub { gap: 10px; margin-top: 6px; }
+html[data-look] :is(.form-label, .form-field .form-label, .roster-level) { font: 400 22px/1 var(--pix); color: var(--ink); }
+html[data-look] .form-label small { font: 400 20px/1 var(--pix); color: var(--soft); margin-left: 8px; }
+html[data-look] :is(.form-aside, .roster-ability.is-closed) { font: 400 20px/1.05 var(--pix); color: var(--soft); opacity: 1; }
+html[data-look] .form-field { grid-template-columns: 150px minmax(0, 1fr) 100px; }
+html[data-look] .form-field .form-label { font-size: 21px; }
+html[data-look] .form-field output { font: 400 26px/1 var(--pix); color: #ffcf4a; }
+html[data-look] .form-field .act-button { min-width: 0; padding-inline: 0; font-size: 21px; white-space: nowrap; }
+
+/* The pictures stand on the clearing's own grass; the one chosen has a frame and a name in the reader's colour. */
+html[data-look] .roster-choices { background: url(characters-grass.png) 0 0 / 240px 240px local; image-rendering: pixelated; padding: 8px; gap: 2px; clip-path: var(--step); scrollbar-width: thin; scrollbar-color: var(--rim) transparent; }
+html[data-look] .roster-choice {
+  position: relative; isolation: isolate; align-content: start; gap: 7px; min-height: 0; padding: 6px 2px 5px; background: none; border: 4px solid transparent; border-radius: 0; box-shadow: none !important;
+  font: 400 19px/.92 var(--pix); color: var(--title); text-shadow: 0 2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 -2px 0 #000;
+}
+html[data-look] .roster-choice > span:not(.roster-sprite) { font-weight: 400; overflow-wrap: break-word; text-wrap: balance; max-width: none; margin-inline: -4px; }
+html[data-look] .roster-choice .roster-sprite { zoom: 1.5; }
+@media (hover: hover) { html[data-look] .roster-choice:hover { color: var(--coin); } html[data-look] .roster-choice:hover .roster-sprite { translate: 0 -4px; } }
+html[data-look] .roster-choice.is-on { color: var(--coin); background: rgb(var(--g12) / .6); clip-path: var(--step); border-image: var(--frame) 3 / 12px; font-weight: 400; }
+html[data-look] .roster .roster-choices.is-classes { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
+html[data-look] .is-classes .roster-choice { font-size: 18px; }
+html[data-look] .is-classes .roster-choice > span:not(.roster-sprite) { margin-inline: -8px; overflow-wrap: normal; max-width: none; }
+html[data-look] .roster-choices.is-skins { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); max-height: none; min-height: 300px; flex: 1 1 300px; align-content: start; }
+html[data-look] [data-step="skin"] { display: flex; flex-direction: column; align-self: stretch; }
+html[data-look] [data-step="skin"] > :not(.roster-choices) { flex: none; }
+html[data-look] .roster-choices.is-pets { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); max-height: 236px; }
+html[data-look] .is-pets .roster-choice { min-height: 68px; place-content: center; padding: 0; }
+html[data-look] .is-pets .roster-choice .roster-sprite { zoom: 2; }
+
+html[data-look] .roster-rarities { gap: 8px; }
+html[data-look] .roster-rarity { border: 0; border-radius: 0; background: var(--plate-2); box-shadow: none !important; clip-path: var(--step); font: 400 21px/1 var(--pix); padding: 9px 14px 10px; }
+html[data-look] .roster-rarity:not([style]) { color: var(--ink); }
+@media (hover: hover) { html[data-look] .roster-rarity:hover { background: var(--rim); } }
+html[data-look] .roster-rarity.is-on { background: var(--c); color: rgb(var(--g20)); }
+html[data-look] .roster-rarity.is-on:not([style]) { background: var(--coin); color: rgb(var(--on-c)); }
+
+/* Wells to write or choose in, cut like the plates. */
+html[data-look] .roster :is(.roster-name, .roster-select, .roster-input, .roster-search) { background-color: rgb(var(--g12)); border: 4px solid transparent; border-radius: 0; box-shadow: none; clip-path: var(--step); image-rendering: pixelated; }
+html[data-look] .roster ::selection { background: var(--coin); color: rgb(var(--on-c)); }
+html[data-look] .roster :is(.roster-select, .roster-input, .roster-search) { height: 40px; padding-block: 0 2px; font: 400 21px/1 var(--pix); color: var(--ink); }
+html[data-look] .roster .roster-level { gap: 8px; } html[data-look] .roster .roster-level .roster-input { width: 4.2em; padding: 0 6px 2px; }
+@media (hover: hover) { html[data-look] .roster :is(.roster-name, .roster-select, .roster-input, .roster-search):hover { border-image: var(--frame-rim) 3 / 12px; } }
+html[data-look] .roster :is(.roster-name, .roster-select, .roster-input, .roster-search):focus { outline: none; border-image: var(--frame) 3 / 12px; }
+html[data-look] .roster-ability { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 6px 10px; }
+html[data-look] .roster-ability .roster-effect { font: 500 14.5px/1.3 var(--face); color: var(--soft); }
+
+html[data-look] .form-foot { border: 0; padding: 0; }
+html[data-look] .form-foot .form-done, html[data-look] .form-foot [data-done] { display: none; }
+html[data-look] .form-remove { font: 400 21px/1 var(--pix); color: var(--soft); background: var(--plate-2); border: 0; border-radius: 0; padding: 10px 16px 11px; clip-path: var(--step); overflow-wrap: anywhere; }
+@media (hover: hover) { html[data-look] .form-remove:hover { background: #7a1f2b; color: #fff; } }
+
+/* ---- the keyboard: a pale stepped frame inside whatever it is on ---- */
+html[data-look] #charactersRoot :is(.act-button, .sheet-tool, .form-remove, .roster-rarity, .c-steps button, .look-pages button, button.sheet-item, .roster-tile, .roster-new, .class-tile, .roster-choice):focus-visible { outline: none !important; }
+html[data-look] #charactersRoot button.sheet-item:focus-visible::after { inset: -4px; }
+html[data-look] #charactersRoot :is(.act-button, .sheet-tool, .form-remove, .roster-rarity, .c-steps button, .look-pages button, button.sheet-item, .roster-tile, .roster-new, .class-tile):focus-visible::after {
+  content: ""; position: absolute; inset: 0; border: 4px solid transparent; border-image: var(--frame-pale) 3 / 12px; image-rendering: pixelated; pointer-events: none;
+}
+html[data-look] #charactersRoot :is(.act-button, .sheet-tool, .form-remove, .roster-rarity, button.sheet-item) { position: relative; }
+html[data-look] #charactersRoot .roster-choice:focus-visible { border-image: var(--frame-pale) 3 / 12px; }
+html[data-look] #charactersRoot :is(.act-button.roster-go, .roster-rarity.is-on, .c-steps button[aria-pressed="true"]):focus-visible::after { border-image-source: var(--frame-dark); inset: 4px; }
+
+/* ---- removed, and how to have it back ---- */
+html[data-look] .roster-undo { position: absolute; z-index: 1000; left: calc((100% - var(--aside)) / 2); top: 14px; translate: -50% 0; margin: 0; padding: 10px 16px 12px; max-width: calc(100% - var(--aside) - 240px); box-sizing: border-box; background: var(--plate); clip-path: var(--step); font: 400 22px/1.1 var(--pix); color: var(--ink); overflow-wrap: anywhere; }
+html[data-look] .c-picking .roster-undo { top: auto; bottom: 16px; width: max-content; max-width: calc(100% - 28px); }
+html[data-look] .roster-undo .link-button { font: inherit; color: var(--coin); background: none; border: 0; padding: 0 2px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+html[data-look] .roster-undo .link-button:hover { color: var(--title); }
+
+@media (max-height: 960px) and (min-width: 1041px) {
+  html[data-look] .roster-sheet:not(.class-select, .is-editing) { padding: 15px 24px 14px; gap: 8px; }
+  html[data-look] .roster-sheet:not(.is-editing) .sheet-head { gap: 11px; }
+  html[data-look] .sheet-stats ul { row-gap: 5px; }
+  html[data-look] .roster-sheet .sheet-grid { gap: 9px; }
+  html[data-look] :is(.roster-item, .sheet-pet-pic) { width: 48px; height: 48px; } html[data-look] .sheet-gear:not(.is-bare) .sheet-item { grid-template-columns: 48px minmax(0, 1fr); }
+}
+
+/* ---- the sheet, whole in a low window: its stats four across, its pet on the line of its name (characters-c.js, fit) ---- */
+html[data-look] #charactersRoot.c-low { --aside: clamp(564px, 52%, 620px); }
+html[data-look] .c-low .roster-sheet { top: 10px; max-height: calc(100% - 20px); }
+html[data-look] .c-low .sheet-stats ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px 14px; }
+html[data-look] .c-low .sheet-stat { grid-template-columns: auto auto minmax(0, 1fr); gap: 3px 5px; }
+html[data-look] .c-low:not(.c-full) .sheet-pet-block:not(:has(.is-none)) { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 14px; align-items: center; }
+html[data-look] .c-low:not(.c-full) .sheet-pet-block:not(:has(.is-none)) > .sheet-row-end { position: static; grid-area: 1 / 3; }
+html[data-look] .c-low:not(.c-full) .sheet-pet-block:not(:has(.is-none)) > :is(.sheet-abilities, .sheet-empty) { grid-area: 2 / 1 / 3 / -1; }
+html[data-look] .c-low:not(.c-full) .sheet-pet-block:not(:has(.is-none)) > .sheet-block-head { grid-area: 1 / 1; } html[data-look] .c-low:not(.c-full) .sheet-pet-id:not(.is-none) { grid-area: 1 / 2; }
+/* More still to say: the build and the pet side by side. */
+html[data-look] #charactersRoot.c-full { --aside: clamp(640px, 64%, 760px); }
+html[data-look] .c-full .roster-sheet .sheet-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; }
+html[data-look] .c-full .sheet-gear { grid-template-columns: minmax(0, 1fr); }
+html[data-look] .c-full .sheet-block-head { flex-wrap: wrap; } html[data-look] .c-full .sheet-block-head h3:has(small) { display: contents; } html[data-look] .c-full .sheet-block-head h3 small { order: 1; flex: 1 0 100%; }
+
+/* ---- the form, whole in its window: all four parts at once, or one at a time under four names; its two long lists are turned ---- */
+html[data-look] #charactersRoot.c-one { --aside: clamp(1080px, 52%, 1240px); }
+html[data-look] #charactersRoot.c-tabs { --aside: clamp(620px, 64%, 800px); }
+html[data-look] :is(.c-one, .c-tabs) .roster-sheet.is-editing { top: 10px; height: calc(100% - 20px); max-height: none; }
+html[data-look] :is(.c-one, .c-tabs) .form-head { position: static; padding: 14px 24px 0; }
+html[data-look] :is(.c-one, .c-tabs) .form-cols { flex: 1; min-height: 0; }
+html[data-look] :is(.c-one, .c-tabs) .form-step { align-self: stretch; min-height: 0; min-width: 0; margin: 0; }
+html[data-look] :is(.c-one, .c-tabs) :is(.is-skins, .is-pets) { flex: 1 1 0; min-height: 0; padding-block: 0; row-gap: 0; }
+html[data-look] :is(.c-one, .c-tabs) .is-skins.is-skins { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); grid-auto-rows: var(--row-skins); max-height: var(--rows-skins); }
+html[data-look] :is(.c-one, .c-tabs) .is-pets { grid-auto-rows: var(--row-pets); max-height: var(--rows-pets); }
+html[data-look] :is(.c-one, .c-tabs) .form-sub { margin-top: 0; }
+html[data-look] :is(.c-one, .c-tabs) [data-step="pet"] > .form-sub:not(.roster-abilities) { display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); align-items: center; gap: 10px 14px; min-height: 0; }
+html[data-look] :is(.c-one, .c-tabs) .c-looks { grid-column: 1 / -1; align-self: stretch; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+html[data-look] #charactersRoot .look-pages button { position: relative; }
+
+html[data-look] .c-one .form-cols { grid-template: "class class" auto "skin pet" minmax(0, 1fr) "tools tools" auto / 350px minmax(0, 1fr); gap: 14px 28px; }
+html[data-look] .c-one [data-step="pet"] { display: grid; grid-template: "name chips chips" auto "look look slots" minmax(0, 1fr) / auto minmax(0, 1fr) 320px; gap: 12px 14px; }
+html[data-look] .c-one [data-step="pet"] > legend { grid-area: name; align-self: center; }
+html[data-look] .c-one [data-step="pet"] > .roster-rarities { grid-area: chips; }
+html[data-look] .c-one [data-step="pet"] > .form-sub { grid-area: look; }
+html[data-look] .c-one [data-step="pet"] > .form-sub:not(.roster-abilities) { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
+html[data-look] .c-one [data-step="pet"] > .roster-abilities { grid-area: slots; margin-left: 12px; align-content: start; }
+html[data-look] .c-one .form-col:last-child > :last-child { grid-template-columns: 1fr 1fr; gap: 8px 30px; }
+html[data-look] .c-one .form-col:last-child > :last-child > legend { grid-column: 1 / -1; }
+html[data-look] .c-one .form-foot { position: absolute; right: 24px; bottom: 108px; }
+html[data-look] .c-steps { display: none; }
+
+html[data-look] .c-tabs .roster-sheet.is-editing { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) auto; gap: 14px; }
+html[data-look] .c-tabs .form-head { grid-column: 1 / -1; }
+html[data-look] .c-tabs:not([data-tab="skin"]) .roster-sheet.is-editing:not(:has(.is-pets)), html[data-look] .c-tabs:is([data-tab="class"], [data-tab="tools"]) .roster-sheet.is-editing { height: auto; }   /* a short part, a short plate */
+html[data-look] .c-tabs .roster-name.c-long { font-size: 29px; }
+html[data-look] .c-tabs .c-steps { display: flex; flex-wrap: wrap; gap: 6px; }
+html[data-look] .c-steps button { position: relative; border: 0; border-radius: 0; padding: 9px 14px 10px; background: var(--plate-2); color: var(--ink); font: 400 21px/1 var(--pix); clip-path: var(--step); cursor: pointer; }
+html[data-look] .c-steps button[aria-pressed="true"] { background: var(--coin); color: rgb(var(--on-c)); }
+@media (hover: hover) { html[data-look] .c-steps button[aria-pressed="false"]:hover { background: var(--rim); } }
+html[data-look] .c-tabs .form-foot { grid-area: 2 / 2; }
+html[data-look] .c-tabs .form-remove [data-name] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html[data-look] .c-tabs .form-cols { grid-area: 3 / 1 / 4 / -1; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+html[data-look] .c-tabs .form-step.form-step { display: none; grid-area: 1 / 1; }
+html[data-look] .c-tabs[data-tab="class"] .form-col:first-child > .form-step:first-child, html[data-look] .c-tabs[data-tab="tools"] .form-col:last-child > .form-step:last-child { display: grid; }
+html[data-look] .c-tabs[data-tab="skin"] .form-step[data-step="skin"], html[data-look] .c-tabs[data-tab="pet"] .form-step[data-step="pet"] { display: flex; flex-direction: column; gap: 12px; }
+html[data-look] .c-tabs[data-tab="pet"] [data-step="pet"] > .form-sub:not(.roster-abilities) { flex: 1; }
+/* The name on the button is the part's; what stood beside it stays. */
+html[data-look] .c-tabs .form-step legend { font-size: 0; } html[data-look] .c-tabs .form-step legend small { margin: 0; }
+html[data-look] .c-tabs .form-step legend:not(:has(small)) { display: none; }
+html[data-look] .c-tabs .roster-choices.is-classes { grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 6px; }
+html[data-look] .c-tabs .is-classes .roster-choice { font-size: 21px; }
+html[data-look] .c-tabs .is-classes .roster-choice .roster-sprite { zoom: 2; }
+
+/* Under one another: the clearing, as tall as who stands there needs, then the sheet or the form. */
+@media (max-width: 1040px) {
+  html[data-look] .roster-tile.is-shown { cursor: pointer; } html[data-look] .roster-sheet { scroll-margin-top: 56px; }
+  html[data-look] #charactersRoot:not(.c-picking) { height: auto; min-height: 0; --aside: 0px; padding-top: calc(var(--scene, 420px) + 12px); }
+  html[data-look] #charactersRoot:not(.c-picking) .roster-rail { inset: 0 0 auto; height: var(--scene, 420px); overflow: hidden; }
+  html[data-look] #charactersRoot:not(.c-picking) .roster-layout, html[data-look] #charactersRoot .roster-sheet:not(.class-select) { position: static; width: auto; max-height: none; margin: 0 14px 20px; overflow: visible; }
+  html[data-look] #charactersRoot:not(.c-picking) .roster-layout { margin: 0; }
+  html[data-look] .is-editing .form-head { position: static; }
+  html[data-look] .form-step { scroll-margin-top: 60px; }
+  html[data-look] .roster-choices.is-skins { flex-basis: 430px; }
+  html[data-look] .roster-undo { left: 50%; top: 52px; width: max-content; max-width: calc(100% - 28px); }
+}
+@media (max-width: 760px) {
+  html[data-look] .roster-sheet .sheet-name { font-size: 42px; grid-column: 1 / -1; } html[data-look] .sheet-id .sheet-actions { grid-row: 2; } html[data-look] .sheet-id .sheet-kick { align-self: center; } html[data-look] .sheet-id .sheet-fame { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
+  html[data-look] .roster-sheet:not(.is-editing) { padding: 18px 16px !important; }
+  html[data-look] .sheet-gear, html[data-look] .sheet-tools { grid-template-columns: minmax(0, 1fr); }
+  html[data-look] .roster-sheet.is-editing { padding: 0 14px 16px; } html[data-look] .is-editing .form-head { margin: 0 -14px; padding: 16px 14px 0; }
+  html[data-look] .roster .roster-name { font-size: 32px; }
+  html[data-look] .form-cols { grid-template: "class" auto "skin" auto "pet" auto "tools" auto / minmax(0, 1fr); }
+  html[data-look] .form-field { grid-template-columns: minmax(0, 1fr) 100px; } html[data-look] .form-field .form-label { grid-column: 1 / -1; }
+  html[data-look] .roster .roster-choices.is-classes { grid-template-columns: repeat(4, minmax(0, 1fr)); } html[data-look] .is-classes .roster-choice { font-size: 17px; }
+  html[data-look] .c-picking .class-tiles { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 0; padding: 124px 8px 76px; overflow: auto; max-height: 100%; box-sizing: border-box; align-content: start; }
+  html[data-look] .class-say { top: 52px; } html[data-look] .roster .class-say h2 { font-size: 34px; } html[data-look] .class-say p { font-size: 21px; }
+  html[data-look] .class-stage { height: 48px !important; } html[data-look] .roster-layout .class-stage .roster-sprite { zoom: 1 !important; }
+  html[data-look] .class-tile { padding: 2px 0; } html[data-look] .class-name { font-size: 20px; } html[data-look] .class-kit { gap: 4px; }
+  html[data-look] .c-picking .class-tile { position: static; translate: none; }
+  html[data-look] .c-picking .c-fire { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-look] .c-fire { animation: none; }
+  html[data-look] :is(.roster-tile, .class-tile, .roster-choice) .roster-sprite { translate: none !important; }
+}
+
+/* The menu's picture for the Training Ground is a dungeon's; here it wears the shade that stands for it on the front page. */
+html[data-look] .sheet-tool[data-train] .site-nav-art { background: url(../training/assets/s_shade.png) 0 0 / auto 46px no-repeat; width: 46px; height: 46px; margin: 1px; image-rendering: pixelated; filter: url(#rt-ink-1); }

@@ -225,7 +225,8 @@
   /* ---------------- one surface ---------------- */
   function paint(host, values) {
     host.classList.add('ui-host');
-    const now = worn(), colored = now.color !== 'current';
+    // An interface being tried (look-loader.js) draws its own boxes in the reader's colour: nothing is washed over them.
+    const now = worn(), colored = now.color !== 'current' && !document.documentElement.dataset.look;
     host.classList.toggle('ui-textured', now.bg !== 'simple');
     host.classList.toggle('ui-washed', now.bg === 'simple' && colored);
     host.classList.toggle('ui-ornate', now.frame === 'ornate');

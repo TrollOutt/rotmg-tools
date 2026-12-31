@@ -1,0 +1,16 @@
+{
+  "poll": "looks-1",
+  "until": "2027-01-07T15:00:00+01:00",
+  "modules": {
+    "home": { "n": "Current look", "c": "The Nexus" },
+    "index": { "n": "Current look", "a": "The Codex", "b": "The Ledger", "c": "The Chest" },
+    "atlas": { "n": "Current look", "a": "The Cartographer", "c": "The HUD" },
+    "characters": { "n": "Current look", "c": "The Campfire" },
+    "theory": { "n": "Current look", "b": "The Workbench", "c": "The Arena" },
+    "enchant": { "n": "Current look", "a": "The Rose of Seals", "c": "The Enchanter's Workshop" },
+    "fame": { "n": "Current look", "a": "The Rosette" },
+    "pets": { "n": "Current look", "c": "The Pen" },
+    "skins": { "n": "Current look", "b": "The Swatch Book", "c": "The Fitting Room" },
+    "news": { "n": "Current look", "a": "The Chronicle", "c": "The Poster" }
+  }
+}

@@ -1,0 +1,61 @@
+/*
+ * Family B, "Workbench": a workbench. The page is one full-window instrument:
+ * no margin round it, no card in it, only areas that touch and one hairline
+ * between them. One condensed face, large plain figures, colour kept for what
+ * the game coloured (rarity, stats, good and bad). What is chosen is a light
+ * fill with dark words; --tool, one colour per tool, marks the main action only.
+ */
+@import url(_fonts.css);
+html[data-look] {
+  --tool: rgb(var(--c));
+  --page: rgb(var(--g17)); --area: rgb(var(--g24)); --lift: rgb(var(--g34)); --lift-2: rgb(var(--g40)); --rule: rgb(var(--g46)); --rule-2: rgb(var(--g66));
+  --ink: #e8ebed; --soft: rgb(var(--g175)); --faint: rgb(var(--g145));
+  --focus: var(--tool);
+  --bg: rgb(var(--g17)); --bg-2: rgb(var(--g24)); --panel: rgb(var(--g24)); --panel-2: rgb(var(--g34)); --line: rgb(var(--g46)); --line-soft: rgb(var(--g40));
+  --text: #e8ebed; --muted: rgb(var(--g175)); --dim: rgb(var(--g145)); --title: #f6f7f8; --text-strong: #fff;
+  --accent: #e8ebed; --accent-deep: rgb(var(--g210)); --on-accent: rgb(var(--g17));
+  --bg-rgb: var(--g17); --bg-2-rgb: var(--g24); --panel-rgb: var(--g24); --panel-2-rgb: var(--g34); --chip-rgb: var(--g34);
+  --well-rgb: var(--g17); --well-2-rgb: var(--g17); --tile-rgb: var(--g34); --wn-rgb: var(--g24); --wn-2-rgb: var(--g17); --wn-hover-rgb: var(--g40); --shade-k: 0;
+  --th-bg: rgb(var(--g24)); --tag-bg: rgb(var(--g34));
+  --radius: 0px; --radius-sm: 2px;
+  --face: "Barlow SC", "Barlow Semi Condensed", "Segoe UI", sans-serif;
+  --mono: var(--face); --ixb-pixel: var(--face);
+}
+html[data-look] body { --s-hi: var(--c); --s-lo: var(--g66); --s-glow: 0 0 0; background: var(--page); color: var(--ink); font: 500 15px/1.35 var(--face); font-variant-numeric: tabular-nums; }
+html[data-look] body *:not(:where(code, pre, kbd, .formula)) { letter-spacing: 0 !important; text-transform: none !important; text-shadow: none !important; }
+html[data-look] body *:not(:where(code, pre, kbd, .formula, [class*="icon"])) { font-family: var(--face) !important; }
+
+/* The window is the frame: a tool page goes to its edges. */
+html[data-look] body:not([data-page="home"]) .app { max-width: none !important; margin: 0 !important; padding: var(--nav-top) 0 0 !important; }
+html[data-look] body:not([data-page="home"]) .masthead {
+  margin: 0 !important; min-height: 44px; padding: 0 14px !important; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  background: var(--area); border-bottom: 1px solid var(--rule);
+}
+html[data-look] .masthead h1 { margin: 0; font-size: 19px; font-weight: 600; color: var(--title); }
+html[data-look] .card { background: var(--area); border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; }
+html[data-look] .card > header h2 { font-size: 16px; font-weight: 600; color: var(--title); }
+html[data-look] .step-badge { display: none; }
+
+html[data-look] .site-nav { background: var(--page) !important; border-bottom: 1px solid var(--rule) !important; box-shadow: none !important; }
+html[data-look] .site-nav-item { border-radius: 0 !important; border: 0 !important; background: none !important; color: var(--soft); font-weight: 500; font-size: 15px; }
+html[data-look] .site-nav-item b { font-weight: 500; }
+html[data-look] .site-nav-item:hover { color: var(--ink); background: var(--lift) !important; }
+html[data-look] .site-nav-item[aria-current] { color: var(--page); background: var(--ink) !important; border-radius: 2px !important; }
+html[data-look] .corner-button { background: var(--lift) !important; border: 0 !important; border-radius: 2px !important; color: var(--soft); box-shadow: none !important; }
+html[data-look] .corner-button:hover { color: var(--ink); background: var(--lift-2) !important; }
+
+html[data-look] :is(.filter-chip, .chip, .tab, .link-button, .roster-pick-button, .status, .tag) { border-radius: 2px; }
+html[data-look] :is(input[type="search"], input[type="text"], input[type="number"], input:not([type]), select, textarea) {
+  background-color: var(--lift); border: 1px solid transparent; border-radius: 2px; color: var(--ink);
+}
+html[data-look] :is(input, select, textarea):hover { border-color: var(--rule-2); }
+html[data-look] ::placeholder { color: var(--faint); }
+
+/* A list that is turned, not scrolled (Look.pages). */
+html[data-look] .is-paged { overflow-y: hidden !important; }
+html[data-look] .look-pages { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--soft); font: 600 14px/1 var(--face); }
+html[data-look] .look-pages[hidden] { display: none; }
+html[data-look] .look-pages button { width: 28px; height: 24px; display: grid; place-items: center; padding: 0 0 2px; border: 0; border-radius: 2px; background: var(--lift); color: rgb(var(--c)); font: 600 20px/1 var(--face); cursor: pointer; }
+html[data-look] .look-pages button:hover:not(:disabled) { background: var(--lift-2); }
+html[data-look] .look-pages button:disabled { opacity: .35; cursor: default; }
+@media (pointer: coarse) { html[data-look] .is-paged { overflow-y: auto !important; } html[data-look] .look-pages { display: none; } }

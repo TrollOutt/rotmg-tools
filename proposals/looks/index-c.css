@@ -1,0 +1,391 @@
+@import url(_c.css);
+/*
+ * Index, "The Chest": the vault's store-room. The floor and the planks are the game's
+ * own ground (Castle Stone Floor Tile Dark, Wood Plank Floor Dark), four screen pixels for
+ * one of theirs. Things stand on shelves; the families are the row of slots at the foot
+ * of the window, as the game's own bar; what is looked at is told on the plate beside it.
+ */
+html[data-look] {
+  --stone: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAR0lEQVR42mP098/49u0zAyrg4uJl+fbt89evHxkwABOcxc3Nz83ND+eywEW5uHghbIgBTAw4AAuyKmQGC1wJmhNY4EajORcAPTAWGAZKngkAAAAASUVORK5CYII=); --stone-dark: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAR0lEQVR42mO0svL58eMbAyrg4OBi+fHj27dvnxkwABOcxcXFy8XFC+eywEU5OLggbIgBTAw4AAuyKmQGC1wJmhNY4EajORcACTsVzJbfuCwAAAAASUVORK5CYII=); --wood: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAR0lEQVR42mPsiddgwAZY1ES5P/74zc/BCuHD2UwMDAxwUQj744/fUAk0AFHHcuv1V5x2YIp+/PGbCatyfg5Wpo8/fkNsQwMAvHkWb03NW1IAAAAASUVORK5CYII=);
+  --edge: #a06a33; --edge-2: #6f4420; --edge-3: #2c180b;
+  --back: linear-gradient(rgb(26 14 9 / .7), rgb(26 14 9 / .7));
+}
+html[data-look] #pageIndex * { text-transform: none !important; }
+html[data-look] #pageIndex { background: linear-gradient(rgb(var(--g12) / .28), rgb(var(--g12) / .28)), var(--stone-dark) 0 0 / 32px 32px; image-rendering: pixelated; }
+#pageIndex :is(.ixb-hub, #ixCard, #ixbRail, .vault-look) { image-rendering: pixelated; }
+
+@media (min-width: 761px) {
+  html[data-look] #pageIndex.app { position: relative; padding: var(--nav-top, 46px) 0 0; }
+  html[data-look] #ixBody.ixb-layout { height: calc(100vh - var(--nav-top, 46px)); gap: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  html[data-look] #ixBody.has-card { grid-template-columns: minmax(0, 1fr) minmax(500px, 42%); }
+  html[data-look] #ixBody.has-card.is-wide { grid-template-columns: minmax(260px, 24%) minmax(0, 1fr); }
+  html[data-look] #ixBody > #ixbMid.card { grid-area: 1 / 1; padding: 0 14px 14px; background: none; clip-path: none; }
+  html[data-look] #ixBody > #ixbCard { grid-area: 1 / 2; padding: 10px 12px 10px 0; box-sizing: border-box; }
+
+  /* ---- the bar at the foot: what is looked at, the search, the families in their slots ---- */
+  html[data-look] #ixBody > #ixbRail.card { grid-area: 2 / 1 / 3 / -1; display: grid; grid-template: minmax(30px, auto) 70px auto / 372px minmax(0, 1fr); gap: 4px 14px; padding: 6px 12px; overflow: visible; background: rgb(var(--g17)); clip-path: none; box-shadow: 0 -4px 0 #000, 0 -8px 0 rgb(0 0 0 / .4); position: relative; z-index: 5; }
+  html[data-look] #ixbRail input.ixb-find { grid-area: 1 / 2; z-index: 1; width: 212px; height: 30px; margin: 0; padding: 0 9px; border-radius: 0; border: 2px solid var(--rim); background: rgb(var(--g8)); font-size: 15px; }
+  html[data-look] #ixbRail input.ixb-find:focus { border-color: var(--coin); box-shadow: none; }
+  /* The slots are as wide as their names, however many there are; the open family's parts are a line over them, beside the search. */
+  #ixbRail .ixb-fams { grid-area: 1 / 2 / 3 / 3; display: flex; flex-wrap: wrap; align-content: flex-end; gap: 4px 5px; padding-top: 34px; }
+  #ixbRail .ixb-fams:has(> .ixb-subs:not([hidden])) { padding-top: 0; }
+  #ixbRail .ixb-fam { flex: 1 1 auto; display: grid; grid-template: 50px 18px / auto; place-items: center; place-content: center; gap: 0; width: auto; height: 70px; padding: 1px 5px; border: 0; border-radius: 0; background: rgb(var(--g34)); box-shadow: inset 0 0 0 2px rgb(var(--g60)); position: relative; }
+  #ixbRail .ixb-fam:hover { background: rgb(var(--g52)); box-shadow: inset 0 0 0 2px var(--rim); }
+  #ixbRail .ixb-fam:is(.is-on, .is-in) { background: rgb(var(--c-deep) / .6); box-shadow: inset 0 0 0 2px var(--coin); }
+  #ixbRail .ixb-fam > :is(.ixb-art, .ixb-pic, .ixb-glyph) { zoom: 1.846154; }
+  #ixbRail .ixb-fam > b { font: 400 17px/1 var(--pix); color: var(--soft); white-space: nowrap; }
+  #ixbRail .ixb-fam:hover > b { color: var(--ink); }
+  #ixbRail .ixb-fam:is(.is-on, .is-in) > b { color: rgb(var(--c-pale)); }
+  #ixbRail .ixb-fam > small { display: none; }
+  #ixbRail.is-searching .ixb-fam:not(:disabled) > small { display: block; position: absolute; top: 3px; right: 5px; font: 400 17px/1 var(--pix); color: var(--coin); text-shadow: 0 2px 0 #000; }
+  #ixbRail .ixb-fam[hidden] { display: none; }
+  /* The overview's slot: the vault's chest, drawn from the sheet the page already has. */
+  #ixbRail .ixb-fam:not(.is-home) > .ixb-homeglyph { width: 48px; height: 48px; font: 400 40px/30px var(--pix); color: var(--soft); }
+  #ixbRail .is-home > .ixb-homeglyph { width: 48px; height: 48px; font-size: 0; background: url(../assets/index/sheet.png) calc(-24px * 6) calc(-1050px * 6) / calc(1024px * 6) auto no-repeat; image-rendering: pixelated; }
+  #ixbRail .ixb-fams > .ixb-subs { order: -1; flex: 1 0 100%; display: block; min-height: 30px; margin: 0 -4px -4px 0; padding: 0; border: 0; }
+  /* The search stands at the head of the first line; the next ones have the whole width. */
+  #ixbRail .ixb-subs::before { content: ""; float: left; width: 220px; height: 30px; }
+  #ixbRail .ixb-subs :is(.ixb-sub, .ixb-hand) { margin: 0 4px 4px 0; vertical-align: top; }
+  #ixbRail .ixb-subs[hidden] { display: none; }
+  #ixbRail .ixb-hand-body { display: contents; }
+  #ixbRail :is(.ixb-sub, .ixb-hand) { display: inline-flex; flex: none; align-items: center; gap: 6px; width: auto; height: 28px; padding: 0 9px; border: 0; border-radius: 0; opacity: 1; background: rgb(var(--g28)); font: 500 15px/1 var(--face); color: var(--soft); text-transform: none; white-space: nowrap; }
+  #ixbRail .ixb-hand { background: none; color: var(--title); font-weight: 600; padding-inline: 5px; }
+  #ixbRail .ixb-hand.is-link { background: rgb(var(--g28)); font-weight: 500; color: var(--soft); padding-inline: 9px; }
+  #ixbRail .ixb-hand.is-link::before { content: none; }
+  #ixbRail .ixb-hand::before { width: auto; font-size: 11px; }
+  #ixbRail :is(.ixb-sub, .ixb-hand) small { display: inline; margin: 0; font: 500 13.5px/1 var(--face); color: var(--faint); }
+  #ixbRail :is(.ixb-sub, .ixb-hand):hover { color: var(--ink); background: var(--plate-2); }
+  #ixbRail :is(.ixb-sub, .ixb-hand.is-link).is-on { background: rgb(var(--c-deep) / .6); color: var(--coin); }
+  #ixbRail .ixb-sub :is(.ixb-art, .ixb-pic) { zoom: 1.142857; }
+  #ixbRail .ixb-foot { grid-area: 3 / 2; display: flex; align-items: center; gap: 12px; max-height: 60px; overflow-y: auto; scrollbar-width: thin; margin: 2px 0 0; padding: 0; border: 0; }
+  #ixbRail .ixb-h { margin: 0; font: 400 19px/1 var(--pix); color: var(--soft); white-space: nowrap; }
+  #ixbRail .ixb-h small { font: inherit; color: var(--coin); }
+  #ixbRail .ixb-mini button { border: 0; border-radius: 0; background: rgb(var(--g34)); font-size: 14.5px; }
+  #ixbRail .ixb-mini button:hover { background: rgb(var(--g52)); }
+
+  /* The plate: the page's own name until something is looked at. */
+  html[data-look] #ixBody > .masthead { grid-area: 2 / 1 / 3 / -1; justify-self: start; align-self: end; position: relative; z-index: 6; width: 372px; height: 104px; margin: 6px 0 6px 12px; padding: 16px 20px 0; box-sizing: border-box; display: block; background: var(--plate-2); clip-path: var(--step); }
+  html[data-look] #ixBuilt { margin: 4px 0 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--soft); font: 500 15px/1.25 var(--face); white-space: normal; }
+  .vault-look { grid-area: 2 / 1 / 3 / -1; justify-self: start; z-index: 7; position: relative; align-self: end; width: 372px; height: 104px; margin: 6px 0 6px 12px; box-sizing: border-box; display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; background: var(--plate-2); clip-path: var(--step); overflow: hidden; pointer-events: none; }
+  .vault-look[hidden] { display: none; }
+  .vault-look > .vault-pic { width: 104px; height: 104px; display: grid; place-items: center; background: linear-gradient(rgb(var(--g12) / .2), rgb(var(--g12) / .2)), var(--stone) 0 0 / 32px 32px; }
+  .vault-look .vault-say { padding: 0 14px 0 14px; min-width: 0; }
+  .vault-look .vault-name { display: flex; align-items: baseline; gap: 9px; font: 400 26px/.92 var(--pix); color: var(--title); }
+  .vault-look .vault-name small { font: 400 21px/1 var(--pix); color: var(--coin); }
+  .vault-look .vault-line { display: flex; flex-wrap: wrap; gap: 0 11px; margin-top: 5px; font: 500 15.5px/1.2 var(--face); color: var(--soft); }
+  .vault-look .vault-line b { font-weight: 700; margin-right: 5px; }
+  .vault-look .ixb-tier { font: 400 20px/1 var(--pix); padding: 0; background: none !important; }
+}
+
+/* ---- over the wall: one line of tools ---- */
+@media (min-width: 761px) {
+  html[data-look] #ixbMid:has(> .ixb-head) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-auto-rows: min-content; align-content: start; }
+  #ixbMid > .ixb-head { display: contents; }
+  #ixbMid > .ixb-head > *, #ixbMid > .ixb-tools { position: sticky; top: 0; z-index: 6; margin: 0; min-height: 44px; background: rgb(var(--g17)); box-sizing: border-box; }
+  #ixbMid > .ixb-head > .ixb-big { display: none; }
+  #ixbMid > .ixb-head > div:not(.ixb-right) { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 14px; margin-left: -14px; }
+  #ixbMid > .ixb-tools { grid-column: 2; grid-row: 1; padding: 7px 0; z-index: 7; gap: 5px; }
+  #ixbMid > .ixb-head > .ixb-right { grid-column: 3; grid-row: 1; margin: 0 -14px 0 0; padding: 0 14px; }
+  #ixbMid:not(:has(> .ixb-tools)) > .ixb-head > .ixb-right { grid-column: 2 / 4; justify-content: flex-end; }
+  #ixbMid > :not(.ixb-head, .ixb-tools) { grid-column: 1 / -1; min-width: 0; }
+  /* The card made wide leaves the list a strip: its tools go under its name. */
+  #ixBody.has-card.is-wide #ixbMid > .ixb-tools { position: static; grid-area: 2 / 1 / 3 / -1; margin-inline: -14px; padding: 4px 14px 8px; }
+  #ixBody.has-card.is-wide #ixbMid > .ixb-head > .ixb-right { grid-column: 2 / 4; justify-content: flex-end; }
+  .ixb-head p:not(:has(span)) { display: none; }
+}
+html[data-look] .ixb-head h2 { font: 400 32px/1 var(--pix); color: var(--title); white-space: nowrap; }
+html[data-look] .ixb-up { font: inherit; font-size: 24px; color: var(--soft); }
+.ixb-head p { margin: 0; font-size: 15px; color: var(--soft); }
+.ixb-head p kbd { border-radius: 0; border: 0; background: var(--plate-2); font-family: var(--face); }
+.ixb-count { font: 400 21px/1 var(--pix); color: var(--soft); }
+.ixb-tog { border: 0; border-radius: 0; background: var(--plate-2); }
+.ixb-tog button { padding: 7px 10px; color: var(--soft); }
+.ixb-tog button.is-on { background: var(--coin); color: rgb(var(--on-c)); }
+html[data-look] :is(.ixb-tools select, .ixb-dd-btn, .ixb-chip) { min-height: 30px; padding: 2px 9px; font: 500 15px/1.2 var(--face); background-color: var(--plate-2); border: 0; border-radius: 0; color: var(--ink); }
+html[data-look] :is(.ixb-tools select, .ixb-dd-btn, .ixb-chip):hover { background-color: rgb(var(--g60)); }
+html[data-look] :is(.ixb-tools select.is-set, .ixb-dd.is-set .ixb-dd-btn, .ixb-chip.is-on) { background-color: rgb(var(--c-deep) / .6); color: var(--coin); }
+.ixb-chip.is-on small { color: inherit; }
+.ixb-dd-menu { background: var(--plate-2); border: 2px solid rgb(var(--g8)); border-radius: 0; box-shadow: 0 6px 0 rgb(0 0 0 / .4); }
+.ixb-dd-menu > button { border-radius: 0; font-size: 15px; padding: 4px 8px; }
+.ixb-dd-menu > button:is(:hover, :focus-visible) { background: rgb(var(--g66)); }
+.ixb-dd-menu > button.is-on { background: rgb(var(--c-deep) / .6); color: var(--coin); }
+.ixb-lbl { font: 500 15px var(--face); color: var(--soft); text-transform: none; }
+
+/* ---- a part of the list: its sign, then its shelves ---- */
+.ixb-grp { margin: 10px 0 4px; font: 400 27px/1 var(--pix); color: var(--title); text-shadow: 0 2px 0 #000; text-transform: none; }
+.ixb-grp::after { content: none; }
+.ixb-grp small { font: 400 21px/1 var(--pix); color: var(--coin); }
+
+/* Lines with their words, where the word is what tells one from the next. */
+.ixb-rows { gap: 4px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); margin-top: 6px; }
+.ixb-row { grid-template-columns: 44px minmax(0, 1fr) auto; min-height: 44px; padding: 0 9px 0 0; border: 0; border-radius: 0; background: var(--plate); }
+.ixb-row:hover { background: var(--plate-2); }
+.ixb-row.is-on { background: rgb(var(--c-deep) / .6); box-shadow: inset 0 0 0 2px var(--coin); }
+.ixb-cell { width: 44px; height: 44px; border-radius: 0; background: rgb(var(--g17)); }
+#ixbMid .ixb-row .ixb-cell :is(.ixb-art, .ixb-pic, .ixb-glyph) { zoom: 1.142857; }
+#ixbMid .ixb-row :is(.ixb-end, .ixb-holder, .ixb-loot) :is(.ixb-art, .ixb-pic) { zoom: 1.142857; }
+.ixb-row b { font: 600 15.5px/1.1 var(--face); }
+.ixb-sub-l, .ixb-line { font-size: 14px; color: var(--soft); }
+.ixb-kind { font: 500 13.5px/1.1 var(--face); text-transform: none; }
+.ixb-tier { font: 400 18px/1 var(--pix); padding: 0; background: none !important; }
+.ixb-fig { font: 400 18px/1 var(--pix); color: var(--title); }
+.ixb-vars button { border: 0; border-radius: 0; background: rgb(var(--g17)); color: var(--soft); font: 400 17px/18px var(--pix); min-width: 20px; }
+.ixb-vars button.is-on { background: rgb(var(--c-deep) / .6); color: var(--coin); }
+
+/* Shelves: a board every --h, --at below the top of its row, what stands on it above. */
+html[data-look] :is(.ixb-walls, .vault-shelves .ixb-rows) { --at: 70px; --board: linear-gradient(180deg, transparent var(--at), var(--edge) var(--at) calc(var(--at) + 4px), var(--edge-2) calc(var(--at) + 4px) calc(var(--at) + 10px), rgb(0 0 0 / .55) calc(var(--at) + 10px) calc(var(--at) + 16px), transparent calc(var(--at) + 16px)); gap: 0; margin: 0; padding: 0 6px; background: var(--board) 0 0 / 100% var(--h), var(--back), var(--wood) 0 0 / 32px 32px; grid-auto-rows: var(--h); box-shadow: inset 0 0 0 4px var(--edge-3), 0 6px 0 rgb(0 0 0 / .45); image-rendering: pixelated; }
+html[data-look] .ixb-walls { --h: 116px; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+html[data-look] .ixb-walls:has(.ixb-fig, .ixb-loot, .ixb-vars) { --h: 140px; }
+.ixb-tile { gap: 0; padding: 6px 1px 0; grid-template-rows: 64px 14px auto; border: 0; border-radius: 0; background: none; }
+.ixb-tile > :is(.ixb-art, .ixb-pic, .ixb-glyph) { align-self: end; }
+#ixbMid .ixb-tile > :is(.ixb-art, .ixb-pic, .ixb-glyph) { zoom: 1.6; }
+#ixbMid .ixb-tile :is(.ixb-loot, .ixb-vars) :is(.ixb-art, .ixb-pic) { zoom: 1.142857; }
+.ixb-tile > span:not(.ixb-art):not(.ixb-glyph):not(.ixb-vars) { grid-row: 3; font: 500 14.5px/1 var(--face); padding-top: 3px; text-shadow: 0 1px 0 #000, 0 2px 0 #000; }
+.ixb-tile:hover { background: rgb(var(--c) / .14); }
+.ixb-tile.is-on { background: rgb(var(--c) / .2); box-shadow: inset 0 0 0 2px var(--coin); }
+.ixb-pip { top: 5px; right: 6px; font: 400 20px/1 var(--pix); color: var(--coin); text-shadow: 0 2px 0 #000; }
+
+@media (min-width: 761px) {
+  html[data-look] .vault-shelves .ixb-rows { --h: 84px; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
+  .vault-shelves .ixb-row { position: relative; display: block; min-height: 0; height: var(--h); padding: 0; background: none; }
+  .vault-shelves .ixb-row .ixb-cell { width: 100%; height: 70px; padding-top: 6px; box-sizing: border-box; background: none; }
+  #ixbMid.vault-shelves .ixb-row .ixb-cell :is(.ixb-art, .ixb-pic, .ixb-glyph) { zoom: 2.285714; }
+  .vault-shelves .ixb-row > span:nth-child(2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .vault-shelves .ixb-row:hover { background: rgb(var(--c) / .16); }
+  .vault-shelves .ixb-row.is-on { background: rgb(var(--c) / .22); box-shadow: inset 0 0 0 2px var(--coin); }
+  /* What it is worth hangs from the board, as a price does. */
+  .vault-shelves .ixb-row :is(.ixb-tier, .ixb-fig) { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); padding: 0 5px; border-radius: 0; height: 16px; font: 400 17px/16px var(--pix); background: rgb(var(--g17)) !important; white-space: nowrap; }
+  .vault-shelves .ixb-row .ixb-fig + .ixb-tier { display: none; }
+  .vault-shelves .ixb-row .ixb-end > span[title] { position: absolute; top: 4px; right: 3px; }
+  .vault-shelves .ixb-row .ixb-end > span[title] + span[title] { top: 21px; }
+  .vault-shelves .ixb-row .ixb-end > span[title] + span[title] + span[title] { top: 38px; }
+  .vault-shelves .ixb-row:has(.ixb-vars) { grid-column: span 2; }
+  .vault-shelves .ixb-row .ixb-vars { position: absolute; left: 4px; right: 4px; bottom: 0; justify-content: center; }
+}
+
+/* The classes' table. */
+.ixb-board { margin-top: 6px; gap: 2px; }
+.ixb-crow.is-head { top: 44px; background: rgb(var(--g17)); border: 0; border-radius: 0; text-transform: none; font: 600 15px var(--face); }
+.ixb-crow.is-head button { font: 400 20px/1 var(--pix); border-radius: 0; }
+.ixb-crow > b { font: 400 21px/1 var(--pix); color: var(--title); }
+#ixbMid .ixb-row.ixb-crow { min-height: 34px; padding-block: 0; }
+#ixbMid .ixb-row.ixb-crow .ixb-cell { width: 34px; height: 34px; }
+#ixbMid .ixb-row.ixb-crow .ixb-cell :is(.ixb-art, .ixb-pic) { zoom: 1.142857; }
+.ixb-cstat { border-radius: 0; }
+.ixb-cstat em { font: 400 21px/1 var(--pix); }
+
+/*
+ * ---- the overview: cupboards along the wall ----
+ * A cupboard is as wide as its things need and no wider (--most, index-c.js): the ones
+ * that hold a lot take what the small ones leave, so no plank stands bare.
+ */
+.ixb-hub { display: flex !important; flex-wrap: wrap; gap: 12px 7px !important; }
+@media (min-width: 761px) {
+  html[data-look] #ixbMid[data-fam="overview"] { padding: 10px 12px 14px; }
+  .ixb-hub .ixb-famcard { flex: 1 1 max(225px, 21%); max-width: var(--most, none); min-width: 0; }
+}
+  html[data-look] .ixb-hub .ixb-famcard { gap: 0; padding: 0; border: 0; border-radius: 0; background: var(--edge-3); box-shadow: 0 6px 0 rgb(0 0 0 / .45); transition: none; }
+  html[data-look] .ixb-hub .ixb-famcard.is-new { order: -1; }
+  html[data-look] .ixb-famcard .ixb-t { position: relative; z-index: 1; justify-content: center; min-height: 34px; padding: 0 4px; border: 0; background: linear-gradient(rgb(34 16 7 / .5), rgb(34 16 7 / .5)), var(--wood) 0 0 / 32px 32px; box-shadow: inset 0 4px 0 var(--edge), 0 4px 0 #000; image-rendering: pixelated; }
+  html[data-look] .ixb-famcard.is-new .ixb-t { background: rgb(var(--c-deep) / .6); box-shadow: inset 0 4px 0 var(--coin), 0 4px 0 #000; }
+  html[data-look] .ixb-hub .ixb-tpic { display: none; }
+  html[data-look] .ixb-famcard .ixb-t > span:last-child { display: block; text-align: center; line-height: 1; }
+  html[data-look] .ixb-hub .ixb-t b { font: 400 25px/1 var(--pix); color: rgb(var(--c-pale)); text-shadow: 0 2px 0 #1a0c04; }
+  html[data-look] .ixb-hub .ixb-t:hover b { color: var(--coin); }
+  html[data-look] .ixb-hub .ixb-t small { display: inline-block; margin-left: 6px; font: 400 22px/1 var(--pix); color: var(--coin); text-shadow: 0 2px 0 #1a0c04; white-space: nowrap; }
+  /* Under the shelves: what it is made of, else what it is. The plate at the foot tells the sentence of every one. */
+  .ixb-hub .ixb-famcard:has(> .ixb-secs) > p { display: none; }
+  html[data-look] .ixb-hub .ixb-famcard:not(:has(> .ixb-secs)) > p { order: 1; flex: 1; display: grid; place-items: center; padding: 5px 12px 7px; color: var(--ink); font: 500 14.5px/1.3 var(--face); text-align: center; }
+  .ixb-hub .ixb-strip { flex: none; height: calc(var(--shelves, 2) * var(--h)); min-height: 0; --h: 66px; --at: 52px; --board: linear-gradient(180deg, transparent var(--at), var(--edge) var(--at) calc(var(--at) + 4px), var(--edge-2) calc(var(--at) + 4px) calc(var(--at) + 10px), rgb(0 0 0 / .55) calc(var(--at) + 10px) calc(var(--at) + 16px), transparent calc(var(--at) + 16px)); gap: 0; justify-content: space-evenly; align-content: flex-start; margin: 0 4px; padding: 0; background: var(--board) 0 0 / 100% var(--h), var(--back), var(--wood) 0 0 / 32px 32px; image-rendering: pixelated; }
+  html[data-look] .ixb-famcard .ixb-strip button { width: 50px; height: 66px; padding: 4px 0 14px; border: 0; border-radius: 0; background: none; }
+  html[data-look] .ixb-famcard .ixb-strip button:hover { background: rgb(var(--c) / .2); }
+  #ixbMid .ixb-strip button > * { zoom: 1.411765; align-self: end; }
+  /* What the family is made of: labels under its shelves, every one of them whole. */
+  html[data-look] .ixb-famcard .ixb-secs { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 3px; margin: 0 4px; padding: 5px 0 6px; border: 0; max-height: none; overflow: visible; }
+  html[data-look] .ixb-famcard .ixb-secs :is(button, a) { padding: 2px 7px 3px; background: rgb(var(--g40)); color: var(--ink); font: 500 14.5px/1.15 var(--face); white-space: nowrap; text-decoration: none !important; }
+  html[data-look] .ixb-famcard .ixb-secs :is(button, a):hover { background: rgb(var(--g60)); color: rgb(var(--c-pale)); }
+
+/* A low window: the same cupboards, closer. */
+@media (min-width: 761px) and (max-height: 860px) {
+  html[data-look] #ixbMid[data-fam="overview"] { padding-block: 6px 8px; }
+  html[data-look] #ixbMid .ixb-hub { row-gap: 7px !important; }
+  html[data-look] .ixb-hub .ixb-famcard .ixb-t { min-height: 29px; }
+  html[data-look] .ixb-hub .ixb-strip { --h: 61px; }
+  html[data-look] .ixb-hub .ixb-strip button { height: 61px; padding-bottom: 9px; }
+  html[data-look] .ixb-hub .ixb-famcard .ixb-secs { padding: 2px 0; gap: 1px 2px; }
+  html[data-look] .ixb-hub .ixb-famcard .ixb-secs :is(button, a) { padding: 0 5px 1px; line-height: 1.05; }
+}
+
+/* The events: a cupboard each. */
+html[data-look] .ixb-evgrid { gap: 8px; padding-top: 8px; }
+html[data-look] .ixb-evgrid .ixb-famcard { border: 0; border-radius: 0; background: var(--plate); box-shadow: 0 6px 0 rgb(0 0 0 / .45); padding: 0 12px 12px; }
+html[data-look] .ixb-evgrid .ixb-t { margin: 0 -12px; padding: 0 12px; justify-content: space-between; }
+html[data-look] .ixb-evgrid .ixb-t small { font: 400 20px/1 var(--pix); color: var(--coin); }
+html[data-look] .ixb-evgrid .ixb-t b { font: 400 24px/1 var(--pix); color: rgb(var(--c-pale)); }
+html[data-look] .ixb-evgrid .ixb-tpic { display: none; }
+html[data-look] .ixb-evgrid .ixb-strip button { width: 50px; height: 50px; padding: 0; }
+html[data-look] .ixb-evlines b { font: 600 14.5px var(--face); }
+
+/*
+ * ---- a family on one screen (index-list.js) ----
+ * Its drawers down the side, one of them open; the things of that one on shelves over all
+ * the rest, whole shelves, turned like pages.
+ */
+@media (min-width: 761px) {
+  html[data-look] #ixBody > #ixbMid.card:has(> .ixb-head) { grid-template: minmax(44px, auto) auto minmax(0, 1fr) / 196px auto minmax(0, 1fr) auto; padding: 0 14px 12px; overflow: clip; }
+  #ixbMid > .ixb-head > div:not(.ixb-right) { grid-area: 1 / 1 / 2 / 3; }
+  #ixbMid > .ixb-tools, #ixbMid:not(:has(> .ixb-tools)) > .ixb-head > .ixb-right { grid-area: 1 / 3; }
+  #ixbMid > .ixb-head > .ixb-right { grid-area: 1 / 4; display: flex; align-items: center; gap: 12px; }
+  #ixbMid > .ixb-head > .ixb-right > .look-pages { order: -1; }
+  html[data-look] #ixBody.has-card #ixbMid > .ixb-tools { position: relative; grid-area: 2 / 1 / 3 / -1; margin-inline: -14px; padding: 0 14px 8px; min-height: 0; }
+  html[data-look] #ixBody.has-card #ixbMid > .ixb-head > .ixb-right { grid-area: 1 / 3 / 2 / 5; justify-content: flex-end; }
+  #ixbMid > #ixbList { grid-area: 3 / 1 / 4 / -1; min-height: 0; margin-top: 8px; overflow: clip; }
+  #ixbMid > .il-types + #ixbList { grid-column-start: 2; }
+  #ixbMid > #ixbSentinel { position: absolute; bottom: 0; }
+  /* The end mark is only seen by the page inside a box that holds it. */
+  #ixbMid.il-wait { position: relative; }
+  #ixbMid.il-wait > #ixbList { visibility: hidden; }
+  #ixbRail .ixb-fams > .ixb-subs { display: none; }
+  html[data-look] #ixbRail .ixb-fams { padding-top: 34px; }
+
+  /* The drawers: as many as there are kinds, sharing the height. */
+  #ixbMid > .il-types { grid-area: 3 / 1; display: grid; grid-auto-rows: minmax(26px, 58px); align-content: start; gap: 3px; margin: 8px 10px 0 0; min-height: 0; overflow: clip; }
+  .il-type { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 7px; min-height: 0; padding: 0 9px 0 4px; border: 0; background: rgb(var(--g34)); box-shadow: inset 0 0 0 2px rgb(var(--g60)); color: var(--ink); text-align: left; cursor: pointer; overflow: hidden; }
+  .il-type .il-pic { display: grid; place-items: center; height: 32px; }
+  .il-type b { grid-column: 2; font: 400 21px/.95 var(--pix); }
+  .il-type.is-all b { grid-column: 1 / 3; padding-left: 8px; }
+  .il-type small { font: 400 19px/1 var(--pix); color: var(--soft); }
+  .il-type:hover:not(:disabled) { background: rgb(var(--g52)); box-shadow: inset 0 0 0 2px var(--rim); }
+  .il-type.is-on { background: rgb(var(--c-deep) / .6); box-shadow: inset 0 0 0 2px var(--coin); color: rgb(var(--c-pale)); }
+  .il-type.is-on small { color: inherit; }
+  .il-type:disabled { opacity: .45; cursor: default; }
+  @media (max-height: 860px) { .il-type { gap: 5px; grid-template-columns: 32px minmax(0, 1fr) auto; } .il-type b { font: 600 14.5px/.95 var(--face); } .il-type small { font-size: 17px; } }
+  .il-types select { min-height: 30px; font: 500 15px/1.2 var(--face); background-color: var(--plate-2); border: 0; color: var(--ink); width: 100%; }
+
+  html[data-look] .il-one > * { overflow: hidden auto; align-content: start; margin: 0; scrollbar-width: none; }
+  html[data-look] .il-one > .ixb-walls { --h: calc(64px * var(--il, 1) + 52px); --at: calc(64px * var(--il, 1) + 6px); grid-auto-rows: var(--h); grid-template-columns: repeat(auto-fill, minmax(calc(64px * var(--il, 1) + var(--wide, 48px)), 1fr)); }
+  html[data-look] .il-one > .ixb-walls:has(.ixb-fig, .ixb-loot, .ixb-vars) { --h: calc(64px * var(--il, 1) + 76px); }
+  #ixbMid[data-fam="sets"] { --wide: 74px; }
+  .il-one .ixb-tile { grid-template-rows: calc(64px * var(--il, 1)) 14px auto; }
+  #ixbMid .il-one .ixb-tile > :is(.ixb-art, .ixb-pic, .ixb-glyph) { zoom: calc(1.6 * var(--il, 1)); }
+  html[data-look] .vault-shelves .il-one > .ixb-rows { --h: calc(64px * var(--il, 1) + 20px); --at: calc(64px * var(--il, 1) + 6px); grid-template-columns: repeat(auto-fill, minmax(calc(64px * var(--il, 1) + 6px), 1fr)); }
+  .vault-shelves .il-one .ixb-row .ixb-cell { height: calc(64px * var(--il, 1) + 6px); }
+  #ixbMid.vault-shelves .il-one .ixb-row .ixb-cell :is(.ixb-art, .ixb-pic, .ixb-glyph) { zoom: calc(2.285714 * var(--il, 1)); }
+  .vault-shelves .il-one .ixb-row :is(.ixb-tier, .ixb-fig) { bottom: auto; top: calc(64px * var(--il, 1) + 4px); }
+  html[data-look] #ixbMid:not(.vault-shelves) .il-one > .ixb-rows { --h: 62px; gap: 0 4px; grid-auto-rows: var(--h); grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
+  html[data-look] #ixbMid:not(.vault-shelves) .il-one .ixb-row:not(.ixb-crow) { grid-template-columns: 58px minmax(0, 1fr) auto; min-height: 0; height: 100%; box-sizing: border-box; border-bottom: 4px solid transparent; background-clip: padding-box; overflow: hidden; }
+  html[data-look] #ixbMid:not(.vault-shelves) .il-one .ixb-row:not(.ixb-crow) .ixb-cell { width: 58px; height: 100%; }
+  #ixbMid:not(.vault-shelves) .il-one .ixb-row:not(.ixb-crow) .ixb-cell :is(.ixb-art, .ixb-pic, .ixb-glyph) { zoom: 1.714286; }
+  .vault-shelves .il-one .ixb-row, .il-one .ixb-tile { height: 100%; box-sizing: border-box; overflow: hidden; }
+  /* The classes and the events fill the page; the longest event is given two places. */
+  html[data-look] .il-one > .ixb-board { gap: 0; }
+  #ixbMid .il-one > .ixb-board .ixb-row.ixb-crow { height: 100%; min-height: 0; overflow: clip; }
+  .il-one .ixb-cstat { gap: 1px; padding: 0 5px 2px; }
+  html[data-look] .il-one > .ixb-evgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 8px; padding: 0; }
+  html[data-look] .il-one > .ixb-evgrid > .ixb-famcard { box-sizing: border-box; margin: 0 0 8px; gap: 4px; padding: 0 12px 7px; overflow: hidden; box-shadow: none; }
+  html[data-look] .il-one > .ixb-evgrid > .ixb-famcard:first-child { grid-column: span 2; }
+  html[data-look] .il-one .ixb-evlines { margin-top: auto; padding-top: 4px; gap: 0 12px; }
+  html[data-look] .il-one .ixb-evgrid p { line-height: 1.2; }
+  @media (max-width: 1500px) { html[data-look] .il-one > .ixb-evgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  html[data-look] .has-card .il-one > .ixb-evgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---- the card: a plate of the vault, the thing on its stone ---- */
+html[data-look] .ixb-layout .ix-card.card { background: var(--plate); padding: 14px 18px 22px; }
+.ixb-bar { top: 24px; right: 30px; }
+.ixb-bar button { border: 0; border-radius: 0; background: var(--plate-2); color: var(--ink); padding: 3px 10px; }
+.ixb-bar button:hover { background: rgb(var(--g60)); }
+html[data-look] .fc-bar :is(.ix-door, .ix-away) { border: 0; border-radius: 0; font: 600 15px/1.3 var(--face); padding: 4px 11px; }
+html[data-look] .fc-bar :is(.fc-tools, .ix-doors) { flex-wrap: nowrap; gap: 6px; white-space: nowrap; }
+html[data-look] .fc-bar .ix-door { background: var(--coin); color: rgb(var(--on-c)); }
+html[data-look] .fc-bar .ix-away { background: var(--plate-2); color: var(--ink); }
+html[data-look] #ixCard .pc { gap: 14px; }
+html[data-look] #ixCard :is(.pg-name, .pd h2) { font: 400 3em/.95 var(--pix); }
+html[data-look] #ixCard .pd h2 { color: var(--title); }
+html[data-look] #ixCard :is(.pc h3, .pc-h, .ix-part > summary, .pd-rest summary, .pk-more > summary) { font: 400 1.6em/1 var(--pix); color: var(--title); text-transform: none; }
+html[data-look] #ixCard :is(.pg-eyebrow, .pd-eyebrow, .pg-fig-l, .pd-role, .pd-sum-l) { text-transform: none; font: 500 1em/1.2 var(--face); color: var(--soft); }
+html[data-look] #ixCard .pg-eyebrow .pg-tier { font-weight: 700; }
+html[data-look] #ixCard .pg-stage { width: 144px; height: 144px; border: 0; border-radius: 0; background: var(--stone) 0 0 / 48px 48px; box-shadow: inset 0 0 0 4px rgb(var(--g12)); image-rendering: pixelated; }
+html[data-look] #ixCard .pg-shot { right: 0; bottom: 0; border: 0; border-radius: 0; background: rgb(var(--g12)); box-shadow: none; }
+html[data-look] #ixCard .pg-figs { gap: 4px; }
+html[data-look] #ixCard .pg-fig { border: 0; border-radius: 0; background: var(--plate-2); padding: 9px 12px 11px; }
+html[data-look] #ixCard .pg-fig > b { font: 400 2.8em/.95 var(--pix); }
+html[data-look] #ixCard :is(.pg-fig-s, .pg-fig-r) { font-size: .95em; color: var(--soft); }
+html[data-look] #ixCard .pg-rank { height: 8px; border-radius: 0; background: rgb(var(--g12)); }
+html[data-look] #ixCard .pg-rank i { border-radius: 0; background: var(--coin); }
+html[data-look] #ixCard :is(.pg-sec, .ix-block, .pt-body > *, .pd-rest) { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+html[data-look] #ixCard .ix-block > .ix-part { padding: 0; border: 0; }
+html[data-look] #ixCard .ix-part + .ix-part { margin-top: 14px; }
+html[data-look] #ixCard :is(.pg-src, .pd-door, .pc-thing, .pd-tile, .pd-chip) { border: 0; border-radius: 0; background: var(--plate-2); }
+html[data-look] #ixCard :is(.pg-src, .pd-door, .pd-tile, .pd-chip):hover { background: rgb(var(--g60)); }
+html[data-look] #ixCard :is(.pg-srcs, .pd-doors) { gap: 4px; }
+html[data-look] #ixCard :is(.pg-src-pic, .pg-ico) { border: 0; border-radius: 0; background: none; }
+html[data-look] #ixCard .pg-src-t small { font-size: .95em; }
+html[data-look] #ixCard :is(.pg-note, .pd-sum) { border: 0; border-radius: 0; background: none; padding: 0; }
+html[data-look] #ixCard .fc2-sim { border-radius: 0; }
+html[data-look] #ixCard .fc-mode { border: 0; border-radius: 0; background: var(--plate-2); }
+html[data-look] #ixCard .fc-mode button { border-radius: 0; background: none; color: var(--soft); font-size: 14px; }
+html[data-look] #ixCard .fc-mode button[aria-pressed="true"] { background: var(--coin); color: rgb(var(--on-c)); }
+html[data-look] #ixCard .pd-diffbar i { border-radius: 0; height: 12px; }
+html[data-look] #ixCard .pd-portal { width: 96px; height: 96px; border: 0; border-radius: 0; background: var(--stone) 0 0 / 32px 32px; box-shadow: inset 0 0 0 4px rgb(var(--g12)); image-rendering: pixelated; }
+html[data-look] #ixCard .pd-line::before { width: 4px; left: 38px; border-radius: 0; background: var(--rim); }
+html[data-look] #ixCard .pd-node { border: 0; border-radius: 0; background: var(--plate-2); box-shadow: none; clip-path: var(--step); }
+html[data-look] #ixCard .pd-stop.is-boss .pd-node { background: rgb(var(--c-deep) / .6); box-shadow: none; border: 0; }
+html[data-look] #ixCard .pd-stop.is-boss .pd-stop-body { border: 0; border-radius: 0; background: rgb(var(--c) / .09); }
+html[data-look] #ixCard .pd-stop-h > b, html[data-look] #ixCard .pd-who { font: 400 1.65em/1 var(--pix); }
+html[data-look] #ixCard .pd-stop.is-boss .pd-who { font-size: 2em; color: var(--coin); }
+/* What falls stands on a shelf here too. */
+html[data-look] #ixCard .pd-tiles { gap: 4px; }
+html[data-look] #ixCard .pd-t { border: 0; border-radius: 0; background: rgb(var(--g17)); font: 400 17px/1 var(--pix); }
+html[data-look] #ixCard .pd-crowdline .ix-jump { border-radius: 0; background: var(--plate-2); }
+
+@media (max-width: 760px) {
+  html[data-look] #ixbRail .ixb-fam:is(.is-on, .is-in) { background: rgb(var(--c-deep) / .6); border-color: var(--coin); }
+  :is(.vault-look, #ixBody > .masthead) { display: none !important; }
+  /* A phone has no pointer to read the plate by: the lines keep their words, the cupboards stand two by two. */
+  html[data-look] .vault-shelves .ixb-rows { --h: auto; padding: 0; background: none; box-shadow: none; gap: 3px; }
+  .ixb-hub .ixb-famcard { flex: 1 1 100%; }
+  html[data-look] .ixb-layout > #ixbMid.card { clip-path: none; background: none; padding: 0; }
+  html[data-look] #ixbRail .ixb-fam { border-radius: 0; }
+  html[data-look] #ixbRail :is(.ixb-sub, .ixb-hand) { border: 0; border-radius: 0; background: var(--plate-2); font: 500 14px/1 var(--face); color: var(--soft); }
+  html[data-look] #ixbRail :is(.ixb-sub, .ixb-hand).is-on { background: rgb(var(--c-deep) / .6); color: var(--coin); }
+  .ixb-big { border: 0; border-radius: 0; }
+  html[data-look] #ixbClose { border-radius: 0; background: var(--plate-2); }
+  html[data-look] .site-nav { background: rgb(var(--g12)) !important; }
+}
+
+/* A narrow window: the card keeps its own column here too, instead of lying over the bar. */
+@media (min-width: 761px) and (max-width: 1300px) {
+  html[data-look] #ixBody.has-card > #ixbCard { position: relative; inset: auto; width: auto; z-index: auto; box-shadow: none; }
+  html[data-look] #ixBody.has-card { grid-template-columns: minmax(0, 1fr) minmax(400px, 46%); }
+  html[data-look] #ixBody > #ixbRail.card { grid-template-columns: 250px minmax(0, 1fr); }
+  html[data-look] #ixBody > .masthead, .vault-look { width: 250px; }
+  html[data-look] #ixBody > .masthead { padding: 11px 14px 0; }
+  html[data-look] #ixBody > .masthead h1 { font-size: 32px; }
+  html[data-look] #ixBuilt { margin-top: 1px; font-size: 14.5px; line-height: 1.15; }
+  .vault-look { grid-template-columns: 84px minmax(0, 1fr); }
+  .vault-look > .vault-pic { width: 84px; }
+  .ixb-hub { row-gap: 9px !important; }
+  html[data-look] .ixb-famcard .ixb-secs { gap: 2px; padding: 3px 0 4px; }
+  html[data-look] .ixb-famcard .ixb-secs :is(button, a) { padding: 1px 6px 2px; font-size: 14px; }
+  #ixbRail .ixb-fams { column-gap: 3px; }
+  #ixbRail .ixb-fam { padding-inline: 3px; }
+  #ixbRail .ixb-fam > b { font: 500 14px/1 var(--face); }
+}
+/* Narrower still, the plate is one line over the slots, the search at its end. */
+@media (min-width: 761px) and (max-width: 1150px) {
+  html[data-look] #ixBody > #ixbRail.card { grid-template: auto 70px auto / minmax(0, 1fr); padding-top: 54px; }
+  html[data-look] #ixbRail input.ixb-find { position: absolute; right: 12px; top: 12px; width: 230px; grid-area: auto; }
+  #ixbRail .ixb-fams { grid-area: 1 / 1 / 3 / 2; padding-top: 0; }
+  #ixbRail .ixb-subs::before { content: none; }
+  #ixbRail .ixb-foot { grid-area: 3 / 1; }
+  html[data-look] #ixBody > .masthead, .vault-look { align-self: start; width: calc(100% - 266px); height: 44px; }
+  html[data-look] #ixBody > .masthead { display: flex; align-items: center; gap: 14px; padding: 0 16px !important; }
+  html[data-look] #ixBody > .masthead h1 { font-size: 30px; }
+  html[data-look] #ixBuilt { margin: 0; }
+  .vault-look { grid-template-columns: 44px minmax(0, 1fr); }
+  .vault-look > .vault-pic { width: 44px; height: 44px; grid-template: 44px / 44px; }
+  .vault-look > .vault-pic > * { scale: .5; }
+  .vault-look .vault-say { display: flex; align-items: center; gap: 14px; }
+  .vault-look .vault-line { margin: 0; }
+}

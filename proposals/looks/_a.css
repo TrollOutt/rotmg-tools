@@ -1,0 +1,65 @@
+/*
+ * Family A, "Stained glass": the site's own signwriting and the Training Ground's
+ * windows, taken to every tool. Night plum, lead lines, old gold for names, and
+ * one coloured light per tool (--glass), which only falls on what is chosen and
+ * on the page's one big window. Everything else stays quiet.
+ *
+ * A module sets --glass (three channels) and lays its page out. Nothing here
+ * decides a layout.
+ */
+@import url(_fonts.css);
+html[data-look] {
+  --glass: var(--c);
+  --night: rgb(var(--g17)); --well: rgb(var(--g12)); --pane: rgb(var(--g24)); --pane-2: rgb(var(--g34)); --lead: rgb(var(--g52)); --lead-2: rgb(var(--g77));
+  --gold: rgb(var(--c)); --gold-pale: rgb(var(--c-pale)); --ink: #ece5d6; --soft: rgb(var(--g175)); --faint: rgb(var(--g145));
+  --focus: var(--gold);
+  --bg: rgb(var(--g17)); --bg-2: rgb(var(--g12)); --panel: rgb(var(--g24)); --panel-2: rgb(var(--g34)); --line: rgb(var(--g52)); --line-soft: rgb(var(--g46));
+  --text: #ece5d6; --muted: rgb(var(--g175)); --dim: rgb(var(--g145)); --title: rgb(var(--c-pale)); --text-strong: #fff8e8;
+  --accent: rgb(var(--c)); --accent-deep: rgb(var(--c-deep)); --on-accent: rgb(var(--on-c));
+  --bg-rgb: var(--g17); --bg-2-rgb: var(--g12); --panel-rgb: var(--g24); --panel-2-rgb: var(--g34); --chip-rgb: var(--g12);
+  --well-rgb: var(--g12); --well-2-rgb: var(--g12); --tile-rgb: var(--g24); --wn-rgb: var(--g24); --wn-2-rgb: var(--g12); --wn-hover-rgb: var(--g34); --shade-k: .5;
+  --th-bg: rgb(var(--g28)); --tag-bg: rgb(var(--g28));
+  --radius: 4px; --radius-sm: 3px;
+  --face: "Barlow SC", "Barlow Semi Condensed", "Segoe UI", sans-serif; --sign: "Grenze", "Grenze Gotisch", Georgia, serif;
+  --mono: var(--face); --ixb-pixel: var(--sign);
+}
+html[data-look] body {
+  --s-hi: var(--c); --s-lo: var(--g77); --s-glow: 0 0 0;
+  background: var(--night) radial-gradient(90% 60% at 50% -10%, rgb(var(--glass) / .13), transparent 70%) no-repeat fixed;
+  color: var(--ink); font: 500 15px/1.42 var(--face); font-variant-numeric: tabular-nums;
+}
+html[data-look] body *:not(:where(code, pre, kbd, .formula)) { letter-spacing: 0 !important; }
+html[data-look] :is(button, input, select, textarea) { font-family: var(--face); }
+
+/* Names are signwriting: the page's, and each part's. Never a label, never small. */
+html[data-look] .masthead h1 { font: 600 34px/1 var(--sign); color: var(--gold-pale); text-shadow: 0 2px 0 #0008; }
+html[data-look] .card > header h2 { font: 600 23px/1 var(--sign); color: var(--gold-pale); }
+html[data-look] .step-badge { display: none; }
+
+/* A pane of dark glass held by a lead line; no shadow, no round corner. */
+html[data-look] .card { background: rgb(var(--panel-rgb) / .82); border: 1px solid var(--lead); border-radius: var(--radius); box-shadow: none; backdrop-filter: none; }
+
+/* The menu: words and pictures on the night, a gold sill under the one you are in. */
+html[data-look] .site-nav { background: var(--well) !important; border-bottom: 1px solid var(--lead) !important; box-shadow: none !important; }
+html[data-look] .site-nav-item { border-radius: 0 !important; border: 0 !important; background: none !important; color: var(--soft); font: 600 15px/1 var(--face); }
+html[data-look] .site-nav-item:hover { color: var(--gold-pale); }
+html[data-look] .site-nav-item[aria-current] { color: var(--gold-pale); background: linear-gradient(0deg, rgb(var(--glass) / .3), transparent 85%) !important; }
+html[data-look] :is(.corner-button) { background: transparent !important; border: 1px solid var(--lead) !important; border-radius: 3px !important; color: var(--soft); box-shadow: none !important; }
+html[data-look] .corner-button:hover { color: var(--gold-pale); border-color: var(--gold) !important; }
+
+/* Controls. What is chosen is lit by the tool's glass; what acts is gold leaf. */
+html[data-look] :is(.filter-chip, .chip, .tab, .link-button, .roster-pick-button, .status) { border-radius: 3px; }
+html[data-look] :is(input[type="search"], input[type="text"], input[type="number"], input:not([type]), select, textarea) {
+  background-color: var(--well); border: 1px solid var(--lead); border-radius: 3px; color: var(--ink);
+}
+html[data-look] :is(input, select, textarea):hover { border-color: var(--lead-2); }
+html[data-look] ::placeholder { color: var(--faint); }
+
+/* A list that is turned, not scrolled (Look.pages). */
+html[data-look] .is-paged { overflow-y: hidden !important; }
+html[data-look] .look-pages { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--soft); font: 600 14px/1 var(--face); }
+html[data-look] .look-pages[hidden] { display: none; }
+html[data-look] .look-pages button { width: 28px; height: 24px; display: grid; place-items: center; padding: 0 0 2px; border: 1px solid var(--lead); border-radius: 3px; background: var(--well); color: rgb(var(--c)); font: 600 20px/1 var(--face); cursor: pointer; }
+html[data-look] .look-pages button:hover:not(:disabled) { border-color: rgb(var(--c)); }
+html[data-look] .look-pages button:disabled { opacity: .35; cursor: default; }
+@media (pointer: coarse) { html[data-look] .is-paged { overflow-y: auto !important; } html[data-look] .look-pages { display: none; } }
