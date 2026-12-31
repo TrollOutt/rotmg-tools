@@ -115,9 +115,15 @@ body[data-ring="wheel"] #pageHome .home-head .seen b { font: 600 17px/1 var(--fa
 body[data-page="home"] .corner { top: 6px; }
 body[data-page="home"] .corner-button { font: 400 20px/1 var(--pix); clip-path: none; box-shadow: 0 0 0 3px #000 !important; }
 
+/* DECA's credit, on the front wall under the rooms. */
+html[data-look] body .deca-credit { font: 500 14px/17px var(--face); color: rgb(var(--g210)); }
+html[data-look] body[data-ring="wheel"] .deca-credit { top: calc(var(--lk-foot) + 5px); bottom: auto; white-space: nowrap; }
+html[data-look] body[data-ring="wheel"] .deca-credit span { display: inline; }
+
 /* ---------------- a phone: the rooms two by two ---------------- */
 body[data-home="ring"][data-ring="list"] #pageHome { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: calc(var(--corner-h, 36px) + 16px) 12px calc(var(--village, 0px) + 18px) !important; }
 body[data-ring="list"] #pageHome > :is(.home-head, .home-corner, .app-foot) { grid-column: 1 / -1; margin: 0 !important; padding: 0 !important; max-width: none; }
+body[data-ring="list"] #pageHome > .deca-credit { grid-column: 1 / -1; order: 9; }
 body[data-ring="list"] #pageHome .home-head { order: -4; }
 body[data-ring="list"] #pageHome .home-corner { order: -2; width: auto; display: block; padding: 6px 0 8px !important; }
 body[data-ring="list"] #pageHome .home-corner:has(.roster-look) { padding-top: 104px !important; }

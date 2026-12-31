@@ -5086,6 +5086,18 @@ button.pn-open { background: none; color: var(--accent); cursor: pointer; font: 
    and it goes back to the one it shares with every other page. */
 body[data-home="ring"] .home-cards,
 body[data-home="ring"] .app-foot { display: none; }
+/* DECA's credit, which the footer above cannot carry: it is put away here. In the corner the ring leaves free,
+   over the season's village; at the foot of the page when the modules are a column or cards. */
+.deca-credit { margin: 0; padding: 0 14px; text-align: center; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.deca-credit span { display: inline-block; }
+body[data-home="ring"] .deca-credit { position: relative; z-index: 1; text-shadow: 0 1px 6px #000, 0 0 14px #000; }
+body[data-home="ring"][data-ring="wheel"] .deca-credit {
+  position: fixed; left: 16px; bottom: calc(var(--village, 0px) + 12px); z-index: 40;
+  padding: 0; text-align: left; transition: opacity .34s ease;
+}
+body[data-home="ring"][data-ring="wheel"] .deca-credit span { display: block; }
+body.globe-wide .deca-credit { display: none; }
+body.ring-away .deca-credit { opacity: 0; }
 /* Arriving at a tool: the front page is written first in the document, and is not shown on the way. */
 body[data-page]:not([data-page="home"]) #pageHome { display: none; }
 /* In the column it stands under the modules, which are not there yet on the first frame. */

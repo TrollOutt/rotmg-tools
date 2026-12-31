@@ -404,7 +404,7 @@
     const all = [plan.W, plan.H, plan.village, document.body.dataset.ring, plan.feet, plan.someone].join();
     if (all === last) return wake(); last = all;
     const root = document.documentElement.style;
-    for (const [name, v] of Object.entries({ '--gx': plan.cx, '--gy': plan.cy, '--gd': plan.D, '--gdy': plan.cy - plan.H / 2, '--t': plan.t, '--sign': plan.sign - plan.cy + plan.D / 2, '--band': plan.y0, '--step': plan.step * k, '--plate': plan.plateAt, '--rise': plan.plateAt - plan.feet })) root.setProperty('--lk' + name.slice(1), v + 'px');
+    for (const [name, v] of Object.entries({ '--gx': plan.cx, '--gy': plan.cy, '--gd': plan.D, '--gdy': plan.cy - plan.H / 2, '--t': plan.t, '--sign': plan.sign - plan.cy + plan.D / 2, '--band': plan.y0, '--step': plan.step * k, '--plate': plan.plateAt, '--rise': plan.plateAt - plan.feet, '--foot': plan.foot })) root.setProperty('--lk' + name.slice(1), v + 'px');
     root.setProperty('--lk-k', k); root.setProperty('--lk-zoom', plan.zoom);
     document.body.dataset.lkRoom = plan.C * plan.t < 210 ? 'small' : plan.C * plan.t < 260 ? 'mid' : 'large';
     if (wheel()) {
