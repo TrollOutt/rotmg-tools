@@ -157,7 +157,7 @@
     /* Its last page has the room under it to begin with a whole part too. */
     const foot = () => {
       const was = body.scrollTop;
-      body.style.paddingBottom = '';
+      if (Look.fits(body)) { body.scrollTop = was; return; }
       const room = body.clientHeight, all = body.scrollHeight, top = body.getBoundingClientRect().top - body.scrollTop;
       if (all <= room + 1 || matchMedia('(pointer: coarse)').matches) return;
       const parts = [...body.querySelectorAll(row)].map(p => p.getBoundingClientRect()).filter(p => p.height && p.height < room).map(p => [p.top - top, p.bottom - top]);

@@ -50,11 +50,28 @@ for (const [module, names] of Object.entries(shipped.modules)) {
   assert.equal(ranking(['b', 'c'], two), 'cb');
 }
 
+/* What is left to send, and what was refused: said from what the browser keeps. */
+{
+  const source = read('web/look-vote.js'), lines = source.split('\n').filter(line => /^  const (opinion|unsent|refused) = /.test(line));
+  assert.equal(lines.length, 3);
+  const state = (none, points, cast) => plain(vm.runInNewContext("const looksOf = () => ['n', 'a', 'b'], ranking = (ids, points) => ids.every(id => points[id]) ? [...ids].sort((a, b) => points[b] - points[a]).join('') : '';\n"
+    + lines.join('\n') + "\n[opinion('index'), unsent('index'), refused('index')]", { kept: { none: none ? { index: true } : {}, points: { index: points }, cast: cast ? { index: cast } : {} } }));
+  const all = { a: 3, n: 2, b: 1 };
+  assert.deepEqual(state(false, { a: 3 }, ''), ['', false, false], 'an unfinished order is left to do');
+  assert.deepEqual(state(false, all, ''), ['anb', true, false], 'an order waits to be sent');
+  assert.deepEqual(state(false, all, 'anb'), ['anb', false, false], 'sent');
+  assert.deepEqual(state(false, all, 'nab'), ['anb', true, false], 'changed since it was sent');
+  assert.deepEqual(state(false, all, '!anb'), ['anb', false, true], 'refused: not asked for again');
+  assert.deepEqual(state(true, {}, ''), ['-', true, false], 'no opinion is an answer');
+  assert.deepEqual(state(true, {}, 'anb'), ['-', true, false], 'no opinion after a vote takes it back');
+}
+
 /* Published only once there is somewhere to count: until then the site carries nothing of it. */
 {
   const build = read('tools/build-standalone.js'), page = read('web/index.html');
   for (const tag of ['  <script src="look-loader.js"></script>\n', '<script src="look-vote.js"></script>\n']) assert(page.includes(tag), 'web/index.html no longer has ' + tag.trim());
   const origin = /const VOTE_ORIGIN = '([^']*)';/.exec(read('web/look-vote.js'))[1];
+  assert(!read('web/look-vote.js').includes('/results'), 'the page does not ask how the vote stands');
   assert(origin === '' || /^https:\/\/[^/]+$/.test(origin), 'VOTE_ORIGIN is an origin, without a path');
   assert(build.includes('if (voteOrigin[1]) remoteOrigins.push(voteOrigin[1]);'), 'the published policy opens the vote\'s own origin');
   const offline = path.join(root, 'docs', 'Realm-Tools.html');
@@ -81,7 +98,7 @@ for (const [module, names] of Object.entries(shipped.modules)) {
     const answer = await ask('/vote', { method: 'POST', address, body: JSON.stringify({ poll: 'p1', module, voter: voter(who), order: [...order], ...rest.ballot }), origin: rest.origin || site });
     return [answer.status, await answer.json()];
   };
-  const points = async module => (await (await ask('/results')).json()).modules[module];
+  const points = async module => (await ask.standings())[module];
 
   assert.equal((await cast(1, 'bac'))[0], 200);
   assert.deepEqual(await points('index'), { voters: 1, points: { a: 2, b: 3, c: 1 } }, '3 points, then 2, then 1');
@@ -100,15 +117,24 @@ for (const [module, names] of Object.entries(shipped.modules)) {
   }
   assert.equal((await ask('/vote', { method: 'POST', body: 'x'.repeat(500) })).status, 413);
   assert.equal((await ask('/vote', { method: 'POST', body: '{' })).status, 400);
-  assert.equal((await ask('/results')).headers.get('Access-Control-Allow-Origin'), site);
+  assert.equal((await ask('/vote', { method: 'POST', body: '{' })).headers.get('Access-Control-Allow-Origin'), site);
   assert.deepEqual(await points('index'), { voters: 2, points: { a: 5, b: 3, c: 4 } }, 'nothing refused was counted');
+
+  /* No opinion after all: the ballot is taken back, this browser's only, and the connection may vote again. */
+  assert.deepEqual(await cast(1, ''), [200, { ok: true }]);
+  assert.deepEqual(await points('index'), { voters: 1, points: { a: 3, b: 2, c: 1 } }, 'one ballot less');
+  assert.equal((await cast(2, 'cba', { address: '203.0.113.1' }))[0], 200, 'the connection is free again');
+
+  /* How the vote stands is told to nobody, a voter included. */
+  assert.equal((await ask('/results')).status, 404);
+  assert.deepEqual((await cast(2, 'cab', { address: '203.0.113.1' }))[1], { ok: true, changed: true });
 
   /* Open until its last minute, closed after it. */
   for (const [until, status] of [[Date.now() + 6e4, 200], [Date.now() - 1, 410]]) {
     const timed = localVotes({ origins: site, poll: { ...poll, until: new Date(until).toISOString() } });
     const answer = await timed('/vote', { method: 'POST', body: JSON.stringify({ poll: 'p1', module: 'index', voter: voter(1), order: ['a', 'b', 'c'] }) });
     assert.equal(answer.status, status);
-    assert.equal((await timed('/results')).status, 200, 'the figures stay readable');
+    assert.equal((await timed.standings()).index.voters, status === 200 ? 1 : 0);
   }
 
   /* The address is never written down. */

@@ -202,9 +202,9 @@
       live(g, m, me) {                                    // it walks to its food, eats, and the fame goes up
         const s = m.tall ? 4 : 3, foot = m.cy + 5 * s, reach = m.W / 2 - 4 * s - 1;
         if (me.x === undefined) Object.assign(me, { x: 0, to: 1, n: 0, ate: -9 });
-        const eating = m.t - me.ate < .55, target = m.on ? me.to * reach : 0, d = target - me.x; let step = 0;
+        let eating = m.t - me.ate < .55; const target = m.on ? me.to * reach : 0, d = target - me.x; let step = 0;
         if (!eating && Math.abs(d) > .6) { step = Math.sign(d) * Math.min(Math.abs(d), m.dt * 26); me.x += step; me.left = d < 0; }
-        else if (m.on && !eating && Math.abs(d) <= .6) { me.ate = m.t; me.n++; me.to = -me.to; }
+        else if (m.on && !eating && Math.abs(d) <= .6) { me.ate = m.t; me.n++; me.to = -me.to; eating = true; }
         if (m.on || eating) { const side = eating ? -me.to : me.to, f = eating ? me.n - 1 : me.n; if (!eating || m.t - me.ate < .25) put(g, 'food', m.cx + side * (m.W / 2 - 5), foot - 1, { i: f, ink: .5 }); }
         put(g, 'turtle', m.cx + me.x, foot, { s, body: 8, ink: .5, flip: me.left, i: eating ? 3 + (m.t - me.ate < .3 ? 1 : 0) : step ? 1 + Math.floor(m.t * 7) % 2 : 0 });
         const up = m.t - me.ate; if (up > .25 && up < 1.3) mid(g, 'fame', m.cx + me.x, foot - 9 * s + 1 - out((up - .25) / 1.05) * 9, { ink: .5 });

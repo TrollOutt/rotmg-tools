@@ -115,5 +115,25 @@
     draw();
     return draw;
   }
-  window.Look = { ready, keep, el, wear, tone, pages };
+  /*
+   * A card that ends just past its room is not worth a second page: first the empty edge under it
+   * goes, then its last line ("More about it", closed) goes under the shortest column. True once it fits.
+   */
+  function fits(card) {
+    const over = () => card.scrollHeight > card.clientHeight + 1;
+    card.style.paddingBottom = '';
+    if (!over()) return true;
+    card.style.paddingBottom = '0px';
+    if (!over()) return true;
+    const more = card.querySelector('.pk-more:not([open])'), grid = more && more.previousElementSibling, end = card.getBoundingClientRect().top - card.scrollTop + card.clientHeight;
+    if (grid && grid.matches('.pk-grid')) {
+      const under = col => col.lastElementChild ? col.lastElementChild.getBoundingClientRect().bottom : col.getBoundingClientRect().top;
+      const cols = [...grid.children].filter(col => col.getClientRects().length).sort((a, b) => under(a) - under(b));
+      const gap = more.getBoundingClientRect().top - grid.getBoundingClientRect().bottom;
+      if (cols.length > 1 && under(cols[cols.length - 1]) <= end && under(cols[0]) + Math.max(gap, 12) + more.offsetHeight <= end) { cols[0].append(more); if (!over()) return true; }
+    }
+    card.style.paddingBottom = '';
+    return false;
+  }
+  window.Look = { ready, keep, el, wear, tone, pages, fits };
 })();

@@ -3,7 +3,10 @@
  * is only files and cannot count anything (Cloudflare Worker, D1 database).
  *
  *   POST /vote      { poll, module, voter, order: ["b","a","c"] }   best first
- *   GET  /results   { poll, modules: { index: { voters, points: { n, a, b, c } } } }
+ *                   an empty order takes this browser's ballot for the page back
+ *
+ * Nothing here gives the standings: they are for whoever holds the database,
+ * who reads it with tally() below. A reader is told that a vote counted, no more.
  *
  * A ballot ranks every look of one page, the one it has now among them (n):
  * the first of n is worth n points, the last 1 (a Borda count).
@@ -63,6 +66,10 @@ async function vote(request, env, poll) {
   const looks = Object.hasOwn(poll.modules, module) ? Object.keys(poll.modules[module]) : [];
   if (looks.length < 2) return [400, { error: 'module' }];
   if (typeof voter !== 'string' || !VOTER.test(voter)) return [400, { error: 'voter' }];
+  if (Array.isArray(order) && !order.length) {
+    await env.DB.prepare('DELETE FROM ballots WHERE poll = ?1 AND module = ?2 AND voter = ?3').bind(poll.poll, module, voter).run();
+    return [200, { ok: true }];
+  }
   if (!Array.isArray(order) || order.length !== looks.length || !looks.every(id => order.includes(id))) return [400, { error: 'order' }];
   const address = request.headers.get('CF-Connecting-IP');
   if (!address || !env.SALT) return [500, { error: 'setup' }];
@@ -79,11 +86,6 @@ async function vote(request, env, poll) {
   return added.meta.changes ? [200, { ok: true }] : [409, { error: 'address' }];
 }
 
-async function results(env, poll) {
-  const { results: rows } = await env.DB.prepare('SELECT module, ranking, COUNT(*) AS ballots FROM ballots WHERE poll = ?1 GROUP BY module, ranking').bind(poll.poll).all();
-  return { poll: poll.poll, modules: tally(poll.modules, rows) };
-}
-
 export default {
   async fetch(request, env, _context, poll = CANDIDATES) {
     const url = new URL(request.url), origin = request.headers.get('Origin') || '';
@@ -92,15 +94,13 @@ export default {
     if (known.includes(origin)) headers['Access-Control-Allow-Origin'] = origin;
     const say = (status, body) => new Response(body === null ? null : JSON.stringify(body), { status, headers });
     if (request.method === 'OPTIONS') {
-      Object.assign(headers, { 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' });
+      Object.assign(headers, { 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' });
       return say(204, null);
     }
     try {
-      if (url.pathname === '/results' && request.method === 'GET') return say(200, await results(env, poll));
       if (url.pathname === '/vote' && request.method === 'POST') {
         if (!known.includes(origin)) return say(403, { error: 'origin' });
-        const [status, body] = await vote(request, env, poll);
-        return say(status, status === 200 ? { ...body, results: (await results(env, poll)).modules } : body);
+        return say(...await vote(request, env, poll));
       }
       return say(404, { error: 'path' });
     } catch (error) {
