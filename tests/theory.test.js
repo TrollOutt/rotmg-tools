@@ -1277,16 +1277,16 @@ const targetHelpers = (() => {
 {
   const checks = {
     Archer: {
-      backgroundPosition: '-504px -4142.25px',
-      backgroundSize: '5376px 4515px'
+      backgroundPosition: '-504px -4221px',
+      backgroundSize: '5376px 4593.75px'
     },
     Assassin: {
-      backgroundPosition: '-1764px -4142.25px',
-      backgroundSize: '5376px 4515px'
+      backgroundPosition: '-1764px -4221px',
+      backgroundSize: '5376px 4593.75px'
     },
     Bard: {
-      backgroundPosition: '-2772px -4142.25px',
-      backgroundSize: '5376px 4515px'
+      backgroundPosition: '-2772px -4221px',
+      backgroundSize: '5376px 4593.75px'
     }
   };
 
