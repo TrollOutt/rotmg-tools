@@ -103,7 +103,8 @@
    * @param {string[]} ids @param {Points} points @param {string} id @param {number} n
    */
   function give(ids, points, id, n) {
-    if (points[id] === n) { delete points[id]; return; }
+    // The last one filled itself: pressing it too must not empty it and leave nothing to send.
+    if (points[id] === n) return;
     const holder = ids.find(other => points[other] === n), had = points[id];
     if (holder) { if (had) points[holder] = had; else delete points[holder]; }
     points[id] = n;
