@@ -14,7 +14,7 @@ html[data-look] #charactersRoot::before {
   left: calc(var(--fx) - 3600px); top: calc(var(--mid) - 1752px); background: url(characters-ground.png) 0 0 / 2400px 1200px;
 }
 html[data-look] .c-fire {
-  position: absolute; left: var(--fx); top: var(--mid); width: 128px; height: 128px; margin: -100px 0 0 -64px; image-rendering: pixelated; pointer-events: none;
+  position: absolute; left: var(--fx); top: var(--mid); width: 128px; height: 128px; margin: -100px 0 0 -64px; image-rendering: pixelated; pointer-events: none; filter: url(#rt-ink-1);
   background: url(characters-fire.png) 0 0 / 512px 128px no-repeat; animation: c-burn .56s steps(4) infinite;
 }
 @keyframes c-burn { to { background-position-x: -512px; } }
@@ -128,7 +128,7 @@ html[data-look] .sheet-stats.is-bare i { opacity: .6; }
 html[data-look] .sheet-stats p { font: 400 20px/1 var(--pix); color: var(--soft); }
 html[data-look] .sheet-empty { font: 400 21px/1 var(--pix); color: var(--soft); }
 /* A pet of any look is still in its egg, that of its rarity; no pet, no square. */
-html[data-look] .c-egg { width: 40px; height: 40px; image-rendering: pixelated; background: url(characters-egg.png) calc(var(--n) * -40px) 0 / 160px 40px no-repeat; }
+html[data-look] .c-egg { width: 40px; height: 40px; image-rendering: pixelated; background: url(characters-egg.png) calc(var(--n) * -40px) 0 / 160px 40px no-repeat; filter: url(#rt-ink-1); }
 html[data-look] .sheet-pet-id.is-none .sheet-pet-pic { display: none; }
 html[data-look] .sheet-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
 html[data-look] .sheet-tool { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 2px 10px; padding: 5px 10px; border: 0; border-radius: 0; background: var(--plate-2); clip-path: var(--step); box-shadow: none !important; width: 100%; height: 100%; }

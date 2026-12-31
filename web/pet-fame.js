@@ -124,11 +124,14 @@ var PetFame = (function () {
   const petScale = (p, target) => { const k = target / spriteSize(p), w = Math.round(k); return w >= 1 && Math.abs(k - w) / k < .15 ? w : k; };
   // Drawing a picture that failed to load throws, and would take the whole page down with it: nothing is drawn instead.
   const drawable = img => img.complete && img.naturalWidth > 0;
-  function drawPet(ctx, p, i, x, y, k, flip) {
+  // Every sprite wears the site's one outline (outline.js). Drawn bare: the grass, and what the style sheet enlarges, which lays the line itself.
+  const plain = (pen, ...how) => pen.drawImage(...how);
+  const inked = (pen, ...how) => { if (window.RealmOutline) window.RealmOutline.draw(pen, ...how); else plain(pen, ...how); };
+  function drawPet(ctx, p, i, x, y, k, flip, bare) {
     if (!drawable(petSheet)) return;
     const cell = p.c + i, sx = (cell % A.cols) * A.cell, sy = Math.floor(cell / A.cols) * A.cell + (A.cell - p.ht);
     ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (flip) ctx.scale(-1, 1);
-    ctx.drawImage(petSheet, sx, sy, p.fw[i], p.ht, Math.round(-body(p) / 2 * k), -p.ht * k, p.fw[i] * k, p.ht * k);
+    (bare ? plain : inked)(ctx, petSheet, sx, sy, p.fw[i], p.ht, Math.round(-body(p) / 2 * k), -p.ht * k, p.fw[i] * k, p.ht * k);
     ctx.restore();
   }
   function petThumb(p, px) {
@@ -138,11 +141,10 @@ var PetFame = (function () {
     petSheet.complete ? (petSheet.naturalWidth && go()) : petSheet.addEventListener('load', go);
     return c;
   }
-  function foodIcon(f, px) {
-    const c = document.createElement('canvas'); c.width = c.height = px;
-    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-    const go = () => g.drawImage(foodSheet, (f.i % F.cols) * F.cell, Math.floor(f.i / F.cols) * F.cell, F.cell, F.cell, 0, 0, px, px);
-    foodSheet.complete ? (foodSheet.naturalWidth && go()) : foodSheet.addEventListener('load', go);
+  // Cut from its sheet by the style sheet, which lays its line too. Not a canvas: a filter on a canvas is worked out again at every frame of the yard.
+  function foodIcon(f) {
+    const c = document.createElement('i'); c.className = 'pf-food';
+    c.style.setProperty('--fx', String(f.i % F.cols)); c.style.setProperty('--fy', String(Math.floor(f.i / F.cols)));
     return c;
   }
 
@@ -150,10 +152,11 @@ var PetFame = (function () {
    * The eggs and what stands in the yard, on the rows under the food (tools/build-pet-yard.js): [cell, width, height],
    * each stood at the bottom left of its cell. Drawn by its feet, `k` screen pixels to one of its own.
    */
-  function drawBit(g, [i, w, h], x, y, k, flip) {
+  function drawBit(g, [i, w, h], x, y, k, flip, bare) {
     if (!drawable(foodSheet)) return;
     g.save(); g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1);
-    g.drawImage(foodSheet, (i % F.cols) * F.cell, Math.floor(i / F.cols) * F.cell + F.cell - h, w, h, Math.round(-w / 2 * k), -h * k, w * k, h * k);
+    const how = [foodSheet, (i % F.cols) * F.cell, Math.floor(i / F.cols) * F.cell + F.cell - h, w, h, Math.round(-w / 2 * k), -h * k, w * k, h * k];
+    (bare ? plain : inked)(g, ...how);
     g.restore();
   }
 
@@ -660,7 +663,7 @@ var PetFame = (function () {
       d.setAttribute('aria-pressed', String(x.f === S.food));
       d.setAttribute('aria-label', x.f.name + ', ' + PE.fmt(x.f.fp) + ' FP' + (x.v ? ', ' + fmtWorth(x.v) + ' per ' + cur() : ', not sold for gold'));
       if (!x.v) d.setAttribute('aria-disabled', 'true');
-      d.appendChild(iconOf[x.f.name] || (iconOf[x.f.name] = foodIcon(x.f, 32)));   // drawn once, moved after
+      d.appendChild(iconOf[x.f.name] || (iconOf[x.f.name] = foodIcon(x.f)));   // drawn once, moved after
       if (x.v && i < 3) d.insertAdjacentHTML('beforeend', '<span class="rk">' + (i + 1) + '</span>');
       // The small number is what the filter asks for: FP per fame or per gold, or the FP given.
       d.insertAdjacentHTML('beforeend', '<span class="fp">' + (S.foodSort === 'fp' ? PE.short(x.f.fp) : x.v ? fmtWorth(x.v) : '—') + '</span>');
@@ -688,7 +691,7 @@ var PetFame = (function () {
   function renderUsed() {
     const f = S.food, box = $('pfUsed');
     box.innerHTML = '';
-    box.appendChild(foodIcon(f, 32));
+    box.appendChild(foodIcon(f));
     const v = worth(f);
     box.insertAdjacentHTML('beforeend', '<span><small>The road is priced with</small><b>' + f.name + '</b></span><em>' + PE.fmt(f.fp) + ' FP' + (v ? '<br>' + fmtWorth(v) + ' per ' + cur() : '<br>not sold for gold') + '</em>');
   }
@@ -744,7 +747,7 @@ var PetFame = (function () {
     if (!foodSheet.naturalWidth) return;
     const k = TILE / 8, g = grass.getContext('2d');
     grass.width = AW; grass.height = AH; g.imageSmoothingEnabled = false;
-    for (let y = TILE; y < AH + TILE; y += TILE) for (let x = TILE / 2; x < AW + TILE; x += TILE) drawBit(g, D.yard.ground[0], x, y, k);
+    for (let y = TILE; y < AH + TILE; y += TILE) for (let x = TILE / 2; x < AW + TILE; x += TILE) drawBit(g, D.yard.ground[0], x, y, k, false, true);
     g.fillStyle = 'rgb(6 20 10 / .3)'; g.fillRect(0, 0, AW, AH);        // darker, so the pets and the numbers stand out
     for (const [i, across, down] of PLANTS) drawBit(g, D.yard.props[i], AW * across, TILE * down, k);
   }
@@ -760,7 +763,7 @@ var PetFame = (function () {
       if (img.naturalWidth) {
         const [sx, sy, w, h] = pic.f[walking ? step % pic.f.length : 0], k = Math.max(1, Math.round(BODY / h));
         ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (flip) ctx.scale(-1, 1);
-        ctx.drawImage(img, sx, sy, w, h, -Math.round(Math.min(w, h) / 2 * k), -h * k, w * k, h * k);     // a cell wider than tall is the body, then what it holds
+        inked(ctx, img, sx, sy, w, h, -Math.round(Math.min(w, h) / 2 * k), -h * k, w * k, h * k);     // a cell wider than tall is the body, then what it holds
         ctx.restore();
         return;
       }
@@ -842,6 +845,7 @@ var PetFame = (function () {
   let running = false;
   function frame(now) {
     if (document.body.dataset.page !== 'pets') { running = false; return; }
+    if (now >= last && now - last < 13) { requestAnimationFrame(frame); return; }     // about sixty a second, whatever the screen runs at
     /*
      * Never backwards. A frame's own time can be a little earlier than the
      * clock read when the loop was started, and the first step then came out
@@ -984,8 +988,8 @@ var PetFame = (function () {
     const fam = C.fam || S.fam, face = r => (S.pet.r === r && (S.pet.f || '?') === fam ? S.pet : FACE[fam].find(p => p.r === r) || FACE[fam][0]);
     for (const c of box.querySelectorAll('canvas.px')) {
       const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height);
-      if (c.dataset.pet) { const p = face(TIER(+c.dataset.pet)); c.width = c.height = spriteSize(p); drawPet(g, p, framesOf(p, 0)[0] ?? 0, c.width / 2, c.height, 1, false); }   // pixel for pixel: the style sheet enlarges it
-      else drawBit(g, c.dataset.gate ? D.yard.gate : D.yard.eggs[fam][+c.dataset.egg], c.width / 2, c.height, c.width / 8);
+      if (c.dataset.pet) { const p = face(TIER(+c.dataset.pet)); c.width = c.height = spriteSize(p); drawPet(g, p, framesOf(p, 0)[0] ?? 0, c.width / 2, c.height, 1, false, true); }   // pixel for pixel: the style sheet enlarges it
+      else drawBit(g, c.dataset.gate ? D.yard.gate : D.yard.eggs[fam][+c.dataset.egg], c.width / 2, c.height, c.width / 8, false, true);
     }
   }
   function renderCheap() {
@@ -1140,6 +1144,9 @@ var PetFame = (function () {
       const kept = typeof BUNDLE !== 'undefined' && BUNDLE && BUNDLE.petImages;
       petSheet.src = kept ? BUNDLE.petImages.pets : 'assets/pets/pets.png';
       foodSheet.src = kept ? BUNDLE.petImages.foods : 'assets/pets/foods.png';
+      const own = $('pagePets').style;                // what .pf-food is cut from (foodIcon)
+      own.setProperty('--pf-foods', 'url("' + foodSheet.src + '")');
+      foodSheet.addEventListener('load', () => { own.setProperty('--pf-cols', String(foodSheet.naturalWidth / F.cell)); own.setProperty('--pf-rows', String(foodSheet.naturalHeight / F.cell)); });
       const back = recall();
       build();
       if (!back) S.fp = fpForLevel(0, 42);          // the first time, on an uncommon pet at 42, mid-road

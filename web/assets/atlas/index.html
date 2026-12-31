@@ -457,10 +457,12 @@ document.getElementById('hud').innerHTML = `
 </script>
 <script>'use strict';
 /*
- * The black line round a character or a creature, one rule for every page.
+ * The black line round every sprite - a character, a creature, an item, an icon -
+ * one rule for every page. The ground and the walls have none, as in the game;
+ * neither has a picture whose file already carries it (RealmEye's).
  *
- * The client draws it as it draws the character, so none of the sprite sheets
- * carry it; it has to be laid on wherever a picture of someone is put down.
+ * The client draws it as it draws the sprite, so none of the sprite sheets
+ * carry it; it has to be laid on wherever a sprite is put down.
  * The original viewer draws it four pixels wide on a sprite pixel thirty wide:
  * two fifteenths of a sprite pixel. A line that thin would be less than a
  * screen pixel on a small picture, and a line that vanishes is no line, so it
@@ -580,9 +582,8 @@ document.getElementById('hud').innerHTML = `
     made = true;
     const one = n => '<filter id="rt-ink-' + n + '" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">'
       + [[n, 0], [-n, 0], [0, n], [0, -n]].map(([dx, dy], i) => '<feOffset in="SourceAlpha" dx="' + dx + '" dy="' + dy + '" result="o' + i + '"/>').join('')
-      + '<feMerge result="m"><feMergeNode in="o0"/><feMergeNode in="o1"/><feMergeNode in="o2"/><feMergeNode in="o3"/></feMerge>'
-      + '<feFlood flood-color="#000" result="k"/><feComposite in="k" in2="m" operator="in" result="ink"/>'
-      + '<feMerge><feMergeNode in="ink"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+      // SourceAlpha is the silhouette in black already: nothing has to be coloured, and a page lays hundreds of these.
+      + '<feMerge><feMergeNode in="o0"/><feMergeNode in="o1"/><feMergeNode in="o2"/><feMergeNode in="o3"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
     const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('width', '0'); svg.setAttribute('height', '0');
     svg.setAttribute('aria-hidden', 'true');

@@ -135,16 +135,15 @@
   let moving = {};
   const loadMoving = () => readCardFile('assets/realm-monster-animations/index.json').then(t => JSON.parse(t)).then(j => { moving = j || {}; });
   whenWarm(() => loadMoving().catch(() => missed('animations', loadMoving)).finally(settled));
-  /* A picture of someone - a skin, a class, a creature - wears the one outline every page lays on a character (web/outline.js). */
-  const inkOf = (r, scale) => r && (r.kind === 'skin' || r.kind === 'class' || r.kind === 'enemy') && window.RealmOutline
-    ? 'filter:' + window.RealmOutline.filter(scale) + ';' : '';
+  /* Every picture cut from the client's sheets wears the one outline (web/outline.js). */
+  const inkOf = scale => window.RealmOutline ? 'filter:' + window.RealmOutline.filter(scale) + ';' : '';
   function walk(r, side) {
     if (!r || r.kind !== 'enemy') return '';
     const id = [r.clientId, r.alias, r.name].find(one => one && moving[one]);
     if (!id) return '';
     const bundled = window.ROTMG_BUNDLE && window.ROTMG_BUNDLE.realmMonsterAnimations;
     const src = (bundled && bundled[id]) || cardAssetUrl('assets/realm-monster-animations/' + encodeURIComponent(moving[id]));
-    return '<img class="ix-art fc2-walk" src="' + esc(src) + '" alt="" style="' + inkOf(r, side / 16) + 'width:' + side + 'px;height:' + side + 'px">';
+    return '<img class="ix-art fc2-walk" src="' + esc(src) + '" alt="" style="' + inkOf(side / 16) + 'width:' + side + 'px;height:' + side + 'px">';
   }
 
   /* ---------- les statuts (tools/build-status-effects.js) ---------- */
@@ -160,7 +159,7 @@
     if (!e || !e.icon) return '';
     const [x, y, w, h] = e.icon, z = side / Math.max(w, h, 8);
     const url = (window.ROTMG_BUNDLE && window.ROTMG_BUNDLE.statusSheet) || 'assets/index/status-icons.png';
-    return '<span class="ix-art ix-status-art" style="width:' + w * z + 'px;height:' + h * z + 'px;background-image:url(' + url
+    return '<span class="ix-art ix-status-art" style="' + inkOf(z) + 'width:' + w * z + 'px;height:' + h * z + 'px;background-image:url(' + url
       + ');background-size:' + statusData.sheet.wide * z + 'px ' + statusData.sheet.tall * z + 'px;background-position:'
       + (-x * z) + 'px ' + (-y * z) + 'px"></span>';
   }
@@ -2026,8 +2025,7 @@
     const [x, y, w, h] = cut ? [cut.x, cut.y, cut.w, cut.h] : r.art;
     const big = Math.max(w, h);
     const z = big <= px ? Math.max(1, Math.floor(px / big)) : px / big;
-    const ink = isSomeone(r) && window.RealmOutline ? 'filter:' + RealmOutline.filter(z) + ';' : '';
-    return '<span class="pc-art ' + cls + '" style="' + ink + 'width:' + w * z + 'px;height:' + h * z + 'px;background-image:var(--ix-sheet,var(--sheet));background-size:'
+    return '<span class="pc-art ' + cls + '" style="' + inkOf(z) + 'width:' + w * z + 'px;height:' + h * z + 'px;background-image:var(--ix-sheet,var(--sheet));background-size:'
       + D.sheet.wide * z + 'px ' + D.sheet.tall * z + 'px;background-position:' + (-x * z) + 'px ' + (-y * z) + 'px"></span>';
   }
   // The moving loops are kept for the small pictures; a large one is the still, cut to its drawing, which never fails to load.
@@ -2041,7 +2039,7 @@
     const s = rec('status:' + name);
     if (!s || !s.statusArt || !D.statusSheet) return '';
     const [x, y, w, h] = s.statusArt, z = px / Math.max(w, h, 8);
-    return '<span class="pc-art" style="width:' + w * z + 'px;height:' + h * z + 'px;background-image:url(' + window.RealmCardExtras.asset('assets/index/status-icons.png') + ');background-size:'
+    return '<span class="pc-art" style="' + inkOf(z) + 'width:' + w * z + 'px;height:' + h * z + 'px;background-image:url(' + window.RealmCardExtras.asset('assets/index/status-icons.png') + ');background-size:'
       + D.statusSheet.wide * z + 'px ' + D.statusSheet.tall * z + 'px;background-position:' + (-x * z) + 'px ' + (-y * z) + 'px"></span>';
   }
   const bagArt = (i, px = 24) => i >= 0 && i <= 9 ? '<span class="pc-bag" style="--i:' + i + ';--px:' + px + 'px" title="' + BAG_SAY[i] + ' bag"></span>' : '';

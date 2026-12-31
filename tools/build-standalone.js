@@ -243,12 +243,12 @@ function embedAll(folder, filter) {
 }
 
 const counts = {
-  // Artifact rows use the half-scale icons only.
-  'Artifact Icons': embedAll('Artifact Icons', file => file.endsWith('-div2.png')),
+  // The half-scale copies are not asked for: their black line goes round two sides only.
+  'Artifact Icons': embedAll('Artifact Icons', file => !file.endsWith('-div2.png')),
   'Enchantment Icons': embedAll('Enchantment Icons'),
   'Dungeon Icons': embedAll('Dungeon Icons'),
   'Awakenable Items': embedAll('Awakenable Items'),
-  'Dust Types': embedAll('Dust Types'),
+  'Dust Types': embedAll('Dust Types', file => !file.endsWith('-div2.png')),
   'Item Types': embedAll('Item Types'),
   // Rarity uses the 8x upscales.
   'Item Rarities': embedAll('Item Rarities', file => file.includes('_scaled_8x'))
@@ -257,8 +257,8 @@ const counts = {
 /*
  * The pictures on the home page's way-in cards, whatever they happen to be.
  *
- * They are the one place the interface asks for an artifact icon at full size,
- * and the rule above embeds only the half-scale ones. A card whose picture is
+ * A card may name any picture of the folders above,
+ * and the rules above leave some out. A card whose picture is
  * missing from the bundle does not fall back to a relative path — app.js
  * removes the image — so the card simply lost its sprite on the published
  * site while still showing it from the repository. Reading the tags rather
@@ -551,7 +551,7 @@ const required = new Set();
 const ARTIFACT_ART_ALIAS = { 'Premium Silver Card': 'Premium Silver Tarot Card' };
 const withoutArt = [];
 for (const artifact of dataset.artifacts) {
-  const key = `GUI Files/Artifact Icons/${ARTIFACT_ART_ALIAS[artifact.name] || artifact.name}-div2.png`;
+  const key = `GUI Files/Artifact Icons/${ARTIFACT_ART_ALIAS[artifact.name] || artifact.name}.png`;
   if (assets[key]) required.add(key);
   else if (artifact.name !== 'No Artifact') withoutArt.push(artifact.name);
 }
@@ -572,7 +572,6 @@ for (const mod of dataset.enchants) {
 for (const item of dataset.awokenArt) required.add(`GUI Files/Awakenable Items/${dataset.spriteAlias[item] || item}.png`);
 for (const dust of ['Green', 'Red', 'Purple']) {
   required.add(`GUI Files/Dust Types/${dust}.png`);
-  required.add(`GUI Files/Dust Types/${dust}-div2.png`);
 }
 for (const type of ['weapon', 'ability', 'armor', 'ring', 'SUMMONPOWERED', 'ALIEN', 'NEO_ALIEN']) required.add(`GUI Files/Item Types/${type}.png`);
 for (const rarity of ['uncommon', 'rare', 'legendary', 'divine']) required.add(`GUI Files/Item Rarities/${rarity}_scaled_8x.png`);

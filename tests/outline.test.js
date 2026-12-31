@@ -1,12 +1,13 @@
 'use strict';
 /*
- * One black line round every character and creature, on every page.
+ * One black line round every sprite - a character, a creature, an item, an icon -
+ * on every page. The ground, and the pictures whose file carries a line, have none laid on.
  *
  * The rule is two fifteenths of a sprite pixel, never under one screen pixel
  * (web/outline.js). It lives in four places that cannot import each other - the
  * shared script, the Skin Viewer's shader module, the Atlas page, and the
  * filters on the pages' CSS pictures - so this test holds them to one number,
- * and holds every place that draws someone to the one way of laying it on.
+ * and holds every place that draws a sprite to the one way of laying it on.
  *
  * It also holds the line OUT of the pictures: a line baked into a sheet has one
  * thickness at every zoom, cannot be told from black art afterwards, and would
@@ -46,7 +47,7 @@ assert(read('web/assets/atlas/index.html').includes('const RATIO = 2 / 15;') && 
 assert(read('web/assets/atlas/index.html').includes('if (inked) drawInked(img, sx, sy, sw, sh, left, top, w2, h2, artPixel);'),
   'web/assets/atlas/index.html is not built from tools/atlas-viewer.html: node tools/realm-atlas-build.js --page-only --publish');
 
-/* ---------------- every place that draws someone lays the line on ---------------- */
+/* ---------------- every place that draws a sprite lays the line on ---------------- */
 const skinsApp = read('web/skins/app.js');
 assert(/function fitDraw\(ctx,img,rect,size,inked=false\)/.test(skinsApp) && skinsApp.includes('window.RealmOutline.draw(ctx,img,rect.x'),
   'the Skin Viewer\'s thumbnails must lay the line on through RealmOutline.draw');
@@ -54,15 +55,16 @@ assert(skinsApp.includes("return makeThumb(f?{sheet:f.atlas,rect:f.rect}:null,si
   && skinsApp.includes("return makeThumb(c?.icon,size,'class-thumb',true)}")
   && skinsApp.includes('fitDraw(c.getContext(\'2d\'),img,frame.rect,size,true)'),
 'a skin\'s thumbnail, a class\'s and a favourite\'s are someone: they are drawn inked');
-assert(!/makeThumb\(d\.icon,size,'dye-effect dye-item-icon'(,true)/.test(skinsApp), 'a dye\'s icon is an item, not someone');
+assert((skinsApp.match(/makeThumb\(d\.icon,(size|18),'[^']+'/g) || []).length === 3 && !/makeThumb\(d\.icon,(size|18),'[^']+'\)/.test(skinsApp), 'a dye\'s icon is drawn inked');
 
 const fiches = read('web/fiches-c.js');
 assert(!/pen\.drawImage\(\s*skins,/.test(fiches) && !/pen\.drawImage\(theory, classPic/.test(fiches)
   && /RealmOutline\.draw\(pen, skins,/.test(fiches) && /RealmOutline\.draw\(pen, theory, classPic/.test(fiches)
   && /RealmOutline\.draw\(\s*pen,\s*sheet,/.test(fiches),
 'the fiche\'s shooter, class and skin canvases lay the line on through RealmOutline.draw');
-assert(fiches.includes("r.kind === 'skin' || r.kind === 'class' || r.kind === 'enemy'"),
-  'the fiche\'s pictures of skins, classes and creatures wear the line by kind');
+for (const file of ['web/fiches-c.js', 'web/index-browse.js', 'web/index-page.js', 'web/whats-new.js', 'web/theorycraft.js', 'web/app.js', 'web/characters-page.js', 'web/site-nav.js', 'web/snake-board.js']) {
+  assert(/RealmOutline\.filter\(/.test(read(file)), file + ' lays no line on the pictures it cuts');
+}
 
 const theory = read('web/theorycraft.js');
 // A second function of the same name later in the file takes over silently: the simulation drew nothing for it once.
@@ -74,13 +76,17 @@ assert(theory.includes('face.style.filter = window.RealmOutline.filter(portrait.
   && theory.includes("' style=\"' + inkOf(zoom) + 'width:' + fit.width"),
 'the class portrait and the target icons wear the line');
 
-for (const file of ['web/index-browse.js', 'web/index-page.js']) {
-  assert(read(file).includes("one.kind === 'skin' || one.kind === 'class' || one.kind === 'enemy'")
-    || read(file).includes("r.kind === 'skin' || r.kind === 'class' || r.kind === 'enemy'"),
-  file + ': pictures of skins, classes and creatures wear the line by kind');
+// Whatever the kind: a rule by kind left the items bare.
+for (const [file, name] of [['web/fiches-c.js', 'inkOf'], ['web/index-browse.js', 'inkOf'], ['web/index-page.js', 'ink'], ['web/whats-new.js', 'inked']]) {
+  const rule = new RegExp('const ' + name + ' = [^\\n]*').exec(read(file));
+  assert(rule && !/kind|class/.test(rule[0]), file + ': the line goes on every picture, not by kind');
 }
-assert(read('web/whats-new.js').includes("t.__kind === 'Creature'") && read('web/whats-new.js').includes("facts.class === 'Skin'"),
-  'What\'s New: a skin and a creature wear the line');
+// The artifacts and the dusts have files that carry the whole line; their half-scale copies have it on two sides only.
+assert(!/-div2/.test(read('web/app.js')), 'web/app.js asks for a half-scale picture, whose line goes round two sides only');
+for (const file of ['web/pet-fame.js', 'web/winter-scene.js']) assert(read(file).includes('RealmOutline.draw('), file + ' draws its sprites without the line');
+for (const [file, what] of [['web/site-nav.css', '.site-nav-art'], ['web/fiches-c.css', '.pc-bag'], ['web/style.css', '.ring-art-pic'], ['web/style.css', '.news-bell-art span']]) {
+  assert(new RegExp(what.replace(/\./g, '\\.') + '[^{}]*\\{[^}]*filter:\\s*url\\(#rt-ink-1\\)').test(read(file)), file + ': ' + what + ' wears no line');
+}
 
 const atlas = read('tools/atlas-viewer.html');
 assert(atlas.includes('if (inked) drawInked(img, sx, sy, sw, sh, left, top, w2, h2, artPixel);')
@@ -154,4 +160,4 @@ assert(read('tools/build-standalone.js').includes('outlineSource'), 'the standal
     'tools/refine-outline.js must leave the creatures bare');
 }
 
-console.log('Outline: one rule (two fifteenths of a sprite pixel, one screen pixel at least) in the shared script, the Skin Viewer, the Atlas and the page filters; every place that draws someone lays it on; no creature file carries a line.');
+console.log('Outline: one rule (two fifteenths of a sprite pixel, one screen pixel at least) in the shared script, the Skin Viewer, the Atlas and the page filters; every place that draws a sprite lays it on; no creature file carries a line.');

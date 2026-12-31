@@ -210,7 +210,7 @@ function makeThumb(source,size=40,extra='',inked=false){const c=document.createE
 function thumbFrame(s){return s.sequences.find(q=>q.set===0&&q.action==='idle'&&q.direction==='front')?.frames.find(f=>f.spriteAvailable)||s.sequences.find(q=>q.set===0&&q.action==='idle'&&q.direction==='side')?.frames.find(f=>f.spriteAvailable)||s.sequences.find(q=>q.set===0&&q.action==='walk'&&q.direction==='front')?.frames.find(f=>f.spriteAvailable)||s.frames.find(f=>f.spriteAvailable)}
 function makeSpriteThumb(s,size=40){const f=thumbFrame(s);return makeThumb(f?{sheet:f.atlas,rect:f.rect}:null,size,'',true)}
 /* V36_DYE_PREVIEW: color dyes keep their real client item sprite as the main preview, with a color swatch overlay. */
-function makeDyeThumb(d,size=38){const wrap=document.createElement('span');wrap.className='dye-preview';let effect;if(d?.kind==='color'&&d?.icon){effect=makeThumb(d.icon,size,'dye-effect dye-item-icon')}else if(d?.textile){effect=makeThumb(d.textile,size,'dye-effect')}else if(d?.icon){effect=makeThumb(d.icon,size,'dye-effect dye-item-icon')}else{effect=document.createElement('span');effect.className='thumb dye-effect'}wrap.append(effect);if(d?.kind==='color'){const sw=document.createElement('span');sw.className='color-preview-swatch';sw.style.background=d.color||'#3c4352';sw.title=d.color||'Color dye';wrap.append(sw)}else if(d?.icon){const badge=makeThumb(d.icon,18,'dye-icon-badge');badge.title='Client dye item sprite';wrap.append(badge)}if(d?.animation){const mark=document.createElement('span');mark.className='anim-mark';mark.textContent='↻';mark.title=d.animation.type;wrap.append(mark)}return wrap}
+function makeDyeThumb(d,size=38){const wrap=document.createElement('span');wrap.className='dye-preview';let effect;if(d?.kind==='color'&&d?.icon){effect=makeThumb(d.icon,size,'dye-effect dye-item-icon',true)}else if(d?.textile){effect=makeThumb(d.textile,size,'dye-effect')}else if(d?.icon){effect=makeThumb(d.icon,size,'dye-effect dye-item-icon',true)}else{effect=document.createElement('span');effect.className='thumb dye-effect'}wrap.append(effect);if(d?.kind==='color'){const sw=document.createElement('span');sw.className='color-preview-swatch';sw.style.background=d.color||'#3c4352';sw.title=d.color||'Color dye';wrap.append(sw)}else if(d?.icon){const badge=makeThumb(d.icon,18,'dye-icon-badge',true);badge.title='Client dye item sprite';wrap.append(badge)}if(d?.animation){const mark=document.createElement('span');mark.className='anim-mark';mark.textContent='↻';mark.title=d.animation.type;wrap.append(mark)}return wrap}
 function makeClassThumb(c,size=34){return makeThumb(c?.icon,size,'class-thumb',true)}
 /* V314_SELECTED_INDEX_START */
 let v314SelectedIndexQueued=false;
@@ -2074,6 +2074,7 @@ let previous=performance.now(),animationFrame=0;
 function tick(now){
   animationFrame=0;
   if(!active)return;
+  if(now>=previous&&now-previous<13){animationFrame=requestAnimationFrame(tick);return}   // about sixty a second, whatever the screen runs at
   const dt=Math.min(.05,(now-previous)/1000);
   previous=now;
   if(!host.closest('[hidden]')){

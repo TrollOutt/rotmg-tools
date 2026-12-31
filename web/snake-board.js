@@ -261,7 +261,7 @@
     const sheet = itemArt && itemArt.sheet;
     if (!one || !one.art || !sheet) return '';
     const [x, y, w, h] = one.art, zoom = side / Math.max(w, h);
-    return `<span class="ix-cell"><span class="ix-art" style="width:${w * zoom}px;height:${h * zoom}px;`
+    return `<span class="ix-cell"><span class="ix-art" style="${host.RealmOutline ? 'filter:' + host.RealmOutline.filter(zoom) + ';' : ''}width:${w * zoom}px;height:${h * zoom}px;`
       + `background-image:var(--ix-sheet,var(--sheet));background-size:${sheet.wide * zoom}px ${sheet.tall * zoom}px;`
       + `background-position:${-x * zoom}px ${-y * zoom}px"></span></span>`;
   }

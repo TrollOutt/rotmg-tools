@@ -161,14 +161,14 @@
     }
     if (r.statusArt && D.statusSheet) return slice((bundle() && bundle().statusSheet) || 'assets/index/status-icons.png', D.statusSheet, r.statusArt, px,
       // The game draws a lowered stat with the raised stat's icon in red.
-      r.name === 'Stat Reduction' ? 'filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-40deg) brightness(.95)' : '');
+      r.name === 'Stat Reduction' ? 'grayscale(1) sepia(1) saturate(6) hue-rotate(-40deg) brightness(.95) ' : '');
     const beacon = IX.beaconOf(r);
     if (beacon) return '<img class="ixb-pic is-beacon" src="' + IX.beaconSrc(beacon.file) + '" alt="" style="width:' + px + 'px;height:' + px + 'px">';
     // A creature that moves is drawn moving: its walking loop, cut for the atlas.
     const loop = r.kind === 'enemy' && IX.loopOf(r);
-    if (loop) return '<img class="ixb-pic" src="' + esc(loop) + '" alt="" loading="lazy" style="width:' + px + 'px;height:' + px + 'px;' + inkOf(r, px / 16) + '">';
+    if (loop) return '<img class="ixb-pic" src="' + esc(loop) + '" alt="" loading="lazy" style="width:' + px + 'px;height:' + px + 'px;' + inkOf(px / 16) + '">';
     const pic = picFor(r);
-    if (pic && D.sheet) return slice((bundle() && bundle().indexSheet) || 'assets/index/sheet.png', D.sheet, pic, px, inkOf(r, px / Math.max(pic[2], pic[3], 8)));
+    if (pic && D.sheet) return slice((bundle() && bundle().indexSheet) || 'assets/index/sheet.png', D.sheet, pic, px);
     return glyph(initials(r.name), r.kind === 'status' ? r.tone : 'none', px);
   };
   /*
@@ -199,16 +199,15 @@
     return name;
   }
   /*
-   * A picture of someone - a skin, a class, a creature - wears the one outline
-   * every page lays on a character (web/outline.js). It is laid on here, by
-   * kind, so whatever the next client update brings of those kinds has it.
+   * Every picture cut from the client's sheets wears the one outline
+   * (web/outline.js). It is laid on here, whatever the kind, so all the next
+   * client update brings has it.
    */
-  const inkOf = (r, scale) => (r.kind === 'skin' || r.kind === 'class' || r.kind === 'enemy') && window.RealmOutline
-    ? 'filter:' + window.RealmOutline.filter(scale) : '';
+  const inkOf = (scale, first = '') => window.RealmOutline ? 'filter:' + first + window.RealmOutline.filter(scale) : first && 'filter:' + first;
   function slice(url, sheet, [x, y, w, h], px, extra = '') {
     const z = px / Math.max(w, h, 8);
     const shared = sheetClass(url);
-    return '<span class="ixb-art' + (shared ? ' ' + shared : '') + '" style="' + extra + ';width:' + w * z + 'px;height:' + h * z + 'px;'
+    return '<span class="ixb-art' + (shared ? ' ' + shared : '') + '" style="' + inkOf(z, extra) + ';width:' + w * z + 'px;height:' + h * z + 'px;'
       + (shared ? '' : 'background-image:url(' + url + ');')
       + 'background-size:' + sheet.wide * z + 'px ' + sheet.tall * z + 'px;background-position:' + (-x * z) + 'px ' + (-y * z) + 'px"></span>';
   }

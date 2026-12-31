@@ -194,6 +194,8 @@
 .fc2-marks { display: grid; justify-items: end; gap: 6px; align-self: start; }
 .fc2-fam { display: inline-block; width: 24px; height: 24px; image-rendering: pixelated;
   background: url(assets/index/collection-icons.png) no-repeat; }
+/* The client's own little pictures wear the site's one outline (outline.js). */
+.fc2-bag, .fc2-ui, .fc2-fam, .pc-bag { filter: url(#rt-ink-1); }
 .fc2-fam-inline { width: 24px; height: 24px; align-self: center; margin-right: 2px; }
 .fc2-pips { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
 .fc2-pips i { height: 8px; border-radius: 2px; background: rgb(var(--hi-rgb) / .08); }

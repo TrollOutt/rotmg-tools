@@ -71,8 +71,8 @@ let checks = 0;
       checks++;
     }
   }
-  const filter = 'filter:grayscale(1) sepia(1)';
-  assert.equal(p.slice('assets/index/status-icons.png', SHEET, cut(3), 16, filter), legacy('assets/index/status-icons.png', cut(3), 16, filter),
+  const filter = 'grayscale(1) sepia(1)';        // the site's black line comes after it, in the same declaration (web/outline.js)
+  assert.equal(p.slice('assets/index/status-icons.png', SHEET, cut(3), 16, filter), legacy('assets/index/status-icons.png', cut(3), 16, 'filter:' + filter),
     'a filter given with the picture is kept');
   assert.deepEqual(p.rules(), [], 'an ordinary address writes no rule');
   assert.equal(p.styleElements(), 0, 'and creates no style element');
@@ -117,7 +117,7 @@ let checks = 0;
 {
   const p = page();
   const big = uri(5000);
-  const filter = 'filter:grayscale(1) sepia(1)';
+  const filter = 'grayscale(1) sepia(1)';
   for (const [rect, px, extra] of [[cut(0), 30, ''], [cut(77), 14, ''], [[48, 96, 16, 24], 36, filter], [[0, 0, 5, 5], 16, '']]) {
     const now = p.slice(big, SHEET, rect, px, extra);
     const before = legacy(big, rect, px, extra);

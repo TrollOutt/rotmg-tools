@@ -16,19 +16,16 @@
     const ctx = canvas.getContext('2d'), font = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font'), stroke = ctx.strokeText, draw = ctx.drawImage;
     Object.defineProperty(ctx, 'font', { get() { return font.get.call(this); }, set(v) { font.set.call(this, v.replace(/([\d.]+)px/, (_, n) => n * 1.8 / NEAR + 'px').replace('"Segoe UI"', '"Jersey 10", "Segoe UI"')); } });
     ctx.strokeText = function (...a) { this.lineWidth = 1.6; stroke.apply(this, a); };
-    // The only canvas the page draws here is its own grass. Everyone who stands on it, you, the pet and the
-    // dummy, has the site's black line, measured on the screen: a unit of this canvas is NEAR pixels of it.
+    // The page draws one canvas of its own here, its grass: the ground below stands for it.
+    // The black line of everyone on it is measured on the screen: a unit of this canvas is NEAR pixels of it.
     let lining = false;
-    ctx.drawImage = function (pic, ...a) {
-      if (lining) draw.call(this, pic, ...a);
-      else if (pic instanceof HTMLCanvasElement) this.clearRect(0, 0, a[2], a[3]);
-      else if (typeof RealmOutline === 'undefined' || a.length < 8) draw.call(this, pic, ...a);
-      else {
-        lining = true; this.save(); this.scale(1 / NEAR, 1 / NEAR);
-        try { RealmOutline.draw(this, pic, ...a.slice(0, 4), ...a.slice(4).map(v => v * NEAR)); } finally { this.restore(); lining = false; }
-      }
+    ctx.drawImage = function (pic, ...a) { if (!lining && pic instanceof HTMLCanvasElement) this.clearRect(0, 0, a[2], a[3]); else draw.call(this, pic, ...a); };
+    const lay = window.RealmOutline && RealmOutline.draw;
+    if (lay) RealmOutline.draw = (pen, pic, ...a) => {
+      if (pen !== ctx) return lay(pen, pic, ...a);
+      lining = true; pen.save(); pen.scale(1 / NEAR, 1 / NEAR);
+      try { lay(pen, pic, ...a.slice(0, 4), ...a.slice(4, 8).map(v => v * NEAR)); } finally { pen.restore(); lining = false; }
     };
-    if (typeof RealmOutline !== 'undefined') $('pagePets').style.setProperty('--inked', RealmOutline.filter(4));
     ground(canvas.closest('.pf-c-yard'));
     dispatchEvent(new Event('resize'));
   });
@@ -45,13 +42,16 @@
       if (!D) return setTimeout(lay, 100);          // the page reads its data when it is first opened
       c.width = w; c.height = h;
       const g = c.getContext('2d'), cell = D.foods.cell, cols = D.foods.cols; g.imageSmoothingEnabled = false;
-      const bit = ([i, bw, bh], x, y) => g.drawImage(sheet, (i % cols) * cell, Math.floor(i / cols) * cell + cell - bh, bw, bh, Math.round(x - bw * K / 2), y - bh * K, bw * K, bh * K);
+      const bit = ([i, bw, bh], x, y, lined) => {
+        const how = [sheet, (i % cols) * cell, Math.floor(i / cols) * cell + cell - bh, bw, bh, Math.round(x - bw * K / 2), y - bh * K, bw * K, bh * K];
+        if (lined && window.RealmOutline) RealmOutline.draw(g, ...how); else g.drawImage(...how);
+      };
       for (let y = 48; y < h + 48; y += 48) for (let x = 24; x < w + 48; x += 48) bit(D.yard.ground[0], x, y);
       g.fillStyle = 'rgb(6 20 10 / .3)'; g.fillRect(0, 0, w, h);
       // The other tab lies on the same grass: one tile of it, repeated.
       if (h >= 96) { const one = Look.el('<canvas width="48" height="48"></canvas>'); one.getContext('2d').drawImage(c, 48, 48, 48, 48, 0, 0, 48, 48); $('pagePets').style.setProperty('--grass', 'url(' + one.toDataURL() + ')'); }
       const a = yard.querySelector('.arena'), left = a.offsetLeft, wide = a.offsetWidth;
-      for (const [i, across, down] of PLANTS) if (down < h) bit(D.yard.props[i], left + wide * across, down);
+      for (const [i, across, down] of PLANTS) if (down < h) bit(D.yard.props[i], left + wide * across, down, true);
     }
     sheet.onload = lay; sheet.src = 'assets/pets/foods.png';
     new ResizeObserver(lay).observe(yard);

@@ -46,7 +46,7 @@ for (const tag of ['<link rel="stylesheet" href="site-nav.css">', '<script src="
   assert(page.includes(tag), 'on the page: ' + tag);
   assert(build.includes(tag), 'written into the build: ' + tag);
 }
-assert.equal(css.split('url(').length, 2, 'one picture in the style, the one the build writes into it');
+assert.equal(css.split(/url\((?!#)/).length, 2, 'one picture in the style, the one the build writes into it');   // url(#…) is the black line's filter
 assert(css.includes('url(assets/ui/nav.png)'));
 
 console.log('site nav: ok');

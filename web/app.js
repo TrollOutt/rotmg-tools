@@ -217,7 +217,8 @@ function sheetArt(rect, side, className) {
   const [x, y, w, h] = rect;
   const zoom = side / Math.max(w, h);
   const sheet = state.itemArt.sheet;
-  return `<span class="${className} sheet-art" style="width:${w * zoom}px;height:${h * zoom}px`
+  const ink = window.RealmOutline ? `filter:${window.RealmOutline.filter(zoom)};` : '';   // every sprite's one outline (outline.js)
+  return `<span class="${className} sheet-art" style="${ink}width:${w * zoom}px;height:${h * zoom}px`
     + `;background-size:${sheet.wide * zoom}px ${sheet.tall * zoom}px`
     + `;background-position:${-x * zoom}px ${-y * zoom}px"></span>`;
 }
@@ -2067,7 +2068,7 @@ function itemFilterHtml() {
     + '<span class="picker-kinds-gap" aria-hidden="true"></span>'
     + ITEM_RANKS.map(([value, word, title]) => chip('rank', value, word, title)).join('')
     + '<span class="picker-kinds-gap" aria-hidden="true"></span>'
-    + ITEM_DUSTS.map(dust => chip('dust', dust, `<img class="chip-pic" src="${asset('GUI Files', 'Dust Types', `${dust}-div2.png`)}" alt="">`, `${dust} dust`)).join('');
+    + ITEM_DUSTS.map(dust => chip('dust', dust, `<img class="chip-pic" src="${asset('GUI Files', 'Dust Types', `${dust}.png`)}" alt="">`, `${dust} dust`)).join('');
 }
 function clearItemFilters() { for (const group of Object.values(itemFilters)) group.clear(); }
 function toggleItemFilter(button) {
@@ -2345,7 +2346,7 @@ function bindItemWall() {
 
 function dustIcon(type) {
   if (!type || type === 'na') return '';
-  return `<img class="dust-icon" src="${asset('GUI Files', 'Dust Types', `${type}-div2.png`)}" alt="${type} dust">`;
+  return `<img class="dust-icon" src="${asset('GUI Files', 'Dust Types', `${type}.png`)}" alt="${type} dust">`;
 }
 
 /*
@@ -2392,7 +2393,7 @@ const KIND_LABEL = { tarot: 'Tarot', special: 'Special', engraving: 'Engraving',
  */
 const ARTIFACT_ART_ALIAS = { 'Premium Silver Card': 'Premium Silver Tarot Card' };
 const artifactIcon = name =>
-  asset('GUI Files', 'Artifact Icons', `${ARTIFACT_ART_ALIAS[name] || name}-div2.png`);
+  asset('GUI Files', 'Artifact Icons', `${ARTIFACT_ART_ALIAS[name] || name}.png`);
 
 /*
  * An artifact the folder has no drawing for yet - Weird Fungus came with the
@@ -4487,7 +4488,7 @@ function voucherIndex() {
 function voucherArt(one, side) {
   if (!one || !one.art || !state.itemArt) return '';
   const [x, y, w, h] = one.art, zoom = side / Math.max(w, h), sheet = state.itemArt.sheet;
-  return '<span class="ix-cell"><span class="ix-art" style="width:' + w * zoom + 'px;height:' + h * zoom
+  return '<span class="ix-cell"><span class="ix-art" style="' + (window.RealmOutline ? 'filter:' + window.RealmOutline.filter(zoom) + ';' : '') + 'width:' + w * zoom + 'px;height:' + h * zoom
     + 'px;background-image:var(--ix-sheet,var(--sheet));background-size:' + sheet.wide * zoom + 'px ' + sheet.tall * zoom
     + 'px;background-position:' + -x * zoom + 'px ' + -y * zoom + 'px"></span></span>';
 }

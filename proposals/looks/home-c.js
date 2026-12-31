@@ -16,7 +16,7 @@
     brick: [168, 98, 8, 8, 2], bush: [88, 98, 8, 8, 3], candle: [208, 98, 8, 8, 1], carpet: [0, 64, 10, 10, 17], chest: [304, 48, 16, 16, 1],
     circle: [128, 0, 24, 24, 11], crier: [464, 90, 8, 8, 4], darkPlank: [280, 64, 10, 10, 4], desk: [320, 48, 16, 16, 1], dummy: [200, 98, 8, 8, 1],
     enchanter: [0, 32, 16, 16, 34], fame: [224, 98, 8, 8, 1], flowers: [432, 90, 8, 8, 4], food: [352, 90, 8, 8, 6], furnace: [400, 90, 8, 8, 4],
-    gate: [0, 0, 32, 32, 4], gems: [144, 48, 16, 16, 4], grass: [460, 64, 10, 10, 2], greyTile: [390, 64, 10, 10, 3], jar: [336, 48, 16, 16, 1],
+    gate: [0, 0, 32, 32, 4], dust: [144, 48, 16, 16, 3], grass: [460, 64, 10, 10, 2], greyTile: [390, 64, 10, 10, 3], jar: [336, 48, 16, 16, 1],
     knight: [32, 98, 8, 8, 4], lantern: [384, 48, 16, 16, 1], mage: [0, 98, 8, 8, 4], megaphone: [248, 98, 8, 8, 1], orb: [232, 98, 8, 8, 1],
     petGate: [216, 98, 8, 8, 1], plank: [240, 64, 10, 10, 4], pots: [184, 98, 8, 8, 2], purple: [320, 64, 10, 10, 4], rack1: [240, 48, 16, 16, 1],
     rack2: [256, 48, 16, 16, 1], red: [420, 64, 10, 10, 2], sand: [440, 64, 10, 10, 2], shade: [392, 0, 23, 23, 4], skin0: [0, 74, 16, 8, 10],
@@ -44,13 +44,13 @@
   let k = 4;                                              // screen pixels to a pixel of the game
   const snap = v => Math.round(v * k) / k;
   const cell = (g, name, i, x, y) => { const [sx, sy, w, h, n] = SPRITES[name]; g.drawImage(sheet, sx + (i % n) * w, sy, w, h, Math.round(x), Math.round(y), w, h); };
-  /* Centred on cx, feet at foot. body: its own width, where the frame is wider for a blow. */
+  /* Centred on cx, feet at foot, in the site's black line (web/outline.js). body: its own width, where the frame is wider for a blow. bare: drawn on the floor, no line. */
   function put(g, name, cx, foot, o = {}) {
     const [sx, sy, w, h, n] = SPRITES[name], s = o.s || 1, i = (((o.i || 0) | 0) % n + n) % n, body = o.body || w;
     g.save(); g.translate(snap(cx), snap(foot)); if (o.turn) g.rotate(o.turn); if (o.flip) g.scale(-1, 1);
     const at = (from, dx, dy) => g.drawImage(from, sx + i * w, sy, w, h, snap(-body * s / 2) + dx, -h * s + dy, w * s, h * s);
     if (o.shade !== 0) { g.fillStyle = 'rgb(0 0 0 / .3)'; const w = o.wide || body * s * .8; g.fillRect(snap(-w / 2), -1, snap(w), 2); }
-    if (o.ink) { const line = RealmOutline.screenPixels(k * s) / k; for (const [dx, dy] of [[line, 0], [-line, 0], [0, line], [0, -line]]) at(ink, dx, dy); }
+    if (!o.bare) { const line = RealmOutline.screenPixels(k * s) / k; for (const [dx, dy] of [[line, 0], [-line, 0], [0, line], [0, -line]]) at(ink, dx, dy); }
     at(o.white ? white : sheet, 0, 0); g.restore();
   }
   const mid = (g, name, cx, cy, o) => put(g, name, cx, cy + SPRITES[name][3] * (o && o.s || 1) / 2, Object.assign({ shade: 0 }, o));
@@ -88,7 +88,7 @@
         const rx = m.W / 2 - 7, ry = Math.min(24, (m.S - 16) / 2 - 5);
         for (let i = 0; i < 7; i++) {
           const e = out(clamp(m.u * 2.2 - i * .16)) * m.p, a = i / 7 * Math.PI * 2 + m.u * .7 - 1.5; if (e < .06) continue;
-          mid(g, 'things', m.cx + Math.cos(a) * rx * e, m.cy - 1 + Math.sin(a) * ry * e, { i, ink: .5, s: e > .45 ? 1 : .5 });
+          mid(g, 'things', m.cx + Math.cos(a) * rx * e, m.cy - 1 + Math.sin(a) * ry * e, { i, s: e > .45 ? 1 : .5 });
         }
       }
     },
@@ -97,17 +97,17 @@
         tiles(g, m.W, 2, m.S, () => ['purple', Math.floor(d() * 4)]); tiles(g, m.W, 0, 16, x => ['winWall', x % 2]);
         put(g, 'desk', 10, 33); put(g, 'chest', m.W - 10, 32); candles(g, m);
       },
-      live(g, m) {                                        // the Enchanter lights the circle, and four seals gather round the blade
+      live(g, m) {                                        // the Enchanter lights the circle, and the three dusts gather round the blade
         for (const x of [5, m.W - 5]) flame(g, x - 1, m.S - 10, m.t, x);
         const z = m.tall ? 2 : 1, x = m.cx + (m.tall ? 3 : 5), y = m.cy + (m.tall ? -4 : 3), lit = m.p > .3 ? [2, 6, 7, 8, 9, 8, 7, 6][Math.floor(m.u * 8) % 8] : [0, 0, 1, 0][Math.floor(m.t * 1.4) % 4];
         for (const wx of [0, 1, 2, 3, 4, 5, 6, 7, 8]) if (m.p > .02 && wx * T < m.W) { g.fillStyle = `rgb(120 200 255 / ${.28 * m.p})`; g.fillRect(wx * T + 2, 2, 4, 5); g.fillRect(wx * T + 2, 10, 4, 5); }
-        mid(g, 'circle', x, y, { i: lit, s: z });
+        mid(g, 'circle', x, y, { i: lit, s: z, bare: true });
         if (m.p > .02) for (const [r, a] of [[17, .1], [12, .14]]) disc(g, x, y, r * z * .92, `rgb(170 235 255 / ${a * m.p})`);
-        const cast = Math.floor(m.u * 11); put(g, 'enchanter', m.tall ? 15 : 9, m.tall ? m.S - 5 : m.cy + 11, { ink: .5, s: z, wide: 9 * z, i: m.p > .3 ? (cast < 17 ? cast : 6 + cast % 11) : 19 + Math.floor(m.t * 5) % 15 });
+        const cast = Math.floor(m.u * 11); put(g, 'enchanter', m.tall ? 15 : 9, m.tall ? m.S - 5 : m.cy + 11, { s: z, wide: 9 * z, i: m.p > .3 ? (cast < 17 ? cast : 6 + cast % 11) : 19 + Math.floor(m.t * 5) % 15 });
         if (m.p < .05) return;
         const s = m.tall ? 1 : Math.ceil(k / 2) / k, far = m.tall ? 1.35 : 1;
-        for (let i = 0; i < 4; i++) { const e = out(clamp(m.u * 2 - .3 - i * .3)) * m.p, a = i * Math.PI / 2 + m.u * 1.1; if (e > .1) mid(g, 'gems', x + Math.cos(a) * 17 * far * e, y - 5 + Math.sin(a) * 12 * far * e, { i, s, ink: .5 }); }
-        mid(g, 'blade', x, y - 6 * m.p + Math.sin(m.t * 3), { ink: .5 });
+        for (let i = 0; i < 3; i++) { const e = out(clamp(m.u * 2 - .3 - i * .3)) * m.p, a = i * Math.PI * 2 / 3 + m.u * 1.1; if (e > .1) mid(g, 'dust', x + Math.cos(a) * 17 * far * e, y - 5 + Math.sin(a) * 12 * far * e, { i, s }); }
+        mid(g, 'blade', x, y - 6 * m.p + Math.sin(m.t * 3));
       }
     },
     skins: {
@@ -124,7 +124,7 @@
           const at = x - i * gap; if (Math.abs(at) > m.W / 2 + 6 * s) continue;
           const who = ((i % 8) + 8) % 8, walks = [4, 4, 3, 4, 4, 3, 3, 3][who], blows = SPRITES['skin' + who][4] - 2 - walks, moving = me.go || m.on;
           const f = !moving ? 0 : Math.abs(at) < 8 && m.on ? 1 + walks + Math.min(blows - 1, Math.floor((at + 8) / 16 * blows)) : 1 + Math.floor(m.t * 8) % walks;
-          put(g, 'skin' + who, m.cx + at, foot, { s, i: f, body: 8, ink: .5 });
+          put(g, 'skin' + who, m.cx + at, foot, { s, i: f, body: 8 });
         }
       }
     },
@@ -138,12 +138,12 @@
         const glow = m.p * (.75 + .25 * Math.sin(m.t * 17));
         for (const fx of [8, m.W - 16]) { g.fillStyle = `rgb(255 150 40 / ${.5 * glow})`; g.fillRect(fx + 2, 11, 4, 5); g.fillStyle = `rgb(255 120 30 / ${.16 * glow})`; g.fillRect(fx - 1, 16, 10, 5); g.fillRect(fx + 1, 21, 6, 4); }
         if (on) { disc(g, x, foot - 18, 13 + Math.sin(m.t * 9), `rgb(70 170 255 / ${.16 * m.p})`); disc(g, x, foot - 18, 8, `rgb(150 220 255 / ${.2 * m.p})`); }
-        put(g, 'anvil', x, foot, { s: 2, ink: .5, wide: 20, i: Math.floor(m.t * (on ? 12 : 5)) });
-        put(g, 'smith', x + (on && hit >= 0 ? 14 : 18), foot + 1 - (on && hit < 0 && round < 1.35 ? 2 : 0), { s: 2, ink: .5, wide: 14 });
+        put(g, 'anvil', x, foot, { s: 2, wide: 20, i: Math.floor(m.t * (on ? 12 : 5)) });
+        put(g, 'smith', x + (on && hit >= 0 ? 14 : 18), foot + 1 - (on && hit < 0 && round < 1.35 ? 2 : 0), { s: 2, wide: 14 });
         if (!on) return;
         for (const b of blows) { const age = round - b; if (age < 0 || age > .5) continue;
           for (let i = 0; i < 12; i++) { const a = -Math.PI * (.08 + .84 * i / 11), v = 34 + (i * 7 % 5) * 7; g.fillStyle = age < .12 ? '#fff' : i % 3 ? '#ffb43c' : '#8fe0ff'; g.fillRect(snap(x + Math.cos(a) * v * age), snap(foot - 8 + Math.sin(a) * v * age + 70 * age * age), 1, 1); } }
-        if (round > 1.5) { const e = clamp((round - 1.5) * 1.6); mid(g, 'blade', x, foot - 10 - 16 * out(e), { ink: .5, white: round < 1.75 }); }
+        if (round > 1.5) { const e = clamp((round - 1.5) * 1.6); mid(g, 'blade', x, foot - 10 - 16 * out(e), { white: round < 1.75 }); }
       }
     },
     training: {
@@ -157,11 +157,11 @@
         const xAt = u => m.cx + Math.sin(Math.max(0, u) * 2.1) * span, x = on ? xAt(m.u) : m.cx; let hurt = false; const shots = [];
         if (on) for (let n = Math.max(0, Math.floor((m.u - 1.2) / .28)); n * .28 <= m.u; n++) { const age = m.u - n * .28, fx = xAt(n * .28), y = foot - 17 - age * 62; if (Math.abs(fx - m.cx) < 9 * big && y < by) { if (y > by - 7) hurt = true; continue; } if (y > 19) shots.push([fx, y]); }
         if (on) disc(g, m.cx, by, 14 * big, 'rgb(255 255 255 / .1)');
-        mid(g, 'shade', m.cx, by, { s: big, ink: .5, i: Math.floor(m.t * (on ? 9 : 6)), white: hurt });
+        mid(g, 'shade', m.cx, by, { s: big, i: Math.floor(m.t * (on ? 9 : 6)), white: hurt });
         if (on) for (let n = Math.max(0, Math.floor(m.u / 1.1) - 2); n * 1.1 <= m.u; n++) { const age = m.u - n * 1.1 - .3; if (age < 0) continue;
-          for (let i = -2; i <= 2; i++) { const a = Math.PI / 2 + i * .6 + (n % 2 ? .3 : 0), r = 7 + age * 32, sx = m.cx + Math.cos(a) * r, sy = by + Math.sin(a) * r; if (sy < m.S + 4 && sx > -4 && sx < m.W + 4) mid(g, 'orb', sx, sy, { turn: 0, ink: .5, i: 0 }); } }
-        for (const [sx, sy] of shots) mid(g, 'bolt', sx, sy, { ink: .5 });
-        put(g, 'wizard', x, foot, { s: 2, ink: .5, i: on ? (m.u % .28 < .14 ? 5 : 1 + Math.floor(m.t * 8) % 3) : 0 });
+          for (let i = -2; i <= 2; i++) { const a = Math.PI / 2 + i * .6 + (n % 2 ? .3 : 0), r = 7 + age * 32, sx = m.cx + Math.cos(a) * r, sy = by + Math.sin(a) * r; if (sy < m.S + 4 && sx > -4 && sx < m.W + 4) mid(g, 'orb', sx, sy, { turn: 0, i: 0 }); } }
+        for (const [sx, sy] of shots) mid(g, 'bolt', sx, sy);
+        put(g, 'wizard', x, foot, { s: 2, i: on ? (m.u % .28 < .14 ? 5 : 1 + Math.floor(m.t * 8) % 3) : 0 });
       }
     },
     fame: {
@@ -171,13 +171,13 @@
       },
       live(g, m) {                                        // the portal opens and pays in fame
         const z = m.tall ? 2 : 1, foot = m.cy + 17 * z - (m.tall ? 5 : 0), [sx, sy, w, h] = SPRITES.banner;
-        for (const [bx, s] of [[8, 0], [m.W - 8, 2]]) for (let r = 0; r < h; r += 2) g.drawImage(sheet, sx, sy + r, w, 2, bx - 8 + (r > 4 ? snap(Math.sin(m.t * 5 + r * .5 + s) * m.p * (r / 14)) : 0), 1 + r, w, 2);
+        for (const [bx, s] of [[8, 0], [m.W - 8, 2]]) for (const from of [ink, sheet]) for (const [dx, dy] of from === ink ? [[1 / k, 0], [-1 / k, 0], [0, 1 / k], [0, -1 / k]] : [[0, 0]]) for (let r = 0; r < h; r += 2) g.drawImage(from, sx, sy + r, w, 2, bx - 8 + dx + (r > 4 ? snap(Math.sin(m.t * 5 + r * .5 + s) * m.p * (r / 14)) : 0), 1 + r + dy, w, 2);
         if (m.p > .02) { g.fillStyle = `rgb(90 180 255 / ${.16 * m.p})`; for (let r = 0; foot - 3 + r * 2 < m.S; r++) g.fillRect(m.cx - 7 * z - r * 2, foot - 3 + r * 2, 14 * z + r * 4, 2); }
         put(g, 'gate', m.cx, foot, { s: z, i: Math.floor(m.t * (m.p > .4 ? 10 : 4)) });
         if (m.p > .02) disc(g, m.cx, foot - 8 * z, 8 * z, `rgb(190 235 255 / ${(.22 + .1 * Math.sin(m.t * 8)) * m.p})`);
         put(g, 'brazier', 6, m.S - 2, { i: Math.floor(m.t * 7) }); put(g, 'brazier', m.W - 6, m.S - 2, { i: Math.floor(m.t * 7) + 1 });
         if (m.p > .4) for (let n = Math.max(0, Math.floor((m.u - 1.5) / .15)); n * .15 <= m.u; n++) { const age = m.u - n * .15 - .1; if (age < 0) continue;
-          const vx = (n % 2 ? 1 : -1) * (13 + (n * 7 % 5) * 5), x = m.cx + vx * age, y = foot - 9 * z - 62 * age + 76 * age * age; if (y < m.S - 4 && Math.abs(x - m.cx) < m.W / 2 - 3) mid(g, 'fame', x, y, { ink: .5 }); }
+          const vx = (n % 2 ? 1 : -1) * (13 + (n * 7 % 5) * 5), x = m.cx + vx * age, y = foot - 9 * z - 62 * age + 76 * age * age; if (y < m.S - 4 && Math.abs(x - m.cx) < m.W / 2 - 3) mid(g, 'fame', x, y); }
       }
     },
     news: {
@@ -188,7 +188,7 @@
       live(g, m) {                                        // the crier calls it out; the season's own pieces (the page's) hop
         for (const x of [8, m.W - 8]) { if (m.p > .02) disc(g, x, 28, 9 + Math.sin(m.t * 6 + x), `rgb(255 220 120 / ${.16 * m.p})`); g.fillStyle = Math.floor(m.t * 6 + x) % 3 ? '#ffe9a0' : '#ffcf4a'; g.fillRect(x - 1, 28, 2, 2); }
         const hop = m.p > .4 && m.t * 2.4 % 1 < .5 ? 2 : 0, x = m.W - 12, foot = m.S - 2 - hop;
-        put(g, 'crier', x, foot, { s: 2, ink: .5, i: m.p > .4 ? Math.floor(m.t * 8) : 0, flip: true }); put(g, 'megaphone', x - 11, foot - 6, { shade: 0, ink: .5, flip: true });
+        put(g, 'crier', x, foot, { s: 2, i: m.p > .4 ? Math.floor(m.t * 8) : 0, flip: true }); put(g, 'megaphone', x - 11, foot - 6, { shade: 0, flip: true });
         if (m.p > .4) for (let i = 0; i < 3; i++) { const e = (m.t * 1.6 + i / 3) % 1; g.fillStyle = `rgb(255 243 208 / ${(1 - e) * .9})`; const r = 3 + e * 12, lx = x - 16; for (let a = -.6; a <= .61; a += .15) g.fillRect(snap(lx - Math.cos(a) * r), snap(foot - 10 + Math.sin(a) * r), 1, 1); }
       }
     },
@@ -205,9 +205,9 @@
         let eating = m.t - me.ate < .55; const target = m.on ? me.to * reach : 0, d = target - me.x; let step = 0;
         if (!eating && Math.abs(d) > .6) { step = Math.sign(d) * Math.min(Math.abs(d), m.dt * 26); me.x += step; me.left = d < 0; }
         else if (m.on && !eating && Math.abs(d) <= .6) { me.ate = m.t; me.n++; me.to = -me.to; eating = true; }
-        if (m.on || eating) { const side = eating ? -me.to : me.to, f = eating ? me.n - 1 : me.n; if (!eating || m.t - me.ate < .25) put(g, 'food', m.cx + side * (m.W / 2 - 5), foot - 1, { i: f, ink: .5 }); }
-        put(g, 'turtle', m.cx + me.x, foot, { s, body: 8, ink: .5, flip: me.left, i: eating ? 3 + (m.t - me.ate < .3 ? 1 : 0) : step ? 1 + Math.floor(m.t * 7) % 2 : 0 });
-        const up = m.t - me.ate; if (up > .25 && up < 1.3) mid(g, 'fame', m.cx + me.x, foot - 9 * s + 1 - out((up - .25) / 1.05) * 9, { ink: .5 });
+        if (m.on || eating) { const side = eating ? -me.to : me.to, f = eating ? me.n - 1 : me.n; if (!eating || m.t - me.ate < .25) put(g, 'food', m.cx + side * (m.W / 2 - 5), foot - 1, { i: f }); }
+        put(g, 'turtle', m.cx + me.x, foot, { s, body: 8, flip: me.left, i: eating ? 3 + (m.t - me.ate < .3 ? 1 : 0) : step ? 1 + Math.floor(m.t * 7) % 2 : 0 });
+        const up = m.t - me.ate; if (up > .25 && up < 1.3) mid(g, 'fame', m.cx + me.x, foot - 9 * s + 1 - out((up - .25) / 1.05) * 9);
       }
     }
   };
@@ -249,7 +249,7 @@
   function ground() {
     const { W, H, t, cols, C, R, centre, x0, y0, cx, cy, D } = plan, d = dice(5);
     const w = Math.ceil(W / k) + 1, h = Math.ceil(H / k) + 1, g = base.getContext('2d');
-    base.width = w; base.height = h; base.style.width = w * k + 'px'; base.style.height = h * k + 'px'; g.imageSmoothingEnabled = false;
+    base.width = w * k; base.height = h * k; base.style.width = w * k + 'px'; base.style.height = h * k + 'px'; g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = false;   // in the screen's pixels, for the black line round what stands there
     g.fillStyle = tone(12); g.fillRect(0, 0, w, h);
     const X = x0 / k, Y = y0 / k, total = 2 * (R + 1), at = (c, r) => [X + c * T, Y + r * T];
     const left = 1 + 2 * C + 1, right = left + 1 + centre;            // the two inner walls
@@ -303,7 +303,7 @@
       }
       if (plan.someone) return;
       const s = plan.crew, step = m.hero > .4 ? 1 + Math.floor(m.t * 7) % 3 : 0;
-      ['archer', 'mage', 'knight'].forEach((who, i) => put(g, who, gx + (i - 1) * 9.5 * s, dais.y + (i === 1 ? 4 : 0), { s, ink: .5, i: step }));
+      ['archer', 'mage', 'knight'].forEach((who, i) => put(g, who, gx + (i - 1) * 9.5 * s, dais.y + (i === 1 ? 4 : 0), { s, i: step }));
     }
   };
 
@@ -370,9 +370,9 @@
       const W = onMap ? plan.C * T : Math.ceil(el.clientWidth / k), H = onMap ? plan.R * T : Math.ceil(el.clientHeight / k), S = (onMap ? H : Math.floor(el.clientHeight / k)) - plan.step, key = [k, W, H, S].join();
       if (!W || room.key === key) continue; room.key = key;
       room.box = { W, S, cx: W / 2, cy: 16 + (S - 16) / 2, tall: S - 16 > 60 && W > 60 }; el.classList.toggle('lk-tall', room.box.tall); s.setProperty('--cy', room.box.cy * k + 'px'); s.setProperty('--rh', (onMap ? H * k : el.clientHeight) + 'px');
-      room.floor.width = W; room.floor.height = H; room.life.width = W * k; room.life.height = S * k;
+      room.floor.width = W * k; room.floor.height = H * k; room.life.width = W * k; room.life.height = S * k;
       for (const [c, high] of [[room.floor, H], [room.life, S]]) { c.style.width = W * k + 'px'; c.style.height = high * k + 'px'; }
-      const g = room.floor.getContext('2d'); g.imageSmoothingEnabled = false; ROOMS[tool.go].still(g, room.box, dice(tool.go.length * 97 + 3));
+      const g = room.floor.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = false; ROOMS[tool.go].still(g, room.box, dice(tool.go.length * 97 + 3));
       g.fillStyle = 'rgb(0 0 0 / .38)'; g.fillRect(0, 16, W, 2);
     }
   }

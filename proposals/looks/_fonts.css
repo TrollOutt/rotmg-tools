@@ -7,6 +7,6 @@
 /* What all three families need: the site's dressing out of the way. */
 html[data-look] .ui-host::before { display: none !important; }
 html[data-look] .ui-host { box-shadow: none !important; }
-html[data-look] .starfield { opacity: 0 !important; }
+html[data-look] .starfield { display: none !important; }
 html[data-look] :is(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible { outline: 2px solid var(--focus, #fff) !important; outline-offset: 2px !important; }
 html[data-look] body, html[data-look] body * { scrollbar-color: rgb(255 255 255 / .22) transparent; scrollbar-width: thin; }

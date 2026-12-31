@@ -280,16 +280,15 @@ var WhatsNew = (function () {
    * it. (The attack strips are not laid out the way the data says - frames of
    * the walk's size in a grid - so only the walk is played.)
    */
-  // A skin or a creature is someone: it wears the one outline every page lays on a character (web/outline.js).
-  const inked = (t, scale) => ((t.facts && t.facts.class === 'Skin') || t.__kind === 'Creature' || /^Skin/.test(t.__kind || '')) && typeof window !== 'undefined' && window.RealmOutline
-    ? 'filter:' + window.RealmOutline.filter(scale) + ';' : '';
+  // Every picture here is cut from the client's sheets: it wears the one outline (web/outline.js).
+  const inked = scale => typeof window !== 'undefined' && window.RealmOutline ? 'filter:' + window.RealmOutline.filter(scale) + ';' : '';
   function picture(t, aim, max) {
     const clips = clipsOf(t);
     // The Index's own picture, unless the thing moves and the update has cut its walk.
     if (t.sheet && ix && ix.sheet && !moves(t)) {
       const [x, y, w, h] = t.sheet, z = Math.max(1, Math.min(max || 12, Math.floor((aim || 56) / Math.max(w, h, 8))));
       const shared = sheetClass(sheetUrl());
-      return '<span class="wn-art pn-sheet' + (shared ? ' ' + shared : '') + '" style="' + inked(t, z) + 'width:' + w * z + 'px;height:' + h * z + 'px;'
+      return '<span class="wn-art pn-sheet' + (shared ? ' ' + shared : '') + '" style="' + inked(z) + 'width:' + w * z + 'px;height:' + h * z + 'px;'
         + (shared ? '' : 'background-image:url(\'' + sheetUrl() + '\');')
         + 'background-size:' + ix.sheet.wide * z + 'px ' + ix.sheet.tall * z + 'px;background-position:' + (-x * z) + 'px ' + (-y * z) + 'px"></span>';
     }
@@ -301,7 +300,7 @@ var WhatsNew = (function () {
     // Whole steps keep the pixels square; a thing taller than the box it is given (an entrance's column of fire) is shrunk to fit it instead.
     const fit = Math.max(rest.height, rest.tile), whole = Math.floor((aim || 56) / fit);
     const scale = whole >= 1 ? Math.min(max || 12, whole) : (aim || 56) / fit;
-    const style = [inked(t, scale).replace(/;$/, ''), 'width:' + (rest.tile * scale) + 'px', 'height:' + (rest.height * scale) + 'px',
+    const style = [inked(scale).replace(/;$/, ''), 'width:' + (rest.tile * scale) + 'px', 'height:' + (rest.height * scale) + 'px',
       '--wn-rest:url(\'' + stripUrl(rest.file) + '\')', '--wn-rest-w:' + (rest.tile * rest.frames * scale) + 'px',
       '--wn-rest-steps:' + rest.frames, '--wn-rest-time:' + (rest.frames * 0.22).toFixed(2) + 's'];
     return '<span class="wn-art' + (rest.frames > 1 ? ' is-moving' : '') + '" style="' + style.filter(Boolean).join(';') + '"></span>';
