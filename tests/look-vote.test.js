@@ -44,7 +44,7 @@ for (const [module, names] of Object.entries(shipped.modules)) {
   give(three, points, 'a', 3);
   assert.deepEqual(plain(points), { b: 1, a: 3, c: 2 }, 'taking an amount another holds swaps the two');
   give(three, points, 'a', 3);
-  assert.deepEqual(plain(points), { b: 1, c: 2 }, 'pressing it again takes it back');
+  assert.deepEqual(plain(points), { b: 1, a: 3, c: 2 }, 'pressing a place already given leaves it given');
   const two = {};
   give(['b', 'c'], two, 'c', 2);
   assert.equal(ranking(['b', 'c'], two), 'cb');
