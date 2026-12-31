@@ -1,0 +1,14 @@
+{
+  // The votes on the new interfaces. Its own Cloudflare account: the address of a worker names the account.
+  //   npx wrangler d1 create votes            then its id below
+  //   npx wrangler d1 execute votes --remote --file schema.sql
+  //   npx wrangler secret put SALT            any long random text, never changed while a poll is open
+  //   npx wrangler deploy                     then its address in web/look-vote.js (VOTE_ORIGIN); again whenever _poll.json changes
+  "name": "votes",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "observability": { "enabled": false },
+  "vars": { "ORIGINS": "https://trolloutt.github.io", "PER_ADDRESS": "1" },
+  "d1_databases": [{ "binding": "DB", "database_name": "votes", "database_id": "ee98e30a-d980-4de8-a0a4-32da9aad24c3" }]
+}

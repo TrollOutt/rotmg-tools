@@ -1,0 +1,330 @@
+@import url(_b.css);
+/*
+ * Index, "The Ledger". Three panes to the edges of the window: a slim tree, a real
+ * table, the card docked beside it. The overview is one ledger, a family a line.
+ */
+html[data-look] { --tool: rgb(var(--c)); }
+html[data-look] #pageIndex { --ixb-pixel: var(--face); }
+
+@media (min-width: 761px) {
+  html[data-look] #ixBody.ixb-layout { height: calc(100vh - var(--nav-top, 46px)); gap: 0; grid-template-columns: 220px minmax(0, 1fr); }
+  html[data-look] #ixBody.has-card { grid-template-columns: 220px minmax(0, 1fr) minmax(470px, 36%); }
+  html[data-look] #ixBody.has-card.is-wide { grid-template-columns: 220px minmax(280px, 24%) minmax(0, 1fr); }
+  /* The title heads the tree; the table starts right under the menu. */
+  html[data-look] body:not([data-page="home"]) #pageIndex > .masthead { position: absolute; z-index: 3; left: 0; top: var(--nav-top, 46px); width: 219px; min-height: 0; margin: 0 !important; padding: 9px 12px 0 !important; display: block; border: 0; background: none; }
+  html[data-look] #ixBuilt { margin: 2px 0 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--faint); font-size: 12.5px; line-height: 1.25; white-space: normal; }
+
+  html[data-look] .ixb-layout > #ixbRail.card { padding: 76px 0 12px; border-right: 1px solid var(--rule); }
+  html[data-look] #ixbRail input.ixb-find { width: calc(100% - 16px); margin: 0 8px 8px; padding: 6px 9px; font-size: 14.5px; border-radius: 2px; background: var(--lift); border: 1px solid transparent; }
+  html[data-look] #ixbRail input.ixb-find:focus { border-color: var(--tool); box-shadow: none; }
+  #ixbRail .ixb-fams { gap: 0; }
+  #ixbRail .ixb-fam { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; min-height: 33px; padding: 0 12px 0 8px; border: 0; border-radius: 0; }
+  #ixbRail .ixb-fam > :is(.ixb-art, .ixb-pic, .ixb-glyph) { zoom: 1.230769; }
+  #ixbRail .ixb-homeglyph { width: 32px; font-size: 17px; }
+  #ixbRail .ixb-fam b { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #ixbRail .ixb-fam small { font-size: 13.5px; color: var(--faint); }
+  #ixbRail .ixb-fam:hover { background: var(--lift); }
+  #ixbRail .ixb-fam.is-in { background: var(--lift); }
+  #ixbRail .ixb-fam.is-on { background: var(--ink); color: var(--page); }
+  #ixbRail .ixb-fam.is-on :is(b, small, .ixb-homeglyph) { color: var(--page); }
+  #ixbRail .ixb-subs { margin: 2px 0 6px; padding: 0; border: 0; gap: 0; }
+  #ixbRail .ixb-subs.is-two { grid-template-columns: 1fr; }
+  #ixbRail .ixb-subs.is-two .ixb-sub small { display: inline; }
+  #ixbRail :is(.ixb-sub, .ixb-hand) { min-height: 24px; padding: 1px 12px 1px 48px; border-radius: 0; opacity: 1; font-size: 14.5px; font-weight: 500; color: var(--soft); }
+  #ixbRail .ixb-hand { padding-left: 32px; color: var(--ink); }
+  #ixbRail .ixb-hand.is-link::before { content: ""; }
+  #ixbRail .ixb-hand::before { width: 10px; color: var(--faint); }
+  #ixbRail .ixb-subs > .ixb-sub { padding-left: 26px; }
+  #ixbRail .ixb-hand-body { gap: 0; margin: 0; }
+  #ixbRail :is(.ixb-sub, .ixb-hand) small { font-size: 13px; color: var(--faint); }
+  #ixbRail :is(.ixb-sub, .ixb-hand):hover { background: var(--lift); color: var(--ink); }
+  #ixbRail :is(.ixb-sub, .ixb-hand.is-link).is-on { background: var(--ink); color: var(--page); }
+  #ixbRail :is(.ixb-sub, .ixb-hand.is-link).is-on small { color: rgb(var(--g66)); }
+  #ixbRail .ixb-sub :is(.ixb-art, .ixb-pic) { zoom: 1.142857; }
+  #ixbRail .ixb-foot { margin: 8px 0 0; padding: 8px 10px 0; border-top: 1px solid var(--rule); }
+
+  /* ---- one line of tools over the table ---- */
+  html[data-look] .ixb-layout > #ixbMid.card { padding: 0; background: var(--page); }
+  html[data-look] #ixbMid:has(> .ixb-head) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-auto-rows: min-content; align-content: start; }
+  #ixbMid > .ixb-head { display: contents; }
+  #ixbMid > .ixb-head > *, #ixbMid > .ixb-tools { position: sticky; top: 0; z-index: 6; margin: 0; min-height: 42px; background: var(--area); border-bottom: 1px solid var(--rule); box-sizing: border-box; }
+  #ixbMid > .ixb-head > .ixb-big { display: none; }
+  #ixbMid > .ixb-head > div:not(.ixb-right) { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 14px; }
+  #ixbMid > .ixb-tools { grid-column: 2; grid-row: 1; padding: 6px 0; z-index: 7; gap: 5px; }
+  #ixbMid > .ixb-head > .ixb-right { grid-column: 3; grid-row: 1; margin: 0; padding: 0 12px; }
+  #ixbMid:not(:has(> .ixb-tools)) > .ixb-head > .ixb-right { grid-column: 2 / 4; justify-content: flex-end; }
+  #ixbMid > :not(.ixb-head, .ixb-tools) { grid-column: 1 / -1; min-width: 0; }
+  /* An open card leaves the list a strip: its tools go under its name. */
+  #ixBody.has-card #ixbMid > .ixb-tools { position: static; grid-area: 2 / 1 / 3 / -1; padding: 6px 12px; }
+  #ixBody.has-card #ixbMid > .ixb-head > .ixb-right { grid-column: 2 / 4; justify-content: flex-end; }
+  .ixb-head p:not(:has(span)) { display: none; }
+}
+html[data-look] .ixb-head h2 { font-size: 19px; font-weight: 600; color: var(--title); white-space: nowrap; }
+html[data-look] .ixb-up { font-size: 16px; font-weight: 500; color: var(--soft); }
+.ixb-head p { margin: 0; font-size: 14px; color: var(--soft); }
+.ixb-head p kbd { border-radius: 2px; border-color: var(--rule-2); background: none; }
+.ixb-count { font-size: 15px; color: var(--soft); }
+.ixb-tog { border: 0; border-radius: 2px; background: var(--lift); }
+.ixb-tog button { padding: 6px 9px; color: var(--soft); }
+.ixb-tog button.is-on { background: var(--ink); color: var(--page); }
+html[data-look] :is(.ixb-tools select, .ixb-dd-btn, .ixb-chip) { min-height: 28px; padding: 2px 8px; font-size: 14.5px; background-color: var(--lift); border: 1px solid transparent; border-radius: 2px; color: var(--ink); }
+html[data-look] :is(.ixb-tools select, .ixb-dd-btn, .ixb-chip):hover { background-color: var(--lift-2); border-color: transparent; }
+html[data-look] :is(.ixb-tools select.is-set, .ixb-dd.is-set .ixb-dd-btn, .ixb-chip.is-on) { background-color: var(--ink); border-color: transparent; color: var(--page); }
+html[data-look] .ixb-dd.is-set .ixb-dd-btn * { color: inherit; }
+.ixb-chip.is-on small { color: rgb(var(--g66)); }
+.ixb-dd-menu { background: var(--lift); border: 1px solid var(--rule-2); border-radius: 2px; }
+.ixb-dd-menu > button { border-radius: 0; font-size: 14.5px; padding: 4px 8px; }
+.ixb-dd-menu > button:is(:hover, :focus-visible) { background: var(--lift-2); }
+.ixb-dd-menu > button.is-on { background: var(--ink); color: var(--page); }
+.ixb-lbl { font-size: 14px; font-weight: 500; color: var(--faint); }
+.ixb-push { gap: 5px; }
+
+/* ---- the table ---- */
+#ixbList { container: list / inline-size; }
+.ixb-grp, .rg-bare { position: sticky; top: var(--bar, 42px); z-index: 4; display: flex; align-items: center; height: 27px; margin: 0; padding: 0 12px; background: var(--area); border-bottom: 1px solid var(--rule-2); font-size: 15px; font-weight: 600; color: var(--title); }
+.ixb-grp::after { content: none; }
+.ixb-grp small { font-size: 14px; color: var(--soft); }
+.ixb-rows, .rg-labels { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 20px; padding: 0 12px; }
+.ixb-rows.has-place { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.ixb-rows.is-table, .rg-labels { grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--least, 580px)), 1fr)); }
+.rg-labels { position: absolute; inset: 0; grid-template-rows: 26px; grid-auto-rows: 0; overflow: hidden; pointer-events: none; }
+.rg-set { display: grid; align-items: center; min-width: 0; padding-right: 6px; }
+.rg-set:nth-child(n + 2):not(:first-child) { overflow: hidden; }
+.rg { font-style: normal; font-size: 14.5px; line-height: 1.05; text-align: right; padding-left: 4px; white-space: nowrap; color: var(--soft); }
+.rg-set .rg { font-size: 13.5px; font-weight: 500; }
+.ixb-row .rg-dmg { color: var(--ink); font-weight: 600; }
+.ixb-row .rg-stat { font-weight: 600; }
+.ixb-row .rg-note { text-align: left; white-space: normal; padding-left: 10px; }
+.ixb-row { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 0; min-height: 34px; padding: 0 6px 0 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; }
+.ixb-row:hover { background: var(--lift); }
+.ixb-row.is-on, .ixb-row.is-on:hover { background: var(--lift-2); outline: 1px solid var(--ink); outline-offset: -1px; }
+.ixb-rows.is-table > .ixb-row { grid-template-columns: var(--cols); }
+.ixb-rows.is-table > .ixb-row .ixb-line { display: flex; }
+.ixb-rows.is-table > .ixb-row .ixb-line > :not(.ixb-holder) { display: none; }
+.ixb-rows.is-table > .ixb-row > span:nth-child(2) { display: flex; align-items: center; gap: 6px; }
+.ixb-rows.is-table > .ixb-row > span:nth-child(2) > b { order: 2; }
+.ixb-rows.has-place > .ixb-row > span:nth-child(2) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.ixb-cell { width: 32px; height: 32px; background: none; border-radius: 0; }
+#ixbMid .ixb-row :is(.ixb-art, .ixb-pic, .ixb-glyph) { zoom: 1.142857; }
+.ixb-row b { font-size: 15px; font-weight: 500; line-height: 1; color: var(--ink); }
+.ixb-sub-l { font-size: 14px; color: var(--soft); }
+.ixb-end { justify-content: flex-end; }
+.ixb-fig { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+.ixb-kind { font-size: 13.5px; font-weight: 500; }
+/* What a thing is, beside its name: one line each, as in the tables. */
+.ixb-row > span:has(> .ixb-kind) { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ixb-row .ixb-kind { order: 1; flex: none; padding-right: 6px; }
+.ixb-tier { font-size: 14px; font-weight: 700; padding: 0; background: none !important; }
+.ixb-vars button { border-radius: 2px; border-color: var(--rule-2); background: var(--lift); font-size: 13px; }
+@container list (max-width: 560px) {
+  .ixb-rows.is-table > .ixb-row { grid-template-columns: 40px minmax(0, 1fr) auto; min-height: 44px; }
+  .ixb-rows.is-table > .ixb-row b { line-height: 1.15; }
+  .rg-labels, .ixb-rows.is-table > .ixb-row > .rg { display: none; }
+  .ixb-rows.is-table > .ixb-row > span:nth-child(2) { display: block; }
+  .ixb-rows.is-table > .ixb-row .ixb-line > :not(.ixb-holder) { display: inline; }
+}
+
+/* Portraits: a contact sheet. */
+.ixb-walls { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 0; padding: 0 12px; }
+.ixb-tile { gap: 3px; padding: 7px 4px 6px; border: 0; border-radius: 0; background: none; }
+.ixb-tile:hover { background: var(--lift); }
+.ixb-tile.is-on { background: var(--lift-2); box-shadow: inset 0 0 0 1px var(--ink); }
+#ixbMid .ixb-tile > :is(.ixb-art, .ixb-pic, .ixb-glyph) { zoom: 1.2; }
+.ixb-tile > span:not(.ixb-art):not(.ixb-glyph):not(.ixb-vars) { font-size: 14px; font-weight: 500; line-height: 1.05; }
+.ixb-pip { top: 4px; right: 5px; font-size: 14.5px; font-weight: 600; color: var(--soft); }
+
+/* The classes' table. */
+.ixb-board { padding: 0 12px; gap: 0; }
+.ixb-crow.is-head { top: var(--bar, 42px); background: var(--area); border-radius: 0; font-size: 14px; }
+.ixb-crow.is-head button { font-size: 14px; border-radius: 2px; }
+.ixb-row.ixb-crow { min-height: 37px; }
+.ixb-cstat { border-radius: 2px; }
+.ixb-cstat em { font-size: 15.5px; font-weight: 600; }
+
+/*
+ * ---- a family on one screen (index-list.js) ----
+ * The kinds are branches of the tree; the table of the one that is open has the whole pane,
+ * whole lines, and is turned like the pages of a register.
+ */
+@media (min-width: 761px) {
+  html[data-look] #ixBody > #ixbMid.card:has(> .ixb-head) { grid-template-rows: auto auto minmax(0, 1fr); align-content: stretch; overflow: clip; position: relative; }
+  #ixbMid > .ixb-head > .ixb-right { display: flex; align-items: center; gap: 10px; }
+  #ixbMid > .ixb-head > .ixb-right > .look-pages { order: -1; }
+  #ixbMid > #ixbList { grid-row: 3; min-height: 0; overflow: clip; }
+  #ixbMid > #ixbSentinel { position: absolute; bottom: 0; }
+  #ixbMid.il-wait > #ixbList { visibility: hidden; }
+  #ixbRail .ixb-fams > .ixb-subs { display: none; }
+
+  #ixbRail .il-types { display: grid; margin: 2px 0 6px; }
+  .il-type { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 25px; padding: 0 12px 0 20px; border: 0; background: none; color: var(--soft); font: 500 14.5px/1 var(--face); text-align: left; cursor: pointer; }
+  .il-type .il-pic { display: grid; place-items: center; height: 24px; overflow: hidden; }
+  .il-type .il-pic > * { scale: .75; }
+  .il-type b { grid-column: 2; font-weight: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+  .il-type small { font-size: 13px; color: var(--faint); }
+  .il-type:hover:not(:disabled) { background: var(--lift); color: var(--ink); }
+  .il-type.is-on { background: var(--ink); color: var(--page); }
+  .il-type.is-on small { color: rgb(var(--g66)); }
+  .il-type:disabled { opacity: .45; cursor: default; }
+  .il-types select { min-height: 28px; margin: 0 8px; font: 500 14.5px/1.2 var(--face); background-color: var(--lift); border: 1px solid transparent; border-radius: 2px; color: var(--ink); }
+  /* Many kinds, or a low window: closer lines, then two abreast without their counts. */
+  #ixbRail .ixb-fams:has(.is-many) > .ixb-fam { min-height: 27px; }
+  #ixbRail .ixb-fams:has(.is-many) > .ixb-fam > :is(.ixb-art, .ixb-pic, .ixb-glyph) { zoom: .923077; }
+  .is-many > .il-type { min-height: 21px; }
+  .is-many .il-pic { height: 21px; }
+  .is-many .il-pic > * { scale: .5; }
+  @media (max-height: 920px) {
+    .il-types.is-many { grid-template-columns: 1fr 1fr; }
+    .is-many > .il-type { grid-template-columns: 24px minmax(0, 1fr); gap: 4px; padding: 0 2px 0 6px; font-size: 14px; }
+    .is-many > .il-type:not(.is-all) small { display: none; }
+    .is-many > .is-all { grid-column: 1 / -1; grid-template-columns: 24px minmax(0, 1fr) auto; padding-right: 12px; }
+  }
+  @media (max-height: 860px) {
+    #ixbRail .ixb-fam { min-height: 26px; }
+    #ixbRail .ixb-fam > :is(.ixb-art, .ixb-pic, .ixb-glyph) { zoom: .923077; }
+    .il-type { min-height: 20px; }
+    .il-type .il-pic { height: 20px; }
+    .il-type .il-pic > * { scale: .5; }
+  }
+  /* The family is the tree's lit line only when none of its kinds is. */
+  #ixbRail .ixb-fam:has(+ .il-types .is-on) { background: var(--lift); color: var(--ink); }
+  #ixbRail .ixb-fam:has(+ .il-types .is-on) b { color: var(--ink); }
+  #ixbRail .ixb-fam:has(+ .il-types .is-on) small { color: var(--faint); }
+
+  html[data-look] .il-one > :not(.rg-bare) { overflow: hidden auto; align-content: start; margin: 0; scrollbar-width: none; }
+  html[data-look] .il-one > .ixb-rows { grid-auto-rows: var(--h, 34px); }
+  html[data-look] .il-one .ixb-row:not(.ixb-crow) { min-height: 0; height: 100%; box-sizing: border-box; overflow: hidden; }
+  html[data-look] .il-one > .is-mixed { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
+  .is-mixed .ixb-row > span:nth-child(2) { display: flex; align-items: center; justify-content: flex-start; gap: 12px; }
+  .is-mixed .ixb-row > span:nth-child(2) > b { flex: none; }
+  .is-mixed .ixb-row :is(.ixb-line, .ixb-sub-l) { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .is-mixed .ixb-row .ixb-kind { margin-left: auto; }
+  html[data-look] .il-one > .ixb-walls { grid-auto-rows: var(--h, calc(48px * var(--il, 1) + 45px)); grid-template-columns: repeat(auto-fill, minmax(calc(48px * var(--il, 1) + var(--wide, 66px)), 1fr)); }
+  #ixbMid .il-one .ixb-tile > :is(.ixb-art, .ixb-pic, .ixb-glyph) { zoom: calc(1.2 * var(--il, 1)); }
+  html[data-look] .il-one > .ixb-walls:has(.ixb-fig, .ixb-loot, .ixb-vars) { grid-auto-rows: var(--h, calc(48px * var(--il, 1) + 67px)); }
+  html[data-look] .il-one .ixb-tile { height: 100%; box-sizing: border-box; overflow: hidden; }
+  #ixbMid[data-fam="sets"] { --wide: 96px; }
+  .il-one > .rg-bare { position: relative; top: 0; }
+  /* The classes and the events fill the page; the longest event is given two places. */
+  html[data-look] .il-one > .ixb-board { padding: 0 12px; }
+  html[data-look] .il-one > .ixb-board .ixb-crow { height: 100%; }
+  html[data-look] .il-one > .ixb-evgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; background: none; border: 0; }
+  html[data-look] .il-one > .ixb-evgrid > .ixb-famcard { box-sizing: border-box; padding: 9px 14px; gap: 4px; overflow: hidden; border-bottom: 1px solid var(--rule); border-right: 1px solid var(--rule); }
+  html[data-look] .il-one > .ixb-evgrid > .ixb-famcard:first-child { grid-column: span 2; }
+  html[data-look] .il-one .ixb-evlines { margin-top: auto; padding-top: 4px; gap: 0 12px; }
+  html[data-look] .il-one .ixb-evgrid p { line-height: 1.2; }
+  @media (max-width: 1500px) { html[data-look] .il-one > .ixb-evgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  html[data-look] .has-card .il-one > .ixb-evgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---- the overview: a ledger ---- */
+.ixb-hub { gap: 0 !important; grid-template-columns: minmax(0, 1fr) !important; grid-auto-rows: minmax(58px, 1fr); }
+html[data-look] .ixb-hub .ixb-famcard { display: grid; grid-template-columns: 220px minmax(0, 1fr) 262px; align-items: center; gap: 0 14px; min-height: 0; padding: 0 14px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; box-shadow: none; transition: none; }
+html[data-look] .ixb-famcard:hover { background: var(--area); box-shadow: none; border-color: var(--rule); }
+html[data-look] .ixb-hub .ixb-famcard.is-new { order: -1; background: var(--area); }
+html[data-look] .ixb-famcard .ixb-t { display: block; padding: 12px 0; border: 0; }
+/* The strip starts with the family's own picture: once is enough. */
+html[data-look] .ixb-hub .ixb-tpic { display: none; }
+html[data-look] #ixbMid .ixb-tpic > * { zoom: 1.066667; }
+html[data-look] .ixb-famcard .ixb-t > span:last-child { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+html[data-look] .ixb-hub .ixb-t b { font-size: 18px; font-weight: 600; color: var(--title); }
+html[data-look] .ixb-hub .ixb-t:hover b { color: var(--tool); }
+html[data-look] .ixb-hub .ixb-t small { margin: 0; font-size: 18px; font-weight: 500; color: var(--soft); white-space: nowrap; }
+.ixb-hub .ixb-famcard > p { display: none; }
+.ixb-strip { align-self: center; height: 50px; min-height: 0; flex: none; gap: 0 6px; }
+html[data-look] .ixb-famcard .ixb-strip button { width: 50px; height: 50px; border-radius: 0; background: none; border: 1px solid transparent; }
+html[data-look] .ixb-famcard .ixb-strip button:hover { border-color: var(--ink); }
+#ixbMid .ixb-strip button > * { zoom: 1.411765; }
+html[data-look] .ixb-famcard .ixb-secs { padding: 0; border: 0; gap: 0 12px; font-size: 14.5px; line-height: 1.35; max-height: none; }
+html[data-look] .ixb-famcard .ixb-secs :is(button, a) { color: var(--soft); }
+html[data-look] .ixb-famcard .ixb-secs :is(button, a):hover { color: var(--ink); }
+@container (max-width: 1000px) {
+  html[data-look] .ixb-hub .ixb-famcard { grid-template-columns: 146px minmax(0, 1fr) 250px; }
+  html[data-look] .ixb-hub .ixb-t b { font-size: 17px; white-space: nowrap; }
+  html[data-look] .ixb-famcard .ixb-t > span:last-child { display: grid; gap: 3px; }
+}
+
+html[data-look] .ixb-evgrid { gap: 1px; background: var(--rule); border-bottom: 1px solid var(--rule); }
+html[data-look] .ixb-evgrid .ixb-famcard { border: 0; border-radius: 0; background: var(--page); box-shadow: none; }
+html[data-look] .ixb-evgrid .ixb-t { display: flex; align-items: baseline; padding: 0; }
+html[data-look] .ixb-evgrid .ixb-tpic { display: none; }
+html[data-look] .ixb-evgrid .ixb-t b { font-size: 18px; font-weight: 600; }
+html[data-look] .ixb-evgrid .ixb-t small { font-size: 15px; color: var(--soft); }
+.ixb-evgrid .ixb-strip { align-self: stretch; height: auto; }
+html[data-look] .ixb-evlines b { font-size: 14.5px; font-weight: 600; }
+
+/* ---- the card, docked ---- */
+html[data-look] .ixb-layout > .ixb-cardcol { border-left: 1px solid var(--rule); }
+html[data-look] .ixb-layout .ix-card.card { background: var(--area); padding: 10px 16px 20px; }
+.ixb-bar { top: 10px; right: 14px; }
+.ixb-bar button { border: 0; border-radius: 2px; background: var(--lift); color: var(--soft); padding: 2px 9px; }
+.ixb-bar button:hover { background: var(--lift-2); }
+html[data-look] .fc-bar :is(.ix-door, .ix-away) { border-radius: 2px; font-size: 14.5px; font-weight: 500; }
+html[data-look] .fc-bar :is(.fc-tools, .ix-doors) { flex-wrap: nowrap; gap: 6px; white-space: nowrap; }
+html[data-look] .fc-bar .ix-door { background: var(--tool); color: var(--page); border: 0; font-weight: 600; }
+html[data-look] .fc-bar .ix-away { background: var(--lift); border: 0; color: var(--ink); padding: 4px 10px; }
+html[data-look] #ixCard .pc { gap: 12px; }
+html[data-look] #ixCard :is(.pg-name, .pd h2) { font-size: 2em; font-weight: 600; }
+html[data-look] #ixCard :is(.pc h3, .ix-part > summary, .pd-rest summary, .pk-more > summary) { font-size: 1.08em; font-weight: 600; color: var(--title); }
+html[data-look] #ixCard :is(.pg-eyebrow, .pd-eyebrow, .pg-fig-l, .pd-role) { font-size: 1em; font-weight: 500; color: var(--soft); }
+html[data-look] #ixCard .pg-eyebrow .pg-tier { font-weight: 700; }
+html[data-look] #ixCard .pg-hero { gap: 14px; align-items: start; }
+html[data-look] #ixCard .pg-stage { width: 128px; height: 128px; border: 0; border-radius: 0; background: var(--page); }
+html[data-look] #ixCard .pg-shot { right: 0; bottom: 0; width: 44px; height: 44px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+html[data-look] #ixCard .pg-desc { margin-top: 6px; line-height: 1.35; }
+html[data-look] #ixCard .pg-figs { gap: 0; margin: 0 -16px; padding: 0 16px; border-block: 1px solid var(--rule); grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+html[data-look] #ixCard .pg-fig { border: 0; border-radius: 0; background: none; padding: 9px 12px 10px 0; }
+html[data-look] #ixCard .pg-fig > b { font-size: 2.3em; font-weight: 600; }
+html[data-look] #ixCard .pg-stats b { font-size: 1.4em; font-weight: 600; }
+html[data-look] #ixCard :is(.pg-fig-s, .pg-fig-r) { font-size: .94em; color: var(--soft); }
+html[data-look] #ixCard .pg-rank { height: 4px; border-radius: 0; background: var(--lift-2); }
+html[data-look] #ixCard .pg-rank i { border-radius: 0; background: var(--ink); }
+html[data-look] #ixCard :is(.pg-sec, .ix-block, .pt-body > *, .pd-rest) { margin: 0 -16px; padding: 0 16px 12px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; box-shadow: none; }
+html[data-look] #ixCard .ix-block > .ix-part { padding: 0; border: 0; }
+html[data-look] #ixCard .ix-part + .ix-part { margin-top: 10px; }
+html[data-look] #ixCard .pk-grid { gap: 12px; }
+html[data-look] #ixCard :is(.pg-src, .pd-door, .pc-thing, .pd-tile, .pd-chip) { border-radius: 2px; border: 0; background: var(--lift); }
+html[data-look] #ixCard :is(.pg-src, .pd-door, .pd-tile, .pd-chip):hover { background: var(--lift-2); }
+html[data-look] #ixCard :is(.pg-srcs, .pd-tiles, .pd-doors) { gap: 4px; }
+html[data-look] #ixCard :is(.pg-src-pic, .pg-ico) { border-radius: 0; background: none; border: 0; }
+html[data-look] #ixCard .pg-src-t b { font-weight: 600; }
+html[data-look] #ixCard .pg-src-t small { font-size: .94em; }
+html[data-look] #ixCard :is(.pg-note, .pd-sum) { border-radius: 0; border: 0; background: none; padding: 0; }
+html[data-look] #ixCard .fc2-sim { border-radius: 0; }
+html[data-look] #ixCard .fc-mode { border: 0; border-radius: 2px; background: var(--lift); }
+html[data-look] #ixCard .fc-mode button { border-radius: 2px; background: none; color: var(--soft); font-size: 14px; }
+html[data-look] #ixCard .fc-mode button[aria-pressed="true"] { background: var(--ink); color: var(--page); }
+html[data-look] #ixCard .pd-sum-l { font-size: 1em; font-weight: 500; color: var(--soft); }
+html[data-look] #ixCard .pd-sum b { font-weight: 600; }
+html[data-look] #ixCard .pd-diffbar i { border-radius: 0; }
+html[data-look] #ixCard .pd-portal { width: 96px; height: 96px; border: 0; border-radius: 0; background: var(--page); }
+html[data-look] #ixCard .pd-line::before { background: var(--rule-2); }
+html[data-look] #ixCard .pd-node { background: var(--page); border: 1px solid var(--rule-2); box-shadow: none; }
+html[data-look] #ixCard .pd-stop { padding: 8px 0; }
+html[data-look] #ixCard .pd-stop.is-boss .pd-node { border: 2px solid var(--tool); box-shadow: none; }
+html[data-look] #ixCard .pd-stop.is-boss .pd-stop-body { border: 0; background: none; padding: 0; }
+html[data-look] #ixCard .pd-vital b { font-size: 1.15em; font-weight: 600; }
+html[data-look] #ixCard .pd-t { border: 0; border-radius: 0; background: none; font-size: 13px; }
+html[data-look] #ixCard .pd-crowdline .ix-jump { border-radius: 0; background: none; }
+
+@media (max-width: 760px) {
+  #ixbRail .ixb-fam.is-on, #ixbRail .ixb-fam.is-in { background: var(--ink); color: var(--page); border-color: transparent; }
+  html[data-look] .ixb-hub { grid-auto-rows: auto; }
+  html[data-look] .ixb-hub .ixb-famcard { grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 10px 12px; }
+  html[data-look] .ixb-famcard .ixb-t { padding: 0; }
+  html[data-look] .ixb-famcard .ixb-t > span:last-child { display: flex; }
+  html[data-look] .ixb-hub .ixb-strip { width: 100%; min-height: 50px; }
+  html[data-look] .ixb-hub .ixb-secs { display: flex; gap: 6px 16px; }
+  .ixb-grp, .rg-bare { position: static; }
+  html[data-look] #ixbRail .ixb-fam { border-radius: 2px; }
+  #ixbRail .ixb-fam.is-on * { color: var(--page); }
+  html[data-look] #ixbRail :is(.ixb-sub, .ixb-hand) { border: 0; border-radius: 2px; background: var(--lift); font-size: 14px; font-weight: 500; }
+  html[data-look] #ixbRail :is(.ixb-sub, .ixb-hand).is-on { background: var(--ink); color: var(--page); }
+  .ixb-big { border: 0; border-radius: 0; }
+  html[data-look] #ixbClose { border-radius: 2px; }
+}
+
+/* A narrow window: the card keeps its own column here too, instead of lying over the table. */
+@media (min-width: 900px) and (max-width: 1250px) {
+  html[data-look] #ixBody.has-card > #ixbCard { position: relative; inset: auto; width: auto; z-index: auto; box-shadow: none; }
+  html[data-look] #ixBody.has-card { grid-template-columns: 220px minmax(0, 1fr) minmax(400px, 38%); }
+}

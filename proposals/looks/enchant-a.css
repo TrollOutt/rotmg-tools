@@ -1,0 +1,387 @@
+@import url(_a.css);
+/*
+ * Enchant Calculator, "The Rose of Seals".
+ * The item is the heart of a rose window; its four slots are the four petals,
+ * a petal lit when something is wanted in it, brighter when it is on the item,
+ * dark when the rarity keeps it shut. Left window: which item, which rarity.
+ * Right window: what the whole plan costs. Under them, the plan as a road.
+ * Nothing scrolls on a computer. The script writes on the page the width it really
+ * has (data-fit: a panel may stand beside it), whether the screen is a large one
+ * (data-big) and whether the four stops of the road fit open (data-road).
+ * Every colour of the interface is the reader's; dusts, gems, enchantments and
+ * stats keep theirs.
+ */
+html[data-look] { --glass: var(--c); }
+#pageEnchant { --heart: 204px; --petal-r: 74px; --side: 212px; --in: 104px; }
+#pageEnchant[data-fit="mid"] { --heart: 172px; --petal-r: 60px; --side: 182px; --in: 88px; }
+#pageEnchant[data-fit="low"] { --heart: 172px; --petal-r: 60px; --in: 88px; }
+
+/* ---- the head: name, tabs and character on one line ---- */
+#pageEnchant:not([hidden]) { max-width: 1680px; display: grid !important; grid-template: "name tabs who" auto "note note note" auto "bar bar bar" 2px "main main main" minmax(0, 1fr) / auto minmax(0, 1fr) auto; column-gap: 20px; padding-bottom: 0 !important; }
+#pageEnchant .masthead { display: contents; }
+#pageEnchant .masthead h1 { grid-area: name; align-self: center; margin: 0; }
+#pageEnchant .masthead-row { grid-area: who; margin: 0; flex-wrap: nowrap; }
+#pageEnchant .status { background: none; border: 0; padding: 0; color: var(--faint); font-size: 13px; }
+#pageEnchant .tab-bar { grid-area: tabs; margin: 0; align-items: center; gap: 6px; }
+#pageEnchant .tab-note { grid-area: note; }
+#pageEnchant .progress { grid-area: bar; margin: 0; }
+#pageEnchant .progress > div { background: var(--gold); }
+#pageEnchant .tab { background: none; border: 1px solid transparent; color: var(--soft); font-size: 15px; font-weight: 600; padding: 4px 10px; }
+#pageEnchant .tab:hover { color: var(--gold-pale); }
+#pageEnchant .tab.active { background: rgb(var(--glass) / .24); border-color: rgb(var(--glass) / .75); color: var(--gold-pale); }
+#pageEnchant .tab-add { background: none; border: 1px solid var(--lead); color: var(--gold); border-radius: 3px; font-size: 14px; padding: 6px 10px; }
+#pageEnchant .tab-add:hover { border-color: var(--gold); background: none; color: var(--gold-pale); }
+#pageEnchant .roster-pick-button { background: none; border-color: var(--lead); }
+
+/* ---- the page: lancet, rose, lancet; the road below ---- */
+#pageEnchant .layout {
+  grid-area: main; margin: 0 -10px; padding: 8px 10px 12px; overflow-y: auto; overscroll-behavior: contain;
+  grid-template-columns: var(--side) minmax(0, 1fr) var(--side) !important; grid-template-rows: auto minmax(auto, 520px) auto !important; gap: 10px 16px; align-content: start; align-items: stretch;
+}
+#pageEnchant[data-big] { max-width: 2080px; }
+#pageEnchant[data-big] .layout:not(.is-choosing) { zoom: 1.25; grid-template-rows: auto minmax(auto, 600px) auto !important; }
+#pageEnchant .layout:not(.is-choosing) > .column { display: contents; }
+#pageEnchant .card { padding: 0; }
+
+/* what to aim for: words on the night, no band */
+#pageEnchant .layout > .enchant-optimizer:not([hidden]) { grid-column: 1 / -1; grid-row: 1; display: flex; flex-wrap: wrap; justify-content: flex-start; background: none; border: 0; padding: 0; gap: 6px 14px; }
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) .layout > .enchant-optimizer:not([hidden]) { margin-right: 440px; }
+#pageEnchant[data-fit] .layout:has(#planCard[hidden]):not(:has(#artifactCard .summary-figures)) > .enchant-optimizer:not([hidden]) { margin-right: 0; justify-content: center; }
+.enchant-optimizer h2 { font: 600 19px/1 var(--sign); color: var(--gold-pale); }
+.item-goals { gap: 2px; }
+.item-goals .tc-goal { background: none; border: 1px solid transparent; border-radius: 3px; padding: 4px 9px; font: 600 14.5px/1.2 var(--face); color: var(--soft); box-shadow: none; }
+.item-goals .tc-goal:hover { background: rgb(var(--glass) / .14); }
+.item-goals .tc-goal.is-on { background: rgb(var(--glass) / .24); border-color: rgb(var(--glass) / .8); color: var(--gold-pale); }
+.item-goals .tint-vitality, #pageEnchant .tint-vitality, #pickerBackdrop .tint-vitality { color: #f2405e; }
+.optimize-said { flex: 0 1 auto; justify-content: flex-start; font-size: 14.5px; }
+.enchant-optimizer .tc-run { background: var(--gold); color: rgb(var(--on-c)); border: 0; border-radius: 3px; font: 700 15px/1 var(--face); padding: 8px 18px; box-shadow: none; }
+.enchant-optimizer .tc-run:hover { background: var(--gold-pale); }
+.enchant-optimizer .tc-undo { border-color: var(--lead); border-radius: 3px; }
+
+/* ---- the two windows beside the rose ---- */
+#pageEnchant .step[data-step="1"], #pageEnchant .plan-total { border: 1px solid var(--lead-2); border-radius: 50% 50% 3px 3px / 40px 40px 3px 3px; background: var(--pane); }
+#pageEnchant .step[data-step="1"] { grid-column: 1; grid-row: 2; padding: 26px 14px 12px; display: flex; flex-direction: column; gap: 12px; }
+#pageEnchant .step[data-step="1"] > header, #pageEnchant .item-art { display: none; }
+#pageEnchant .item-card { display: block; padding: 0; border: 0; background: none; box-shadow: none; text-align: center; }
+#pageEnchant .item-facts { align-items: center; gap: 7px; }
+#pageEnchant .item-facts > b { font: 600 27px/1 var(--sign); color: var(--gold-pale); text-wrap: balance; }
+#pageEnchant .fact-row { justify-content: center; gap: 2px 10px; }
+#pageEnchant .fact { border: 0; background: none; padding: 0; font: 600 14.5px/1.3 var(--face); color: var(--soft); }
+#pageEnchant .fact.dust.purple { color: #ffabf2; } #pageEnchant .fact.dust.green { color: #b4eb8f; } #pageEnchant .fact.dust.red { color: #ff925c; }
+#pageEnchant .item-awoken { font-size: 13.5px; line-height: 1.3; }
+#pageEnchant .item-actions { flex-direction: row; justify-content: center; margin-top: 9px; }
+#pageEnchant .item-actions .browse { background: none; border: 1px solid var(--gold); border-radius: 3px; color: var(--gold-pale); font: 600 14.5px/1 var(--face); padding: 7px 16px; }
+#pageEnchant .item-actions .browse:hover { background: var(--gold); color: rgb(var(--on-c)); }
+#pageEnchant #raritySection:not([hidden]) { flex: 1; display: grid; align-items: center; }
+#pageEnchant .rarity-keys { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+#pageEnchant .rarity-key { flex-direction: row; justify-content: flex-start; min-height: 40px; padding: 2px 10px; border: 1px solid transparent; border-radius: 3px; background: none; gap: 10px; }
+#pageEnchant .rarity-key > span { display: flex; flex: 1; justify-content: space-between; align-items: baseline; gap: 6px; }
+#pageEnchant .rarity-key b { font-size: 16px; font-weight: 600; } #pageEnchant .rarity-key small { font-size: 14px; color: var(--soft); white-space: nowrap; }
+#pageEnchant .rarity-key b { color: var(--soft); }
+#pageEnchant .rarity-key:hover { background: rgb(var(--c) / .12); border-color: rgb(var(--c) / .4); }
+#pageEnchant .rarity-key[aria-pressed="true"] { background: rgb(var(--c) / .24); border-color: rgb(var(--c) / .8); } #pageEnchant .rarity-key[aria-pressed="true"] b { color: var(--gold-pale); }
+#pageEnchant .rarity-key[aria-pressed="true"] small { color: var(--ink); }
+#pageEnchant .manual { margin: auto 0 0; border: 0; padding: 0; }
+#pageEnchant .manual > summary { font-size: 13.5px; line-height: 1.25; color: var(--soft); cursor: pointer; } #pageEnchant .manual > summary:hover { color: var(--gold-pale); }
+#pageEnchant .manual .field-grid { grid-template-columns: 1fr; }
+
+/* ---- the rose ---- */
+#pageEnchant .step[data-step="2"] {
+  grid-column: 2; grid-row: 2; display: grid !important; grid-template: "rose" 1fr "said" auto / minmax(0, 1fr);
+  width: 100%; background: none; border: 0;
+}
+#pageEnchant .step[data-step="2"] > header { display: none; }
+#pageEnchant .step[data-step="2"] > .note { grid-area: said; text-align: center; margin: 8px 0 0; font-size: 14.5px; }
+#pageEnchant .column.config #slotList, .rose-ground { grid-area: rose; display: grid; grid-template: minmax(204px, 1fr) minmax(204px, 1fr) / minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 0; overflow: visible; }
+.rose-ground > button, #pageEnchant .slot-card { min-width: 0; box-sizing: border-box; --cut: calc(var(--heart) / 2 + 11px);
+  border-radius: var(--petal-r) 4px 4px 4px;
+  -webkit-mask: radial-gradient(circle at calc(var(--mx, 100%) + var(--dx, 5px)) calc(var(--my, 100%) + var(--dy, 5px)), transparent var(--cut), #000 calc(var(--cut) + .8px));
+  mask: radial-gradient(circle at calc(var(--mx, 100%) + var(--dx, 5px)) calc(var(--my, 100%) + var(--dy, 5px)), transparent var(--cut), #000 calc(var(--cut) + .8px)); }
+.rose-ground > button:nth-child(2), #pageEnchant .slot-card[data-slot="2"] { border-radius: 4px var(--petal-r) 4px 4px; --mx: 0%; --dx: -5px; }
+.rose-ground > button:nth-child(3), #pageEnchant .slot-card[data-slot="3"] { border-radius: 4px 4px 4px var(--petal-r); --my: 0%; --dy: -5px; }
+.rose-ground > button:nth-child(4), #pageEnchant .slot-card[data-slot="4"] { border-radius: 4px 4px var(--petal-r) 4px; --mx: 0%; --dx: -5px; --my: 0%; --dy: -5px; }
+/* a petal the rarity keeps shut: the gem that opens it, and its name */
+.rose-ground > button { display: flex; align-items: center; justify-content: center; gap: 14px; border: 1px solid var(--lead); background: var(--well); font: 600 17px/1 var(--face); color: var(--soft); cursor: pointer; pointer-events: auto; padding: 0; }
+.rose-ground { pointer-events: none; } .rose-ground > button:hover { border-color: var(--gold); color: var(--gold-pale); background: linear-gradient(rgb(var(--glass) / .12), rgb(var(--glass) / .12)), var(--well); } .rose-ground > button:hover img { opacity: 1; }
+.rose-ground > button:nth-child(odd) { padding-right: var(--in); } .rose-ground > button:nth-child(even) { padding-left: var(--in); }
+.rose-ground img { width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; opacity: .7; }
+.rose-ground > button.is-open { visibility: hidden; }
+
+/* a petal, read from the top: the enchantment, its tiers, its state, its kinds. The two on the right start where the heart ends. */
+#pageEnchant .slot-card {
+  position: relative; display: grid; grid-template: "pick pick" auto "tiers tiers" auto "or or" auto "state add" auto "labels labels" auto / auto minmax(0, 1fr); align-content: start; gap: 9px 10px;
+  padding: 16px 20px 14px 24px; border: 1px solid rgb(var(--glass) / .7); opacity: 1; background: linear-gradient(rgb(var(--glass) / .13), rgb(var(--glass) / .13)), var(--well);
+}
+#pageEnchant .slot-card:nth-child(even) { padding-left: var(--in); }
+#pageEnchant .slot-card[data-slot="1"] .tier-keys { margin-right: calc(var(--in) - 44px); } #pageEnchant .slot-card[data-slot="1"] :is(.slot-or, .slot-labels) { margin-right: calc(var(--in) - 14px); }
+#pageEnchant .slot-card[data-slot="3"] > .slot-pick { padding-right: calc(var(--in) + 10px); } #pageEnchant .slot-card[data-slot="3"] .tier-keys { margin-right: calc(var(--in) - 44px); }
+#pageEnchant .slot-card.is-locked { border-color: var(--gold); background: linear-gradient(rgb(var(--c) / .15), rgb(var(--c) / .15)), var(--well); }
+#pageEnchant :is(.slot-more, .slot-foot) { display: contents; }
+#pageEnchant .slot-more > * { margin-top: 0; margin-bottom: 0; }
+#pageEnchant .slot-index { display: none; }
+#pageEnchant .slot-card > .slot-pick { grid-area: pick; width: 100%; align-items: flex-start; gap: 13px; padding: 0 26px 0 0; }
+#pageEnchant .slot-icon { width: 54px; height: 54px; image-rendering: pixelated; flex: none; }
+#pageEnchant .slot-icon.missing { display: none; } #pageEnchant .slot-text { min-height: 54px; }
+#pageEnchant .slot-text b { display: block; font: 600 19px/1.1 var(--face); color: var(--text-strong); white-space: normal; overflow: visible; }
+#pageEnchant .slot-text small { display: block; -webkit-line-clamp: none; overflow: visible; max-height: none; white-space: normal; font-size: 14.5px; line-height: 1.25; color: rgb(var(--g210)); margin-top: 3px; }
+#pageEnchant .slot-pick:hover .slot-text b { color: var(--gold); }
+#pageEnchant .tier-keys { grid-area: tiers; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-left: 0; }
+#pageEnchant .slot-or { grid-area: or; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+#pageEnchant .slot-card > .toggle { grid-area: state; justify-self: start; align-self: center; }
+#pageEnchant .or-add { grid-area: add; justify-self: start; align-self: center; margin: 0; }
+#pageEnchant .slot-labels { grid-area: labels; margin-left: 0; gap: 4px; }
+#pageEnchant .slot-card > .ghost-x { position: absolute; right: 12px; top: 12px; width: 26px; height: 26px; color: rgb(var(--g210)); } #pageEnchant .slot-card > .ghost-x:hover { color: var(--gold-pale); }
+#pageEnchant .slot-card[data-slot="2"] > .ghost-x { right: 24px; top: 16px; } #pageEnchant .slot-card[data-slot="2"] > .slot-pick { padding-right: 38px; } #pageEnchant .slot-card[data-slot="3"] > .ghost-x { right: calc(var(--in) + 4px); }
+#pageEnchant .slot-card:not(:has(.slot-or)) { grid-template: "pick pick" auto "tiers tiers" auto "state add" auto "labels labels" auto / auto minmax(0, 1fr); }
+#pageEnchant .slot-card:not(:has(.tier-keys)) { grid-template: "pick pick" auto "or or" auto "state add" auto "labels labels" auto / auto minmax(0, 1fr); }
+#pageEnchant .slot-card:not(:has(.slot-or, .tier-keys)) { grid-template: "pick pick" auto "state add" auto "labels labels" auto / auto minmax(0, 1fr); }
+/* nothing asked for yet: the whole petal is the button */
+#pageEnchant .slot-card.is-empty { border: 1px dashed var(--lead-2); background: var(--well); }
+#pageEnchant .slot-card.is-empty:hover { border-color: var(--gold); background: linear-gradient(rgb(var(--glass) / .12), rgb(var(--glass) / .12)), var(--well); }
+#pageEnchant .slot-card.is-empty > .slot-pick { grid-area: auto; position: absolute; inset: 0; width: 100%; height: 100%; padding: 0 var(--in) 0 0 !important; align-items: center; justify-content: center; gap: 12px; }
+#pageEnchant .slot-card.is-empty:nth-child(even) > .slot-pick { padding: 0 0 0 var(--in) !important; }
+#pageEnchant .slot-card.is-empty .slot-text { min-height: 0; flex: none; }
+#pageEnchant .slot-icon.empty { width: auto; height: auto; border: 0; font: 400 40px/.8 var(--sign); color: var(--gold); }
+
+#pageEnchant .toggle { border: 1px solid rgb(var(--g110)); border-radius: 3px; background: rgb(var(--g12) / .6); }
+#pageEnchant .toggle button { font: 600 14px/1 var(--face); padding: 6px 11px; color: rgb(var(--g210)); }
+#pageEnchant .toggle button:not(.on, :disabled):hover { color: var(--gold-pale); background: rgb(var(--c) / .16); }
+#pageEnchant .toggle button[data-mode="wanted"].on { background: rgb(var(--c) / .42); color: var(--text-strong); }
+#pageEnchant .toggle button[data-mode="locked"].on { background: var(--gold); color: rgb(var(--on-c)); }
+#pageEnchant .tier-key { border: 1px solid rgb(var(--g77)); border-radius: 3px; background: rgb(var(--g12) / .6); padding: 3px 5px 4px 6px; min-width: 0; align-content: start; }
+#pageEnchant .tier-key.on { border-color: rgb(var(--glass) / .85); background: rgb(var(--glass) / .1); }
+#pageEnchant .tier-key:hover { border-color: var(--gold-pale); }
+#pageEnchant .tier-top b { font: 700 14px/1.2 var(--face); color: var(--gold-pale); } #pageEnchant .tier-top small { font-size: 13px; color: rgb(var(--g210)); }
+#pageEnchant .tier-worth { font: 600 14.5px/1.2 var(--face); flex-wrap: wrap; gap: 0 4px; }
+#pageEnchant .chip { font: 600 13.5px/1.2 var(--face); padding: 1px 7px; border-radius: 3px; }
+#pageEnchant :is(.or-add, .or-chip) { border-radius: 3px; font: 600 14px/1.2 var(--face); border: 1px solid rgb(var(--g110)); color: rgb(var(--g210)); background: none; } #pageEnchant .or-add { padding: 5px 10px; } #pageEnchant .or-add:hover { border-color: var(--gold); color: var(--gold-pale); }
+#pageEnchant .or-lead { text-transform: none; font-size: 14px; color: rgb(var(--g210)); }
+
+/* the heart: the item itself in its black outline, on a plate light enough to show it whatever its colour; it is the way to another item too */
+.rose-heart {
+  grid-area: rose; place-self: center; z-index: 2; width: var(--heart); height: var(--heart); padding: 0; cursor: pointer; border-radius: 50%;
+  display: grid; place-items: center; background: rgb(var(--g110)); border: 3px solid rgb(var(--c));
+}
+.rose-heart:hover { background: rgb(var(--g145)); }
+html[data-look] .rose-heart:focus-visible { outline-offset: 3px !important; }
+.rose-heart :is(.sheet-art, img) { image-rendering: pixelated; }
+
+/* ---- the right window: the plan's total ---- */
+#pageEnchant #planCard:not([hidden]) { display: contents; }
+#pageEnchant #planCard > header { display: none; }
+#pageEnchant #buildPlan { display: contents; }
+#pageEnchant .plan-total { grid-column: 3; grid-row: 2; margin: 0; padding: 26px 14px 14px; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: space-between; gap: 9px; }
+#pageEnchant .need { gap: 10px; }
+#pageEnchant .need :is(img, .artifact-sheet) { width: 32px; height: 32px; image-rendering: pixelated; flex: none; }
+#pageEnchant .need > span { flex: 1; display: flex; align-items: baseline; gap: 2px 7px; min-width: 0; }
+#pageEnchant .need b { font: 700 19px/1.1 var(--face); color: var(--text-strong); }
+#pageEnchant .need small { font-size: 14.5px; line-height: 1.1; color: var(--soft); }
+#pageEnchant .need:first-child { flex-direction: column; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--lead); }
+#pageEnchant .need:first-child > span { display: grid; text-align: center; gap: 2px; }
+#pageEnchant .need:first-child img { width: 51px; height: 51px; }
+#pageEnchant .need:first-child b { font: 600 42px/1 var(--sign); color: var(--gold-pale); }
+#pageEnchant .need:not(:has(img, .artifact-sheet)) { justify-content: center; padding-top: 10px; border-top: 1px solid var(--lead); }
+#pageEnchant .need:not(:has(img, .artifact-sheet)) > span { flex: none; }
+
+#pageEnchant #planCard #summary:not([hidden]) { grid-column: 2 / -1; grid-row: 1; justify-self: end; align-self: start; margin: 0; padding: 1px 0; border: 0; }
+#pageEnchant #planCard .summary-head { display: none; }
+#pageEnchant #planCard .summary-line { justify-content: center; }
+#pageEnchant .filter-caption { text-transform: none; font: 600 20px/1 var(--sign); color: var(--gold-pale); }
+#pageEnchant .filter-chip { background: none; border: 1px solid transparent; color: var(--soft); font: 600 14.5px/1 var(--face); padding: 6px 10px; border-radius: 3px; }
+/* the artifacts said not to be owned: their pictures, under the kinds; pressing one takes it back */
+@media (hover: hover) { #pageEnchant:is([data-fit="wide"], [data-fit="mid"]) .summary-line .filter-chips { max-width: 440px; justify-content: flex-end; } #pageEnchant:is([data-fit="wide"], [data-fit="mid"]) .artifact-missing { font-size: 0; padding: 2px; opacity: 1; } #pageEnchant:is([data-fit="wide"], [data-fit="mid"]) .summary-line .filter-chips { gap: 3px 6px; } #pageEnchant:is([data-fit="wide"], [data-fit="mid"]) .artifact-missing :is(img, .artifact-sheet) { width: 20px; height: 20px; margin: 0; } }
+#pageEnchant .filter-chip:hover { background: rgb(var(--glass) / .14); color: var(--gold-pale); }
+#pageEnchant .filter-chip.on, #pageEnchant .filter-chip[aria-pressed="true"] { background: rgb(var(--glass) / .24); border-color: rgb(var(--glass) / .8); color: var(--gold-pale); }
+
+/* ---- the road: one stop a step, the same thing at the same height on each ---- */
+#pageEnchant .plan-steps { grid-column: 1 / -1; grid-row: 3; margin: 0; padding: 0 0 2px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: 32px 34px repeat(5, auto); gap: 0 22px; }
+#pageEnchant #planCard .plan-steps > li { grid-row: 1 / span 7; padding: 0; border: 0; display: grid; grid-template-columns: 68px minmax(0, 1fr) auto; grid-template-rows: subgrid; gap: 0 12px; animation: none; container-type: normal; }
+#pageEnchant .plan-steps > li::before { display: none; }
+#pageEnchant .plan-steps > li:not(:last-child)::before { display: block; content: ''; left: 68px; right: -22px; top: 32px; bottom: auto; width: auto; height: 2px; border-radius: 0; background: var(--gold); opacity: .55; }
+#pageEnchant .plan-step { z-index: 2; left: 46px; top: 42px; width: 26px; height: 26px; background: var(--gold); border: 2px solid var(--night); color: rgb(var(--on-c)); font: 700 15px/1 var(--face); }
+#pageEnchant :is(.plan-head, .plan-goal, .plan-target, .plan-finish) { display: contents; }
+#pageEnchant .plan-target > :is(img, .artifact-sheet) { grid-column: 1; grid-row: 1 / 3; width: 68px; height: 68px; box-sizing: border-box; padding: 12px; border-radius: 50%; border: 2px solid var(--gold); background: rgb(var(--g60)); position: relative; z-index: 1; image-rendering: pixelated; }
+#pageEnchant .plan-target > .artifact-sheet { padding: 0; }
+#pageEnchant .plan-target > span:not(.artifact-sheet) { grid-column: 2; grid-row: 1; align-self: end; font: 600 21px/1 var(--sign); color: var(--gold-pale); padding-bottom: 6px; }
+#pageEnchant .plan-uses { grid-column: 3; grid-row: 1; align-self: end; justify-self: end; font: 700 21px/1 var(--face); color: var(--text-strong); padding-bottom: 6px; }
+#pageEnchant .plan-finish > span { grid-column: 2 / -1; grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding-top: 2px; }
+#pageEnchant .plan-finish b { font: 700 20px/1 var(--face); color: var(--text-strong); }
+#pageEnchant .plan-finish b.is-other { font-size: 17px; color: var(--soft); }
+#pageEnchant .plan-finish small { grid-column: 3; grid-row: 2; align-self: center; font-size: 14.5px; color: var(--soft); white-space: nowrap; }
+#pageEnchant .plan-meta { grid-column: 1 / -1; grid-row: 3; display: flex; flex-wrap: wrap; align-items: center; align-content: start; justify-content: space-between; font-size: 14.5px; margin: 7px 0 0; gap: 2px 12px; color: var(--soft); }
+#pageEnchant .plan-meta b { color: var(--ink); }
+#pageEnchant .plan-dismiss { font: 600 14px/1 var(--face); border: 1px solid var(--lead-2); border-radius: 3px; background: none; color: var(--soft); padding: 5px 9px; margin: 0; }
+#pageEnchant .plan-dismiss:hover { color: var(--gold-pale); border-color: var(--gold); } #pageEnchant .plan-why { margin-left: 4px; color: var(--gold-pale); }
+#pageEnchant .plan-target > .plan-dismiss { grid-column: 1 / -1; grid-row: 6; justify-self: start; align-self: start; margin-top: 7px; }
+#pageEnchant .plan-then { grid-column: 1 / -1; grid-row: 7; margin: 6px 0 0; font-size: 14px; }
+/* what to do with a reroll: the word on the left, its cases on the right */
+#pageEnchant .plan-policy { grid-column: 1 / -1; grid-row: 4 / 6; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; gap: 5px; margin-top: 7px; }
+#pageEnchant .plan-policy-group { border-radius: 3px; border: 1px solid var(--lead); background: none; padding: 5px 10px 6px; display: grid; grid-template-columns: 66px minmax(0, 1fr); column-gap: 12px; align-content: start; }
+#pageEnchant .plan-policy-group.lock { border-color: rgb(90 196 90 / .5); background: rgb(90 196 90 / .09); }
+#pageEnchant .plan-policy-group h4 { grid-row: 1 / span 9; align-self: start; text-transform: none; font: 600 14.5px/19px var(--face); margin: 1px 0 0; }
+#pageEnchant .plan-policy-group h4 > span { display: none; }
+#pageEnchant .plan-policy-group > :not(h4) { grid-column: 2; }
+#pageEnchant .plan-action-row { font-size: 14.5px; line-height: 19px; padding: 1px 0; } #pageEnchant .plan-action-chance { font-size: 14.5px; color: var(--ink); }
+#pageEnchant .plan-action-name .inline-icon { width: 18px; height: 18px; image-rendering: pixelated; }
+#pageEnchant .plan-action-row.fallback .plan-action-name { font-style: normal; color: var(--soft); }
+#pageEnchant .plan-target > span.two-lines { font-size: 17px; line-height: .9; }
+.road-open { display: none; }
+
+/* no room for four stops open: all four stay in line, and the one pressed says the rest under them, across the page */
+/* a few pixels short of four open stops: the petals and the tables give them, before any stop folds */
+#pageEnchant:is([data-road="tight"], [data-short]) .slot-card:not(.is-empty) { padding-top: 11px; padding-bottom: 9px; row-gap: 8px; }
+#pageEnchant:is([data-road="tight"], [data-short]) .plan-policy-group { padding-top: 3px; padding-bottom: 4px; }
+#pageEnchant[data-short] .slot-card:not(.is-empty) { padding-top: 7px; padding-bottom: 5px; row-gap: 5px; } #pageEnchant[data-short] .layout { row-gap: 5px; }
+#pageEnchant[data-road="one"] .plan-steps { grid-auto-flow: row; grid-template: 32px 36px auto auto / repeat(var(--stops, 4), 68px minmax(0, 1fr) auto); gap: 0 12px; }
+#pageEnchant[data-road="one"] #planCard .plan-steps > li { display: contents; }
+#pageEnchant[data-road="one"] .plan-steps > li { --at: 0; } #pageEnchant[data-road="one"] .plan-steps > li:nth-child(2) { --at: 3; } #pageEnchant[data-road="one"] .plan-steps > li:nth-child(3) { --at: 6; } #pageEnchant[data-road="one"] .plan-steps > li:nth-child(4) { --at: 9; }
+#pageEnchant[data-road="one"] .plan-steps > li:not(:last-child)::before { position: relative; left: 0; right: 0; top: 0; grid-column: calc(var(--at) + 2) / span 3; grid-row: 1; align-self: end; }
+#pageEnchant[data-road="one"] .plan-step { position: relative; left: 0; top: 0; grid-column: calc(var(--at) + 1); grid-row: 2; justify-self: end; align-self: end; margin: 0 -4px 2px 0; }
+#pageEnchant[data-road="one"] .plan-target > :is(img, .artifact-sheet) { grid-column: calc(var(--at) + 1); align-self: start; }
+#pageEnchant[data-road="one"] .plan-target > span:not(.artifact-sheet) { grid-column: calc(var(--at) + 2); }
+#pageEnchant[data-road="one"] .plan-uses { grid-column: calc(var(--at) + 3); padding-right: 10px; }
+#pageEnchant[data-road="one"] .plan-finish > span { grid-column: calc(var(--at) + 2) / span 2; }
+#pageEnchant[data-road="one"] .plan-finish small { grid-column: calc(var(--at) + 2) / span 2; justify-self: end; padding-right: 10px; }
+#pageEnchant[data-road="one"] :is(.plan-uses, .plan-finish, .plan-target > :not(button), .plan-step) { pointer-events: none; }
+#pageEnchant[data-road="one"] .road-open { display: block; grid-column: calc(var(--at) + 1) / span 3; grid-row: 1 / 3; z-index: 0; margin: -3px 0 -6px 30px; padding: 0; border: 1px solid transparent; border-radius: 3px; background: none; cursor: pointer; }
+#pageEnchant[data-road="one"] .road-open:hover { background: rgb(var(--c) / .12); }
+#pageEnchant[data-road="one"] .road-open[aria-expanded="true"] { background: rgb(var(--c) / .2); border-color: rgb(var(--c) / .7); }
+#pageEnchant[data-road="one"] .plan-steps > li:not(.is-open) :is(.plan-meta, .plan-policy, .plan-target > .plan-dismiss, .plan-then) { display: none; }
+#pageEnchant[data-road="one"] .plan-steps :is(.plan-finish, .plan-target) > * { position: relative; z-index: 1; }
+#pageEnchant[data-road="one"] .plan-meta { grid-column: 1 / span 4; grid-row: 3; align-content: start; justify-content: flex-start; gap: 6px 14px; margin-top: 12px; padding-right: 110px; }
+#pageEnchant[data-road="one"] .plan-target > .plan-dismiss { grid-column: 1 / span 4; grid-row: 3; align-self: start; justify-self: end; margin: 44px 0 0; }
+#pageEnchant[data-road="one"] .plan-policy { grid-column: 5 / -1; grid-row: 3; grid-template: auto / minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 12px; min-height: 76px; }
+#pageEnchant[data-road="one"][data-stops="2"] .plan-policy { grid-column: 3 / -1; } #pageEnchant[data-road="one"][data-stops="2"] :is(.plan-meta, .plan-target > .plan-dismiss) { grid-column: 1 / span 2; }
+
+/* one wanted enchantment: a table of artifacts instead of a road, and the rose takes the free side */
+#pageEnchant:is([data-fit="low"], [data-fit="one"]) #artifactCard:not([hidden]) { padding: 12px 14px; }
+/* its figures stand where the plan's total stands, and the artifacts run under the rose */
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) .layout:not(.is-choosing):has(#artifactCard:not([hidden])) { grid-template-rows: auto minmax(min-content, 1fr) minmax(0, max-content) !important; }
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) :is(#artifactCard:not([hidden]), #artifactCard #summary:not([hidden]), #artifactCard .summary-line) { display: contents; }
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard > header { display: none; }
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard .filter-chips { grid-column: 2 / -1; grid-row: 1; justify-self: end; align-self: start; padding: 1px 0; margin: 0; }
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard .summary-head { grid-column: 3; grid-row: 2; align-self: start; z-index: 1; margin: 0; padding: 26px 14px 0; display: grid; justify-items: center; gap: 10px; }
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard .summary-title { flex-wrap: wrap; justify-content: center; text-align: center; font-size: 15.5px; } #pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard .summary-head button { margin: 0; }
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard .summary-figures { grid-column: 3; grid-row: 2; margin: 0; padding: 128px 14px 14px; display: flex; flex-flow: column; justify-content: space-between; gap: 6px; border: 1px solid var(--lead-2); border-radius: 50% 50% 3px 3px / 40px 40px 3px 3px; background: var(--pane); }
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard .figure { display: grid; gap: 2px; text-align: center; justify-items: center; }
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard .table-scroll { grid-column: 1 / -1; grid-row: 3; min-height: 0; overflow: hidden; margin: 0; border: 1px solid var(--lead-2); border-radius: 3px; background: var(--pane); padding: 0 6px; max-height: calc(30px + round(down, 100% - 30px, 29px)); }
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #results td:not(.empty) { height: 29px; padding-top: 1px; padding-bottom: 1px; } #pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #results thead th { padding-top: 5px; padding-bottom: 5px; }
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #artifactCard > .look-pages { grid-column: 1 / -1; grid-row: 3; justify-self: start; align-self: start; margin: 3px 0 0 110px; }
+/* nothing asked for yet: the rose alone, and no window for a total */
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) .layout:not(.is-choosing):has(#planCard[hidden]):not(:has(#artifactCard .summary-figures)) { grid-template-columns: var(--side) minmax(0, 1200px) !important; justify-content: center; }
+#pageEnchant thead th { text-transform: none; font: 600 14.5px/1.2 var(--face); background: none; border: 0; border-bottom: 1px solid var(--lead-2); border-radius: 0; }
+#pageEnchant table { font-size: 15.5px; } #pageEnchant .tag { font: 600 13px/1.2 var(--face); } #pageEnchant .header-aside { font-size: 14px; }
+#pageEnchant .summary-title { font-size: 15.5px; } #pageEnchant .summary-figures { gap: 4px 24px; } #pageEnchant .summary-figures .figure { animation: none; }
+#pageEnchant .figure > b { font: 700 19px/1.1 var(--face); color: var(--text-strong); } #pageEnchant .figure > small { font-size: 14.5px; line-height: 1.1; color: var(--soft); }
+#pageEnchant #explain, #pageEnchant .summary-head button { font: 600 14.5px/1 var(--face); border: 1px solid var(--lead-2); border-radius: 3px; background: none; color: var(--gold-pale); padding: 7px 12px; } #pageEnchant .summary-head button:hover { border-color: var(--gold); }
+#pageEnchant .audit-steps { gap: 6px; } #pageEnchant .audit-steps > li { border-color: var(--lead); border-radius: 3px; background: none; } #pageEnchant .audit-steps h3 { font-size: 16.5px; color: var(--gold-pale); }
+#pageEnchant :is(.audit-steps p, .audit-steps dl, .audit-assumptions ul, #auditResult summary, #auditResult) { font-size: 15px; } #pageEnchant .audit-steps dt { color: var(--soft); }
+/* the odds worked through: they take the whole window while they are read, in columns; their × gives the rose back */
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) .layout:not(.is-choosing):has(#auditCard:not([hidden])) { grid-template-rows: minmax(0, 1fr) !important; }
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) .layout:not(.is-choosing):has(#auditCard:not([hidden])) :is(.enchant-optimizer, .step[data-step], #planCard, #artifactCard) { display: none !important; }
+#pageEnchant:is([data-fit="wide"], [data-fit="mid"]) #auditCard:not([hidden]) { grid-column: 1 / -1; grid-row: 1; padding: 12px 16px; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+#pageEnchant #auditResult { overflow-y: auto; min-height: 0; } #pageEnchant .audit-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); align-items: start; }
+
+/* ---------------- the wall: the families in the left window, the chosen one's items in the rose's place ---------------- */
+#pageEnchant .item-wall { grid-column: 1 / -1; grid-row: 1; min-height: 0; background: none; border: 0; padding: 0; gap: 10px 14px; grid-template: "top top top" auto "rail main shelf" minmax(0, 1fr) "rail main turn" auto / 316px minmax(0, 1fr) 250px; }
+#pageEnchant .item-wall[hidden] { display: none; }
+#pageEnchant .layout.is-choosing { overflow: hidden; grid-template-rows: minmax(0, 1fr) !important; padding-bottom: 12px; }
+#pageEnchant .wall-top h2 { font: 600 24px/1 var(--sign); color: var(--gold-pale); }
+#pageEnchant #wallSearch { background: var(--well); border-color: var(--lead); border-radius: 3px; font-size: 15px; }
+#pageEnchant .wall-count { font-size: 14px; }
+/* the rail: weapons, abilities, armor, rings; a sprite, a name, how many */
+.wall-rail { grid-area: rail; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; padding: 10px; overflow: hidden; border: 1px solid var(--lead-2); border-radius: 3px; background: var(--pane); }
+.wall-rail section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px 6px; flex: 0 1 auto; min-height: 0; }
+.wall-rail h3 { grid-column: 1 / -1; margin: 0; font: 600 18px/20px var(--sign); color: var(--gold-pale); }
+.wall-rail button { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: clamp(22px, calc((100vh - 290px) / 25), 38px); padding: 0 7px 0 4px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--ink); font: 600 14.5px/1.1 var(--face); text-align: left; cursor: pointer; }
+.wall-rail button > span:first-child { width: 24px; flex: none; display: grid; place-items: center; }
+.wall-rail button b { flex: 1; font-weight: 600; white-space: nowrap; } .wall-rail button small { font-size: 13.5px; color: var(--soft); }
+.wall-rail button:hover:not(:disabled) { background: rgb(var(--c) / .12); }
+.wall-rail button[aria-pressed="true"] { background: rgb(var(--c) / .24); border-color: rgb(var(--c) / .8); color: var(--gold-pale); }
+.wall-rail button:disabled { opacity: .35; cursor: default; }
+.wall-rail .is-any { color: var(--soft); }
+/* the window: lighter than the page, so that a black outline shows whatever it surrounds */
+#pageEnchant .wall-main { padding: 0; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
+#pageEnchant .wall-mine { flex: none; display: flex; gap: 8px; padding: 0; } .wall-who { flex: 0 0 84px; } #pageEnchant .wall-mine[hidden] { display: none; }
+#pageEnchant .wall-item > b { font-size: 14.5px; } #pageEnchant .wall-item.is-worn { background: var(--pane); border-color: var(--lead-2); flex: 0 1 236px; min-width: 0; height: 56px; }
+.wall-window { flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 8px 6px 8px 14px; border: 1px solid var(--lead-2); border-radius: 3px; background: rgb(var(--g60)); }
+.wall-window > header { display: flex; align-items: center; gap: 12px; min-height: 30px; padding: 0 8px 4px 0; }
+.wall-window > header b { font: 600 25px/1 var(--sign); color: var(--gold-pale); } .wall-window > header span { font: 600 15px/1 var(--face); color: rgb(var(--g210)); } .wall-window .look-pages { margin-left: auto; }
+#pageEnchant .wall-list { columns: auto; overflow: hidden; min-height: 0; max-height: calc(round(down, 100% + 4px, var(--tall, 104px) + 4px) - 4px); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--cell, 118px)), 1fr)); align-content: start; gap: 4px; }
+#pageEnchant .wall-list :is(.wall-family, .wall-items) { display: contents; } #pageEnchant .wall-list h3 { display: none; }
+#pageEnchant .wall-list .wall-item { position: relative; display: grid; justify-items: center; align-content: center; gap: 5px; width: auto; height: var(--tall, 104px); margin: 0; padding: 4px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--text-strong); }
+#pageEnchant .wall-list .wall-item > b { font: 600 14.5px/1.1 var(--face); text-align: center; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#pageEnchant .wall-list .wall-item > .rank { position: absolute; right: 5px; top: 4px; }
+#pageEnchant .wall-list .wall-item:hover { background: rgb(var(--c) / .3); border-color: rgb(var(--c)); }
+#pageEnchant .picker-empty { grid-column: 1 / -1; }
+/* the artifacts */
+#pageEnchant .wall-shelf { border: 1px solid var(--lead-2); border-radius: 3px; background: var(--pane); padding: 10px 12px; overflow: hidden; }
+#pageEnchant .wall-shelf h3 { font: 600 22px/1 var(--sign); color: var(--gold-pale); } #pageEnchant .wall-shelf p { font-size: 13.5px; margin: 3px 0 9px; }
+#pageEnchant .shelf-item { font-size: 13.5px; border-radius: 3px; } #pageEnchant .shelf-item small { font-size: 12.5px; }
+.shelf-turn { grid-area: turn; } .shelf-turn:not(:has(.look-pages:not([hidden]))) { display: none; }
+#pageEnchant .wall-tip { background: var(--well); border-color: var(--gold); border-radius: 3px; font-size: 14.5px; box-shadow: none; }
+@media (hover: none) { #pageEnchant .wall-tip { display: none; } }
+
+/* ---------------- the picker, as one more window ---------------- */
+.picker-backdrop { background: rgb(var(--g8) / .84); }
+.picker { width: min(720px, 100%); border: 1px solid var(--gold); border-radius: 4px; background: var(--pane); box-shadow: none; outline: 1px solid var(--lead-2); outline-offset: 5px; }
+.picker > header strong { font: 600 26px/1 var(--sign); color: var(--gold-pale); } .picker > header .header-aside { font-size: 13.5px; margin-top: 4px; }
+.picker .filter-chip { background: none; border: 1px solid var(--lead); color: var(--soft); font: 600 14px/1 var(--face); padding: 5px 9px; border-radius: 3px; }
+.picker .filter-chip[aria-pressed="true"] { background: rgb(var(--glass) / .3); border-color: rgb(var(--glass)); color: var(--gold-pale); }
+.picker-row { border-radius: 3px; } .picker-row:hover { background: rgb(var(--glass) / .2); }
+.picker-text > b { font: 600 16px/1.25 var(--face); } .picker-text small { font-size: 14px; } .picker-icon { width: 36px; height: 36px; image-rendering: pixelated; }
+.picker .item-row .picker-icon { width: auto; height: auto; }
+.picker .chip { font: 600 12.5px/1.2 var(--face); border-radius: 3px; } .picker-weight { font-size: 13.5px; } .picker > footer { font-size: 13.5px; }
+
+/* ---------------- narrower ---------------- */
+#pageEnchant[data-fit="mid"] .item-wall { grid-template-columns: 290px minmax(0, 1fr) 228px; gap: 8px 10px; } #pageEnchant[data-fit="mid"] .wall-rail { padding: 6px 8px; } #pageEnchant[data-fit="mid"] .wall-shelf { padding: 8px 10px; } #pageEnchant[data-fit="mid"] .shelf-items { gap: 0 2px; margin-bottom: 4px; } #pageEnchant[data-fit="mid"] .shelf-item { min-height: 28px; padding: 0 3px; gap: 5px; font-size: 13px; } #pageEnchant[data-fit="mid"] .wall-shelf p { margin: 2px 0 5px; } #pageEnchant[data-fit="mid"] .wall-shelf > .filter-chip { margin-bottom: 3px; }
+#pageEnchant[data-fit="mid"] .wall-rail button { gap: 5px; font-size: 14px; }
+#pageEnchant[data-fit="mid"] .wall-item.is-worn { height: 50px; gap: 7px; } #pageEnchant[data-fit="mid"] .wall-item.is-worn > b { font-size: 13.5px; line-height: 1.1; } .wall-item.is-worn > .rank { flex: none; }
+#pageEnchant[data-fit="mid"] .layout > .enchant-optimizer:not([hidden]) { gap: 6px 8px; margin-right: 400px; } #pageEnchant[data-fit="mid"] .item-goals .tc-goal { padding: 4px 6px; } #pageEnchant[data-fit="mid"] .enchant-optimizer .tc-run { padding: 8px 14px; } #pageEnchant[data-fit="mid"] .filter-chip { padding: 6px 7px; }
+#pageEnchant[data-fit="mid"] .plan-total { padding: 16px 14px 10px; gap: 5px; } #pageEnchant[data-fit="mid"] .need:first-child { gap: 3px; padding-bottom: 6px; } #pageEnchant[data-fit="mid"] .need:not(:has(img, .artifact-sheet)) { padding-top: 6px; }
+#pageEnchant[data-fit="mid"] .step[data-step="1"] { padding-top: 20px; }
+#pageEnchant[data-fit="mid"] .rarity-key { padding: 2px 6px; gap: 7px; } #pageEnchant[data-fit="mid"] .rarity-key small { font-size: 13.5px; }
+#pageEnchant[data-fit="mid"] .slot-card { padding: 12px 14px 10px 18px; gap: 7px 10px; } #pageEnchant[data-fit="mid"] .slot-card:nth-child(even) { padding-left: var(--in); }
+#pageEnchant:is([data-fit="low"], [data-fit="one"]):not([hidden]) { height: auto; grid-template: "name who" auto "tabs tabs" auto "note note" auto "bar bar" 2px "main main" auto / minmax(0, 1fr) auto; gap: 8px 12px; }
+#pageEnchant:is([data-fit="low"], [data-fit="one"]) .layout { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: none !important; overflow: visible; }
+#pageEnchant:is([data-fit="low"], [data-fit="one"]) :is(.layout > *, .step[data-step], .plan-total, #summary, .plan-steps, #artifactCard, #auditCard):not([hidden]) { grid-column: 1 !important; grid-row: auto !important; }
+#pageEnchant[data-fit="low"] .item-goals { flex: 0 1 auto; order: 0; } #pageEnchant[data-fit="one"] .layout > .enchant-optimizer:not([hidden]) { flex-wrap: wrap; justify-content: space-between; }
+#pageEnchant:is([data-fit="low"], [data-fit="one"]) :is(.step[data-step="1"], .plan-total) { border-radius: 4px; padding: 14px 16px; }
+#pageEnchant:is([data-fit="low"], [data-fit="one"]) .rarity-keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+#pageEnchant:is([data-fit="low"], [data-fit="one"]) .plan-total { flex-flow: row wrap; justify-content: flex-start; gap: 10px 22px; }
+#pageEnchant:is([data-fit="low"], [data-fit="one"]) .need:first-child { flex: 1 0 100%; flex-direction: row; } #pageEnchant:is([data-fit="low"], [data-fit="one"]) .need:first-child > span { text-align: left; flex: none; }
+#pageEnchant:is([data-fit="low"], [data-fit="one"]) .need:not(:has(img, .artifact-sheet)) { padding: 0; border: 0; }
+#pageEnchant:is([data-fit="low"], [data-fit="one"]) .plan-steps { grid-auto-flow: row; grid-template: none / repeat(2, minmax(0, 1fr)); gap: 26px 22px; }
+#pageEnchant:is([data-fit="low"], [data-fit="one"]) #planCard .plan-steps > li { grid-row: auto; grid-template-rows: 34px 34px repeat(5, auto); }
+#pageEnchant:is([data-fit="low"], [data-fit="one"]) .plan-steps > li::before { display: none !important; }
+#pageEnchant:is([data-fit="low"], [data-fit="one"]) .item-wall:not([hidden]) { grid-template: "top" auto "rail" auto "main" auto "shelf" auto / minmax(0, 1fr); }
+#pageEnchant:is([data-fit="low"], [data-fit="one"]) .wall-main { overflow: visible; } #pageEnchant:is([data-fit="low"], [data-fit="one"]) .wall-list { overflow: visible; max-height: none; } #pageEnchant:is([data-fit="low"], [data-fit="one"]) .wall-window { scroll-margin-top: 56px; }
+#pageEnchant:is([data-fit="low"], [data-fit="one"]) .wall-rail section { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); } #pageEnchant:is([data-fit="low"], [data-fit="one"]) .wall-rail button { min-height: 32px; }
+#pageEnchant:is([data-fit="low"], [data-fit="one"]) .layout.is-choosing { overflow: visible; grid-template-rows: auto !important; }
+/* wide: the petals have room for larger words */
+#pageEnchant[data-fit="wide"] .slot-card { gap: 11px 10px; } #pageEnchant[data-fit="wide"] .slot-text b { font-size: 20.5px; } #pageEnchant[data-fit="wide"] :is(.slot-text small, .tier-worth) { font-size: 15.5px; } #pageEnchant[data-fit="wide"] .tier-top small { font-size: 14px; } #pageEnchant[data-fit="wide"] .slot-card .chip { font-size: 14px; } #pageEnchant[data-fit="wide"] .tier-key { padding: 4px 8px 5px; }
+/* one column: the heart above, the four enchantments under it as plain panes */
+#pageEnchant[data-fit="one"] .rose-ground { display: none; }
+#pageEnchant[data-fit="one"] .step[data-step="2"] { display: flex !important; flex-direction: column; }
+#pageEnchant[data-fit="one"] .rose-heart { order: -1; align-self: center; margin: 4px 0 12px; }
+#pageEnchant[data-fit="one"] .column.config #slotList { grid-template: none / repeat(auto-fit, minmax(300px, 1fr)); }
+#pageEnchant[data-fit="one"] .slot-card[data-slot] { -webkit-mask: none; mask: none; border-radius: 4px; padding: 14px; }
+#pageEnchant[data-fit="one"] .slot-card[data-slot] :is(.tier-keys, .slot-or, .slot-labels) { margin-right: 0; }
+#pageEnchant[data-fit="one"] .slot-card[data-slot] > .slot-pick { padding: 0 26px 0 0 !important; } #pageEnchant[data-fit="one"] .slot-card[data-slot] > .ghost-x { right: 8px; top: 8px; }
+#pageEnchant[data-fit="one"] .slot-card.is-empty { min-height: 74px; }
+#pageEnchant[data-fit="one"] .plan-steps { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+@media (max-width: 640px) {
+  #pageEnchant .status { display: none; }
+  #pageEnchant .wall-mine { flex-wrap: wrap; } #pageEnchant .wall-item.is-worn { flex: 1 1 40%; }
+}
+#pageEnchant :is(table, .tag) * { text-transform: none; }
+#pageEnchant[data-fit="one"] .artifact-cell { flex-wrap: wrap; row-gap: 2px; } #pageEnchant[data-fit="one"] .artifact-cell > span { flex: 1 0 calc(100% - 40px); white-space: normal; } #pageEnchant[data-fit="one"] .artifact-cell > .tag { margin-left: 30px; } #pageEnchant[data-fit="one"] .artifact-cell > .tag + .tag { margin-left: 0; } #pageEnchant[data-fit="one"] .artifact-cell { position: relative; padding-right: 26px; } #pageEnchant[data-fit="one"] .artifact-cell > .plan-dismiss { position: absolute; right: 0; top: 50%; translate: 0 -50%; margin: 0; }
+#pageEnchant #auditResult > :is(p, div) { font-size: 15px; }
+
+/* Long lists in the windows: two columns on a computer, turned like pages. */
+.look-cut { opacity: 0 !important; pointer-events: none; }
+.picker { position: relative; } .picker > .look-pages { position: absolute; right: 16px; bottom: 7px; } .picker:has(> footer .picker-done) > .look-pages { right: 104px; }
+@media (min-width: 900px) {
+  .picker { width: min(1240px, 94vw); height: min(86vh, 900px); max-height: none; }
+  .picker-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; align-content: start; } .picker-list > :not(.picker-row, .item-line) { grid-column: 1 / -1; } .picker-list:has(> .item-line) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; } .picker-list > .item-line { min-width: 0; }
+}

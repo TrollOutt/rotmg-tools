@@ -1,0 +1,160 @@
+@import url(_a.css);
+/*
+ * "The Rosette": the collections as small rose windows in a row, every dungeon under
+ * them. What is lit is done; the figures in gold are fame. Nothing scrolls on a computer.
+ */
+html[data-look] body { background: var(--night); }
+html[data-look] #pageFame .is-fresh > *, html[data-look] #pageFame .is-fresh { animation: none !important; }
+html[data-look] #pageFame :is(.back, .fame-legend, .fame-grid, #fameTotals, .fame-now > .fame-sign, .config) { display: none; }
+@media (min-width: 761px) {
+  html[data-look] #pageFame:not([hidden]) { max-width: none; height: 100vh; margin: 0; padding: calc(var(--nav-top, 46px) + 6px) 26px 8px; box-sizing: border-box; display: flex; flex-direction: column; overflow: clip; }
+  html[data-look] #pageFame > * { flex: none; }
+  html[data-look] #pageFame > main.layout { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0; }
+  html[data-look] #pageFame main.layout > .results { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  html[data-look] #pageFame .results > .card { flex: 1; min-height: 0; }
+}
+html[data-look] #pageFame .masthead { margin: 0; min-height: 0; padding-block: 0 4px; }
+
+/* ---- the sum: what you have, what it becomes, what to run for it ---- */
+html[data-look] .fame-sum { position: static; background: none; border: 0; border-block: 1px solid var(--lead); border-radius: 0; box-shadow: none; padding: 5px 0; margin: 0; display: flex; gap: 6px 26px; flex-wrap: nowrap; align-items: center; min-height: 34px; backdrop-filter: none; }
+html[data-look] .base-fame { flex: none; font: 500 15px/1.2 var(--face); color: var(--soft); white-space: nowrap; }
+html[data-look] #fameBase { font: 600 19px/1 var(--face); width: 104px; padding: 4px 8px; margin-left: 6px; }
+html[data-look] .fame-now { display: flex; align-items: baseline; gap: 26px; flex: none; margin: 0; }
+html[data-look] .fame-part { display: flex; align-items: baseline; gap: 8px; }
+html[data-look] :is(.fame-part small, .fame-way) { font: 500 15px/1.2 var(--face); color: var(--soft); white-space: nowrap; }
+html[data-look] .fame-way { margin: 0 !important; display: flex; gap: 7px; }
+html[data-look] .fame-way b { font: inherit; }
+/* With collections picked, how many are left is said over the dungeons: the place goes to what to run next. */
+@media (min-width: 761px) { html[data-look] .fame-sum:has(> #fameNextCard:not([hidden])) .fame-way { display: none; } }
+html[data-look] .fame-part b { font: 600 27px/1 var(--face); }
+html[data-look] .fame-part.is-now b { color: var(--text-strong); }
+html[data-look] .fame-part.is-goal b { color: var(--divine); }
+
+html[data-look] #pageFame #fameNextCard { flex: 1; min-width: 0; background: none; border: 0; padding: 0; margin: 0; }
+html[data-look] #fameNextCard > header { display: none; }
+html[data-look] .fame-next { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+/* What was set aside comes back from the end of the same line. */
+@media (min-width: 761px) {
+  html[data-look] .fame-next:has(.fame-next-restore) { grid-template-columns: repeat(4, minmax(0, 1fr)) 84px; }
+  html[data-look] .fame-next-restore { grid-row: 1; grid-column: -2; margin: 0; padding: 0; font: 500 13.5px/1.1 var(--face); text-align: left; white-space: normal; }
+}
+html[data-look] .fame-next .note { grid-column: 1 / -1; margin: 0; }
+html[data-look] .fame-next-row { min-width: 0; background: rgb(var(--glass) / .14); border: 1px solid rgb(var(--c-deep)); border-radius: 3px; box-shadow: none; }
+html[data-look] .fame-next-row:hover { background: rgb(var(--glass) / .24); border-color: var(--gold); }
+html[data-look] .fame-next-pick { padding: 1px 2px 1px 5px; gap: 7px; min-width: 0; }
+html[data-look] .fame-next-icon { width: 30px; height: 30px; object-fit: contain; }
+html[data-look] .fame-next-name { font: 600 14.5px/1.05 var(--face); }
+html[data-look] .fame-next-said { display: grid; gap: 0; min-width: 0; }
+html[data-look] .fame-next-why { font-size: 13px; line-height: 1.1; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-look] .fame-next-gain { font: 600 16px/1 var(--face); color: var(--divine); }
+html[data-look] .fame-next-gain small { display: none; }
+
+/* ---- the rosettes ---- */
+html[data-look] .r-small { --ring: 92px; flex: none; width: 100%; max-width: none; display: grid; grid-template-columns: repeat(var(--many, 13), minmax(0, 1fr)); gap: 0 2px; padding: 8px 0 6px; }
+html[data-look] .r-coll { display: grid; grid-template-rows: auto 32px auto 26px; justify-items: center; gap: 1px; background: none; border: 0; border-radius: 3px; padding: 4px 2px 3px; cursor: pointer; color: var(--ink); min-width: 0; }
+html[data-look] .r-coll:hover { background: var(--pane); }
+html[data-look] .r-coll.is-on { background: rgb(var(--glass) / .16); }
+html[data-look] .r-mini { position: relative; width: var(--ring); height: var(--ring); }
+html[data-look] .r-mini svg { display: block; width: 100%; height: 100%; }
+html[data-look] .r-mini path { fill: rgb(var(--g60)); }
+html[data-look] .r-mini path.is-lit { fill: rgb(var(--c)); }
+html[data-look] .r-stone { fill: rgb(var(--g12)); stroke: var(--lead-2); stroke-width: 1.5; }
+html[data-look] .r-coll:hover .r-stone { stroke: var(--gold); }
+html[data-look] .r-coll.is-on .r-stone { stroke: var(--gold-pale); stroke-width: 3; }
+html[data-look] .r-mini b { position: absolute; inset: 0; display: grid; place-items: center; font: 600 17px/1 var(--face); color: var(--text-strong); }
+html[data-look] .r-coll.is-done .r-mini b { font-size: 26px; color: var(--gold-pale); }
+html[data-look] .r-name { font: 600 15px/1.05 var(--face); display: grid; align-content: center; text-align: center; text-wrap: balance; }
+html[data-look] .r-coll.is-on .r-name { color: var(--gold-pale); }
+html[data-look] .r-worth { font: 600 16px/1.1 var(--face); color: var(--divine); white-space: nowrap; }
+html[data-look] .r-worth small { font-size: 14.5px; color: var(--soft); font-weight: 500; }
+html[data-look] .r-lacks { display: flex; align-items: center; gap: 2px; font: 500 14px/1 var(--face); color: var(--soft); }
+html[data-look] .r-lacks img { width: 26px; height: 26px; object-fit: contain; }
+html[data-look] .r-lacks small { font-size: 14px; }
+
+/* ---- the dungeons ---- */
+html[data-look] #pageFame .results > .card { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; gap: 6px 16px; background: none; border: 0; padding: 0; min-width: 0; }
+html[data-look] #pageFame .r-head { grid-area: 1 / 2; margin: 0; padding: 0; border: 0; display: flex; align-items: center; gap: 12px; }
+html[data-look] #pageFame .r-head h2 { display: none; }
+html[data-look] .results .header-aside { color: var(--soft); font-size: 14.5px; margin: 0; }
+html[data-look] #fameReset { min-height: 30px; padding: 3px 11px; background: none; border: 1px solid var(--lead-2); border-radius: 3px; color: var(--soft); font: 600 14.5px/1 var(--face); box-shadow: none; }
+html[data-look] #fameReset:hover { border-color: var(--gold); color: var(--gold-pale); }
+html[data-look] #pageFame .fame-controls { grid-area: 1 / 1; margin: 0; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
+html[data-look] #pageFame #fameSearch { flex: 0 1 250px; min-width: 110px; min-height: 30px; padding: 3px 10px; font-size: 15px; }
+html[data-look] #pageFame .fame-controls :is(.filter-chip, .fame-sort) { min-height: 30px; padding: 3px 11px; font: 500 14.5px/1.2 var(--face) !important; border-radius: 3px !important; background-color: var(--well) !important; border: 1px solid var(--lead) !important; color: var(--soft); box-shadow: none !important; white-space: nowrap; }
+html[data-look] #pageFame .fame-controls :is(.filter-chip, .fame-sort):hover { border-color: var(--gold) !important; }
+html[data-look] #pageFame .fame-controls .filter-chip:is(.on, [aria-pressed="true"]) { background-color: rgb(var(--glass) / .2) !important; border-color: rgb(var(--c-deep)) !important; color: var(--gold-pale); }
+html[data-look] .r-grid { grid-area: 2 / 1 / 3 / -1; align-self: start; display: grid; grid-template-columns: repeat(var(--cols, 11), minmax(0, 1fr)); grid-auto-rows: var(--high, 80px); margin: 0 -2px; overflow: hidden auto; scrollbar-width: none; }
+html[data-look] .r-tile { --pic: 52px; position: relative; display: grid; grid-template: minmax(0, 1fr) 24px / var(--pic) minmax(0, 1fr); align-items: center; gap: 0 6px; margin: 2px; padding: 2px 5px 3px 4px; background: var(--pane-2); border: 1px solid var(--lead); border-radius: 3px; min-width: 0; box-sizing: border-box; overflow: hidden; }
+html[data-look] .is-big > .r-tile { --pic: 100px; }
+html[data-look] .r-tile:hover { border-color: var(--gold); }
+html[data-look] .r-press { display: contents; font: inherit; color: inherit; cursor: pointer; }
+/* The whole tile is pressed; the two steps lie over it. */
+html[data-look] .r-press::after { content: ""; position: absolute; inset: 0; cursor: pointer; }
+html[data-look] .r-press :is(img, i) { grid-area: 1 / 1 / 3 / 2; align-self: start; width: var(--pic); height: var(--pic); object-fit: contain; image-rendering: pixelated; }
+html[data-look] .r-press b { grid-area: 1 / 2; font: 600 14.5px/1 var(--face); color: var(--ink); text-align: left; overflow-wrap: anywhere; }
+html[data-look] .is-big .r-press b { font-size: 17px; }
+html[data-look] .r-fame { grid-area: 2 / 1; align-self: end; justify-self: center; font: 600 16px/17px var(--face); color: var(--divine); pointer-events: none; }
+html[data-look] .r-fame.is-hard { color: var(--ink); }
+html[data-look] .is-big .r-fame { font-size: 19px; }
+html[data-look] .r-step { grid-area: 2 / 2; justify-self: end; position: relative; z-index: 1; display: grid; grid-template-columns: 24px minmax(25px, auto) 24px; align-items: center; height: 24px; }
+html[data-look] .r-step button { width: 24px; height: 24px; padding: 0; border: 1px solid var(--lead-2); border-radius: 3px; background: var(--well); color: var(--ink); font: 600 17px/1 var(--face); cursor: pointer; }
+html[data-look] .r-step button:hover:not(:disabled) { border-color: var(--gold); color: var(--gold-pale); }
+html[data-look] .r-step button:disabled { opacity: .35; cursor: default; }
+html[data-look] .r-step b { font: 600 15px/1 var(--face); text-align: center; color: var(--soft); }
+/* Done, as on the page of today: the portal goes out, its runs are counted in green. */
+html[data-look] .r-tile.is-done { background: var(--well); }
+html[data-look] .r-tile.is-done :is(img, i) { filter: grayscale(1); opacity: .5; }
+html[data-look] .r-tile.is-done .r-press b { color: var(--soft); }
+html[data-look] .r-tile.is-done .r-step b { color: #6fce6f; }
+html[data-look] .r-tile.is-in { order: -1; border-color: var(--gold); background: rgb(var(--glass) / .16); }
+html[data-look] .r-tile.is-out:not(:hover, :focus-within) { opacity: .42; }
+html[data-look] #pageFame :is(.r-press, .r-step button, .r-coll):focus-visible { outline: 2px solid var(--gold-pale); outline-offset: -2px; }
+html[data-look] .r-tile:has(> .r-press:focus-visible) { outline: 2px solid var(--gold-pale); outline-offset: -2px; }
+
+@media (min-width: 2000px) and (min-height: 1150px) {
+  html[data-look] .r-small { --ring: 112px; }
+  html[data-look] .r-coll { grid-template-rows: auto 22px auto 26px; }
+  html[data-look] .r-name { font-size: 16.5px; }
+}
+@media (min-width: 761px) and (max-width: 1500px) {
+  html[data-look] #pageFame:not([hidden]) { padding-inline: 14px; }
+  html[data-look] .r-small { --ring: 78px; }
+  html[data-look] .r-name { font-size: 14.5px; }
+  html[data-look] .r-lacks { display: none; }
+  html[data-look] .r-coll { grid-template-rows: auto 32px auto; }
+  html[data-look] .fame-next { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-look] .fame-next:has(.fame-next-restore) { grid-template-columns: repeat(2, minmax(0, 1fr)) 84px; }
+  html[data-look] .fame-next-row:nth-of-type(n + 3) { display: none; }
+  html[data-look] .fame-sum { gap: 6px 18px; } html[data-look] .fame-now { gap: 18px; }
+}
+
+/* ---- a phone: the rosettes as a strip, the dungeons as a list to tick ---- */
+@media (max-width: 760px) {
+  html[data-look] #pageFame main.layout { display: block; }
+  html[data-look] #pageFame .fame-sum { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; padding: 8px 0; }
+  html[data-look] #pageFame .fame-sum > * { border: 0; padding: 0; background: none; position: static; }
+  html[data-look] #pageFame .fame-now { flex-wrap: wrap; gap: 0 14px; grid-column: 1 / -1; }
+  html[data-look] .fame-part b { font-size: 23px; }
+  html[data-look] #pageFame #fameNextCard { grid-column: 1 / -1; }
+  html[data-look] .fame-next { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  html[data-look] .r-small { --ring: 62px; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 92px; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 6px 12px; }
+  html[data-look] .r-coll { grid-template-rows: auto 30px auto; padding: 5px 2px; }
+  html[data-look] .r-mini b { font-size: 14px; }
+  html[data-look] .r-name { font-size: 14px; }
+  html[data-look] .r-worth { font-size: 14.5px; } html[data-look] .r-worth small { font-size: 13.5px; }
+  html[data-look] .r-lacks { display: none; }
+  html[data-look] #pageFame .results > .card { display: block; }
+  html[data-look] #pageFame .r-head { justify-content: space-between; margin: 4px 0 8px; }
+  html[data-look] #pageFame .fame-controls { flex-wrap: wrap; margin-bottom: 8px; }
+  html[data-look] #pageFame #fameSearch { flex: 1 0 100%; min-height: 40px; }
+  html[data-look] #pageFame .fame-controls :is(.filter-chip, .fame-sort) { flex: 1 1 auto; min-height: 38px; padding: 3px 8px; }
+  html[data-look] .r-grid { display: block; margin: 0; overflow: visible; }
+  html[data-look] .r-tile { grid-template: 54px / 44px minmax(0, 1fr) auto auto; gap: 0 9px; margin: 0; padding: 0 0 0 2px; border-width: 0 0 1px; border-radius: 0; background: none; }
+  html[data-look] .r-press :is(img, i) { grid-area: 1 / 1; align-self: center; width: 44px; height: 44px; }
+  html[data-look] .r-press b { grid-area: 1 / 2; font-size: 16px; }
+  html[data-look] .r-fame { grid-area: 1 / 3; align-self: center; font-size: 17px; }
+  html[data-look] .r-step { grid-area: 1 / 4; height: 42px; grid-template-columns: 40px 32px 40px; }
+  html[data-look] .r-step button { width: 40px; height: 40px; font-size: 21px; }
+  html[data-look] .r-step b { font-size: 16px; }
+  html[data-look] .r-grid + .look-pages, html[data-look] .fame-controls .look-pages { display: none; }
+}

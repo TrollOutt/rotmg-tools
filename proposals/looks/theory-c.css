@@ -1,0 +1,329 @@
+@import url(_c.css);
+/*
+ * "The Arena". The top of the page is the fight itself, on the game's ground:
+ * the hero left, the target right, the figures between them, its life across.
+ * Under it the four slots of the inventory, each with the names of what is on
+ * it; then a plate where the piece chosen has its enchantments written in full,
+ * the curve, the search, and the hall where every target waits.
+ */
+html[data-look="theory-c"] #pageTheory { --stage: 470px; --side: 264px; --edge: 28px; --ring: 500px; --plates: 318px; }
+html[data-look="theory-c"] body { background: rgb(var(--g12)); }
+#pageTheory.app { --tc-text: 15px !important; max-width: none !important; margin: 0 !important; padding: 0 0 24px !important; position: relative; }
+#pageTheory .masthead { position: absolute !important; z-index: 5; left: var(--edge); top: calc(var(--nav-top, 46px) + 8px); margin: 0 !important; padding: 0 !important; display: flex; align-items: flex-start; gap: 16px; right: var(--edge); }
+#pageTheory .masthead h1 { white-space: nowrap; flex: none; } #pageTheory .masthead-row { flex: 1; min-width: 0; flex-wrap: wrap; margin: 0; }
+#pageTheory .tab { font: 400 20px/1 var(--pix); background: var(--plate) !important; border: 0 !important; color: var(--soft); padding: 7px 12px !important; }
+#pageTheory .tc-tab .tab:not(:last-child) { padding-right: 32px !important; } #pageTheory .tc-tab .tab:has(+ .tc-tab-vs) { padding-right: 62px !important; }
+#pageTheory .tc-tab-x { right: 5px; width: 24px; height: 24px; opacity: 1; border: 0; border-radius: 0; color: var(--soft); font: 400 22px/1 var(--pix); } #pageTheory .tc-tab-vs { right: 30px; height: 24px; min-width: 26px; opacity: 1; border: 0; border-radius: 0; background: var(--plate-2); color: var(--soft); font: 400 18px/1 var(--pix); text-transform: none; }
+#pageTheory .tab.is-active ~ .tc-tab-x { color: rgb(var(--on-c)); } #pageTheory :is(.tc-tab-x, .tc-tab-vs):hover { background: var(--rim); color: var(--title); } #pageTheory .tc-tab-vs.is-on { background: var(--coin); color: rgb(var(--on-c)); }
+#pageTheory .tab:hover { color: var(--ink); background: var(--plate-2) !important; }
+#pageTheory .tab.tab-new { opacity: 1; background: var(--plate) !important; color: var(--soft); }
+#pageTheory .tab.is-active { background: var(--coin) !important; color: rgb(var(--on-c)); }
+#pageTheory .roster-pick-button { background: var(--plate); border: 0; }
+
+/* The hall measures itself: the vote may take some of the window beside it. */
+.c-place { container: place / inline-size; padding-top: var(--more, 0px); }
+#tcBody.tc-layout {
+  display: grid !important; gap: 10px 14px; align-items: stretch;
+  grid-template-columns: calc(var(--edge) - 14px) var(--side) minmax(0, 1fr) minmax(0, calc(43% - var(--side) - var(--edge))) var(--side) calc(var(--edge) - 14px) !important;
+  grid-template-rows: var(--stage) auto auto 1fr !important;
+  grid-template-areas: "s1 s2 s3 s4 s5 s6" ". slots slots slots slots ." ". gear gear opt opt ." ". curve curve opt opt ." !important;
+}
+/* The tabs stand between the two plates, so the plates may go up to the menu; a second line of tabs pushes what hangs under it. */
+#pageTheory:is([data-fit="wide"], [data-fit="mid"]) .masthead { left: calc(var(--side) + var(--edge) + 14px); }
+#pageTheory:is([data-fit="wide"], [data-fit="mid"]) .arena .life { top: calc(100px + var(--more, 0px)); } #pageTheory:is([data-fit="wide"], [data-fit="mid"]) .arena .clock { top: calc(142px + var(--more, 0px)); } #pageTheory:is([data-fit="wide"], [data-fit="mid"]) .arena #tcNumbers { top: calc(144px + var(--more, 0px)); }
+/* On a computer the page is the window: the arena takes what the plates leave, and nothing goes under the edge. */
+@media (min-height: 700px) {
+  #pageTheory:is([data-fit="wide"], [data-fit="mid"]) { height: 100vh !important; min-height: 0 !important; overflow: hidden; padding: 0 0 12px !important; box-sizing: border-box; display: flex !important; flex-direction: column; } #pageTheory[hidden] { display: none !important; }
+  #pageTheory:is([data-fit="wide"], [data-fit="mid"]) .c-place { flex: 1 1 0; min-height: 0; padding-top: 0; }
+  #pageTheory:is([data-fit="wide"], [data-fit="mid"]) #tcBody.tc-layout { height: 100%; grid-template-rows: minmax(0, 1fr) auto minmax(var(--plates), auto) !important; grid-template-areas: "s1 s2 s3 s4 s5 s6" ". slots slots slots slots ." ". gear gear opt opt ." !important; }
+  #pageTheory:is([data-fit="wide"], [data-fit="mid"])[data-tall] #tcBody.tc-layout { grid-template-rows: minmax(0, 1fr) auto auto auto !important; grid-template-areas: "s1 s2 s3 s4 s5 s6" ". slots slots slots slots ." ". gear gear opt opt ." ". curve curve curve curve ." !important; }
+  /* The search and the curve take turns in the right plate where the window has no room for a line of its own. */
+  #pageTheory:is([data-fit="wide"], [data-fit="mid"]):not([data-tall], [data-short]) .curve { grid-area: opt; }
+  #pageTheory:is([data-fit="wide"], [data-fit="mid"]):not([data-tall], [data-short]) #tcBody[data-right="seek"] .curve, #pageTheory:is([data-fit="wide"], [data-fit="mid"]):not([data-tall], [data-short]) #tcBody[data-right="curve"] .tc-optimize { display: none !important; }
+  /* The targets, over the slots and the plates, as long as one is being chosen. */
+  #pageTheory:is([data-fit="wide"], [data-fit="mid"]) .hall { grid-area: 2 / 2 / -1 / 6; }
+  #pageTheory:is([data-fit="wide"], [data-fit="mid"]) #tcBody.is-choosing > :is(.slots, .curve), #pageTheory:is([data-fit="wide"], [data-fit="mid"]) #tcBody.is-choosing .tc-main > :is(.tc-gear-card, .tc-optimize), #pageTheory:is([data-fit="wide"], [data-fit="mid"]) #tcBody.is-choosing :is(.tc-gear-card, .tc-optimize) { visibility: hidden; }
+}
+#tcBody:not(.is-choosing) .hall { display: none !important; }
+#tcBody .tc-main { display: contents !important; }
+#tcBody .tc-fight { display: none !important; }
+
+/* ---- the arena ---- */
+.arena { grid-column: 1 / -1; grid-row: 1; position: relative; overflow: hidden; background: rgb(var(--g12)); }
+.arena .ground { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.arena .ring { position: absolute; left: calc(-1 * (var(--side) + var(--edge) + 6px)); width: 100%; height: var(--ring); bottom: calc(var(--ring) * -.15); }
+#pageTheory #tcBody .arena .tc-duel { position: absolute; inset: 0; width: calc(100% / 1.4); height: calc(100% / 1.4) !important; min-height: 0; max-height: none; flex: none; transform: scale(1.4); transform-origin: 0 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.arena .life { position: absolute; z-index: 2; left: calc(var(--side) + var(--edge) + 14px); right: calc(var(--side) + var(--edge) + 14px); top: 100px; height: 34px; background: rgb(var(--g12)); clip-path: var(--step); display: grid; place-items: center; }
+.arena .life i { position: absolute; left: 4px; top: 4px; bottom: 4px; max-width: calc(100% - 8px); background: #b52a33; border-top: 4px solid #dc5058; box-sizing: border-box; }
+.arena .life b { position: relative; font: 400 28px/1 var(--pix); color: var(--ink); text-shadow: 0 2px 0 #000; }
+.arena .clock { position: absolute; z-index: 2; left: calc(var(--side) + var(--edge) + 18px); right: calc(var(--side) + var(--edge) + 18px); top: 142px; display: flex; align-items: center; gap: 14px; font: 400 22px/1 var(--pix); color: var(--ink); text-shadow: 0 2px 0 #000; }
+.arena .clock .dealt { margin-left: auto; }
+.arena .clock header { display: flex; gap: 6px; margin: 0; order: 0; } .arena .clock h2 { display: none; }
+.arena .clock .link-button { cursor: pointer; font: 400 20px/1 var(--pix); color: var(--ink); background: var(--plate); padding: 5px 9px; text-decoration: none; text-shadow: none; }
+.arena .clock .link-button:hover { background: var(--plate-2); color: var(--coin); } .arena .clock .link-button::first-letter { text-transform: uppercase; }
+
+/* The figures, between them, in one column: the damage, the time, what comes back a second. */
+.arena #tcNumbers { position: absolute; z-index: 3; left: calc(var(--side) + var(--edge) + 14px); right: calc(var(--side) + var(--edge) + 14px); top: 144px; width: auto; display: flex !important; flex-flow: row wrap; justify-content: center; gap: 0 18px; border: 0; padding: 0 170px; margin: 0; pointer-events: none; text-shadow: 0 2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 -2px 0 #000; }
+.arena #tcNumbers > * { pointer-events: auto; }
+.arena #tcNumbers > .figure { order: 1; flex: none; display: flex; flex-direction: row; align-items: baseline; justify-content: center; gap: 7px; text-align: center; }
+.arena #tcNumbers > .figure > small { font: 500 16px/1.2 var(--face); color: var(--ink); white-space: nowrap; }
+.arena #tcNumbers > .figure > b { font: 400 25px/1 var(--pix); color: var(--ink); }
+.arena #tcNumbers::before { content: ''; order: 2; flex: 0 0 100%; height: 0; }
+.arena #tcNumbers > .figure.is-loud { order: 3; flex: 0 0 auto; pointer-events: none; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; margin: 0 20px; transform: translateX(var(--shift, -46px)); }
+.arena #tcNumbers > .figure.is-loud > b { margin-top: 16px; font: 400 104px/.72 var(--pix); color: var(--title); text-shadow: 0 5px 0 #000, 3px 0 0 #000, -3px 0 0 #000, 0 -3px 0 #000; overflow: visible; }
+.arena #tcNumbers > .figure.is-loud > small { font-size: 17px; margin: 3px 0 0; }
+.arena #tcNumbers .tc-more { order: 1; position: relative; flex: none; white-space: nowrap; margin: -5px 0 0; padding: 0; border: 0; }
+.arena #tcNumbers .tc-more > summary { cursor: pointer; font: 400 20px/1 var(--pix); color: var(--ink); background: var(--plate); display: inline-block; padding: 5px 10px 6px; text-shadow: none; } .arena #tcNumbers .tc-more > summary:hover { background: var(--plate-2); color: var(--coin); }
+.arena #tcNumbers .tc-more[open] > .tc-facts { position: absolute; z-index: 6; right: 0; width: min(560px, 90vw); white-space: normal; top: calc(100% + 4px); margin: 0; padding: 14px 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 18px; background: var(--plate); clip-path: var(--step); text-shadow: none; text-align: left; }
+.arena #tcNumbers .tc-more .figure > b { font: 400 25px/1 var(--pix); color: var(--title); } .arena .tc-more .figure > small { font-size: 14.5px; }
+
+/* ---- the two plates over it ---- */
+#tcBody :is(.tc-char, .tc-target) { position: relative; z-index: 4; grid-row: 1; margin: 0 0 10px; padding: 12px 14px !important; align-self: end; background: var(--plate) !important; }
+#tcBody .tc-char { grid-column: 2; display: flex !important; flex-direction: column; align-items: stretch; gap: 8px; min-height: 350px; box-sizing: border-box; flex-wrap: nowrap; }
+#tcBody .tc-face-row { flex: none !important; display: grid !important; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 5px 10px; align-items: center; align-content: start; }
+#tcBody .tc-char .tc-face { grid-row: 1 / 3; width: 52px; height: 52px; border: 0; background: rgb(var(--g60)); border-radius: 0; box-shadow: none; display: grid; place-items: center; overflow: visible; }
+#tcBody .tc-char .tc-face > * { grid-area: 1 / 1; transform-origin: center; }
+#tcBody .tc-char .tc-name { grid-column: 2 / -1; grid-row: 1; min-width: 0; } #tcBody .tc-char .tc-face-pick { grid-column: 2; grid-row: 2; min-width: 0; }
+#tcBody .tc-char #tcName { width: 100%; height: 30px; padding: 0; background: none; border: 0; font: 400 29px/1 var(--pix); color: var(--title); }
+#tcBody .tc-char #tcClass { width: 100%; height: 28px; padding: 0 8px; font: 600 15px/1 var(--face); }
+#tcBody .tc-lvl-said { text-transform: none; font-size: 14px !important; color: var(--soft); }
+#tcBody .tc-char .tc-switches { grid-column: 1 / -1; } #tcBody .tc-char .tc-progress { grid-column: 1 / -1; margin: 0; width: 100%; display: grid; gap: 4px; }
+#tcBody .tc-access-mode { order: -1; }
+#tcBody :is(.tc-switches, .tc-access-mode, .tc-hands) { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; white-space: nowrap; padding: 0; border: 0; border-radius: 0; background: none; overflow: visible; }
+#tcBody :is(.tc-switch, .tc-access-mode button, .tc-hands button, .tc-search-filter, .tc-goal, .tc-fx) { border: 0 !important; border-radius: 0 !important; background: var(--plate-2); font: 600 14.5px/1 var(--face) !important; padding: 7px 7px !important; box-shadow: none; opacity: 1; justify-content: center; }
+#tcBody :is(.tc-switch, .tc-access-mode button, .tc-hands button, .tc-search-filter, .tc-goal, .tc-fx):hover { background: var(--rim); }
+#tcBody :is(.tc-switch.is-on, .tc-access-mode button[aria-pressed="true"], .tc-hands button.is-on, .tc-search-filter.is-on, .tc-goal.is-on:not([data-goal^="stat"], [data-goal^="regen"]), .tc-fx[aria-pressed="true"]) { background: rgb(var(--c) / .42) !important; color: var(--title) !important; }
+/* A stat keeps its colour when it is asked for: the ring says it is. */
+#tcBody .tc-goal.is-on:is([data-goal^="stat"], [data-goal^="regen"]) { background: rgb(var(--g12)) !important; box-shadow: inset 0 0 0 2px var(--coin) !important; }
+#tcBody :is(.tc-switch, .tc-access-mode button, .tc-hands button, .tc-search-filter, .tc-fx, .tc-goal:not([data-goal^="stat"]):not([data-goal^="regen"])) { color: var(--soft); }
+#tcBody .tc-edit-progress { border: 0; background: none; color: var(--soft); padding: 2px; justify-content: center; } #tcBody .tc-edit-progress:disabled { display: none; }
+
+/* As the game's own side panel: life and mana as two filled bars, then the six others, one to a line. */
+#tcBody .tc-char .tc-stats { flex: 1; width: 100%; max-width: none; display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; align-content: space-between; margin: 0 !important; padding: 0 !important; border: 0; }
+#tcBody .tc-char .tc-stat { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "name value" !important; align-items: baseline; gap: 6px !important; padding: 0 10px; height: 21px; }
+#tcBody .tc-char .tc-stat i { font: 600 15.5px/1 var(--face); text-transform: none; }
+#tcBody .tc-char .tc-stat b { display: grid; grid-template-columns: 46px 34px 40px; align-items: baseline; gap: 0 5px; font: 400 24px/1 var(--pix); color: var(--ink); text-align: right; }
+#tcBody .tc-char .tc-stat b u { font: 500 14.5px/1 var(--face); color: var(--soft); text-decoration: none; text-align: left; } #tcBody .tc-char .tc-stat b em { font: 600 15px/1 var(--face); }
+#tcBody .tc-char .tc-stat .tc-bar { display: none; }
+#tcBody .tc-char .tc-stat:is(.is-hp, .is-mp) { height: 27px; align-items: center; margin-bottom: 5px; background: #58cfda; }
+#tcBody .tc-char .tc-stat.is-mp { background: #f4d24c; }
+#tcBody .tc-char .tc-stat:is(.is-hp, .is-mp) :is(i, b, b em, b u) { color: rgb(var(--g20)) !important; }
+
+#tcBody .tc-target { contain: none !important; grid-column: 5; display: flex !important; flex-direction: column; gap: 9px; min-height: 300px; box-sizing: border-box; }
+#tcBody .tc-foe { display: block; margin: 0; } #tcBody .tc-foe-face, #tcBody .tc-foe-life { display: none; }
+#tcBody .tc-foe-said { display: grid; gap: 8px; }
+#tcBody .tc-foe-name { font: 400 33px/1 var(--pix); color: var(--title); white-space: normal; }
+#tcBody .tc-foe-facts { display: grid; gap: 6px; font-size: 15px; }
+#tcBody .tc-foe-def { font: 400 26px/1 var(--pix); }
+#tcBody .tc-foe-immune { justify-content: flex-start; } #tcBody .tc-foe-immune > i:not(:has(.tc-fx-icon)) { border: 0; background: var(--plate-2); border-radius: 0; font-size: 14px; }
+#tcBody #tcStatus { border: 0; padding: 0; margin: 0; } #tcBody .tc-fx-row { display: grid; grid-template-columns: 1.22fr 1fr; gap: 3px; }
+#tcBody .tc-fx { justify-content: flex-start; padding: 6px !important; gap: 6px; white-space: nowrap; cursor: pointer; } #tcBody .tc-fx:last-child:nth-child(odd) { grid-column: 1 / -1; justify-content: center; }
+.to-hall { margin-top: auto; }
+:is(.to-hall, #tcBody .tc-run, #tcBody .tc-gear-foot > .tc-take):hover { filter: brightness(1.12); }
+:is(.to-hall, #tcBody .tc-run, #tcBody .tc-gear-foot > .tc-take) { text-transform: none; border: 0 !important; border-radius: 0 !important; background: var(--coin) !important; color: rgb(var(--on-c)) !important; font: 400 23px/1 var(--pix) !important; padding: 7px 16px 8px !important; cursor: pointer; clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)); box-shadow: none; }
+#tcBody .tc-target .to-hall { background: var(--plate-2) !important; color: var(--ink) !important; } #tcBody .tc-target .to-hall:hover { background: var(--rim) !important; }
+
+/* ---- the four slots, each with what is on it ---- */
+.slots { grid-area: slots; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.slot { position: relative; min-height: 114px; border: 0; padding: 8px 12px 8px 14px; background: var(--rim); clip-path: var(--step); display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0 12px; align-items: center; text-align: left; color: var(--ink); cursor: pointer; }
+.slot::before { content: ''; position: absolute; inset: 4px; background: rgb(var(--g20)); clip-path: var(--step); }
+.slot:hover::before { background: var(--plate-2); } .slot[aria-pressed="true"] { background: var(--coin); } .slot[aria-pressed="true"]::before { background: var(--plate); }
+.slot > *, .slot .on > * { position: relative; }
+.slot .pic { width: 96px; height: 96px; display: grid; place-items: center; background: rgb(var(--g60)); }
+.slot .tc-icon-big { grid-area: 1 / 1; width: 96px; height: 96px; padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; display: grid; place-items: center; overflow: visible; }
+.slot .tc-icon-big > * { transform-origin: center; }
+.slot .pic b { position: absolute; right: -4px; bottom: -4px; font: 400 24px/1 var(--pix); color: var(--title); text-shadow: 0 2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 -2px 0 #000; }
+.slot .on { display: grid; gap: 2px; min-width: 0; align-content: center; }
+.slot .on strong { font: 400 22px/.95 var(--pix); color: var(--title); margin-bottom: 3px; }
+.slot .on span { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 7px; align-items: center; font-size: 15px; line-height: 17px; font-weight: 500; }
+.slot .on span > .tc-charm { grid-area: 1 / 1; } .slot .on span > :is(b, em) { grid-area: 1 / 2; font-weight: 500; font-style: normal; } .slot .on span b b { font-weight: inherit; }
+.slot .on em { color: var(--faint); } .slot .on em::first-letter { text-transform: uppercase; } .slot .on .none { display: block; color: var(--faint); }
+.slot .on span.is-kept::before { content: ''; grid-area: 1 / 1; z-index: 1; justify-self: end; align-self: end; width: 8px; height: 8px; margin: 0 -3px -3px 0; background: var(--coin); box-shadow: 0 0 0 2px rgb(var(--g20)); }
+:is(.slot, .to-hall):focus-visible { outline: none; background: var(--title) !important; color: rgb(var(--on-c)) !important; }
+
+/* ---- the plate of the piece chosen: the piece on the left, its enchantments in full on the right ---- */
+#tcBody .tc-gear-card { grid-area: gear; display: flex !important; flex-direction: column; padding: 12px 16px !important; min-width: 0; }
+#tcBody .tc-gear { display: block !important; flex: 1; }
+#tcBody .tc-gear-card .tc-slot { display: none !important; }
+#tcBody .tc-gear-card .tc-slot.is-shown { display: grid !important; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); grid-template-rows: auto !important; gap: 0 20px; padding: 0 !important; border: 0 !important; background: none !important; }
+#tcBody .tc-gear-card .tc-slot::before { display: none !important; }
+#tcBody .tc-gear-card .tc-slot-head { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; padding: 0; min-width: 0; }
+#tcBody .tc-gear-card .tc-item-pick { flex: none; display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: center; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+#tcBody .tc-gear-card .tc-icon-big { width: 84px; height: 84px; padding: 0; border-radius: 0; background: rgb(var(--g60)); display: grid; place-items: center; } #tcBody .tc-gear-card .tc-item-pick:hover .tc-icon-big { background: var(--rim); }
+#tcBody .tc-gear-card .tc-item-said { display: grid; gap: 4px; }
+#tcBody .tc-gear-card .tc-item-where { font-size: 15px; color: var(--soft); text-transform: none; flex-wrap: wrap; gap: 4px 6px; } #tcBody .tc-gear-card .chip { font-size: 13px; line-height: 16px; padding: 0 6px; border-radius: 0; }
+#tcBody .tc-gear-card .tc-item-name { display: block; font: 400 29px/.92 var(--pix); color: var(--title); overflow: visible; } #tcBody .tc-gear-card .tc-item-pick:hover .tc-item-name { color: var(--coin); } #tcBody .tc-gear-card .tc-item-name::first-letter { text-transform: uppercase; }
+#tcBody .tc-gear-card .tc-item-name > .tc-worth { display: block; margin-top: 5px; font: 400 29px/.9 var(--pix); color: var(--ink); }
+#tcBody .c-facts { display: grid; gap: 5px; align-content: start; min-width: 0; }
+#tcBody .c-facts .tc-bits { display: flex !important; flex-wrap: wrap; gap: 2px 16px; font: 500 16.5px/1.25 var(--face) !important; color: var(--ink); margin: 0; overflow: visible; }
+#tcBody .c-facts .tc-grows { font-size: 15.5px !important; color: var(--soft); } #tcBody .bit::first-letter { text-transform: uppercase; }
+#tcBody .c-facts .tc-loot { margin: 0; } #tcBody .tc-loot > i { font-size: 15.5px; text-transform: none; color: var(--soft); margin-right: 4px; } #tcBody .tc-loot-place { background: none; border: 0; width: 28px; height: 28px; } #tcBody button.tc-loot-place:hover { background: var(--plate-2); } #tcBody :is(.tc-loot-note, .tc-loot-more) { font-size: 15px; margin: 0; color: var(--soft); } #tcBody .c-facts .tc-vs-item { margin: 0; font-size: 15px; }
+#tcBody .c-acts { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+#tcBody .c-acts > * { margin: 0 !important; }
+#tcBody .c-acts > :is(.tc-take, .tc-index-open, .tc-ban, .tc-hold) { height: 28px; width: auto; min-width: 32px; border: 0 !important; border-radius: 0 !important; background: var(--plate-2); color: var(--ink); font: 600 15px/28px var(--face) !important; text-transform: none; padding: 0 10px !important; display: block; cursor: pointer; } #tcBody .c-acts > .tc-hold { display: grid; place-items: center; }
+#tcBody .c-acts > :is(.tc-take, .tc-index-open, .tc-ban, .tc-hold):hover { background: var(--rim); } #tcBody .c-acts > .tc-hold[aria-pressed="true"] { background: var(--coin); color: rgb(var(--on-c)); }
+#tcBody .c-acts > .tc-take::first-letter { text-transform: uppercase; }
+/* Four plates, one under the other: the picture, the name, what it gives, what it is worth, kept or not. */
+#tcBody .c-seals { min-width: 0; display: flex; flex-direction: column; }
+#tcBody .c-seals > header { display: flex; align-items: center; justify-content: space-between; height: 26px; margin: -2px 0 6px; } #tcBody .c-seals > header b { font: 400 23px/1 var(--pix); color: var(--title); }
+#tcBody .c-seals .tc-slots-pick { margin: 0; border: 0; background: none; padding: 0; } #tcBody .c-seals .tc-gem { width: 24px; height: 26px; } #tcBody .c-seals .tc-gem::before { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 0; box-shadow: none !important; }
+#tcBody .tc-gear-card .tc-ench-strip { align-self: stretch; display: grid !important; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(46px, auto); gap: 3px; margin: 0; padding: 0; border: 0; align-content: start; }
+#tcBody .tc-gear-card .tc-ench { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 32px 26px; gap: 0 10px; align-items: center; width: auto; min-height: 46px; padding: 3px 6px 3px 8px; border: 0; border-radius: 0; background: rgb(var(--g17)); box-shadow: none; opacity: 1; }
+#tcBody .tc-gear-card .tc-ench:hover { background: var(--plate-2); }
+#tcBody .tc-gear-card .tc-ench > .tc-charm { transform: scale(var(--big, 1.7)); transform-origin: 0 50%; }
+#tcBody .tc-gear-card .tc-ench-pick { grid-column: 2; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; align-self: stretch; align-content: center; cursor: pointer; }
+#tcBody .tc-gear-card .tc-ench-pick > b { font-size: 17px; line-height: 19px; font-weight: 600; color: var(--title); white-space: normal; overflow: visible; } #tcBody .tc-gear-card .tc-ench-pick:hover > :is(b, em) { text-decoration: underline; text-underline-offset: 3px; }
+#tcBody .tc-gear-card .tc-ench-pick > u { grid-column: 1; display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 16px; line-height: 19px; color: var(--soft); white-space: normal; overflow: visible; }
+#tcBody .tc-gear-card .tc-ench-pick > .tc-via { font-size: 14.5px; line-height: 16px; text-transform: none; color: var(--faint); } #tcBody .tc-via::first-letter { text-transform: uppercase; }
+#tcBody .tc-gear-card .tc-ench-pick > em { font-size: 16px; color: var(--faint); } #tcBody .tc-gear-card .tc-ench-pick > em::first-letter { text-transform: uppercase; }
+#tcBody .tc-gear-card .tc-ench > .tc-worth { grid-column: 3; font: 400 25px/1 var(--pix); }
+#tcBody .tc-gear-card .tc-ench > .tc-hold { grid-column: 4; width: 32px; height: 30px; margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--plate-2); color: var(--soft); display: grid; place-items: center; cursor: pointer; } #tcBody .tc-gear-card .tc-ench > .tc-hold:hover { background: var(--rim); color: var(--title); } #tcBody .tc-gear-card .tc-ench > .tc-hold[aria-pressed="true"] { background: var(--coin); color: rgb(var(--on-c)); }
+#tcBody .tc-gear-card .tc-ench > .tc-drop { grid-column: 5; width: 26px; height: 30px; padding: 0; font-size: 20px; color: var(--faint); } #tcBody .tc-gear-card .tc-ench > .tc-drop:hover { color: var(--bad); }
+/* Nothing can be put on it: what it does takes the room. */
+#tcBody .tc-slot.is-plain .c-facts { gap: 10px; } #tcBody .tc-slot.is-plain .tc-bits:not(.tc-grows) { font: 400 27px/1 var(--pix) !important; gap: 8px 24px; } #tcBody .tc-slot.is-plain .tc-grows { font-size: 16.5px !important; }
+#tcBody .c-seals .tc-never { border: 0 !important; background: none; font: 400 23px/1 var(--pix) !important; text-transform: none; color: var(--faint); padding: 0 !important; margin: 0; }
+#tcBody .tc-gear-foot { flex-wrap: wrap; margin: 9px 0 0; padding: 0; align-items: center; gap: 10px 14px; } #tcBody .tc-gear-foot > header { margin: 0 0 0 auto; padding: 0; border: 0; } #tcBody .tc-gear-foot > header h2 { display: none; } #tcBody .tc-gear-foot .header-aside { display: flex; gap: 12px; margin: 0; }
+#tcBody .tc-alts-label { font: 400 23px/1 var(--pix); text-transform: none; color: var(--title); }
+#tcBody .tc-next { flex: 1 1 0; gap: 6px; align-items: center; } #tcBody .tc-next-none { font-size: 16px; color: var(--soft); }
+#tcBody .tc-next-one { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 4px; margin: 0; padding: 3px 8px 5px; border: 0; border-radius: 0; background: rgb(var(--g17)); } #tcBody :is(.tc-next-one, .tc-alts-pick):hover { background: var(--plate-2); }
+#tcBody :is(.tc-next-one, .tc-alts-pick) .tc-alts-tag { position: static; grid-column: 1 / -1; display: block; transform: none; margin: 0; padding: 0; background: none; font: 500 14.5px/18px var(--face); text-transform: none; color: var(--soft); white-space: nowrap; } #tcBody .tc-next-wear, #tcBody .tc-next-drops { padding: 0; }
+#tcBody .tc-alts { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin: 0; } #tcBody .tc-alts-pick { margin: 0; padding: 3px 8px 5px; border: 0; border-radius: 0; background: rgb(var(--g17)); cursor: pointer; } #tcBody .tc-alts-pick.is-on { background: rgb(var(--c) / .42); } #tcBody .tc-alts-pick.is-on .tc-alts-tag { color: var(--title); }
+#tcBody .tc-alts-cell { background: none; border-radius: 0; }
+#tcBody .tc-gear-foot .link-button { cursor: pointer; font: 600 15px/1 var(--face); color: var(--soft); text-decoration: none; } #tcBody .tc-gear-foot .link-button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } #tcBody :is(.tc-gear-foot .link-button, .tc-gear-foot > .tc-take)::first-letter { text-transform: uppercase; }
+#tcBody .tc-gear-foot > .tc-take { white-space: nowrap; font-size: 21px !important; }
+
+/* ---- the curve ---- */
+.curve { grid-area: curve; padding: 12px 16px !important; min-width: 0; }
+#tcBody .tc-graph { margin: 0; padding: 0; } #tcBody .tc-graph text { font: 500 14px var(--face); } #tcBody .tc-graph figcaption { font-size: 15px; line-height: 20px; color: var(--soft); margin-bottom: 4px; } #tcBody .tc-graph figcaption > :first-child { font: 400 23px/1 var(--pix); color: var(--title); }
+#tcBody .tc-graph polyline.is-on { stroke-width: 4; stroke-linejoin: miter; } #tcBody .tc-graph:not(:has(polyline ~ polyline)) polyline { stroke: var(--coin); } #tcBody .tc-graph-tip { font-size: 15px; border-radius: 0; }
+
+/* ---- the search: what for, then what it may do, a line each; the name of each on its left ---- */
+#tcBody .tc-optimize { grid-area: opt; padding: 12px 16px !important; display: flex !important; flex-direction: column; gap: 8px; min-width: 0; }
+#tcBody .tc-optimize > header { display: flex; align-items: center; gap: 10px 14px; margin: 0; } #tcBody #tcKept { margin-left: auto; } #tcBody .tc-calc-row .tc-now { margin-left: 0; } #tcBody #tcKept:empty + .tc-now { margin-left: auto; }
+#tcBody .c-turns { display: flex; gap: 18px; } #tcBody .c-turns button { border: 0; background: none; padding: 2px 0 3px; font: 400 25px/1 var(--pix); color: var(--faint); cursor: pointer; } #tcBody .c-turns button:hover { color: var(--ink); } #tcBody .c-turns button[aria-pressed="true"] { color: var(--title); } #tcBody .c-turns i { color: #8b9cb3; font-style: normal; }
+#pageTheory[data-tall] .c-turns button[data-right="curve"], #pageTheory:is([data-fit="low"], [data-fit="one"]) .c-turns button[data-right="curve"] { display: none; } #pageTheory:is([data-tall], [data-fit="low"], [data-fit="one"]) .curve .c-turns { display: none; } #pageTheory:not([data-tall]):is([data-fit="wide"], [data-fit="mid"]) .curve figcaption > :first-child { display: none; }
+#tcBody .tc-goal .tc-dot { display: none; }
+#tcBody .tc-optimize #tcGoals { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 8px 20px; } #tcBody .tc-optimize #tcGoals > .tc-goal-row { grid-column: 1 / -1; }
+#pageTheory:not([data-fit="one"]) #tcBody .tc-optimize #tcGoals > .tc-goal-row:first-child { grid-area: 1 / 1; } #pageTheory:not([data-fit="one"]) #tcBody .tc-optimize #tcGoals > .tc-goal-row:last-child:not(:has(.tc-distance)) { grid-area: 1 / 2; grid-template-columns: auto auto; }
+#tcBody .tc-optimize .tc-goal-row, #tcBody .c-row { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; align-items: start; margin: 0; }
+#tcBody .tc-optimize .tc-goal-row > :is(i, label), #tcBody .c-row > i { font: 500 15px/1 var(--face); text-transform: none; font-style: normal; color: var(--soft); padding-top: 8px; }
+#tcBody .tc-goal-row > span { display: flex; flex-wrap: wrap; gap: 2px !important; }
+#tcBody .tc-optimize :is(.tc-goal, .tc-hands button, .tc-search-filter) { font-size: 15.5px !important; padding: 7px 8px !important; cursor: pointer; }
+#tcBody .c-rows { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 8px 20px; } #tcBody .c-row { grid-template-columns: 58px auto; } #tcBody .c-row + .c-row { grid-template-columns: auto auto; }
+#tcBody .tc-hands { grid-auto-columns: auto; } #tcBody .tc-search-pool { display: flex; gap: 2px; border: 0; padding: 0; margin: 0; } #tcBody .tc-hands, #tcBody .tc-search-pool { justify-content: start; }
+#tcBody .tc-goal-row:not(:has(.tc-goal.is-on[data-goal^="regen"])) .tc-objective-note { display: none; } #tcBody .tc-objective-note { font-size: 14px; line-height: 1.2; }
+#tcBody .tc-reach { height: 14px; } #tcBody .tc-reach i { border-radius: 0; } #tcBody .tc-reach > .is-on i { background: var(--coin); } #tcBody .tc-distance { width: 100%; max-width: 660px; } #tcBody .tc-distance output { font: 400 24px/1 var(--pix); } #tcBody .tc-distance-labels { font-size: 14px; line-height: 1; }
+#tcBody .tc-distance input::-webkit-slider-runnable-track { height: 8px; border: 0; border-radius: 0; background: linear-gradient(90deg, var(--coin) 0 var(--distance-progress, 0%), rgb(var(--g17)) var(--distance-progress, 0%) 100%); }
+#tcBody .tc-distance input::-webkit-slider-thumb { width: 12px; height: 20px; margin-top: -6px; background: var(--title); border: 0; border-radius: 0; }
+#tcBody .tc-calc-row { margin: auto 0 0; align-items: center; gap: 6px 16px; } #tcBody .tc-now .figure > b { font: 400 29px/1 var(--pix) !important; color: var(--title); } #tcBody :is(.tc-now, .tc-said) .figure > b[style*="#e08a3c"] { color: var(--title) !important; } #tcBody .tc-now .figure > small { font-size: 14px !important; }
+#tcBody .tc-calc-row > .tc-said { flex: 1 1 0; margin: 0; padding: 0; border: 0; min-height: 0; } #tcBody .tc-said:empty { display: none; } #tcBody .tc-calc-row:has(.tc-said:not(:empty)) .tc-now { display: none; }
+#tcBody #tcKept { font-size: 14.5px; color: var(--soft); } #tcBody .tc-undo { border: 0; border-radius: 0; background: var(--plate-2); color: var(--ink); font: 600 15px/1 var(--face); padding: 10px 14px; cursor: pointer; } #tcBody .tc-undo:hover { background: var(--rim); }
+#tcBody .tc-said { font-size: 15px; } #tcBody .tc-said .figure > b { font: 400 29px/1 var(--pix); } #tcBody .tc-said .figure > small { font-size: 15px; } #tcBody .tc-optimize .tc-mix:not([hidden]) { border: 0; border-radius: 0; background: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 18px; } #tcBody .tc-optimize .tc-mix-one { grid-template-columns: minmax(0, 1fr) 4px 34px; grid-template-areas: "name name share" "range hold hold"; gap: 0 6px; align-items: center; min-width: 0; } #tcBody .tc-optimize .tc-mix-one input[type="range"] { grid-area: range; width: 100%; min-width: 0; } #tcBody .tc-optimize .tc-mix-one i { text-transform: none; letter-spacing: 0; white-space: nowrap; } #tcBody .tc-mix-one :is(i, b) { font-size: 15px; } #tcBody .tc-mix-one .tc-hold { border-radius: 0; font-size: 14px; text-transform: none; letter-spacing: 0; min-width: 44px; }
+
+/* ---- the hall of targets: one kind at a time, each under its name, turned like pages ---- */
+.hall { padding: 12px 16px 14px !important; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; z-index: 5; }
+.hall > header { flex: none; display: flex; align-items: center; gap: 10px 14px; margin: 0; } .hall > header h2 { white-space: nowrap; } .hall #tcBossSay { flex: 0 1 300px; max-width: none; margin: 0; }
+.hall .c-kinds { display: flex; gap: 3px; } .hall .c-kinds button { height: 34px; border: 0; background: var(--plate-2); color: var(--soft); font: 400 22px/1 var(--pix); padding: 0 12px; cursor: pointer; white-space: nowrap; } .hall .c-kinds button:hover { background: var(--rim); color: var(--ink); } .hall .c-kinds button i { font-style: normal; opacity: .75; margin-left: 3px; } .hall .c-kinds button[aria-pressed="true"] { background: var(--coin); color: rgb(var(--on-c)); }
+.hall .look-pages { margin-left: auto; } .hall .shut { margin-left: 8px; height: 34px; border: 0; background: var(--plate-2); color: var(--ink); font: 400 22px/1 var(--pix); padding: 0 14px; cursor: pointer; } .hall .shut:hover { background: var(--rim); } .hall .look-pages[hidden] + .shut { margin-left: auto; }
+#tcBody .hall .tc-bosses { --tc-target-cols: var(--cols, 1) !important; flex: 1 1 0; display: block !important; height: auto !important; max-height: none; min-height: 0; overflow: hidden; padding: 0; }
+#tcBody .hall .tc-bosses:not(.is-searching) .tc-target-group:not(.is-shown), #tcBody .hall .tc-bosses.is-searching :is(.tc-boss:not(.is-found), .tc-target-group:not(.has-found)) { display: none !important; }
+#tcBody .hall .tc-target-group { width: auto; min-width: 0; margin: 0; } #tcBody .hall .tc-target-group > summary { display: none; } #tcBody .hall .tc-target-group + .tc-target-group { padding-top: 3px; }
+#tcBody .hall .tc-target-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)) !important; gap: 3px !important; padding: 0; margin: 0; }
+#tcBody .hall .tc-boss { width: auto; height: 98px; aspect-ratio: auto; border: 0; border-radius: 0; background: rgb(var(--g46)); display: grid; grid-template-rows: 58px minmax(0, 1fr); justify-items: center; align-items: center; padding: 4px 4px 3px; box-shadow: none; color: var(--ink); cursor: pointer; }
+#tcBody .hall .tc-boss .c-who { font: 600 14.5px/1.02 var(--face); text-align: center; text-wrap: balance; }
+#tcBody .hall .tc-boss:hover { background: rgb(var(--g66)); } #tcBody .hall .tc-boss.is-on { background: var(--coin); color: rgb(var(--on-c)); }
+#tcBody .hall .tc-charm { transform-origin: center; }
+
+/* ---- the two dialogs ---- */
+#tcPickerWrap { background: rgb(var(--g8) / .78); }
+#tcPickerWrap .tc-picker-box { width: min(980px, 100%); max-height: 78vh; }
+#tcPickerWrap .tc-picker-head { border: 0; padding: 14px 16px 6px; } #tcPickerWrap .tc-picker-head b { font: 400 31px/1 var(--pix); color: var(--title); }
+#tcPickerWrap .tc-picker-tools { border: 0; padding: 6px 16px 10px; } #tcPickerWrap button { border-radius: 0 !important; font-family: var(--face); }
+#tcPickerWrap .tc-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 0 16px 16px; align-content: start; } #tcPickerWrap .tc-picker > :not(.tc-row-pair) { grid-column: 1 / -1; }
+#tcPickerWrap .tc-row-pair { background: rgb(var(--g20)); border: 0; border-radius: 0; } #tcPickerWrap .tc-row-pair:hover { background: var(--plate-2); } #tcPickerWrap .tc-row-pair.is-worn { background: rgb(var(--c) / .26); }
+#tcPickerWrap .tc-row .tc-icon-big { background: rgb(var(--g60)); border-radius: 0; } #tcPickerWrap .tc-row-said > b { font-size: 16px; font-weight: 600; line-height: 1.15; } #tcPickerWrap .tc-row u { font-size: 14px; color: var(--soft); }
+#tcPickerWrap .tc-row-gain b { font: 400 25px/1 var(--pix); } #tcPickerWrap .tc-row-gain i { font-size: 14px; }
+#tcWelcome { background: var(--plate) !important; border: 0 !important; clip-path: var(--step); }
+#tcWelcome h2 { font: 400 40px/1 var(--pix); color: var(--title); } #tcWelcome :is(button, input[type="search"], .tc-dungeon-card, .tc-zone-list) { border-radius: 0 !important; }
+#tcWelcome :is(.tc-biome-rank, .tc-dungeon-card) { background: rgb(var(--g20)); border: 0; } #tcWelcome .tc-biome-rank[aria-pressed="true"] { background: rgb(var(--c) / .26); } #tcWelcome .tc-biome-rank strong { font: 400 25px/1 var(--pix); } #tcWelcome .tc-biome-rank small { font-size: 14px; }
+
+/* ---- narrower windows: the plates come down from the arena ---- */
+html[data-look="theory-c"] #pageTheory[data-fit="mid"] { --side: 252px; --edge: 14px; --ring: 400px; --shift: -20px; --plates: 306px; }
+html[data-look="theory-c"] #pageTheory[data-fit="mid"] .arena #tcNumbers { padding: 0; } html[data-look="theory-c"] #pageTheory[data-fit="mid"] .arena #tcNumbers > .figure.is-loud > b { margin-top: 12px; font-size: 84px; } html[data-look="theory-c"] #pageTheory[data-fit="mid"] .arena #tcNumbers > .figure.is-loud > small { font-size: 15px; } html[data-look="theory-c"] #pageTheory[data-fit="mid"] .arena #tcNumbers .tc-more { order: 4; flex: 0 0 100%; text-align: center; margin: 8px 0 0; transform: translateX(-20px); } #pageTheory[data-fit="mid"] .arena #tcNumbers .tc-more[open] > .tc-facts { left: 50%; right: auto; translate: -50% 0; }
+html[data-look="theory-c"] #pageTheory:is([data-fit="low"], [data-fit="one"]) { --edge: 14px; --shift: -20px; }
+@container place (max-width: 1080px) {
+  #tcBody.tc-layout { grid-template-columns: 0 minmax(0, 1fr) minmax(0, 1fr) 0 !important; grid-template-rows: var(--stage) !important; grid-auto-rows: auto; grid-template-areas: "s1 s2 s3 s4" ". slots slots ." ". gear gear ." ". char foe ." ". hall hall ." ". curve curve ." ". opt opt ." !important; } .hall { grid-area: hall; }
+  #tcBody .tc-char { grid-area: char; height: auto; margin: 0; align-self: stretch; } #tcBody .tc-target { grid-area: foe; height: auto; margin: 0; align-self: stretch; }
+  .arena .ring { left: 0; } .arena .life, .arena .clock { left: 14px; right: 14px; }
+  .slots { grid-template-columns: 1fr 1fr; }
+}
+@container place (max-width: 1080px) { #tcBody .hall .tc-bosses { flex: none; height: 502px !important; overflow-y: auto; } .hall > header { flex-wrap: wrap; } }
+@container place (max-width: 760px) {
+  #tcBody .c-rows { grid-template-columns: minmax(0, 1fr); } #tcBody .c-row + .c-row { grid-template-columns: 58px auto; } #tcBody .hall .tc-target-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)) !important; } .hall #tcBossSay { flex: 1 1 100%; } .hall .c-kinds { flex-wrap: wrap; } .hall .c-kinds button { font-size: 19px; padding: 0 8px; }
+  #tcBody.tc-layout { gap: 10px; grid-template-columns: 0 minmax(0, 1fr) 0 !important; grid-template-areas: "s1 s2 s3" ". slots ." ". gear ." ". char ." ". foe ." ". hall ." ". curve ." ". opt ." !important; }
+  .slots { gap: 6px; } .slot { min-height: 0; padding: 12px; grid-template-columns: 48px minmax(0, 1fr); gap: 6px 10px; align-content: start; } .slot .pic, .slot .tc-icon-big { width: 48px; height: 48px; } .slot .pic b { font-size: 20px; right: -8px; }
+  .slot .on { display: contents; } .slot .on strong { font-size: 20px; margin: 0; } .slot .on > :is(span, .none) { grid-column: 1 / -1; font-size: 14.5px; }
+  .arena .life { top: 142px; } .arena .clock { top: 182px; gap: 8px; } .arena #tcNumbers { left: 10px; right: 10px; padding: 0; top: 216px; }
+  .arena #tcNumbers > .figure.is-loud { margin: 0 8px; } .arena #tcNumbers > .figure.is-loud > b { font-size: 78px; } .arena #tcNumbers { bottom: 10px; align-content: flex-start; } .arena .ring { bottom: calc(var(--ring) * -.15 - 34px); } .arena #tcNumbers .tc-more { position: absolute; bottom: 0; left: 50%; margin: 0; transform: translateX(-50%); }
+  .arena #tcNumbers .tc-more[open] > .tc-facts { left: 50%; right: auto; top: auto; bottom: calc(100% + 4px); translate: -50% 0; width: calc(100vw - 30px); grid-template-columns: 1fr 1fr; }
+  #tcBody .tc-gear-card .tc-slot.is-shown { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #tcBody .tc-gear-card .tc-ench { grid-template-columns: 30px minmax(0, 1fr) auto 32px 26px; gap: 0 8px; }
+  #tcBody #tcNext { flex: 1 1 100%; } #tcBody .tc-opt-toolbar { flex-wrap: wrap; } #tcPickerWrap .tc-picker { grid-template-columns: 1fr; }
+}
+html[data-look="theory-c"] #pageTheory[data-fit="one"] { --stage: 540px; --ring: 460px; }
+html[data-look="theory-c"] #pageTheory[data-fit="one"] .masthead { left: 10px; right: 10px; flex-wrap: wrap; gap: 6px; } html[data-look="theory-c"] #pageTheory[data-fit="one"] .masthead h1 { display: none; }
+@media (max-width: 760px) { #tcPickerWrap .tc-picker { grid-template-columns: 1fr; } }
+/* ---- a large screen: the plates a fifth larger ---- */
+html[data-look="theory-c"] #pageTheory[data-big] { --side: 318px; }
+#pageTheory[data-big] #tcBody :is(.slots, .tc-gear-card, .tc-optimize, .curve, .tc-char, .tc-target) { zoom: 1.2; }
+#pageTheory[data-big] #tcBody .hall .tc-target-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; } #pageTheory[data-big] #tcBody .hall .tc-boss .c-who { font-size: 16.5px; } #pageTheory[data-big] #tcBody .hall .tc-boss { height: 106px; }
+
+/* ---- a low window: the slots and two keys beside them say what the one plate under them holds ---- */
+.c-more { display: none; }
+@media (min-height: 700px) {
+  html[data-look="theory-c"] #pageTheory[data-short] { --side: 252px; --edge: 14px; --shift: -32px; }
+  #pageTheory[data-short] #tcBody.tc-layout { grid-template-rows: minmax(0, 1fr) auto auto !important; grid-template-areas: "s1 s2 s3 s4 s5 s6" ". slots slots slots slots ." ". plate plate plate plate ." !important; }
+  #pageTheory[data-short] #tcBody :is(.tc-gear-card, .tc-optimize), #pageTheory[data-short] .curve { grid-area: plate !important; display: flex !important; min-height: 240px; box-sizing: border-box; }
+  #pageTheory[data-short] #tcBody:not([data-low="gear"]) .tc-gear-card, #pageTheory[data-short] #tcBody:not([data-low="seek"]) .tc-optimize, #pageTheory[data-short] #tcBody:not([data-low="curve"]) .curve { display: none !important; }
+  #pageTheory[data-short] .slots { padding-right: 166px; gap: 8px; } #pageTheory[data-short] .c-more { grid-area: slots; justify-self: end; width: 158px; display: grid; gap: 6px; z-index: 1; }
+  .c-more button { border: 0; background: var(--plate-2); color: var(--ink); font: 400 23px/1 var(--pix) !important; cursor: pointer; clip-path: var(--step); padding: 6px; } .c-more button:hover { background: var(--rim); } .c-more button[aria-pressed="true"] { background: var(--coin); color: rgb(var(--on-c)); } .c-more i { font-style: normal; color: #8b9cb3; } .c-more button[aria-pressed="true"] i { color: inherit; }
+  #pageTheory[data-short] #tcBody:not([data-low="gear"]) .slot[aria-pressed="true"] { background: var(--rim); } #pageTheory[data-short] #tcBody:not([data-low="gear"]) .slot[aria-pressed="true"]::before { background: rgb(var(--g20)); }
+  #pageTheory[data-short] .slot { min-height: 0; padding: 8px 10px; grid-template-columns: 72px minmax(0, 1fr); } #pageTheory[data-short] .slot :is(.pic, .tc-icon-big) { width: 72px; height: 72px; }
+  #pageTheory[data-short] .c-turns { display: none; } #pageTheory[data-short] .curve figcaption > :first-child { display: block !important; }
+  /* the arena's two plates start at the top, the tabs stand between them */
+  #pageTheory[data-short] .masthead { top: calc(var(--nav-top, 46px) + 6px); } #pageTheory[data-short] .masthead h1 { display: none; }
+  #pageTheory[data-short][data-fit] .arena .life { top: calc(94px + var(--more, 0px)); height: 30px; } #pageTheory[data-short][data-fit] .arena .clock { top: calc(131px + var(--more, 0px)); bottom: 8px; align-items: flex-start; } #pageTheory[data-short][data-fit] .arena #tcNumbers { top: calc(133px + var(--more, 0px)); bottom: 8px; padding: 0; align-content: flex-start; }
+  #pageTheory[data-short] .arena #tcNumbers > .figure.is-loud { margin: 0 12px; } html[data-look="theory-c"] #pageTheory[data-short] .arena #tcNumbers > .figure.is-loud > b { margin-top: 12px; font-size: 80px; } #pageTheory[data-short] .arena #tcNumbers > .figure.is-loud > small { font-size: 15px; }
+  #pageTheory[data-short] .arena .clock header { position: absolute; bottom: 0; right: calc(50% + 42px); } #pageTheory[data-short] .arena #tcNumbers .tc-more { position: absolute; bottom: 0; left: calc(50% - 14px); margin: 0; transform: none; }
+  #pageTheory[data-short] .arena #tcNumbers .tc-more[open] > .tc-facts { top: auto; bottom: calc(100% + 4px); left: 0; right: auto; translate: -50% 0; }
+  #pageTheory[data-short] #tcBody :is(.tc-char, .tc-target) { margin-bottom: 4px; min-height: 0; padding: 6px 12px !important; }
+  #pageTheory[data-short] #tcBody .tc-char { gap: 5px; } #pageTheory[data-short] #tcBody .tc-face-row { gap: 3px 10px; } #pageTheory[data-short] #tcBody .tc-char .tc-progress { gap: 3px; } #pageTheory[data-short] #tcBody :is(.tc-switch, .tc-access-mode button) { padding: 5px !important; }
+  #pageTheory[data-short] #tcBody .tc-char .tc-stat { height: 19px; } #pageTheory[data-short] #tcBody .tc-char .tc-stat:is(.is-hp, .is-mp) { height: 23px; margin-bottom: 3px; }
+  #pageTheory[data-short] #tcBody .tc-target { gap: 7px; } #pageTheory[data-short] #tcBody .tc-foe-name { font-size: 29px; } #pageTheory[data-short] #tcBody .tc-foe-said { gap: 4px; }
+  /* the piece, what it does, its enchantments two by two */
+  #pageTheory[data-short] #tcBody .tc-gear-card .tc-slot.is-shown { grid-template-columns: 480px minmax(0, 1fr); }
+  #pageTheory[data-short] #tcBody .tc-gear-card .tc-slot-head { display: grid; grid-template-columns: 256px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 8px 14px; } #pageTheory[data-short] #tcBody .c-facts { grid-area: 1 / 2 / 3 / 3; } #pageTheory[data-short] #tcBody .c-acts { grid-area: 2 / 1; margin: 0; align-self: start; }
+  #pageTheory[data-short] #tcBody .tc-gear-card .tc-ench-strip { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #pageTheory[data-short] #tcBody .tc-gear-card .tc-ench { gap: 0 8px; grid-template-columns: 32px minmax(0, 1fr) auto 28px 20px; padding: 3px 4px 3px 8px; } #pageTheory[data-short] #tcBody .tc-gear-card .tc-ench > .tc-hold { width: 28px; } #pageTheory[data-short] #tcBody .tc-gear-card .tc-ench > .tc-drop { width: 20px; }
+  #pageTheory[data-short] #tcBody .tc-optimize > header { display: none; } #pageTheory[data-short] #tcBody .tc-optimize { padding: 10px 16px !important; } 
+  /* The search in a wide plate: the range and what may change share a line. */
+  #pageTheory[data-short] #tcBody[data-low="seek"] .tc-optimize { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto auto 1fr; gap: 5px 24px; padding: 8px 16px !important; align-items: start; }
+  #pageTheory[data-short] #tcBody .tc-optimize > * { grid-column: 1 / -1; } #pageTheory[data-short] #tcBody .tc-optimize #tcGoals { display: contents; }
+  #pageTheory[data-short] #tcBody .tc-optimize #tcGoals > .tc-goal-row { grid-column: 1 / -1; grid-row: 2; } #pageTheory[data-short] #tcBody .tc-optimize #tcGoals > .tc-goal-row:first-child { grid-area: 1 / 1; } #pageTheory[data-short] #tcBody .tc-optimize #tcGoals > .tc-goal-row:last-child:not(:has(.tc-distance)) { grid-area: 1 / 2; justify-self: end; } #pageTheory[data-short] #tcBody .tc-optimize #tcGoals > .tc-goal-row:has(.tc-distance) { grid-area: 3 / 1; }
+  #pageTheory[data-short] #tcBody .tc-optimize .c-rows { grid-area: 3 / 2; } #pageTheory[data-short] #tcBody .tc-optimize .tc-mix { grid-row: 4; } #pageTheory[data-short] #tcBody .tc-optimize .tc-calc-row { grid-row: 5; align-self: end; }
+}
+
+/* the first visit's question: its small print, at the size of the rest */
+#tcWelcome :is(span, small, button, strong):not(.tc-difficulty-ticks *) { font-size: max(14.5px, 1em); } #tcWelcome .tc-difficulty-ticks span { font-size: 14px; } #tcWelcome .tc-dungeon-card span { font-size: 14px; line-height: 1.15; }
+/* held against another tab: whose piece it is, on one line; the gap, legible over the arena */
+#tcBody .c-seals .tc-vs-item, #tcBody .tc-slot .tc-vs-item { display: flex !important; flex-direction: row; align-items: center; gap: 7px; font-size: 14.5px; } #tcBody .tc-vs-item > i { font: 400 18px/1 var(--pix); padding: 1px 6px; border-radius: 0; } #tcBody .tc-vs-item > b { white-space: normal; }
+.arena .tc-vs-line { font-size: 15px; font-weight: 600; color: var(--ink); text-shadow: 0 2px 0 #000, 0 0 3px #000; }
+
+/* Long lists in the windows: two columns on a computer, turned like pages. */
+.look-cut { opacity: 0 !important; pointer-events: none; }
+.picker { position: relative; } .picker > .look-pages { position: absolute; right: 16px; bottom: 7px; } .picker:has(> footer .picker-done) > .look-pages { right: 104px; }
+@media (min-width: 900px) {
+  .picker { width: min(1240px, 94vw); height: min(86vh, 900px); max-height: none; }
+  .picker-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; align-content: start; } .picker-list > :not(.picker-row) { grid-column: 1 / -1; }
+}
+#tcPickerWrap .look-pages { padding: 8px; }
+.picker-backdrop { background: rgb(var(--g8) / .8); } .picker-text > b { font-size: 16.5px; } .picker-text small, .picker > footer { font-size: 14.5px; }

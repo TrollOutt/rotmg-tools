@@ -655,6 +655,21 @@ const navCss = readWeb('site-nav.css').replace('url(assets/ui/nav.png)', () => '
 const navSource = readWeb('site-nav.js');
 const navStyleTag = '<link rel="stylesheet" href="site-nav.css">';
 const navScriptTag = '<script src="site-nav.js"></script>';
+/*
+ * The vote on the new interfaces: the proposal being tried (look-loader.js, before
+ * anything is drawn) and the ballot (look-vote.js). Neither is published, nor the
+ * proposals themselves, while look-vote.js names no place to count votes;
+ * --looks publishes them all the same, to try them on a built copy.
+ */
+const loaderSource = readWeb('look-loader.js'), poll = JSON.parse(fs.readFileSync(path.join(root, 'proposals', 'looks', '_poll.json'), 'utf8'));
+const voteSource = `var LOOK_POLL = ${JSON.stringify(poll)};\n${readWeb('look-vote.js')}`;
+const loaderTag = '  <script src="look-loader.js"></script>\n', voteTag = '<script src="look-vote.js"></script>\n';
+const voteOrigin = /const VOTE_ORIGIN = '(https:\/\/[^/']+)?';/.exec(voteSource);
+if (!voteOrigin) {
+  console.error('Build failed: web/look-vote.js no longer declares VOTE_ORIGIN for the Content-Security-Policy.');
+  process.exit(1);
+}
+const voting = Boolean(voteOrigin[1]) || process.argv.includes('--looks');
 // The themes it can switch to (web/themes): whole stylesheets, each under html[data-ui-theme]. They
 // keep the data-ui-theme-sheet mark, from which the script copies them into the Skin Viewer's shadow root.
 const themeNames = ['old-school', 'slate'];
@@ -668,7 +683,7 @@ const scriptTags = "<script src=\"locales.js\"></script>\n<script src=\"i18n.js\
 const nameTag = 'src="assets/ring/realm-tools.png" data-art="assets/ring/realm-tools.png"';
 if (!page.includes(styleTag) || !page.includes(scriptTags) || !page.includes(nameTag) || (page.match(/<script data-first-frame>/g) || []).length !== 2
   || !page.includes(cardDataTag) || !page.includes(cardStyleTag) || !page.includes(cardScriptTag)
-  || !page.includes(lookStyleTag) || !page.includes(lookScriptTag) || !page.includes(navStyleTag) || !page.includes(navScriptTag) || !page.includes(petStyleTag)
+  || !page.includes(lookStyleTag) || !page.includes(lookScriptTag) || !page.includes(navStyleTag) || !page.includes(navScriptTag) || !page.includes(loaderTag) || !page.includes(voteTag) || !page.includes(petStyleTag)
   || !page.includes(snakeStyleTag) || !page.includes(snakeScriptTag)
   || !page.includes(winterStyleTag) || !page.includes(winterScriptTag)) {
   console.error('Build failed: web/index.html no longer contains the tags this script replaces.');
@@ -885,6 +900,7 @@ if (!sheetOrigin) {
   process.exit(1);
 }
 remoteOrigins.push(sheetOrigin[1]);
+if (voteOrigin[1]) remoteOrigins.push(voteOrigin[1]);
 /*
  * The local preview has no policy, so a remote call added to any other script
  * works there, in every test and in the pull request's pictures, and is then
@@ -987,6 +1003,8 @@ const dress = (bundleSources, { skins = true } = {}) =>
   .replace(cardScriptTag, () => `<script>\n${safe(cardSource)}\n</script>`)
   .replace(navStyleTag, () => `<style>\n${navCss}\n</style>`)
   .replace(navScriptTag, () => `<script>\n${safe(navSource)}\n</script>`)
+  .replace(loaderTag, () => skins && voting ? `<script>\n${safe(loaderSource)}\n</script>\n` : '')
+  .replace(voteTag, () => skins && voting ? `<script>\n${safe(voteSource)}\n</script>\n` : '')
   .replace(lookStyleTag, () => `<style data-ui-style>\n${lookCss}\n</style>`)
   .replace(themeStyleTag('old-school'), () => `<style data-ui-theme-sheet>\n${themeCss['old-school']}\n</style>`)
   .replace(themeStyleTag('slate'), () => `<style data-ui-theme-sheet>\n${themeCss.slate}\n</style>`)
@@ -1195,6 +1213,24 @@ carryAcross(path.join(web, 'assets', 'pets'), path.join(pagesDir, 'assets', 'pet
 carryAcross(path.join(web, 'assets', 'realm-monster-animations'), path.join(pagesDir, 'assets', 'realm-monster-animations'));
 // The stone the boxes are laid on by default: five small pictures, one per shape of box.
 carryAcross(path.join(web, 'assets', 'ui'), path.join(pagesDir, 'assets', 'ui'));
+// The interfaces up for the vote (proposals/looks), and the ground tiles they draw their scenes with.
+{
+  const looksDir = path.join(root, 'proposals', 'looks'), there = path.join(pagesDir, 'looks'), tiles = path.join(pagesDir, 'assets', 'realm-tiles');
+  if (voting) {
+    // Not the bench's notes, nor a proposal that is not up for the vote.
+    const stays = name => { const look = /^([a-z]+)-([a-c])\.(css|js|webp)$/.exec(name); return name.endsWith('.json') || Boolean(look && !(poll.modules[look[1]] || {})[look[2]]); };
+    carryAcross(looksDir, there, (here, entry) => entry.isFile() && stays(entry.name));
+    // The page that tries them runs the ballot's own file, under the site's own policy.
+    fs.writeFileSync(path.join(there, 'try.html'), fs.readFileSync(path.join(looksDir, 'try.html'), 'utf8').replace('<meta charset="utf-8">', whole => `${whole}\n  ${cspTag}`));
+    fs.writeFileSync(path.join(pagesDir, 'look-vote.js'), voteSource);
+    const said = fs.readdirSync(there).filter(name => /\.(css|js)$/.test(name)).map(name => fs.readFileSync(path.join(there, name), 'utf8')).join('\n');
+    carryAcross(realmTileDir, tiles, (here, entry) => !said.includes(path.basename(entry.name, '.png')));
+  } else {
+    fs.rmSync(there, { recursive: true, force: true });
+    fs.rmSync(tiles, { recursive: true, force: true });
+    fs.rmSync(path.join(pagesDir, 'look-vote.js'), { force: true });
+  }
+}
 fs.mkdirSync(path.join(pagesDir, 'assets', 'theory'), { recursive: true });
 fs.writeFileSync(path.join(pagesDir, 'assets', 'theory', 'progression.json'), sources.realmLootText + '\n');
 fs.writeFileSync(path.join(pagesDir, 'assets', 'theory', 'access.json'), sources.theoryAccessText);

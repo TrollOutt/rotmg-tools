@@ -1,0 +1,309 @@
+@import url(_c.css);
+/* The Poster: a band of the update's own place along the top, its name and its creatures in it; what there is to read on the plates they stand on. */
+html[data-look] #pageNews.page { position: relative; max-width: none; width: 100%; margin: 0; padding: calc(var(--nav-top, 46px) + 6px) clamp(14px, 2.2vw, 40px) 14px; min-height: 100vh; }
+html[data-look] .nc-scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+html[data-look] .nc-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+html[data-look] #pageNews > :not(.nc-scene, .pm-drawer) { position: relative; z-index: 1; }
+html[data-look] #pageNews > #newsTop { z-index: 5; }
+
+html[data-look] #newsTop { display: flex; align-items: center; gap: 4px 20px; margin: 0; padding: 0 262px 6px 0; min-height: 46px; box-sizing: border-box; flex-wrap: wrap; pointer-events: none; }
+html[data-look] #newsTop > * { pointer-events: auto; } html[data-look] #newsTop:not(:has(+ #newsApp .pm-nav)) { padding-right: 0; }
+html[data-look] #newsTop h1 { font-size: 30px; }
+html[data-look] #pageNews[data-at="overview"] #newsTop h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html[data-look] #newsHead { font-size: 17px; color: var(--ink); }
+html[data-look] #newsTop .pm-upd { border: 0; border-radius: 0; background: var(--plate); clip-path: var(--step); font: 400 21px/1 var(--pix); padding: 9px 18px; color: var(--title); }
+html[data-look] #newsTop .pm-upd:hover, html[data-look] #newsTop .pm-upd[aria-expanded="true"] { background: var(--plate-2); }
+html[data-look] .pm-menu { background: var(--plate) !important; border: 0 !important; border-radius: 0 !important; box-shadow: 0 0 0 4px rgb(var(--g8)) !important; }
+html[data-look] .pm-menu button { border: 0; border-radius: 0; } html[data-look] .pm-menu button:hover { background: var(--plate-2); }
+html[data-look] .pm-mhead { font: 400 21px/1 var(--pix); color: var(--title); text-transform: none; }
+html[data-look] .pm-menu button.is-on { background: var(--plate-2); color: var(--coin); }
+html[data-look] :is(.pm-menu, .pm-upd) em { background: none !important; color: var(--coin) !important; text-transform: none; font-size: .9em; padding: 0; }
+
+/* The letters of a title: the reader's colour, its light on the face and its dark underneath. */
+html[data-look] #pageNews { --nc-face: color-mix(in srgb, rgb(var(--c-pale)) 40%, #fff); --nc-side: rgb(var(--c)); --nc-under: rgb(var(--c-deep)); }
+/* Whatever is longer than its room is turned: the arrows on the plate of the tools, or under a column. */
+html[data-look] .is-off { display: none !important; }
+html[data-look] .nc-name .look-pages { flex: none; padding: 0 4px 0 8px; } html[data-look] .nc-name .look-pages button { height: 34px; width: 32px; font-size: 26px; } html[data-look] .nc-name > .look-pages { padding: 6px; background: var(--plate); clip-path: var(--step); }
+html[data-look] .cr-top .look-pages { justify-content: flex-start; margin-top: 10px; }
+html[data-look] :is(.pl-story > nav, .pl-text, .figs) > .look-pages { margin-top: auto; padding-top: 8px; flex: none; }
+html[data-look] .pl-story nav .look-pages button, html[data-look] .pl-text > .look-pages button { flex: none; display: grid; width: 40px; height: 30px; padding: 0 0 3px; background: var(--plate-2); text-align: center; } html[data-look] .pl-story nav .look-pages button:hover:not(:disabled) { background: var(--rim); }
+html[data-look] .pl-text > .look-pages { justify-content: flex-start; } html[data-look] .figs > .look-pages { grid-column: 1 / -1; align-self: end; }
+html[data-look] :is(.pl-scroll, .pl-text, .figs, .pm-menu) { scrollbar-width: none !important; }
+
+/* The ways through it: pixel words on the dark. */
+html[data-look] #newsApp { font-size: 16px; padding: 0; }
+html[data-look] .pm-tabs { gap: 2px; margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+html[data-look] .pm-tabs button { flex: none; height: 40px; padding: 0 14px 0 9px; gap: 7px; border: 0; border-radius: 0; background: none; font: 400 23px/1 var(--pix); color: var(--ink); }
+html[data-look] .pm-tabs button:is(.home, .story) { padding: 0 14px; }
+html[data-look] .pm-tabs .home .pic { display: none; }
+html[data-look] .pm-tabs small { font-size: 21px; color: var(--soft); opacity: 1; }
+html[data-look] .pm-tabs button:not(.is-on), html[data-look] #newsHead { text-shadow: 2px 0 0 rgb(var(--g8)), -2px 0 0 rgb(var(--g8)), 0 2px 0 rgb(var(--g8)), 0 -2px 0 rgb(var(--g8)); }
+html[data-look] .pm-tabs button:hover { color: var(--coin); }
+html[data-look] .pm-tabs button.is-on { background: var(--coin); color: rgb(var(--on-c)); font-weight: 400; clip-path: var(--step); }
+html[data-look] .pm-tabs .is-on small { color: rgb(var(--on-c) / .75); }
+/* Turning pages: at the end of the line above, on a plate of its own. */
+html[data-look] .pm-nav { position: absolute; z-index: 6; right: 0; top: -45px; height: 38px; padding: 0 5px; gap: 8px; background: var(--plate); clip-path: var(--step); }
+html[data-look] .pm-nav .arrow { width: 32px; height: 28px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--title); font: 600 18px/1 var(--face); }
+html[data-look] .pm-nav .arrow:hover:not(:disabled) { background: var(--coin); color: rgb(var(--on-c)); }
+html[data-look] .pm-dots { flex-wrap: nowrap; gap: 7px; }
+html[data-look] .pm-dots button { width: 10px; height: 10px; border: 0; border-radius: 0; background: var(--rim); } html[data-look] .pm-dots button:hover { background: var(--soft); }
+html[data-look] .pm-dots button.is-on { background: var(--coin); transform: none; }
+html[data-look] .pm-card { animation: none !important; }
+
+/* ---- the poster ---- */
+html[data-look] .pm-over.pm-card, html[data-look] .pm-card:has(> .pm-over), html[data-look] .pm-card:has(.pl-story), html[data-look] .pl-story.pm-card { background: none; clip-path: none; overflow: visible; }
+html[data-look] .pm-cover { --band: clamp(180px, 26.5vh, 320px); display: grid; grid-template-columns: minmax(0, 41fr) minmax(0, 59fr); grid-template-rows: var(--band) minmax(0, 1fr); gap: 0 12px; padding: 0; align-items: stretch; }
+html[data-look] .pm-over .text { grid-column: 1; grid-row: 1 / 3; position: relative; isolation: isolate; display: block; padding: 0; overflow: visible; }
+html[data-look] .pm-over .text::before { content: ""; position: absolute; z-index: -1; inset: var(--band) 0 0; background: var(--plate); clip-path: var(--step); }
+html[data-look] .pm-kick { display: none; }
+html[data-look] .pm-title { display: flex; align-items: center; box-sizing: border-box; height: var(--band); width: 140cqw; margin: 0; padding: 0 0 16px 4px; font: 400 min(14.4vh, 31cqw)/.76 var(--pix); color: var(--nc-face); text-wrap: balance; pointer-events: none;
+  text-shadow: 0 5px 0 var(--nc-side), 0 10px 0 var(--nc-under), 0 15px 0 rgb(var(--g8)), 5px 0 0 rgb(var(--g8)), -5px 0 0 rgb(var(--g8)), 0 -5px 0 rgb(var(--g8)), 5px 10px 0 rgb(var(--g8)), -5px 10px 0 rgb(var(--g8)); }
+html[data-look] .pm-over .pm-lede { max-width: none; margin: 0; padding: 14px 20px 0; font: 500 17px/1.44 var(--face); color: var(--ink); opacity: 1; }
+html[data-look] .pm-over .cr-mode { margin: 12px 20px 0; padding: 0; border: 0; gap: 6px; }
+html[data-look] :is(.cr-mode, .pw-tales) h3 { margin: 0; font: 400 23px/1 var(--pix); color: var(--title); text-transform: none; }
+html[data-look] .cr-line { gap: 2px 18px; }
+html[data-look] .cr-figs { gap: 2px 16px; }
+html[data-look] .cr-fig { gap: 6px; }
+html[data-look] .cr-line .pn-bigstat { padding: 0; border: 0; background: none; font: 400 21px/1 var(--pix); }
+html[data-look] .cr-line .pn-bigstat b { font: 400 33px/1 var(--pix); }
+html[data-look] .cr-fig b { font: 400 22px/1 var(--pix); color: var(--ink); }
+html[data-look] .cr-fig i { font-size: 15px; }
+html[data-look] .cr-rule { border: 0; border-radius: 0; background: none; padding: 0; }
+html[data-look] .rc-say, html[data-look] .rc-c { font: 400 17px/1 var(--pix); text-transform: none; border-radius: 0; }
+html[data-look] .pm-over .pw-tales { margin: 14px 12px 0; padding: 0; gap: 4px; }
+html[data-look] .pw-tales h3 { padding-left: 8px; }
+html[data-look] .pw-talegrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
+html[data-look] .pw-tale { height: 38px; padding: 0 8px; border: 0; border-radius: 0; background: none; gap: 9px; color: var(--ink); }
+html[data-look] #newsApp .pw-tale { font: 500 16px/1.05 var(--face); }
+html[data-look] .pw-tale:hover { background: var(--rim); color: var(--title); }
+html[data-look] .pw-tale.is-more { justify-content: flex-start; padding-left: 49px; color: var(--soft); }
+
+/* A Crucible with a table of its own takes the room from the band, so that the chapters stay in sight. */
+html[data-look] .pm-cover:has(.rc-strip) { --band: clamp(120px, 17.5vh, 240px); } html[data-look] .pm-cover:has(.rc-strip) .pm-title { font-size: min(10vh, 25cqw); }
+html[data-look] .pm-cover:has(.rc-strip) .cr-mode { margin-top: 9px; gap: 5px; } html[data-look] .pm-cover:has(.rc-strip) .pw-tales { margin-top: 9px; }
+/* With a card open beside it, the name keeps to its own column. */
+html[data-look] #pageNews:has(.pm-drawer.is-docked:not([hidden])) .pm-over .pm-title { width: 100cqw; font-size: min(14.4vh, 21.5cqw); }
+
+/* The exhibition: every new thing, as large as the plate lets it be. */
+html[data-look] .pm-right { grid-column: 2; grid-row: 2; height: auto; min-height: 0; gap: 0; justify-content: flex-start; padding: 13px 20px 10px; background: var(--plate); clip-path: var(--step); }
+html[data-look] .pm-count { margin: 0 0 6px; font-size: 16px; line-height: 1; color: var(--soft); }
+html[data-look] .pm-count b { font: 400 27px/1 var(--pix); color: var(--coin); }
+html[data-look] .pw-key { border: 0; border-radius: 0; background: rgb(var(--c) / .4); }
+html[data-look] .pw-wall { gap: 8px; justify-content: flex-start; }
+html[data-look] .pw-line { gap: 24px; }
+html[data-look] .pw-head { height: 21px; padding: 0; }
+html[data-look] .pw-head b { font: 400 21px/1 var(--pix); color: var(--title); }
+html[data-look] .pw-head:hover b { color: var(--coin); }
+html[data-look] .pw-head small { font-size: 14.5px; opacity: 1; color: var(--soft); }
+html[data-look] .pw-tiles { gap: 5px; }
+html[data-look] .pw-tile { border: 0; border-radius: 0; background: none; }
+html[data-look] .pw-tile.is-changed { border: 0; background: rgb(var(--c) / .16); }
+html[data-look] .pw-tile:hover { background: var(--rim); }
+
+/* ---- the summary: the list of chapters, and the one read, its name and its pictures standing over it ---- */
+html[data-look] .pl-story { display: grid; grid-template-columns: clamp(290px, 30%, 450px) minmax(0, 1fr); gap: 0 12px; padding-top: 10px; }
+html[data-look] .pl-story > nav { gap: 0; border: 0; padding: 8px; background: var(--plate); clip-path: var(--step); }
+html[data-look] .pl-story nav button { flex: none; gap: 4px; padding: 8px 10px 9px; border: 0; border-radius: 0; background: none; }
+html[data-look] .pl-story nav button:hover { background: var(--plate-2); }
+html[data-look] .pl-story nav button.is-on { background: var(--coin); clip-path: var(--step); }
+html[data-look] .pl-story nav .sp { min-height: 34px; gap: 6px; }
+html[data-look] .pl-story nav .sp .pn-stage { background: none; padding: 0; }
+html[data-look] .pl-story nav .sp .more { font: 400 20px/1 var(--pix); opacity: 1; color: var(--soft); }
+html[data-look] .pl-story nav b { font: 400 22px/1 var(--pix); color: var(--title); }
+html[data-look] .pl-story nav small { margin: 1px 0 0; font-size: 15px; line-height: 1.25; opacity: 1; color: var(--soft); }
+html[data-look] .pl-story nav .is-on :is(b, small, .more) { color: rgb(var(--on-c)); }
+html[data-look] .pl-read, html[data-look] .pl-read.is-told { grid-template-rows: 118px minmax(0, 1fr); gap: 0 12px; padding: 0; overflow: visible; }
+html[data-look] .pl-read > .st-head { grid-column: 1 / -1; align-self: center; padding: 0 0 8px 4px; max-width: calc(100% - 210px); }
+html[data-look] .pl-read h2 { margin: 0; font: 400 min(62px, 6.2vw)/.76 var(--pix); color: var(--nc-face); text-wrap: balance;
+  text-shadow: 0 3px 0 var(--nc-side), 0 6px 0 var(--nc-under), 0 9px 0 rgb(var(--g8)), 3px 0 0 rgb(var(--g8)), -3px 0 0 rgb(var(--g8)), 0 -3px 0 rgb(var(--g8)), 3px 6px 0 rgb(var(--g8)), -3px 6px 0 rgb(var(--g8)); }
+html[data-look] .pl-read .pj { margin: 13px 0 0; font-size: 17px; line-height: 1.2; color: var(--ink); opacity: 1; text-shadow: 2px 0 0 rgb(var(--g8)), -2px 0 0 rgb(var(--g8)), 0 2px 0 rgb(var(--g8)), 0 -2px 0 rgb(var(--g8)); }
+html[data-look] .pl-read .pl-text { display: flex; flex-direction: column; padding: 20px 24px 14px; background: var(--plate); clip-path: var(--step); -webkit-mask-image: none; mask-image: none; }
+html[data-look] .pl-read .pl-side { align-content: start; padding: 14px; background: var(--plate); clip-path: var(--step); }
+html[data-look] .pn-tile { border: 0; border-radius: 0; background: rgb(var(--g17)); } html[data-look] .pn-tile:hover { background: var(--plate-2); } html[data-look] .pn-tile span.t { font-size: 14.5px; opacity: 1; }
+html[data-look] .pl-read :is(.st-prose, .pts p) { font-size: 17px; line-height: 1.5; opacity: 1; max-width: 72ch; }
+html[data-look] .pl-read .pts p { padding: 0; border: 0; background: none; }
+html[data-look] :is(.st-tile, .st-card, .st-place, .st-set, .st-pair, .st-run, .st-steps li, .st-skinbtn, .st-viewer) { border: 0; border-radius: 0; background: rgb(var(--g17)); clip-path: var(--step); }
+html[data-look] :is(.st-pair, .st-setskin) .st-tile { background: none; clip-path: none; }
+html[data-look] :is(.st-tile[data-n], .st-place[data-n], .st-skinbtn):hover, html[data-look] .st-skinbtn.is-on { background: var(--plate-2); }
+html[data-look] .st-pic { background: none; border-radius: 0; }
+html[data-look] :is(.st-tile, .st-place, .st-card, .st-skinbtn, .st-run, .st-who) b { font: 400 21px/1 var(--pix); }
+html[data-look] .st-place p b { font: inherit; font-weight: 650; }
+html[data-look] :is(.st-tile, .st-skinbtn, .st-run, .st-launch) small, html[data-look] .st-note, html[data-look] .st-axis { font-size: 14.5px; }
+html[data-look] :is(.st-card p, .st-place p, .st-steps li) { font-size: 16px; opacity: 1; }
+html[data-look] .st-card em, html[data-look] .st-steps li::before { font: 400 38px/1 var(--pix); color: var(--coin); }
+html[data-look] :is(.st-list, .st-group, .st-week, .st-set) h4 { font: 400 23px/1 var(--pix); color: var(--title); text-transform: none; }
+html[data-look] .st-list span { border: 0; border-radius: 0; background: rgb(var(--g17)); font-size: 15px; }
+html[data-look] .st-bonus { font-size: 15px; } html[data-look] .st-bonus th { font: 400 19px/1 var(--pix); }
+html[data-look] .st-launch { background: rgb(var(--g17)); }
+html[data-look] .st-launch b { border: 0; border-radius: 0; clip-path: var(--step); background: var(--coin); color: rgb(var(--on-c)); font: 400 23px/1 var(--pix); padding: 12px 22px; }
+html[data-look] .st-launch:hover b { background: var(--title); }
+
+/* ---- a list: its name in the poster's letters with its tools beside it, the plate under them ---- */
+html[data-look] .nc-name { flex: none; display: flex; align-items: center; gap: 10px 26px; height: 74px; padding: 4px 0 6px 4px; }
+html[data-look] .nc-name h2 { margin: 0; font: 400 72px/.7 var(--pix); color: var(--nc-face); text-shadow: 0 4px 0 var(--nc-side), 0 8px 0 var(--nc-under), 0 12px 0 rgb(var(--g8)), 4px 0 0 rgb(var(--g8)), -4px 0 0 rgb(var(--g8)), 0 -4px 0 rgb(var(--g8)), 4px 8px 0 rgb(var(--g8)), -4px 8px 0 rgb(var(--g8)); }
+html[data-look] .nc-name h2 b { font-weight: 400; color: var(--coin); text-shadow: 0 4px 0 var(--nc-under), 0 8px 0 var(--nc-under), 0 12px 0 rgb(var(--g8)), 4px 0 0 rgb(var(--g8)), -4px 0 0 rgb(var(--g8)), 0 -4px 0 rgb(var(--g8)), 4px 8px 0 rgb(var(--g8)), -4px 8px 0 rgb(var(--g8)); }
+html[data-look] .nc-name .pl-tools { flex-wrap: nowrap; padding: 6px; gap: 6px; background: var(--plate); clip-path: var(--step); }
+html[data-look] .nc-name .pl-tools .grow { display: none; }
+html[data-look] .pl-count { padding: 0 8px; font-size: 15px; opacity: 1; color: var(--soft); }
+html[data-look] .pn-seg { flex: none; border: 0; border-radius: 0; background: none; }
+html[data-look] .pn-seg button { height: 34px; padding: 0 13px; font: 400 21px/1 var(--pix); color: var(--ink); }
+html[data-look] .pn-seg button:not(.is-on):hover { color: var(--coin); background: var(--plate-2); }
+html[data-look] .pn-seg button.is-on { background: var(--coin); color: rgb(var(--on-c)); font-weight: 400; clip-path: var(--step); }
+html[data-look] .pn-seg small { opacity: .85; font-size: 19px; }
+html[data-look] #newsApp input.pn-find { height: 34px; border-radius: 0; border: 2px solid rgb(var(--g17)); background: rgb(var(--g17)); padding: 0 12px; }
+html[data-look] #newsApp input.pn-find:focus { border-color: var(--coin); }
+html[data-look] .pl-scroll, html[data-look] .pl-scroll:first-child { padding: 0 12px 10px; }
+html[data-look] .pl-table { font-size: 17px; }
+html[data-look] .pl-table thead th { background: var(--plate); color: var(--soft); text-transform: none; font: 600 16px/1 var(--face); border: 0 !important; border-radius: 0 !important; }
+html[data-look] .pl-table th button:hover { color: var(--coin); }
+html[data-look] .pl-table td { padding: 7px 10px; border-bottom: 2px solid rgb(var(--g17)); font-weight: 500; }
+html[data-look] .pl-table td.is-stat { font-weight: 600; }
+html[data-look] .pl-table td.pl-dim { opacity: 1; color: var(--rim); }
+html[data-look] .pl-row:hover td { background: var(--plate-2); }
+html[data-look] .pl-row.is-open td { background: var(--rim); }
+/* The name, what it is beside it, what changed under it: before struck out, after in green. */
+html[data-look] .pl-name { flex-flow: row wrap; align-items: baseline; gap: 1px 14px; }
+html[data-look] .pl-name b.nm { font: 400 25px/1 var(--pix); color: var(--title); }
+html[data-look] .pn-kind { font: 500 15px/1.25 var(--face); text-transform: none; color: var(--soft); }
+html[data-look] .pn-why { background: none !important; padding: 0; margin-left: 10px; font: 400 20px/1 var(--pix); text-transform: none; vertical-align: baseline; }
+html[data-look] .nc-parted .pn-why { display: none; }
+html[data-look] .pn-diffs { flex: 1 0 100%; gap: 0 22px; }
+html[data-look] .pn-diff { border: 0; border-radius: 0; background: none; padding: 0; margin: 0; font-size: 16px; line-height: 1.45; gap: 6px; }
+html[data-look] .pn-diff i { opacity: 1; color: var(--soft); } html[data-look] .pn-diff s { opacity: 1; color: var(--faint); }
+/* New, changed, gone: each under a line of its own. */
+html[data-look] .nc-part td, html[data-look] .nc-part:hover td { padding: 13px 10px 6px; text-align: left; background: none; font: 400 25px/1 var(--pix); color: var(--coin); }
+html[data-look] .nc-part small { margin-left: 5px; font-size: 22px; color: var(--soft); }
+/* A list of a few things shows them at twice the size. */
+html[data-look] .nc-few .cellart { zoom: 2; }
+html[data-look] .nc-few td { padding-block: 10px; font-size: 20px; } html[data-look] .nc-few td.art { padding-right: 18px; }
+html[data-look] .nc-few .nc-part td { font-size: 25px; } html[data-look] .nc-few .pl-name { gap: 4px 16px; } html[data-look] .nc-few .pl-name b.nm { font-size: 34px; }
+html[data-look] .nc-few :is(.pn-kind, .pn-diff) { font-size: 17px; }
+
+/* Skins and places line up on the update's own ground, their names under them. */
+@media (min-width: 901px) {
+  html[data-look] .pl-table:is(.is-large, .is-words), html[data-look] .pl-table:is(.is-large, .is-words) thead { display: block; }
+  html[data-look] .pl-table.is-words thead { display: none; }
+  html[data-look] .pl-table.is-large thead tr { display: flex; }
+  html[data-look] .pl-table.is-large thead th { width: auto; text-align: left; }
+  html[data-look] .pl-table.is-large tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px 12px; padding: 6px 4px; }
+  html[data-look] .pl-table.is-large.is-words tbody { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+  html[data-look] .pl-table:is(.is-large, .is-words) td { display: block; padding: 0; border: 0; background: none; text-align: left; white-space: normal; }
+  html[data-look] .pl-table:is(.is-large, .is-words) .nc-part { grid-column: 1 / -1; }
+  html[data-look] .pl-table.is-large .pl-row { display: flex; flex-flow: row wrap; align-content: start; align-items: baseline; gap: 0 14px; padding-bottom: 12px; background: rgb(var(--g17)); clip-path: var(--step); }
+  html[data-look] .pl-table.is-large .pl-row:hover { background: var(--plate-2); }
+  html[data-look] .pl-table.is-large .pl-row > td:not(.art) { margin-left: 16px; } html[data-look] .pl-table.is-large .pl-row > td:not(.art) ~ td:not(.art, .pl-about) { margin-left: 0; } html[data-look] .pl-table.is-large .pl-row > td.art + td + td { margin-left: 16px !important; }
+  html[data-look] .pl-table.is-large .pl-row td.art { flex: 1 0 100%; box-sizing: border-box; width: auto; height: 190px; display: grid; justify-content: center; align-content: end; margin-bottom: 12px; padding: 0 0 26px;
+    background: linear-gradient(rgb(0 0 0 / .3) 0 0) bottom / 100% 48px no-repeat, var(--nc-ground, none) 0 100% / auto 48px repeat-x, var(--nc-dark, rgb(var(--g46))); image-rendering: pixelated; }
+  html[data-look] .pl-table.is-large .cellart { zoom: 2; display: grid; place-items: end center; width: 80px; height: 78px; }
+  html[data-look] .pl-table.is-large td.art + td { flex: 1 0 calc(100% - 32px); }
+  html[data-look] .pl-table.is-large .pl-name b.nm { font-size: 27px; }
+  html[data-look] .pl-table.is-large td[data-say]:not(.pl-about) { font-size: 17px; }
+  html[data-look] .pl-table.is-large td[data-say="Tier"]::before { content: "Tier "; color: var(--soft); }
+  html[data-look] .pl-table.is-large td.pl-dim { display: none; }
+  html[data-look] .pl-table.is-large td.pl-about { flex: 1 0 calc(100% - 32px); max-width: none; margin: 6px 16px 0 !important; font-size: 16px; line-height: 1.45; opacity: 1; color: var(--ink); }
+  html[data-look] .pl-table td[data-say="Pays"] { color: var(--coin) !important; }
+  /* Emotes and the like: every one of them in sight, in columns. */
+  html[data-look] .pl-table.is-words:not(.is-large) tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 0 22px; }
+  html[data-look] .pl-table.is-words:not(.is-large) .pl-row { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; min-height: 56px; border-bottom: 2px solid rgb(var(--g17)); }
+  html[data-look] .pl-table.is-words:not(.is-large) .pl-row:hover { background: var(--plate-2); }
+  html[data-look] .pl-table.is-words:not(.is-large) td.art { padding-left: 4px; }
+  html[data-look] .pl-table.is-words:not(.is-large) .pl-row:has(.pl-about) { align-content: start; } html[data-look] .pl-table.is-words:not(.is-large) .pl-row:has(.pl-about) .pl-name { padding-top: 8px; }
+  html[data-look] .pl-table.is-words:not(.is-large) .pl-row:has(.pl-about) td.art { grid-row: 1 / span 2; align-self: start; padding-top: 9px; }
+  html[data-look] .pl-table.is-words:not(.is-large) td.pl-about { margin: 0 0 9px; max-width: none; font-size: 15px; line-height: 1.35; opacity: 1; color: var(--soft); }
+  html[data-look] .pl-table.is-words:not(.is-large) td.pl-dim { display: none; }
+  html[data-look] .pl-table.is-words:not(.is-large) .pl-name { gap: 0 12px; } html[data-look] .pl-table.is-words:not(.is-large) .pl-name b.nm { font-size: 23px; }
+}
+
+/* An update known by its Crucible alone. */
+html[data-look] .cr-top { padding: 14px 20px 16px; border: 0; }
+html[data-look] .cr-top .pm-title { display: block; width: auto; height: auto; margin: 0 0 14px; padding: 0; font-size: clamp(54px, 8vh, 84px); } html[data-look] .cr-top p { font-size: 16px; }
+html[data-look] .cr-table td button { font: 400 23px/1 var(--pix); } html[data-look] .cr-table td button:hover { color: var(--coin); }
+html[data-look] .cr-table td small { font-size: 14.5px; } html[data-look] .cr-table .cr-rules { font-size: 15px; }
+html[data-look] .cr-table .is-on td { background: var(--rim); border: 0 !important; border-radius: 0 !important; }
+
+/* What the pointer is on, and the card. */
+html[data-look] .wn-tip { background: var(--plate-2); border: 0; border-radius: 0; clip-path: var(--step); box-shadow: none; }
+html[data-look] .wn-tip b { font: 400 22px/1 var(--pix); color: var(--title); }
+html[data-look] .wn-tip .pn-bigstat { padding: 0; border: 0; background: none; } html[data-look] .wn-tip .pn-stage { border-radius: 0; } html[data-look] .wn-tip .d { opacity: 1; font-size: 15px; font-style: normal; color: var(--soft); }
+html[data-look] .pm-drawer { background: var(--plate); border: 0; border-radius: 0; box-shadow: none; clip-path: var(--step); }
+html[data-look] .pm-drawer * { border-radius: 0 !important; text-transform: none !important; }
+html[data-look] .pm-dhead { border-bottom: 2px solid rgb(var(--g17)); }
+html[data-look] .pm-dhead b { font: 400 27px/1 var(--pix); color: var(--title); }
+html[data-look] .pm-dhead button { border: 0; background: var(--plate-2); }
+
+@media (min-width: 1700px) and (min-height: 980px) {
+  html[data-look] .pm-over .pm-lede { font-size: 20px; padding-top: 18px; } html[data-look] .pm-over .cr-mode { margin-top: 20px; gap: 8px; } html[data-look] .pm-over .pw-tales { margin-top: 20px; gap: 6px; }
+  html[data-look] .pw-tale { height: 46px; } html[data-look] #newsApp .pw-tale { font-size: 18px; } html[data-look] :is(.cr-mode, .pw-tales) h3 { font-size: 27px; }
+  html[data-look] .cr-line .pn-bigstat b { font-size: 40px; } html[data-look] .cr-line .pn-bigstat { font-size: 25px; } html[data-look] .cr-fig b { font-size: 26px; } html[data-look] .cr-fig i { font-size: 17px; }
+}
+/* A large window: the band and what is written take the height there is. */
+@media (min-width: 2000px) and (min-height: 1200px) {
+  html[data-look] .pm-cover:not(:has(.rc-strip)) { --band: 28vh; }
+  html[data-look] .pm-over .pm-lede { font-size: 25px; padding: 24px 26px 0; } html[data-look] .pm-over .cr-mode { margin: 28px 26px 0; gap: 12px; } html[data-look] .pm-over .pw-tales { margin: 28px 18px 0; gap: 8px; }
+  html[data-look] :is(.cr-mode, .pw-tales) h3 { font-size: 33px; } html[data-look] .cr-line { gap: 4px 28px; } html[data-look] .cr-figs { gap: 4px 26px; }
+  html[data-look] .cr-line .pn-bigstat { font-size: 31px; } html[data-look] .cr-line .pn-bigstat b { font-size: 50px; } html[data-look] .cr-fig b { font-size: 32px; } html[data-look] .cr-fig i { font-size: 20px; }
+  html[data-look] .pw-tale { height: 50px; } html[data-look] #newsApp .pw-tale { font-size: 20px; }
+  html[data-look] .pm-right { padding: 22px 26px 16px; } html[data-look] .pm-count { margin-bottom: 14px; font-size: 21px; } html[data-look] .pm-count b { font-size: 36px; }
+  html[data-look] .pw-wall { gap: 20px; } html[data-look] .pw-head { height: 28px; } html[data-look] .pw-head b { font-size: 28px; } html[data-look] .pw-head small { font-size: 18px; }
+}
+/* The site's menu, whole beside the vote. */
+@media (min-width: 1700px) and (max-width: 2050px) { html[data-look] .site-nav-item { font-size: 18px; } }
+@media (min-width: 1041px) and (max-width: 1340px) {
+  html[data-look] .pm-tabs button, html[data-look] .pm-tabs button:is(.home, .story) { padding: 0 6px; gap: 5px; font-size: 20px; } html[data-look] .pm-tabs small { font-size: 18px; }
+  html[data-look] #newsTop { padding-right: 86px; gap: 4px 14px; } html[data-look] #newsTop h1 { font-size: 27px; } html[data-look] #newsHead { font-size: 16px; } html[data-look] .pm-dots { display: none; }
+  html[data-look] .rc-c { font: 600 13px/1.1 var(--face); } html[data-look] .rc-strip { grid-template-columns: 3.5em repeat(11, minmax(0, 1fr)); gap: 1px; }
+  html[data-look] .pw-talegrid { gap: 0 2px; } html[data-look] .pw-tale { padding: 0 4px; } html[data-look] #newsApp .pw-tale { font-size: 15px; } html[data-look] .pw-tale.is-more { padding-left: 45px; }
+  html[data-look] .pl-table:not(.is-large, .is-words, .cr-table) :is(td, th) { padding-inline: 5px; } html[data-look] .pl-table th :is(button, span) { padding-inline: 4px; } html[data-look] .pn-diffs { gap: 0 15px; }
+  html[data-look] .pm-cover { --band: clamp(150px, 21vh, 220px); grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); }
+  html[data-look] .pm-title { font-size: min(12vh, 27cqw); }
+  html[data-look] .nc-name h2 { font-size: 64px; }
+  html[data-look] .pl-read h2 { font-size: 50px; }
+}
+/* A low window: the story's plate has the height its title can spare. */
+@media (min-width: 1041px) and (max-height: 859px) {
+  html[data-look] .pl-read, html[data-look] .pl-read.is-told { grid-template-rows: 80px minmax(0, 1fr); }
+  html[data-look] .pl-read .pl-text { padding: 12px 20px 8px; } html[data-look] .pl-text > .look-pages { padding-top: 0; }
+}
+@media (max-width: 1040px), (max-height: 699px) {
+  html[data-look] #pageNews.page { overflow: visible; }
+  html[data-look] .pm-cover { grid-template-rows: var(--band) auto; }
+  html[data-look] .pm-over .text { padding-bottom: 14px; }
+}
+@media (max-width: 1040px) {
+  html[data-look] #newsTop { padding-right: 0; }
+  html[data-look] .pm-nav { position: static; width: max-content; margin: 14px auto 4px; }
+  html[data-look] .pm-cover { --band: 350px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; gap: 12px; }
+  html[data-look] .pm-cover > * { grid-column: 1 !important; grid-row: auto !important; }
+  html[data-look] .pm-title { width: auto; align-items: flex-start; padding: 16px 0 0 5px; font-size: min(21cqw, 120px); }
+  html[data-look] .pw-talegrid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  html[data-look] .pw-line { flex-wrap: wrap; }
+  html[data-look] .pl-story { grid-template-columns: minmax(0, 1fr); gap: 8px 0; }
+  html[data-look] .pl-story > nav { overflow-x: auto; } html[data-look] .pl-story nav button { width: 190px; }
+  html[data-look] .pl-read, html[data-look] .pl-read.is-told { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: 12px 0; }
+  html[data-look] .pl-read > .st-head { max-width: none; padding: 14px 0 78px 4px; }
+  html[data-look] .pl-read .pl-text { padding: 16px 16px 18px; }
+  html[data-look] .pl-next { border: 0; border-radius: 0; background: var(--plate-2); clip-path: var(--step); font: 400 21px/1 var(--pix); }
+  html[data-look] .nc-name { height: auto; flex-wrap: wrap; padding: 20px 0 16px 4px; gap: 20px; }
+  html[data-look] .nc-name .pl-tools { flex-wrap: wrap; box-sizing: border-box; max-width: 100%; min-width: 0; margin: 0; }
+}
+@media (max-width: 900px) {
+  html[data-look] .pl-table .pl-row td { padding: 0; border: 0; } html[data-look] .pl-table .pl-row td[data-say] { padding-top: 3px; }
+  html[data-look] .pl-table thead { border: 0; border-radius: 0; background: none; }
+  html[data-look] .pl-row { border-bottom: 2px solid rgb(var(--g17)); } html[data-look] .pl-row td.is-stat::after, html[data-look] .pl-row td[data-say]::before { font-size: 15px; opacity: 1; }
+  html[data-look] .pl-table .nc-part, html[data-look] .pl-table .nc-part td { display: block; }
+  html[data-look] .nc-few .cellart { zoom: 1; } html[data-look] .nc-few td { font-size: 17px; } html[data-look] .nc-few .pl-name b.nm { font-size: 25px; }
+  html[data-look] .cr-top .pm-title { display: none; }
+}
+@media (max-width: 620px) {
+  html[data-look] .nc-name h2 { font-size: 62px; } html[data-look] .pl-read h2 { font-size: 46px; }
+}
+@media (max-width: 620px) {
+  html[data-look] .pn-diff { white-space: normal; flex-wrap: wrap; min-width: 0; }
+  html[data-look] .st-bonus { width: 100%; font-size: 14px; } html[data-look] .st-bonus :is(th, td) { padding-inline: 2px; } html[data-look] .st-bonus th { font: 600 14px/1.2 var(--face); }
+  html[data-look] .st-set { padding-inline: 10px; }
+}
+/* Every update at once, in columns, and the card's arrows before its cross. */
+html[data-look] .pm-dhead .look-pages { order: 1; } html[data-look] .pm-dhead #newsDClose { order: 2; } html[data-look] .pm-dhead .look-pages button { min-width: 34px; height: 30px; font-size: 22px; }
+@media (min-width: 1041px) { html[data-look] .pm-menu { display: block; width: min(1060px, calc(100vw - 372px)); max-height: none; columns: 3; column-gap: 8px; } html[data-look] .pm-menu button { width: 100%; break-inside: avoid; grid-template-columns: auto minmax(0, 1fr); } html[data-look] .pm-menu button .t { white-space: nowrap; } html[data-look] .pm-menu button small { grid-column: 2; grid-row: 1; text-align: right; } html[data-look] .pm-menu button :is(.pm-mods, .pm-faces) { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; justify-self: start; text-align: left; } html[data-look] .pm-menu button:has(.pm-faces) small { grid-column: 1 / -1; grid-row: 2; text-align: left; white-space: nowrap; } html[data-look] .pm-menu button .pm-faces { grid-row: 3; } html[data-look] .pm-mhead { display: block; break-after: avoid; } }
+/* A phone has no pointer to rest on a thing: its card opens at a press, and nothing floats over the page. */
+@media (hover: none) { html[data-look] .wn-tip { display: none !important; } }
