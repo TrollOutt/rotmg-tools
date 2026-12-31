@@ -67,6 +67,10 @@ Normal runs use `ETag` / `Last-Modified` when RealmEye provides them. To force c
 node tools/watch-realmeye.js --full
 ```
 
+A good pattern is conditional checks most of the time and an occasional full run.
+
+## Pages saved from a browser
+
 Read pages a person saved from their browser, instead of fetching (RealmEye refuses
 scripts since 2026-11-21). The folder holds one `<slug>.html` per page, saved as "HTML only";
 nothing is requested, and a saved verification page is an error, not content:
@@ -74,8 +78,6 @@ nothing is requested, and a saved verification page is an error, not content:
 ```bash
 node tools/watch-realmeye.js --from-dir /path/to/saved-pages
 ```
-
-A good pattern is conditional checks most of the time and an occasional full run.
 
 ## Useful options
 
