@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto'), { 
 const root = path.join(__dirname, '..'), localeRoot = path.join(root, 'web', 'locales');
 const targets = { fr:'fr','pt-BR':'pt','pt-PT':'pt',es:'es',ru:'ru',pl:'pl',de:'de',tr:'tr',fi:'fi',it:'it',sv:'sv','zh-CN':'zh-CN',da:'da' };
 const htmlFiles = ['web/index.html','web/skins/view.html','web/assets/atlas/index.html'];
-const ignored = new Set(['I','II','III','IV','WASD','GPL-3.0','Realm Tools','Realm of the Mad God','Month of the Mad God','rotmg-enchant-calculator','by brendanbrubacher ·',', modified','(optional)','have?','your copy','Open →']);
+const ignored = new Set(['I','II','III','IV','WASD','GPL-3.0','Realm Tools','Realm of the Mad God','Month of the Mad God','rotmg-enchant-calculator','by brendanbrubacher ·',', modified','(optional)','have?','your copy','Open →','Realm of the Mad God art and data © DECA Games.','Unaffiliated fan project.']);
 const protectedTerms = ['Realm of the Mad God','RotMG','Fame','No Artifact','DEX','ATT','DEF','SPD','VIT','WIS','HP','MP'];
 const dynamicUi = [
   'A build within your reach','Accessory','Accessory dye','All classes',

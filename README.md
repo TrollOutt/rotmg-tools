@@ -91,4 +91,6 @@ Based on [rotmg-enchant-calculator](https://github.com/brendanbrubacher/rotmg-en
 
 Coded with OpenAI Codex and Anthropic Claude.
 
-[GPL-3.0](LICENSE), modified 2026. Unaffiliated fan tool; Realm of the Mad God belongs to its owners.
+The code is under [GPL-3.0](LICENSE), modified 2026. DECA Games' art and data are excluded from that license: see [NOTICE.md](NOTICE.md).
+
+Realm of the Mad God art and data © DECA Games. Unaffiliated fan project.
