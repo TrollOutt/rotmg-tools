@@ -373,5 +373,10 @@ for (const absent of ['skin-viewer-data.js', 'var SkinViewerData =', 'skin-viewe
 assert(offline.html.includes('home-elsewhere'),
   'The downloadable copy must say where the Skin Viewer went');
 
+// Ensure the Dropped by table and .pc card integration are included in both builds.
+{
+  assert(served.html.includes('fc2-drop-table') && served.html.includes('data-drop-toggle'), 'served page must include Dropped By table styles and toggle');
+}
+
 console.log('Built scripts compile; download embeds index, theory, wiki and sheets; served startup stays below baseline.');
 console.log('The Skin Viewer is offered by the served page only, and the kept copy says where it went.');

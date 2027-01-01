@@ -669,3 +669,54 @@
 .pg-stage.is-live { overflow: hidden; }
 .pg-stage.is-live canvas { width: 150px !important; height: 150px !important; image-rendering: pixelated; transform: translateY(-16%); }
 .pg-hero.is-bare { grid-template-columns: minmax(0, 1fr); }
+
+/* ---------- Dropped by table ---------- */
+.fc2 .ix-link-row.is-droptable { display: block; }
+.fc2-drops { display: grid; gap: 6px; min-width: 0; }
+.fc2-drops-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.fc2-drops-title { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.fc2-drops-title i { font-style: normal; font-size: calc(var(--ix-fs) * .8); color: var(--dim); text-transform: uppercase; letter-spacing: .4px; }
+.fc2-drops-title small { font-size: calc(var(--ix-fs) * .76); color: var(--muted); padding: 1px 6px; border-radius: 999px;
+  background: rgb(var(--hi-rgb) / .06); font-variant-numeric: tabular-nums; }
+.fc2-drops-wrap { border: 1px solid var(--line-soft); border-radius: 8px; overflow: hidden; background: rgb(var(--hi-rgb) / .02); }
+.fc2-drop-table { width: 100%; border-collapse: collapse; font-size: calc(var(--ix-fs) * .88); }
+.fc2-drop-table thead th { font-size: .74em; text-transform: uppercase; letter-spacing: .06em; color: var(--dim);
+  font-weight: 600; padding: 5px 10px; border-bottom: 1px solid var(--line-soft); background: rgb(var(--hi-rgb) / .03); text-align: left; }
+.fc2-drop-table thead th:last-child { text-align: right; }
+.fc2-drop-grp th { font-size: .72em; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--dim);
+  text-align: left; padding: 5px 10px 3px; background: rgb(var(--hi-rgb) / .035); border-top: 1px solid var(--line-soft); }
+.fc2-drop-table tbody tr.fc2-drop-row td { padding: 3px 8px; border-top: 1px solid rgb(var(--hi-rgb) / .045); vertical-align: middle; }
+.fc2-drop-table tbody tr.fc2-drop-row.is-step td { border-top-color: var(--line); }
+.fc2-drop-table tbody tr.fc2-drop-row:hover { background: rgb(var(--hi-rgb) / .045); }
+.fc2-drops:not(.is-open) .fc2-drop-extra { display: none; }
+.fc2-drop-table .ix-jump { background: none; border: 0; border-radius: 4px; padding: 2px; margin: 0; font-size: 1em; color: var(--text); }
+.fc2-drop-table .ix-jump:hover { color: var(--accent); background: none; border: 0; }
+.fc2-drop-who { display: inline-flex; align-items: center; gap: 8px; width: 100%; text-align: left; min-width: 0; }
+.fc2-drop-ico { width: 22px; height: 22px; display: inline-grid; place-items: center; flex: none; }
+.fc2-drop-ico img, .fc2-drop-ico .ix-art { image-rendering: pixelated; object-fit: contain; }
+.fc2-drop-name { overflow-wrap: anywhere; line-height: 1.25; }
+.fc2-drop-where { text-align: right; white-space: nowrap; width: 1%; }
+.fc2-drop-loc { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; text-align: right; }
+.fc2-loc-name { color: var(--muted); }
+.fc2-drop-loc:hover .fc2-loc-name { color: var(--accent); }
+.fc2-loc-diff { font-variant-numeric: tabular-nums; font-size: .84em; font-weight: 600; padding: 1px 6px;
+  border-radius: 999px; background: rgb(var(--hi-rgb) / .07); color: var(--text); }
+.fc2-loc-tag { display: inline-block; font-size: .86em; font-weight: 500; color: var(--muted); }
+.fc2-loc-tag.is-rookie { color: #6ee07a; }
+.fc2-loc-tag.is-adept { color: #6aa8ff; }
+.fc2-loc-tag.is-veteran { color: #c084ff; }
+.fc2-loc-tag.is-seasonal { color: #f4d24c; }
+:root[data-theme="light"] .fc2-loc-tag.is-rookie { color: #1c7c2c; }
+:root[data-theme="light"] .fc2-loc-tag.is-adept { color: #1d5ca8; }
+:root[data-theme="light"] .fc2-loc-tag.is-veteran { color: #6b2ca8; }
+:root[data-theme="light"] .fc2-loc-tag.is-seasonal { color: #8c6a00; }
+.fc2-drop-toggle { cursor: pointer; font: inherit; font-size: calc(var(--ix-fs) * .82); color: var(--accent);
+  background: rgb(var(--hi-rgb) / .03); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
+.fc2-drop-toggle:hover { background: rgb(var(--hi-rgb) / .07); border-color: var(--accent); }
+.fc2-drop-toggle.is-head { padding: 2px 8px; border-radius: 999px; font-size: calc(var(--ix-fs) * .76); }
+.fc2-drop-toggle.is-foot { width: 100%; text-align: center; }
+.fc2-drops-note { margin: 0; font-size: calc(var(--ix-fs) * .78); color: var(--dim); text-align: right; }
+@container fcdos (max-width: 420px) {
+  .fc2-drop-where { white-space: normal; width: auto; }
+  .fc2-drop-loc { flex-wrap: wrap; gap: 3px 5px; }
+}
