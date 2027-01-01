@@ -382,6 +382,8 @@ assert(offline.html.includes('home-elsewhere'),
   assert(served.html.includes('fc2-tier-ico'), 'served page must include ladder icon class for tiered drops');
   assert(served.html.includes('Tiered drop - may drop other item types of the same tier'), 'served page must include tiered drop alt text');
   assert(read('docs/index-page.js').includes('isRealWikiDropper') && offline.html.includes('isRealWikiDropper'), 'built Index must filter bogus wiki drop backlinks');
+  assert(!served.html.includes('inkOf(r, z)'), 'art() must pass numeric zoom to inkOf, never the record object');
+  assert(served.html.includes('Beacon Guardian') && served.html.includes('Realm · Beacon Guardians'), 'served page must classify Beacon Guardians separately');
 }
 
 console.log('Built scripts compile; download embeds index, theory, wiki and sheets; served startup stays below baseline.');

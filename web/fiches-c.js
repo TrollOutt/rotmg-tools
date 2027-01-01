@@ -207,7 +207,7 @@
     const s = index();
     if (!r || !r.art || !s || !s.sheet) return '';
     const [x, y, w, h] = r.art, z = side / Math.max(w, h);
-    return '<span class="ix-art" style="' + inkOf(r, z) + 'display:inline-block;width:' + w * z + 'px;height:' + h * z
+    return '<span class="ix-art" style="' + inkOf(z) + 'display:inline-block;width:' + w * z + 'px;height:' + h * z
       + 'px;background-size:' + s.sheet.wide * z + 'px ' + s.sheet.tall * z + 'px;background-position:'
       + (-x * z) + 'px ' + (-y * z) + 'px"></span>';
   }
@@ -595,11 +595,18 @@
 
   /* ---------- Dropped by table: lazy location classifier + sorted/grouped renderer ---------- */
   const DROP_RANK_ORD = { Rookie: 0, Adept: 1, Veteran: 2, Seasonal: 3 };
-  const DROP_ROLE_ORD = { regular: 0, hero: 1, encounter: 2 };
-  const DROP_ROLE_SAY = { regular: 'Regular', hero: 'Hero', encounter: 'Encounter' };
-  const DROP_GROUP_TITLE = { regular: 'Realm · Regular', hero: 'Realm · Heroes', encounter: 'Realm · Encounters', dungeon: 'Dungeons', other: 'Other' };
+  const DROP_ROLE_ORD = { regular: 0, beacon: 1, hero: 2, encounter: 3 };
+  const DROP_ROLE_SAY = { regular: 'Regular', beacon: 'Beacon Guardian', hero: 'Hero', encounter: 'Encounter' };
+  const DROP_GROUP_TITLE = {
+    regular: 'Realm · Regular',
+    beacon: 'Realm · Beacon Guardians',
+    hero: 'Realm · Heroes',
+    encounter: 'Realm · Encounters',
+    dungeon: 'Dungeons',
+    other: 'Other'
+  };
   const DROP_REMIX_PORTAL = /^(Mad God Mayhem|Oryxmania|Battle for the Nexus|Hidden Interregnum|Legacy |Plagued |Ice Tomb$)/i;
-  const DROP_PLACE_ALIAS = { 'abandoned city': 'Ancient City', 'coral reefs': 'Coral Reef' };
+  const DROP_PLACE_ALIAS = { 'abandoned city': 'Ancient City', 'coral reefs': 'Coral Reef', shore: 'Beach' };
   const DROP_COMPACT_ALIAS = { abandoned: 'Ancient City', coralreefs: 'Coral Reef', nature: 'Nature Ruins' };
   const DROP_GRAVE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 16" shape-rendering="crispEdges">'
     + '<path fill="#232634" d="M4 0h6v1h2v2h1v10h1v3H0v-3h1V3h1V1h2z"/>'
@@ -800,7 +807,7 @@
       }
       const places = [...placeMap.values()].sort((a, b) => a.name.localeCompare(b.name));
       const names = places.map(p => p.name);
-      const base = best.role === 'regular' ? 10 : best.role === 'hero' ? 20 : 30;
+      const base = best.role === 'regular' ? 10 : best.role === 'beacon' ? 15 : best.role === 'hero' ? 20 : 30;
       return {
         group: best.role,
         groupTitle: DROP_GROUP_TITLE[best.role],
@@ -825,6 +832,7 @@
       if (r.kind === 'portal') return fromPortal(r);
       if (r.kind === 'place') return fromPlace(r);
       const L = r.labels || [];
+      const isBeacon = L.includes('BEACON_GUARDIAN');
       if (r.kind === 'item' || L.includes('CHEST') || /Quest Chest|Event Chest|Mystery Chest/i.test(r.name)) {
         return { group: 'other', groupTitle: DROP_GROUP_TITLE.other, order: 80, subOrder: 0, locText: 'Quest Chest', locSort: 'Quest Chest' };
       }
@@ -858,14 +866,26 @@
         if (!p) continue;
         if (p.kind === 'place') {
           const rk = biomeRank(p) || 'Seasonal';
-          const role = (h.type === 'biome_hero' || h.type === 'biome_hero_minion' || r.role === 'hero' || L.includes('HERO')) ? 'hero'
-            : (h.type === 'biome_encounter' || h.type === 'biome_encounter_minion' || r.role === 'encounter' || L.some(l => /ENCOUNTER$/.test(l))) ? 'encounter'
-              : 'regular';
+          const role = (h.type === 'biome_beacon_guardian' || isBeacon) ? 'beacon'
+            : (h.type === 'biome_hero' || h.type === 'biome_hero_minion' || r.role === 'hero' || L.includes('HERO')) ? 'hero'
+              : (h.type === 'biome_encounter' || h.type === 'biome_encounter_minion' || r.role === 'encounter' || L.some(l => /ENCOUNTER$/.test(l))) ? 'encounter'
+                : 'regular';
           bHits.push({ place: p, rank: rk, role });
         } else if (p.kind === 'portal') {
           const isRemix = DROP_REMIX_PORTAL.test(p.name);
           const cp = /^Legacy /i.test(p.name) ? canonicalPortal(p) : p;
           dHits.push({ portal: cp, diff: portalDiff(cp), isRemix });
+        }
+      }
+
+      if (!bHits.length && isBeacon) {
+        const cands = [
+          String(r.alias || '').replace(/^Beacon Guardian\s+/i, ''),
+          String(r.name || '').replace(/^Legion\s+|\s+(Guard|Guardian|Defender)$/ig, '')
+        ];
+        const hitBeacon = cands.map(c => placeByKey.get(normKey(c))).find(Boolean);
+        if (hitBeacon) {
+          bHits.push({ place: hitBeacon, rank: biomeRank(hitBeacon) || 'Seasonal', role: 'beacon' });
         }
       }
 
@@ -895,8 +915,8 @@
             biomeText: bText, locSort: bText };
         }
         if (L.includes(rk)) {
-          const role = (r.role === 'hero' || L.includes('HERO')) ? 'hero' : (r.role === 'encounter' || L.some(l => /ENCOUNTER$/.test(l))) ? 'encounter' : 'regular';
-          const base = role === 'regular' ? 10 : role === 'hero' ? 20 : 30;
+          const role = isBeacon ? 'beacon' : (r.role === 'hero' || L.includes('HERO')) ? 'hero' : (r.role === 'encounter' || L.some(l => /ENCOUNTER$/.test(l))) ? 'encounter' : 'regular';
+          const base = role === 'regular' ? 10 : role === 'beacon' ? 15 : role === 'hero' ? 20 : 30;
           const bText = lblPlace ? lblPlace.name : ('All ' + cap + ' Biomes');
           return { group: role, groupTitle: DROP_GROUP_TITLE[role], order: base + DROP_RANK_ORD[cap], subOrder: 0,
             locText: cap + ' ' + DROP_ROLE_SAY[role], tone: cap.toLowerCase(),
