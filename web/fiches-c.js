@@ -600,6 +600,16 @@
   const DROP_GROUP_TITLE = { regular: 'Realm · Regular', hero: 'Realm · Heroes', encounter: 'Realm · Encounters', dungeon: 'Dungeons', other: 'Other' };
   const DROP_REMIX_PORTAL = /^(Mad God Mayhem|Oryxmania|Battle for the Nexus|Hidden Interregnum|Legacy |Plagued |Ice Tomb$)/i;
   const DROP_PLACE_ALIAS = { 'abandoned city': 'Ancient City', 'coral reefs': 'Coral Reef' };
+  const DROP_COMPACT_ALIAS = { abandoned: 'Ancient City', coralreefs: 'Coral Reef', nature: 'Nature Ruins' };
+  const DROP_GRAVE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 16" shape-rendering="crispEdges">'
+    + '<path fill="#232634" d="M4 0h6v1h2v2h1v10h1v3H0v-3h1V3h1V1h2z"/>'
+    + '<path fill="#aeb6c6" d="M4 1h6v1h2v11H2V2h2z"/>'
+    + '<path fill="#dde4f0" d="M4 1h6v1H4zM2 2h2v1H3v10H2z"/>'
+    + '<path fill="#848da0" d="M1 13h12v2H1z"/>'
+    + '<path fill="#2b2f3d" d="M6 4h2v7H6zM4 6h6v2H4z"/>'
+    + '</svg>';
+  const DROP_GRAVE_URI = 'data:image/svg+xml,' + encodeURIComponent(DROP_GRAVE_SVG);
+  const highlightBpWord = s => esc(s).replace(/\bblueprint\b/ig, '<b class="fc2-bp-word">$&</b>');
   let dropLocCache = null;
 
   function isDroppedByLabel(label) {
@@ -621,8 +631,22 @@
     }
 
     const normKey = s => String(s || '').toLowerCase().replace(/['\u2019`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    const lookupMap = new Map(allMap);
+    for (const [id, data] of Object.entries(comRecs)) {
+      if (!lookupMap.has(id) && /^(place|portal):/.test(id)) {
+        const idx = id.indexOf(':');
+        lookupMap.set(id, {
+          id,
+          kind: id.slice(0, idx),
+          name: (data && data.presentation && data.presentation.title) || id.slice(idx + 1),
+          communityOnly: true
+        });
+      }
+    }
+
     const portalByKey = new Map();
     const placeByKey = new Map();
+    const placeByCompact = new Map();
     const slugToId = new Map();
 
     for (const [id, data] of Object.entries(comRecs)) {
@@ -631,7 +655,7 @@
       }
     }
 
-    for (const recOne of allMap.values()) {
+    for (const recOne of lookupMap.values()) {
       if (!recOne || recOne.folded) continue;
       const k = normKey(recOne.name);
       if (!k) continue;
@@ -640,13 +664,19 @@
         if (!had || (diffFn(recOne) && !diffFn(had)) || (had.communityOnly && !recOne.communityOnly)) {
           portalByKey.set(k, recOne);
         }
-      } else if (recOne.kind === 'place' && !placeByKey.has(k)) {
-        placeByKey.set(k, recOne);
+      } else if (recOne.kind === 'place') {
+        if (!placeByKey.has(k)) placeByKey.set(k, recOne);
+        const ck = k.replace(/\s+/g, '');
+        if (ck && !placeByCompact.has(ck)) placeByCompact.set(ck, recOne);
       }
     }
     for (const [alias, targetName] of Object.entries(DROP_PLACE_ALIAS)) {
       const hit = placeByKey.get(normKey(targetName));
       if (hit && !placeByKey.has(alias)) placeByKey.set(alias, hit);
+    }
+    for (const [alias, targetName] of Object.entries(DROP_COMPACT_ALIAS)) {
+      const hit = placeByKey.get(normKey(targetName));
+      if (hit && !placeByCompact.has(alias)) placeByCompact.set(alias, hit);
     }
 
     const canonicalPortal = p => {
@@ -679,10 +709,10 @@
 
     const resolveRel = rel => {
       if (!rel) return null;
-      if (rel.to) return allMap.get(rel.to) || baseMap.get(rel.to) || null;
+      if (rel.to) return lookupMap.get(rel.to) || baseMap.get(rel.to) || null;
       if (rel.toRealmEye) {
         const id = slugToId.get(rel.toRealmEye);
-        if (id) return allMap.get(id) || baseMap.get(id) || null;
+        if (id) return lookupMap.get(id) || baseMap.get(id) || null;
       }
       return null;
     };
@@ -708,7 +738,7 @@
 
     for (const [recId, data] of Object.entries(comRecs)) {
       const base = recId.replace(/ Enemies$/, '');
-      const placeId = base !== recId && allMap.has(base) ? base : recId;
+      const placeId = base !== recId && lookupMap.has(base) ? base : recId;
       for (const rel of (data && data.relations) || []) {
         const t = resolveRel(rel);
         if (/^(dungeon|biome)_/.test(rel.type) && !rel.type.endsWith('drop_interest') && t && t.kind === 'enemy') {
@@ -721,7 +751,7 @@
       }
     }
 
-    for (const recOne of allMap.values()) {
+    for (const recOne of lookupMap.values()) {
       for (const [how, to] of (recOne.out || []).concat(recOne.outLinks || [])) {
         if (how === 'was seen in' && to) addPlace(recOne.id, { placeId: to, type: 'seen_in' });
       }
@@ -738,7 +768,7 @@
     const fromPlace = p => {
       const rk = biomeRank(p) || 'Seasonal';
       return { group: 'regular', groupTitle: DROP_GROUP_TITLE.regular, order: 10 + (DROP_RANK_ORD[rk] ?? 3), subOrder: 0,
-        locText: rk + ' Regular', tone: rk.toLowerCase(), locId: p.id, locTip: p.name, locSort: '' };
+        locText: rk + ' Regular', tone: rk.toLowerCase(), biomePlaces: [{ id: p.id, name: p.name }], biomeText: p.name, locSort: p.name };
     };
     const fromPortal = p => {
       const cp = canonicalPortal(p), d = portalDiff(p);
@@ -749,10 +779,27 @@
     const fromBiomeHits = bHits => {
       bHits.sort((a, b) => (DROP_ROLE_ORD[b.role] - DROP_ROLE_ORD[a.role]) || ((DROP_RANK_ORD[a.rank] ?? 9) - (DROP_RANK_ORD[b.rank] ?? 9)));
       const best = bHits[0];
-      const names = [...new Set(bHits.filter(h => h.role === best.role && h.rank === best.rank && h.place).map(h => h.place.name))];
+      const placeMap = new Map();
+      for (const h of bHits) {
+        if (h.role === best.role && h.rank === best.rank && h.place && !placeMap.has(h.place.id)) {
+          placeMap.set(h.place.id, { id: h.place.id, name: h.place.name });
+        }
+      }
+      const places = [...placeMap.values()].sort((a, b) => a.name.localeCompare(b.name));
+      const names = places.map(p => p.name);
       const base = best.role === 'regular' ? 10 : best.role === 'hero' ? 20 : 30;
-      return { group: best.role, groupTitle: DROP_GROUP_TITLE[best.role], order: base + (DROP_RANK_ORD[best.rank] ?? 3), subOrder: 0,
-        locText: best.rank + ' ' + DROP_ROLE_SAY[best.role], tone: best.rank.toLowerCase(), locTip: names.join(', '), locSort: '' };
+      return {
+        group: best.role,
+        groupTitle: DROP_GROUP_TITLE[best.role],
+        order: base + (DROP_RANK_ORD[best.rank] ?? 3),
+        subOrder: 0,
+        locText: best.rank + ' ' + DROP_ROLE_SAY[best.role],
+        tone: best.rank.toLowerCase(),
+        biomePlaces: places,
+        biomeText: names.length <= 2 ? names.join(' · ') : names.slice(0, 2).join(' · ') + ' +' + (names.length - 2),
+        locTip: names.length > 2 ? names.join(', ') : '',
+        locSort: names[0] || ''
+      };
     };
 
     const classify = (r, fallbackName) => {
@@ -779,13 +826,13 @@
       for (const h of pl) {
         if (h.waveTier) {
           const cap = h.waveTier in DROP_RANK_ORD ? h.waveTier : 'Seasonal';
-          eHits.push({ rank: cap, role: 'encounter' });
+          eHits.push({ rank: cap, role: 'encounter', eventName: h.eventName || '' });
           continue;
         }
         if (h.spawnWhere) {
           const m = /\b(Rookie|Adept|Veteran)\b/i.exec(h.spawnWhere);
           if (m) {
-            eHits.push({ rank: m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(), role: 'encounter' });
+            eHits.push({ rank: m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(), role: 'encounter', eventName: h.eventName || '' });
             continue;
           }
           const matchedPlace = h.spawnWhere.split(',').map(part => placeByKey.get(normKey(part))).find(Boolean);
@@ -794,7 +841,7 @@
             continue;
           }
         }
-        const p = h.placeId && (allMap.get(h.placeId) || baseMap.get(h.placeId));
+        const p = h.placeId && (lookupMap.get(h.placeId) || baseMap.get(h.placeId));
         if (!p) continue;
         if (p.kind === 'place') {
           const rk = biomeRank(p) || 'Seasonal';
@@ -817,21 +864,31 @@
       if (eHits.length) {
         eHits.sort((a, b) => (DROP_RANK_ORD[a.rank] ?? 9) - (DROP_RANK_ORD[b.rank] ?? 9));
         const rk = eHits[0].rank;
+        const evName = eHits[0].eventName || '';
+        const bText = evName || ('All ' + rk + ' Biomes');
         return { group: 'encounter', groupTitle: DROP_GROUP_TITLE.encounter, order: 30 + (DROP_RANK_ORD[rk] ?? 3), subOrder: 0,
-          locText: rk + ' Encounter', tone: rk.toLowerCase(), locSort: '' };
+          locText: rk + ' Encounter', tone: rk.toLowerCase(), biomeText: bText,
+          locTip: evName ? (evName + ' · All ' + rk + ' Biomes') : '', locSort: bText };
       }
 
+      const lblPlace = L.map(l => placeByCompact.get(String(l).toLowerCase().replace(/[^a-z0-9]+/g, ''))).find(Boolean);
       for (const rk of ['ROOKIE', 'ADEPT', 'VETERAN']) {
         const cap = rk[0] + rk.slice(1).toLowerCase();
         if (L.includes(rk + '_ENCOUNTER')) {
+          const bText = lblPlace ? lblPlace.name : ('All ' + cap + ' Biomes');
           return { group: 'encounter', groupTitle: DROP_GROUP_TITLE.encounter, order: 30 + DROP_RANK_ORD[cap], subOrder: 0,
-            locText: cap + ' Encounter', tone: cap.toLowerCase(), locSort: '' };
+            locText: cap + ' Encounter', tone: cap.toLowerCase(),
+            biomePlaces: lblPlace ? [{ id: lblPlace.id, name: lblPlace.name }] : null,
+            biomeText: bText, locSort: bText };
         }
         if (L.includes(rk)) {
           const role = (r.role === 'hero' || L.includes('HERO')) ? 'hero' : (r.role === 'encounter' || L.some(l => /ENCOUNTER$/.test(l))) ? 'encounter' : 'regular';
           const base = role === 'regular' ? 10 : role === 'hero' ? 20 : 30;
+          const bText = lblPlace ? lblPlace.name : ('All ' + cap + ' Biomes');
           return { group: role, groupTitle: DROP_GROUP_TITLE[role], order: base + DROP_RANK_ORD[cap], subOrder: 0,
-            locText: cap + ' ' + DROP_ROLE_SAY[role], tone: cap.toLowerCase(), locSort: '' };
+            locText: cap + ' ' + DROP_ROLE_SAY[role], tone: cap.toLowerCase(),
+            biomePlaces: lblPlace ? [{ id: lblPlace.id, name: lblPlace.name }] : null,
+            biomeText: bText, locSort: bText };
         }
       }
 
@@ -848,22 +905,24 @@
           const bm = /^(Rookie|Adept|Veteran)\s+Biomes?$/i.exec(cand);
           if (bm) {
             const cap = bm[1][0].toUpperCase() + bm[1].slice(1).toLowerCase();
+            const bText = 'All ' + cap + ' Biomes';
             return { group: 'regular', groupTitle: DROP_GROUP_TITLE.regular, order: 10 + DROP_RANK_ORD[cap], subOrder: 0,
-              locText: cap + ' Regular', tone: cap.toLowerCase(), locSort: '' };
+              locText: cap + ' Regular', tone: cap.toLowerCase(), biomeText: bText, locSort: bText };
           }
           if (/^Mountains$/i.test(cand)) {
             return { group: 'regular', groupTitle: DROP_GROUP_TITLE.regular, order: 10 + DROP_RANK_ORD.Adept, subOrder: 0,
-              locText: 'Adept Regular', tone: 'adept', locTip: 'Mountains', locSort: '' };
+              locText: 'Adept Regular', tone: 'adept', biomeText: 'Mountains', locSort: 'Mountains' };
           }
           if (/^(Lowlands|Midlands|Highlands)$/i.test(cand)) {
             return { group: 'regular', groupTitle: DROP_GROUP_TITLE.regular, order: 10 + DROP_RANK_ORD.Rookie, subOrder: 0,
-              locText: 'Rookie Regular', tone: 'rookie', locTip: cand, locSort: '' };
+              locText: 'Rookie Regular', tone: 'rookie', biomeText: cand, locSort: cand };
           }
           const hitPlace = placeByKey.get(normKey(cand));
           if (hitPlace) {
             const rk = biomeRank(hitPlace) || 'Seasonal';
             return { group: 'regular', groupTitle: DROP_GROUP_TITLE.regular, order: 10 + (DROP_RANK_ORD[rk] ?? 3), subOrder: 0,
-              locText: rk + ' Regular', tone: rk.toLowerCase(), locTip: hitPlace.name, locSort: '' };
+              locText: rk + ' Regular', tone: rk.toLowerCase(),
+              biomePlaces: [{ id: hitPlace.id, name: hitPlace.name }], biomeText: hitPlace.name, locSort: hitPlace.name };
           }
           const hitPortal = portalByKey.get(normKey(cand));
           if (hitPortal) return fromPortal(hitPortal);
@@ -877,12 +936,12 @@
     return dropLocCache;
   }
 
-  function buildDroppedByTable(label, rawHtml, previewMax = 8) {
+  function buildDroppedByTable(label, rawHtml, previewMax = 8, opts = {}) {
     const doc = new DOMParser().parseFromString('<div>' + rawHtml + '</div>', 'text/html');
     const rootEl = doc.body.firstChild;
     const nodes = [...rootEl.children].filter(x => x.matches('.ix-jump, .ix-data-chip'));
     if (!nodes.length) return null;
-    const notes = [...rootEl.children].filter(x => x.tagName === 'EM').map(x => x.textContent.trim()).filter(Boolean);
+    const rawNotes = [...rootEl.children].filter(x => x.tagName === 'EM').map(x => x.textContent.trim()).filter(Boolean);
     const locator = getDropLocator();
     const ri = (typeof RealmIndex !== 'undefined' && RealmIndex.data && RealmIndex.data()) || null;
     const allMap = (ri && ri.all) || recs() || new Map();
@@ -922,6 +981,7 @@
 
     const rows = [...byName.values()];
     if (!rows.length) return null;
+    const notes = rawNotes.filter(s => !(rows.length > 24 && /^and \d+ more$/i.test(s)));
     rows.sort((a, b) => a.loc.order - b.loc.order
       || a.loc.subOrder - b.loc.subOrder
       || (a.loc.locSort || '').localeCompare(b.loc.locSort || '')
@@ -948,10 +1008,29 @@
           ? '<a class="ix-jump fc2-drop-who" href="' + esc(row.href) + '" target="_blank" rel="noopener">' + whoInner + '</a>'
           : '<span class="fc2-drop-who">' + whoInner + '</span>';
       const tip = row.loc.locTip ? ' title="' + esc(row.loc.locTip) + '"' : '';
-      const locHtml = row.loc.locId
-        ? '<button type="button" class="ix-jump fc2-drop-loc" data-open="' + esc(row.loc.locId) + '"' + tip + '><span class="fc2-loc-name">' + esc(row.loc.locText) + '</span>'
-          + (row.loc.diff ? '<b class="fc2-loc-diff">' + esc(row.loc.diff + '/10') + '</b>' : '') + '</button>'
-        : '<span class="fc2-loc-tag' + (row.loc.tone ? ' is-' + row.loc.tone : '') + '"' + tip + '>' + esc(row.loc.locText) + '</span>';
+      let locHtml = '';
+      if (row.loc.tone) {
+        const places = row.loc.biomePlaces || [];
+        let biomeHtml = '';
+        if (places.length) {
+          biomeHtml = places.slice(0, 2).map(p => '<button type="button" class="ix-jump fc2-loc-biome-link" data-open="' + esc(p.id) + '">' + esc(p.name) + '</button>')
+            .join('<span class="fc2-loc-sep"> · </span>')
+            + (places.length > 2 ? '<span class="fc2-loc-more"> +' + (places.length - 2) + '</span>' : '');
+        } else if (row.loc.biomeText) {
+          biomeHtml = esc(row.loc.biomeText);
+        }
+        locHtml = '<span class="fc2-loc-stack"' + tip + '>'
+          + (biomeHtml ? '<span class="fc2-loc-biome">' + biomeHtml + '</span>' : '')
+          + '<span class="fc2-loc-tag is-' + row.loc.tone + '">' + esc(row.loc.locText) + '</span>'
+          + '</span>';
+      } else if (row.loc.locId) {
+        const diffHtml = row.loc.diff
+          ? '<b class="fc2-loc-diff"><img class="fc2-grave-ico" src="' + DROP_GRAVE_URI + '" alt="Difficulty" title="Difficulty" width="12" height="14"><span>' + esc(row.loc.diff + ' / 10') + '</span></b>'
+          : '';
+        locHtml = '<button type="button" class="ix-jump fc2-drop-loc" data-open="' + esc(row.loc.locId) + '"' + tip + '><span class="fc2-loc-name">' + esc(row.loc.locText) + '</span>' + diffHtml + '</button>';
+      } else {
+        locHtml = '<span class="fc2-loc-tag"' + tip + '>' + esc(row.loc.locText) + '</span>';
+      }
       body.push('<tr class="fc2-drop-row' + stepCls + extraCls + '"><td>' + who + '</td><td class="fc2-drop-where">' + locHtml + '</td></tr>');
     }
 
@@ -964,7 +1043,7 @@
     const noteHtml = notes.length ? '<p class="fc2-drops-note">' + esc(notes.join(' · ')) + '</p>' : '';
 
     return '<div class="fc2-drops">'
-      + '<div class="fc2-drops-head"><span class="fc2-drops-title"><i>' + esc(label) + '</i> <small>' + rows.length + '</small></span>' + headBtn + '</div>'
+      + '<div class="fc2-drops-head"><span class="fc2-drops-title"><i>' + (opts.isBlueprint ? highlightBpWord(label) : esc(label)) + '</i> <small>' + rows.length + '</small></span>' + headBtn + '</div>'
       + '<div class="fc2-drops-wrap"><table class="fc2-drop-table"><thead><tr><th>Source</th><th>Location</th></tr></thead><tbody>'
       + body.join('') + '</tbody></table></div>' + footBtn + noteHtml + '</div>';
   }
@@ -980,13 +1059,34 @@
     /* Où l'obtenir : les lignes que la fiche actuelle montre déjà, telles quelles. */
     const got = take(card.rows.details, /dropped by|obtained through|drop locations|blueprint|found in|sold|shop/i);
     const whereTitle = r.kind === 'enemy' ? 'Where to find it' : r.kind === 'portal' ? 'Access' : 'Where to get it';
-    blocks.push(blockOf([part(whereTitle, linkRows(got.map(x => {
+    const isBpRow = x => /blueprint/i.test(x.label);
+    const directRank = x => isDroppedByLabel(x.label) ? 0 : /obtained through/i.test(x.label) ? 1 : /drop locations/i.test(x.label) ? 2 : /found in/i.test(x.label) ? 3 : 4;
+    const directGot = got.filter(x => !isBpRow(x)).sort((a, b) => directRank(a) - directRank(b));
+    const bpGot = got.filter(isBpRow).sort((a, b) => (isDroppedByLabel(a.label) ? 0 : 1) - (isDroppedByLabel(b.label) ? 0 : 1));
+    const directHtml = linkRows(directGot.map(x => {
       if (isDroppedByLabel(x.label)) {
         const table = buildDroppedByTable(x.label, x.html);
         if (table) return [x.label, table, true];
       }
       return [x.label, x.html];
-    })), { tag: 'RealmEye' })]));
+    }));
+    let bpHtml = '';
+    if (bpGot.length) {
+      const bpPrints = ((forgeExtra()[r.clientId || r.name] || {}).blueprints || []).map(id => byClient(id)).filter(Boolean);
+      const bpIcon = bpPrints[0] ? art(bpPrints[0], 16) : '';
+      const bpRowsHtml = bpGot.map(x => {
+        if (isDroppedByLabel(x.label)) {
+          const table = buildDroppedByTable(x.label, x.html, 8, { isBlueprint: true });
+          if (table) return '<div class="ix-link-row is-droptable">' + table + '</div>';
+        }
+        return '<div class="ix-link-row"><i>' + highlightBpWord(x.label) + '</i><span>' + x.html + '</span></div>';
+      }).join('');
+      bpHtml = '<div class="fc2-bp-section">'
+        + '<div class="fc2-bp-head"><span class="fc2-bp-pill">' + bpIcon + '<b>Blueprint</b></span></div>'
+        + '<div class="ix-links">' + bpRowsHtml + '</div>'
+        + '</div>';
+    }
+    blocks.push(blockOf([part(whereTitle, [directHtml, bpHtml].filter(Boolean).join(''), { tag: 'RealmEye' })]));
     if (r.kind !== 'item') {
       /* Deux sources listent souvent le même butin : chaque objet une seule fois, dans la première ligne qui le nomme. */
       const seen = new Set();
