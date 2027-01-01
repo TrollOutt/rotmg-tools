@@ -45,6 +45,7 @@ const deployCritical = [
   'whats-new-archive.test.js',
   'review-server.test.js',
   'fiches-forge.test.js',
+  'fiches-dropped-by.test.js',
   'fetch-status.test.js',
   'home-navigation.test.js',
   'home-snake.test.js',

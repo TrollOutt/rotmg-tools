@@ -207,7 +207,7 @@
     const s = index();
     if (!r || !r.art || !s || !s.sheet) return '';
     const [x, y, w, h] = r.art, z = side / Math.max(w, h);
-    return '<span class="ix-art" style="' + inkOf(r, z) + 'display:inline-block;width:' + w * z + 'px;height:' + h * z
+    return '<span class="ix-art" style="' + inkOf(z) + 'display:inline-block;width:' + w * z + 'px;height:' + h * z
       + 'px;background-size:' + s.sheet.wide * z + 'px ' + s.sheet.tall * z + 'px;background-position:'
       + (-x * z) + 'px ' + (-y * z) + 'px"></span>';
   }
@@ -302,8 +302,9 @@
   // A third entry names a row's class: 'is-wide' for a sentence that needs the whole line.
   const factsDl = rows => rows.length ? '<dl class="ix-facts">' + rows.map(([k, v, cls]) =>
     '<div' + (cls ? ' class="' + cls + '"' : '') + '><dt>' + esc(k) + '</dt><dd>' + v + '</dd></div>').join('') + '</dl>' : '';
-  const linkRows = rows => rows.length ? '<div class="ix-links">' + rows.map(([k, v]) =>
-    '<div class="ix-link-row"><i>' + esc(k) + '</i><span>' + v + '</span></div>').join('') + '</div>' : '';
+  const linkRows = rows => rows.length ? '<div class="ix-links">' + rows.map(([k, v, full]) =>
+    full ? '<div class="ix-link-row is-droptable">' + v + '</div>'
+      : '<div class="ix-link-row"><i>' + esc(k) + '</i><span>' + v + '</span></div>').join('') + '</div>' : '';
   const chip = (text, cls) => '<span class="ix-data-chip' + (cls ? ' ' + cls : '') + '">' + text + '</span>';
   const TINT = { MAXHP: '#58cfda', MAXMP: '#f4d24c', ATT: '#ca46dd', DEF: '#8b9cb3',
     SPD: '#58da6e', DEX: '#ff5f2a', VIT: '#dd0c32', WIS: '#4b9be7' };
@@ -591,17 +592,629 @@
     return chips.slice(0, max).map(x => x.outerHTML).join('') + '<details class="fc2-more"><summary>+' + (chips.length - max)
       + '</summary><span>' + chips.slice(max).map(x => x.outerHTML).join('') + tail + '</span></details>';
   }
+
+  /* ---------- Dropped by table: lazy location classifier + sorted/grouped renderer ---------- */
+  const DROP_RANK_ORD = { Rookie: 0, Adept: 1, Veteran: 2, Seasonal: 3 };
+  const DROP_ROLE_ORD = { regular: 0, beacon: 1, hero: 2, encounter: 3 };
+  const DROP_ROLE_SAY = { regular: 'Regular', beacon: 'Beacon Guardian', hero: 'Hero', encounter: 'Encounter' };
+  const DROP_GROUP_TITLE = {
+    regular: 'Realm · Regular',
+    beacon: 'Realm · Beacon Guardians',
+    hero: 'Realm · Heroes',
+    encounter: 'Realm · Encounters',
+    dungeon: 'Dungeons',
+    other: 'Other'
+  };
+  const DROP_REMIX_PORTAL = /^(Mad God Mayhem|Oryxmania|Battle for the Nexus|Hidden Interregnum|Legacy |Plagued |Ice Tomb$)/i;
+  const DROP_PLACE_ALIAS = { 'abandoned city': 'Ancient City', 'coral reefs': 'Coral Reef', shore: 'Beach' };
+  const DROP_COMPACT_ALIAS = { abandoned: 'Ancient City', coralreefs: 'Coral Reef', nature: 'Nature Ruins' };
+  const DROP_GRAVE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 16" shape-rendering="crispEdges">'
+    + '<path fill="#232634" d="M4 0h6v1h2v2h1v10h1v3H0v-3h1V3h1V1h2z"/>'
+    + '<path fill="#aeb6c6" d="M4 1h6v1h2v11H2V2h2z"/>'
+    + '<path fill="#dde4f0" d="M4 1h6v1H4zM2 2h2v1H3v10H2z"/>'
+    + '<path fill="#848da0" d="M1 13h12v2H1z"/>'
+    + '<path fill="#2b2f3d" d="M6 4h2v7H6zM4 6h6v2H4z"/>'
+    + '</svg>';
+  const DROP_GRAVE_URI = 'data:image/svg+xml,' + encodeURIComponent(DROP_GRAVE_SVG);
+  const DROP_TIER_ALT = 'Tiered drop - may drop other item types of the same tier';
+  const DROP_LADDER_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 17" shape-rendering="crispEdges">'
+    + '<path fill="#232634" d="M1 0h4v17H1zM9 0h4v17H9zM5 2h4v3H5zM5 7h4v3H5zM5 12h4v3H5z"/>'
+    + '<path fill="#c68642" d="M2 1h2v15H2zM10 1h2v15h-2zM4 3h6v1H4zM4 8h6v1H4zM4 13h6v1H4z"/>'
+    + '<path fill="#f0be7d" d="M2 1h1v15H2zM10 1h1v15h-1zM4 3h3v1H4zM4 8h3v1H4zM4 13h3v1H4z"/>'
+    + '</svg>';
+  const DROP_LADDER_URI = 'data:image/svg+xml,' + encodeURIComponent(DROP_LADDER_SVG);
+  const highlightBpWord = s => esc(s).replace(/\bblueprint\b/ig, '<b class="fc2-bp-word">$&</b>');
+  let dropLocCache = null;
+
+  function isDroppedByLabel(label) {
+    const text = String(label || '').trim().toLowerCase();
+    const own = window.RealmI18n ? String(RealmI18n.t('index.relation.droppedBy') || '').trim().toLowerCase() : 'dropped by';
+    return Boolean(own && text === own) || /^(blueprint\s+)?dropped by$/i.test(text);
+  }
+
+  function isTierDropLabel(label) {
+    const text = String(label || '').trim().toLowerCase();
+    const own = window.RealmI18n ? String(RealmI18n.t('index.relation.tierDropLocations') || '').trim().toLowerCase() : 'tier drop locations';
+    return Boolean(own && text === own) || /^tier drop locations$/i.test(text);
+  }
+
+  function getDropLocator() {
+    const baseMap = recs() || new Map();
+    const ri = (typeof RealmIndex !== 'undefined' && RealmIndex.data && RealmIndex.data()) || null;
+    const allMap = (ri && ri.all) || baseMap;
+    const comRecs = communityRecords() || {};
+    const diffFn = (ri && typeof ri.difficulty === 'function') ? ri.difficulty : () => null;
+    const size = allMap.size;
+    const comCount = Object.keys(comRecs).length;
+    if (dropLocCache && dropLocCache.size === size && dropLocCache.comCount === comCount && dropLocCache.allMap === allMap) {
+      return dropLocCache;
+    }
+
+    const normKey = s => String(s || '').toLowerCase().replace(/['\u2019`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    const lookupMap = new Map(allMap);
+    for (const [id, data] of Object.entries(comRecs)) {
+      if (!lookupMap.has(id) && /^(place|portal):/.test(id)) {
+        const idx = id.indexOf(':');
+        lookupMap.set(id, {
+          id,
+          kind: id.slice(0, idx),
+          name: (data && data.presentation && data.presentation.title) || id.slice(idx + 1),
+          communityOnly: true
+        });
+      }
+    }
+
+    const portalByKey = new Map();
+    const placeByKey = new Map();
+    const placeByCompact = new Map();
+    const slugToId = new Map();
+
+    for (const [id, data] of Object.entries(comRecs)) {
+      for (const pg of (data && data.pages) || []) {
+        if (pg && pg.slug && !slugToId.has(pg.slug)) slugToId.set(pg.slug, id);
+      }
+    }
+
+    for (const recOne of lookupMap.values()) {
+      if (!recOne || recOne.folded) continue;
+      const k = normKey(recOne.name);
+      if (!k) continue;
+      if (recOne.kind === 'portal') {
+        const had = portalByKey.get(k);
+        if (!had || (diffFn(recOne) && !diffFn(had)) || (had.communityOnly && !recOne.communityOnly)) {
+          portalByKey.set(k, recOne);
+        }
+      } else if (recOne.kind === 'place') {
+        if (!placeByKey.has(k)) placeByKey.set(k, recOne);
+        const ck = k.replace(/\s+/g, '');
+        if (ck && !placeByCompact.has(ck)) placeByCompact.set(ck, recOne);
+      }
+    }
+    for (const [alias, targetName] of Object.entries(DROP_PLACE_ALIAS)) {
+      const hit = placeByKey.get(normKey(targetName));
+      if (hit && !placeByKey.has(alias)) placeByKey.set(alias, hit);
+    }
+    for (const [alias, targetName] of Object.entries(DROP_COMPACT_ALIAS)) {
+      const hit = placeByKey.get(normKey(targetName));
+      if (hit && !placeByCompact.has(alias)) placeByCompact.set(alias, hit);
+    }
+
+    const canonicalPortal = p => {
+      if (p && p.folded) p = lookupMap.get(p.folded) || baseMap.get(p.folded) || p;
+      if (!p || diffFn(p)) return p;
+      const raw = String(p.name || '');
+      const cands = [
+        raw.replace(/\s+Portal$/i, ''),
+        raw.replace(/^(Legacy|Heroic|Infernal)\s+/i, '').replace(/\s+Portal$/i, ''),
+        raw.replace(/\s*\([^)]*\)\s*$/, '')
+      ];
+      for (const cand of cands) {
+        const hit = portalByKey.get(normKey(cand));
+        if (hit && diffFn(hit)) return hit;
+      }
+      return p;
+    };
+    const portalDiff = p => {
+      if (!p) return null;
+      return diffFn(p) || diffFn(canonicalPortal(p)) || null;
+    };
+    const biomeRank = place => {
+      if (!place) return null;
+      const ed = comRecs[place.id] || {};
+      const cand = place.rank || (ed.presentation && ed.presentation.rank) || (ed.clientZone && ed.clientZone.rank) || '';
+      if (cand in DROP_RANK_ORD) return cand;
+      if (/^(Beach|Low |Mid |High |Desert|Plains|Forest|Nature Ruins|Undead Forest)/i.test(place.name)) return 'Rookie';
+      if (/^(Eternal Frost|Relentless Springs)/i.test(place.name)) return 'Seasonal';
+      return null;
+    };
+
+    const resolveRel = rel => {
+      if (!rel) return null;
+      if (rel.to) return lookupMap.get(rel.to) || baseMap.get(rel.to) || null;
+      if (rel.toRealmEye) {
+        const id = slugToId.get(rel.toRealmEye);
+        if (id) return lookupMap.get(id) || baseMap.get(id) || null;
+      }
+      return null;
+    };
+
+    const exactPlacements = new Map();
+    const basePlacements = new Map();
+    const exactParents = new Map();
+    const baseParents = new Map();
+    const pushList = (map, key, val) => {
+      let list = map.get(key);
+      if (!list) map.set(key, list = []);
+      list.push(val);
+    };
+    const addPlace = (eid, entry) => {
+      if (!eid) return;
+      pushList(exactPlacements, eid, entry);
+      pushList(basePlacements, eid.split('#')[0], entry);
+    };
+    const addParent = (childId, parentId) => {
+      if (!childId || !parentId || childId === parentId) return;
+      const pushUniq = (map, key) => {
+        let list = map.get(key);
+        if (!list) map.set(key, list = []);
+        if (!list.includes(parentId)) list.push(parentId);
+      };
+      pushUniq(exactParents, childId);
+      pushUniq(baseParents, childId.split('#')[0]);
+    };
+    const hasOwnPlace = eid => Boolean(eid && (exactPlacements.get(eid) || []).some(h => {
+      const p = h.placeId && (lookupMap.get(h.placeId) || baseMap.get(h.placeId));
+      return p && (p.kind === 'portal' || p.kind === 'place');
+    }));
+
+    for (const [recId, data] of Object.entries(comRecs)) {
+      const base = recId.replace(/ Enemies$/, '');
+      const placeId = base !== recId && lookupMap.has(base) ? base : recId;
+      for (const rel of (data && data.relations) || []) {
+        const t = resolveRel(rel);
+        if (/^(dungeon|biome)_/.test(rel.type) && !rel.type.endsWith('drop_interest') && t && t.kind === 'enemy') {
+          addPlace(t.id, { placeId, type: rel.type });
+        } else if (rel.type === 'spawned_by' && t) {
+          addParent(recId, t.id);
+        } else if (rel.type === 'spawns' && t) {
+          addParent(t.id, recId);
+        }
+      }
+    }
+
+    for (const recOne of lookupMap.values()) {
+      for (const [how, to] of (recOne.out || []).concat(recOne.outLinks || [])) {
+        if (how === 'was seen in' && to) addPlace(recOne.id, { placeId: to, type: 'seen_in' });
+      }
+      if (recOne.kind === 'event' && recOne.event) {
+        for (const w of recOne.event.waves || []) {
+          for (const e of w.enemies || []) if (e && e.id) addPlace(e.id, { waveTier: w.tier, eventName: recOne.event.name });
+        }
+        for (const s of recOne.event.spawns || []) {
+          if (s && s.id) addPlace(s.id, { spawnWhere: s.where || '', eventName: recOne.event.name });
+        }
+      }
+    }
+
+    const fromPlace = p => {
+      const rk = biomeRank(p) || 'Seasonal';
+      return { group: 'regular', groupTitle: DROP_GROUP_TITLE.regular, order: 10 + (DROP_RANK_ORD[rk] ?? 3), subOrder: 0,
+        locText: rk + ' Regular', tone: rk.toLowerCase(), biomePlaces: [{ id: p.id, name: p.name }], biomeText: p.name, locSort: p.name };
+    };
+    const fromPortal = p => {
+      const cp = canonicalPortal(p), d = portalDiff(p);
+      const name = cp.said || cp.name;
+      return { group: 'dungeon', groupTitle: DROP_GROUP_TITLE.dungeon, order: d ? 40 : 45, subOrder: d || 99,
+        locText: name, diff: d, locId: cp.id, locSort: name };
+    };
+    const fromBiomeHits = bHits => {
+      bHits.sort((a, b) => (DROP_ROLE_ORD[b.role] - DROP_ROLE_ORD[a.role]) || ((DROP_RANK_ORD[a.rank] ?? 9) - (DROP_RANK_ORD[b.rank] ?? 9)));
+      const best = bHits[0];
+      const placeMap = new Map();
+      for (const h of bHits) {
+        if (h.role === best.role && h.rank === best.rank && h.place && !placeMap.has(h.place.id)) {
+          placeMap.set(h.place.id, { id: h.place.id, name: h.place.name });
+        }
+      }
+      const places = [...placeMap.values()].sort((a, b) => a.name.localeCompare(b.name));
+      const names = places.map(p => p.name);
+      const base = best.role === 'regular' ? 10 : best.role === 'beacon' ? 15 : best.role === 'hero' ? 20 : 30;
+      return {
+        group: best.role,
+        groupTitle: DROP_GROUP_TITLE[best.role],
+        order: base + (DROP_RANK_ORD[best.rank] ?? 3),
+        subOrder: 0,
+        locText: best.rank + ' ' + DROP_ROLE_SAY[best.role],
+        tone: best.rank.toLowerCase(),
+        biomePlaces: places,
+        biomeText: names.length <= 2 ? names.join(' · ') : names.slice(0, 2).join(' · ') + ' +' + (names.length - 2),
+        locTip: names.length > 2 ? names.join(', ') : '',
+        locSort: names[0] || ''
+      };
+    };
+
+    const classify = (r, fallbackName) => {
+      if (!r) {
+        const clean = String(fallbackName || '').trim();
+        const hit = !/\bGuide$|\((Original|Old)\)$/i.test(clean) && portalByKey.get(normKey(clean));
+        if (hit) return fromPortal(hit);
+        return { group: 'other', groupTitle: DROP_GROUP_TITLE.other, order: 90, subOrder: 0, locText: 'RealmEye Wiki', locSort: 'RealmEye Wiki' };
+      }
+      if (r.kind === 'portal') return fromPortal(r);
+      if (r.kind === 'place') return fromPlace(r);
+      const L = r.labels || [];
+      const isBeacon = L.includes('BEACON_GUARDIAN');
+      if (r.kind === 'item' || L.includes('CHEST') || /Quest Chest|Event Chest|Mystery Chest/i.test(r.name)) {
+        return { group: 'other', groupTitle: DROP_GROUP_TITLE.other, order: 80, subOrder: 0, locText: 'Quest Chest', locSort: 'Quest Chest' };
+      }
+
+      let pl = exactPlacements.get(r.id) || basePlacements.get(r.id.split('#')[0]) || [];
+      if (!pl.length) {
+        const parents = exactParents.get(r.id) || baseParents.get(r.id.split('#')[0]) || [];
+        pl = parents.flatMap(pid => exactPlacements.get(pid) || basePlacements.get(pid.split('#')[0]) || []);
+      }
+
+      const bHits = [], dHits = [], eHits = [];
+      for (const h of pl) {
+        if (h.waveTier) {
+          const cap = h.waveTier in DROP_RANK_ORD ? h.waveTier : 'Seasonal';
+          eHits.push({ rank: cap, role: 'encounter', eventName: h.eventName || '' });
+          continue;
+        }
+        if (h.spawnWhere) {
+          const m = /\b(Rookie|Adept|Veteran)\b/i.exec(h.spawnWhere);
+          if (m) {
+            eHits.push({ rank: m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(), role: 'encounter', eventName: h.eventName || '' });
+            continue;
+          }
+          const matchedPlace = h.spawnWhere.split(',').map(part => placeByKey.get(normKey(part))).find(Boolean);
+          if (matchedPlace) {
+            bHits.push({ place: matchedPlace, rank: biomeRank(matchedPlace) || 'Seasonal', role: 'encounter' });
+            continue;
+          }
+        }
+        const p = h.placeId && (lookupMap.get(h.placeId) || baseMap.get(h.placeId));
+        if (!p) continue;
+        if (p.kind === 'place') {
+          const rk = biomeRank(p) || 'Seasonal';
+          const role = (h.type === 'biome_beacon_guardian' || isBeacon) ? 'beacon'
+            : (h.type === 'biome_hero' || h.type === 'biome_hero_minion' || r.role === 'hero' || L.includes('HERO')) ? 'hero'
+              : (h.type === 'biome_encounter' || h.type === 'biome_encounter_minion' || r.role === 'encounter' || L.some(l => /ENCOUNTER$/.test(l))) ? 'encounter'
+                : 'regular';
+          bHits.push({ place: p, rank: rk, role });
+        } else if (p.kind === 'portal') {
+          const isRemix = DROP_REMIX_PORTAL.test(p.name);
+          const cp = /^Legacy /i.test(p.name) ? canonicalPortal(p) : p;
+          dHits.push({ portal: cp, diff: portalDiff(cp), isRemix });
+        }
+      }
+
+      if (!bHits.length && isBeacon) {
+        const cands = [
+          String(r.alias || '').replace(/^Beacon Guardian\s+/i, ''),
+          String(r.name || '').replace(/^Legion\s+|\s+(Guard|Guardian|Defender)$/ig, '')
+        ];
+        const hitBeacon = cands.map(c => placeByKey.get(normKey(c))).find(Boolean);
+        if (hitBeacon) {
+          bHits.push({ place: hitBeacon, rank: biomeRank(hitBeacon) || 'Seasonal', role: 'beacon' });
+        }
+      }
+
+      if (bHits.length) return fromBiomeHits(bHits);
+      if (dHits.length) {
+        dHits.sort((a, b) => (a.isRemix - b.isRemix) || ((b.diff ? 1 : 0) - (a.diff ? 1 : 0)) || ((a.diff || 99) - (b.diff || 99)));
+        return fromPortal(dHits[0].portal);
+      }
+      if (eHits.length) {
+        eHits.sort((a, b) => (DROP_RANK_ORD[a.rank] ?? 9) - (DROP_RANK_ORD[b.rank] ?? 9));
+        const rk = eHits[0].rank;
+        const evName = eHits[0].eventName || '';
+        const bText = evName || ('All ' + rk + ' Biomes');
+        return { group: 'encounter', groupTitle: DROP_GROUP_TITLE.encounter, order: 30 + (DROP_RANK_ORD[rk] ?? 3), subOrder: 0,
+          locText: rk + ' Encounter', tone: rk.toLowerCase(), biomeText: bText,
+          locTip: evName ? (evName + ' · All ' + rk + ' Biomes') : '', locSort: bText };
+      }
+
+      const lblPlace = L.map(l => placeByCompact.get(String(l).toLowerCase().replace(/[^a-z0-9]+/g, ''))).find(Boolean);
+      for (const rk of ['ROOKIE', 'ADEPT', 'VETERAN']) {
+        const cap = rk[0] + rk.slice(1).toLowerCase();
+        if (L.includes(rk + '_ENCOUNTER')) {
+          const bText = lblPlace ? lblPlace.name : ('All ' + cap + ' Biomes');
+          return { group: 'encounter', groupTitle: DROP_GROUP_TITLE.encounter, order: 30 + DROP_RANK_ORD[cap], subOrder: 0,
+            locText: cap + ' Encounter', tone: cap.toLowerCase(),
+            biomePlaces: lblPlace ? [{ id: lblPlace.id, name: lblPlace.name }] : null,
+            biomeText: bText, locSort: bText };
+        }
+        if (L.includes(rk)) {
+          const role = isBeacon ? 'beacon' : (r.role === 'hero' || L.includes('HERO')) ? 'hero' : (r.role === 'encounter' || L.some(l => /ENCOUNTER$/.test(l))) ? 'encounter' : 'regular';
+          const base = role === 'regular' ? 10 : role === 'beacon' ? 15 : role === 'hero' ? 20 : 30;
+          const bText = lblPlace ? lblPlace.name : ('All ' + cap + ' Biomes');
+          return { group: role, groupTitle: DROP_GROUP_TITLE[role], order: base + DROP_RANK_ORD[cap], subOrder: 0,
+            locText: cap + ' ' + DROP_ROLE_SAY[role], tone: cap.toLowerCase(),
+            biomePlaces: lblPlace ? [{ id: lblPlace.id, name: lblPlace.name }] : null,
+            biomeText: bText, locSort: bText };
+        }
+      }
+
+      const ed = comRecs[r.id] || {};
+      const factText = [
+        ...Object.values(ed.facts || {}).filter(v => typeof v === 'string'),
+        (ed.presentation && typeof ed.presentation.summary === 'string') ? ed.presentation.summary : ''
+      ].join(' ');
+      const factRole = () => isBeacon ? 'beacon'
+        : (r.role === 'hero' || L.includes('HERO')) ? 'hero'
+        : (r.role === 'encounter' || /Minimap Icon:/i.test(factText) || L.some(l => /ENCOUNTER$|QUEST/.test(l))) ? 'encounter'
+        : 'regular';
+      const locMatch = /Location:\s*([^.\n]+)/i.exec(factText);
+      if (locMatch) {
+        const words = locMatch[1].trim().split(/\s+/);
+        for (let k = Math.min(words.length, 8); k > 0; k--) {
+          const cand = words.slice(0, k).join(' ').replace(/[.,;]$/, '');
+          const bm = /^(Rookie|Adept|Veteran)\s+Biomes?$/i.exec(cand);
+          if (bm) {
+            const cap = bm[1][0].toUpperCase() + bm[1].slice(1).toLowerCase();
+            const bText = 'All ' + cap + ' Biomes';
+            const role = factRole();
+            const base = role === 'regular' ? 10 : role === 'beacon' ? 15 : role === 'hero' ? 20 : 30;
+            return { group: role, groupTitle: DROP_GROUP_TITLE[role], order: base + DROP_RANK_ORD[cap], subOrder: 0,
+              locText: cap + ' ' + DROP_ROLE_SAY[role], tone: cap.toLowerCase(), biomeText: bText, locSort: bText };
+          }
+          if (/^Mountains$/i.test(cand)) {
+            return { group: 'regular', groupTitle: DROP_GROUP_TITLE.regular, order: 10 + DROP_RANK_ORD.Adept, subOrder: 0,
+              locText: 'Adept Regular', tone: 'adept', biomeText: 'Mountains', locSort: 'Mountains' };
+          }
+          if (/^(Lowlands|Midlands|Highlands)$/i.test(cand)) {
+            return { group: 'regular', groupTitle: DROP_GROUP_TITLE.regular, order: 10 + DROP_RANK_ORD.Rookie, subOrder: 0,
+              locText: 'Rookie Regular', tone: 'rookie', biomeText: cand, locSort: cand };
+          }
+          const hitPlace = placeByKey.get(normKey(cand));
+          if (hitPlace) {
+            const rk = biomeRank(hitPlace) || 'Seasonal';
+            const role = factRole();
+            const base = role === 'regular' ? 10 : role === 'beacon' ? 15 : role === 'hero' ? 20 : 30;
+            return { group: role, groupTitle: DROP_GROUP_TITLE[role], order: base + (DROP_RANK_ORD[rk] ?? 3), subOrder: 0,
+              locText: rk + ' ' + DROP_ROLE_SAY[role], tone: rk.toLowerCase(),
+              biomePlaces: [{ id: hitPlace.id, name: hitPlace.name }], biomeText: hitPlace.name, locSort: hitPlace.name };
+          }
+          const hitPortal = portalByKey.get(normKey(cand));
+          if (hitPortal) return fromPortal(hitPortal);
+        }
+      }
+
+      return { group: 'other', groupTitle: DROP_GROUP_TITLE.other, order: 85, subOrder: 0, locText: 'Realm Event', locSort: 'Realm Event' };
+    };
+
+    dropLocCache = { size, comCount, allMap, classify, hasOwnPlace, normKey };
+    return dropLocCache;
+  }
+
+  function buildDroppedByTable(label, rawHtml, previewMax = 8, opts = {}) {
+    const parseHtml = html => {
+      if (!html) return { nodes: [], notes: [] };
+      const d = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html');
+      const root = d.body.firstChild;
+      return {
+        nodes: [...root.children].filter(x => x.matches('.ix-jump, .ix-data-chip')),
+        notes: [...root.children].filter(x => x.tagName === 'EM').map(x => x.textContent.trim()).filter(Boolean)
+      };
+    };
+    const directPart = parseHtml(rawHtml);
+    const tierPart = parseHtml(opts.tierHtml || '');
+    const items = [
+      ...directPart.nodes.map(el => ({ el, isTiered: false })),
+      ...tierPart.nodes.map(el => ({ el, isTiered: true }))
+    ];
+    if (!items.length) return null;
+    const rawNotes = [...directPart.notes, ...tierPart.notes];
+    const locator = getDropLocator();
+    const ri = (typeof RealmIndex !== 'undefined' && RealmIndex.data && RealmIndex.data()) || null;
+    const allMap = (ri && ri.all) || recs() || new Map();
+
+    const byName = new Map();
+    for (const { el, isTiered } of items) {
+      const id = el.dataset.open || '';
+      const href = el.tagName === 'A' ? (el.getAttribute('href') || '') : '';
+      let target = id ? (rec(id) || allMap.get(id) || null) : null;
+      if (target && target.folded && !locator.hasOwnPlace(target.id)) {
+        const canon = rec(target.folded) || allMap.get(target.folded);
+        if (canon) target = canon;
+      }
+      const openId = target ? target.id : id;
+      const name = String(target ? (target.said || target.name) : el.textContent).replace(/\s*\(New\)\s*$/i, '').trim();
+      if (!name) continue;
+      if ((!target || target.communityOnly) && (/^(Loot Containers|Dungeon Modifiers|Test Dropper)$/i.test(name) || /^List:\s/i.test(name) || /\sGuide$/i.test(name) || /\((Original|Old)\)$/i.test(name))) continue;
+      const origArt = el.querySelector('.ix-art, img');
+      const staticArt = (target && art(target, 20)) || '';
+      const icon = staticArt
+        || (origArt ? origArt.outerHTML : '')
+        || (target && walk(target, 20))
+        || '<span class="fc2-mono" aria-hidden="true" style="width:20px;height:20px">' + esc(initialsOf(name)) + '</span>';
+      const hasSprite = Boolean(staticArt || origArt || (target && walk(target, 20)));
+      const loc = locator.classify(target, name);
+      const entry = { id: openId, href, name, icon, hasSprite, loc, isTiered };
+      const key = name.toLowerCase();
+      const prev = byName.get(key);
+      if (!prev) {
+        byName.set(key, entry);
+      } else if (!entry.isTiered && prev.isTiered) {
+        byName.set(key, entry);
+      } else if (entry.isTiered === prev.isTiered) {
+        const better = (entry.loc.order < prev.loc.order)
+          || (entry.loc.order === prev.loc.order && (entry.hasSprite && !prev.hasSprite))
+          || (entry.loc.order === prev.loc.order && entry.hasSprite === prev.hasSprite && entry.id && !prev.id);
+        if (better) byName.set(key, entry);
+      }
+    }
+
+    const rows = [...byName.values()];
+    if (!rows.length) return null;
+    const notes = rawNotes.filter(s => !(rows.length > 24 && /^and \d+ more$/i.test(s)));
+    rows.sort((a, b) => a.loc.order - b.loc.order
+      || a.loc.subOrder - b.loc.subOrder
+      || (a.loc.locSort || '').localeCompare(b.loc.locSort || '')
+      || a.name.localeCompare(b.name));
+
+    const showGroups = new Set(rows.map(r => r.loc.group)).size >= 2 || rows.length >= 6;
+    const more = rows.length - previewMax;
+    const body = [];
+    let lastGroup = '', lastOrder = -1;
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const extraCls = i >= previewMax ? ' fc2-drop-extra' : '';
+      if (showGroups && row.loc.group !== lastGroup) {
+        body.push('<tr class="fc2-drop-grp' + extraCls + '"><th colspan="2">' + esc(row.loc.groupTitle) + '</th></tr>');
+        lastGroup = row.loc.group;
+        lastOrder = row.loc.order;
+      }
+      const stepCls = (i > 0 && row.loc.group === lastGroup && row.loc.order !== lastOrder) ? ' is-step' : '';
+      lastOrder = row.loc.order;
+      const whoInner = '<span class="fc2-drop-ico">' + row.icon + '</span><span class="fc2-drop-name">' + esc(row.name) + '</span>';
+      const who = row.id
+        ? '<button type="button" class="ix-jump fc2-drop-who" data-open="' + esc(row.id) + '">' + whoInner + '</button>'
+        : row.href
+          ? '<a class="ix-jump fc2-drop-who" href="' + esc(row.href) + '" target="_blank" rel="noopener">' + whoInner + '</a>'
+          : '<span class="fc2-drop-who">' + whoInner + '</span>';
+      const tierIco = row.isTiered
+        ? '<img class="fc2-tier-ico" src="' + DROP_LADDER_URI + '" alt="' + DROP_TIER_ALT + '" title="' + DROP_TIER_ALT + '" width="12" height="15">'
+        : '';
+      const tip = row.loc.locTip ? ' title="' + esc(row.loc.locTip) + '"' : '';
+      let locHtml = '';
+      if (row.loc.tone) {
+        const places = row.loc.biomePlaces || [];
+        let biomeHtml = '';
+        if (places.length) {
+          biomeHtml = places.slice(0, 2).map(p => '<button type="button" class="ix-jump fc2-loc-biome-link" data-open="' + esc(p.id) + '">' + esc(p.name) + '</button>')
+            .join('<span class="fc2-loc-sep"> · </span>')
+            + (places.length > 2 ? '<span class="fc2-loc-more"> +' + (places.length - 2) + '</span>' : '');
+        } else if (row.loc.biomeText) {
+          biomeHtml = esc(row.loc.biomeText);
+        }
+        locHtml = '<span class="fc2-loc-stack"' + tip + '>'
+          + (biomeHtml ? '<span class="fc2-loc-biome">' + biomeHtml + '</span>' : '')
+          + '<span class="fc2-loc-tag is-' + row.loc.tone + '">' + esc(row.loc.locText) + '</span>'
+          + '</span>';
+      } else if (row.loc.locId) {
+        const diffHtml = row.loc.diff
+          ? '<b class="fc2-loc-diff"><img class="fc2-grave-ico" src="' + DROP_GRAVE_URI + '" alt="Difficulty" title="Difficulty" width="12" height="14"><span>' + esc(row.loc.diff + ' / 10') + '</span></b>'
+          : '';
+        locHtml = '<button type="button" class="ix-jump fc2-drop-loc" data-open="' + esc(row.loc.locId) + '"' + tip + '><span class="fc2-loc-name">' + esc(row.loc.locText) + '</span>' + diffHtml + '</button>';
+      } else {
+        locHtml = '<span class="fc2-loc-tag"' + tip + '>' + esc(row.loc.locText) + '</span>';
+      }
+      body.push('<tr class="fc2-drop-row' + stepCls + extraCls + '"><td><span class="fc2-drop-src">' + who + tierIco + '</span></td><td class="fc2-drop-where">' + locHtml + '</td></tr>');
+    }
+
+    const headBtn = more > 0
+      ? '<button type="button" class="fc2-drop-toggle is-head" data-drop-toggle data-more="Expand (' + rows.length + ') ▾" data-less="Collapse ▴" aria-expanded="false">Expand (' + rows.length + ') ▾</button>'
+      : '';
+    const footBtn = more > 0
+      ? '<button type="button" class="fc2-drop-toggle is-foot" data-drop-toggle data-more="Show all ' + rows.length + ' (+' + more + ') ▾" data-less="Collapse ▴" aria-expanded="false">Show all ' + rows.length + ' (+' + more + ') ▾</button>'
+      : '';
+    const noteHtml = notes.length ? '<p class="fc2-drops-note">' + esc(notes.join(' · ')) + '</p>' : '';
+
+    return '<div class="fc2-drops">'
+      + '<div class="fc2-drops-head"><span class="fc2-drops-title"><i>' + (opts.isBlueprint ? highlightBpWord(label) : esc(label)) + '</i> <small>' + rows.length + '</small></span>' + headBtn + '</div>'
+      + '<div class="fc2-drops-wrap"><table class="fc2-drop-table"><thead><tr><th>Source</th><th>Location</th></tr></thead><tbody>'
+      + body.join('') + '</tbody></table></div>' + footBtn + noteHtml + '</div>';
+  }
+  window.RealmCardExtras.droppedByTable = buildDroppedByTable;
+
+  function tierGroupedHtml(r) {
+    const raw = (((communityRecords() || {})[r.id] || {}).facts || {}).tier_grouped_drops || '';
+    if (!raw) return '';
+    const locator = getDropLocator();
+    if (!locator.enemyByNorm) {
+      const map = new Map();
+      const score = e => (locator.hasOwnPlace(e.id) ? 2 : 0) + (!e.folded ? 1 : 0);
+      for (const e of locator.allMap.values()) {
+        if (!e || e.kind !== 'enemy') continue;
+        for (const nm of [e.name, e.said]) {
+          const k = locator.normKey(nm);
+          if (!k) continue;
+          const prev = map.get(k);
+          if (!prev || score(e) > score(prev)) map.set(k, e);
+        }
+      }
+      for (const [alias, id] of [['oryx the mad god 2', 'enemy:Oryx the Mad God'], ['oryx the mad god 3', 'enemy:Oryx the Mad God#Oryx the Mad God 3']]) {
+        const hit = rec(id) || locator.allMap.get(id);
+        if (hit) map.set(alias, hit);
+      }
+      locator.enemyByNorm = map;
+    }
+    const words = String(raw).replace(/\([^)]*\)/g, ' ').trim().split(/\s+/).filter(Boolean);
+    const out = [];
+    for (let i = 0; i < words.length;) {
+      let matched = null, step = 1;
+      for (let k = Math.min(8, words.length - i); k >= 1; k--) {
+        const hit = locator.enemyByNorm.get(locator.normKey(words.slice(i, i + k).join(' ')));
+        if (hit) { matched = hit; step = k; break; }
+      }
+      if (matched) out.push('<button type="button" class="ix-jump" data-open="' + esc(matched.id) + '">' + esc(matched.said || matched.name) + '</button>');
+      i += step;
+    }
+    return out.join('');
+  }
+
   function dossier2(r, card, com, max = 12) {
-    card = { ...card, rows: { details: card.rows.details.map(x => ({ ...x, html: trimChips(x.html, max) })),
+    card = { ...card, rows: { details: card.rows.details.map(x => ({ ...x, html: (isDroppedByLabel(x.label) || isTierDropLabel(x.label)) ? x.html : trimChips(x.html, max) })),
       links: card.rows.links.map(x => ({ ...x, html: /same name/i.test(x.label) ? x.html : trimChips(x.html, max) })), facts: [] } };
     const used = new Set();
-    const take = (rows, rx) => rows.filter(x => rx.test(x.label) && !used.has(x) && used.add(x));
+    const take = (rows, rx) => {
+      const fn = typeof rx === 'function' ? rx : x => rx.test(x.label);
+      return rows.filter(x => fn(x) && !used.has(x) && used.add(x));
+    };
     const blocks = [];
 
     /* Où l'obtenir : les lignes que la fiche actuelle montre déjà, telles quelles. */
-    const got = take(card.rows.details, /dropped by|obtained through|drop locations|blueprint|found in|sold|shop/i);
+    const i18nLow = key => window.RealmI18n ? String(RealmI18n.t(key) || '').trim().toLowerCase() : '';
+    const i18nObt = i18nLow('index.relation.obtainedThrough');
+    const i18nFound = i18nLow('index.relation.foundIn');
+    const i18nGot = new Set([i18nObt, i18nFound].filter(Boolean));
+    const got = take(card.rows.details, x => isDroppedByLabel(x.label) || isTierDropLabel(x.label)
+      || i18nGot.has(String(x.label || '').trim().toLowerCase())
+      || /dropped by|obtained through|drop locations|blueprint|found in|sold|shop/i.test(x.label));
     const whereTitle = r.kind === 'enemy' ? 'Where to find it' : r.kind === 'portal' ? 'Access' : 'Where to get it';
-    blocks.push(blockOf([part(whereTitle, linkRows(got.map(x => [x.label, x.html])), { tag: 'RealmEye' })]));
+    const isBpRow = x => /blueprint/i.test(x.label);
+    const directRank = x => {
+      const low = String(x.label || '').trim().toLowerCase();
+      if (isDroppedByLabel(x.label)) return 0;
+      if ((i18nObt && low === i18nObt) || /obtained through/i.test(x.label)) return 1;
+      if (/drop locations/i.test(x.label)) return 2;
+      if ((i18nFound && low === i18nFound) || /found in/i.test(x.label)) return 3;
+      return 4;
+    };
+    const directGot = got.filter(x => !isBpRow(x));
+    const dropRow = directGot.find(x => isDroppedByLabel(x.label));
+    const tierRow = directGot.find(x => isTierDropLabel(x.label));
+    const otherDirect = directGot.filter(x => x !== dropRow && x !== tierRow).sort((a, b) => directRank(a) - directRank(b));
+    const bpGot = got.filter(isBpRow).sort((a, b) => (isDroppedByLabel(a.label) ? 0 : 1) - (isDroppedByLabel(b.label) ? 0 : 1));
+    const directEntries = [];
+    const synthTierHtml = (!dropRow && !tierRow && r.kind === 'item') ? tierGroupedHtml(r) : '';
+    if (dropRow || tierRow || synthTierHtml) {
+      const dropLabel = dropRow ? dropRow.label : (window.RealmI18n ? (RealmI18n.t('index.relation.droppedBy') || 'Dropped by') : 'Dropped by');
+      const table = buildDroppedByTable(dropLabel, dropRow ? dropRow.html : '', 8, { tierHtml: tierRow ? tierRow.html : synthTierHtml });
+      if (table) directEntries.push([dropLabel, table, true]);
+      else if (dropRow) directEntries.push([dropRow.label, dropRow.html]);
+    }
+    for (const x of otherDirect) directEntries.push([x.label, x.html]);
+    const directHtml = linkRows(directEntries);
+    let bpHtml = '';
+    if (bpGot.length) {
+      const bpPrints = ((forgeExtra()[r.clientId || r.name] || {}).blueprints || []).map(id => byClient(id)).filter(Boolean);
+      const bpIcon = bpPrints[0] ? art(bpPrints[0], 16) : '';
+      const bpRowsHtml = bpGot.map(x => {
+        if (isDroppedByLabel(x.label)) {
+          const table = buildDroppedByTable(x.label, x.html, 8, { isBlueprint: true });
+          if (table) return '<div class="ix-link-row is-droptable">' + table + '</div>';
+        }
+        return '<div class="ix-link-row"><i>' + highlightBpWord(x.label) + '</i><span>' + x.html + '</span></div>';
+      }).join('');
+      bpHtml = '<div class="fc2-bp-section">'
+        + '<div class="fc2-bp-head"><span class="fc2-bp-pill">' + bpIcon + '<b>Blueprint</b></span></div>'
+        + '<div class="ix-links">' + bpRowsHtml + '</div>'
+        + '</div>';
+    }
+    blocks.push(blockOf([part(whereTitle, [directHtml, bpHtml].filter(Boolean).join(''), { tag: 'RealmEye' })]));
     if (r.kind !== 'item') {
       /* Deux sources listent souvent le même butin : chaque objet une seule fois, dans la première ligne qui le nomme. */
       const seen = new Set();
@@ -643,7 +1256,7 @@
       || (isGear(r) && r.set && /made of/i.test(x.label))
       || (r.kind === 'skin' && /worn by/i.test(x.label));
     const rest = card.rows.details.filter(x => !used.has(x)).concat(card.rows.links.filter(x => !used.has(x) && x !== holds && !shownLeft(x)));
-    const dl = card.dlDetails.filter(([k]) => !/drops from|obtained through|feed power|dust|loot bag|on equip|power level|tier$|xp bonus|soulbound|forging|dismantl|effect|damage|range|shots|mp cost|reactive|^set$|lifetime|projectile|amplitude|frequency|potion|technical|rate of fire/i.test(k));
+    const dl = card.dlDetails.filter(([k]) => !/drops from|tier grouped drops|drop location|obtained through|feed power|dust|loot bag|on equip|power level|tier$|xp bonus|soulbound|forging|dismantl|effect|damage|range|shots|mp cost|reactive|^set$|lifetime|projectile|amplitude|frequency|potion|technical|rate of fire/i.test(k));
     blocks.push(blockOf([
       part('Links', linkRows(rest.map(x => [x.label, x.html]))),
       part('Other data', factsDl(dl.map(([k, v]) => [k, esc(v)])) + (card.tables || ''), { tag: 'RealmEye', closed: true }),
@@ -1824,7 +2437,29 @@
     }
   }
   /* "+N more" under "Where it comes from": the other source cards are already in the grid, hidden. */
+  document.addEventListener('realmindex:realmeye', () => { dropLocCache = null; });
   document.addEventListener('click', e => {
+    const toggle = e.target.closest && e.target.closest('[data-drop-toggle]');
+    if (toggle) {
+      const wrap = toggle.closest('.fc2-drops');
+      if (!wrap) return;
+      const open = !wrap.classList.contains('is-open');
+      wrap.classList.toggle('is-open', open);
+      wrap.querySelectorAll('[data-drop-toggle]').forEach(btn => {
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btn.textContent = open ? btn.dataset.less : btn.dataset.more;
+      });
+      if (open) {
+        const box = wrap.closest('#ixCard');
+        const want = box && (parseFloat(box.style.getPropertyValue('--ix-fs')) || 0) * 1.25;
+        if (want) wrap.querySelectorAll('.ix-jump .ix-art').forEach(artEl => {
+          artEl.style.zoom = '';
+          const tall = artEl.getBoundingClientRect().height;
+          if (tall > 2 && tall < want) artEl.style.zoom = (want / tall).toFixed(3);
+        });
+      }
+      return;
+    }
     const more = e.target.closest && e.target.closest('.pg-more');
     if (!more) return;
     more.parentNode.querySelectorAll('.pg-src[hidden]').forEach(c => { c.hidden = false; });
@@ -1920,6 +2555,7 @@
     loops().catch(() => missed('card-animations', loops));
   });
   const rec = id => D && D.all.get(id);
+  const inkOf = scale => window.RealmOutline ? 'filter:' + window.RealmOutline.filter(scale) + ';' : '';
   const isSomeone = r => r && (r.kind === 'skin' || r.kind === 'class' || r.kind === 'enemy');
   const extra = r => {
     const forge = window.RealmCardExtras.forge();
@@ -2082,7 +2718,8 @@
     if (!block) return [];
     return [...block.querySelectorAll('.ix-link-row')].map(row => {
       const label = (row.querySelector('i') || {}).textContent || '';
-      const ids = [...row.querySelectorAll('[data-open]')].map(b => b.dataset.open);
+      const sel = row.classList.contains('is-droptable') ? '.fc2-drop-who[data-open]' : '[data-open]';
+      const ids = [...row.querySelectorAll(sel)].map(b => b.dataset.open);
       const words = [...row.querySelectorAll('.ix-data-chip, a.ix-jump')].filter(x => !x.dataset.open).map(x => x.textContent.trim()).filter(Boolean);
       return { label: label.trim(), ids: [...new Set(ids)], words };
     });
@@ -2092,7 +2729,8 @@
     root.querySelectorAll('.ix-link-row').forEach(row => {
       const l = row.querySelector('i');
       if (!l || !rx.test(l.textContent)) return;
-      row.querySelectorAll('[data-open]').forEach(b => { if (!ids.includes(b.dataset.open)) ids.push(b.dataset.open); });
+      const sel = row.classList.contains('is-droptable') ? '.fc2-drop-who[data-open]' : '[data-open]';
+      row.querySelectorAll(sel).forEach(b => { if (!ids.includes(b.dataset.open)) ids.push(b.dataset.open); });
     });
     return ids;
   }
@@ -2460,13 +3098,45 @@
     // Places first, the creatures with no known home after, chests last.
     if (!cards.length) return '';
     const MAX = 8, more = cards.length - MAX;
-    const bagName = cx.bag === undefined ? '' : BAG_SAY[cx.bag] === 'Egg' ? 'an egg basket' : ('a' + (/^[AEIOU]/.test(BAG_SAY[cx.bag]) ? 'n ' : ' ') + BAG_SAY[cx.bag].toLowerCase() + ' bag');
+    const bagName = bagLabel(cx.bag);
     return '<section class="pg-sec pg-source"><h3>Where it comes from</h3>'
       + (bagName ? '<p class="pg-bagsay">' + bagArt(cx.bag, 32) + '<span>Drops in <b>' + bagName + '</b></span></p>' : '')
       + '<div class="pg-srcs">' + cards.slice(0, MAX).map(draw).join('')
       + cards.slice(MAX).map(c => draw(c).replace(/^<(button|div) /, '<$1 hidden ')).join('')
       + (more > 0 ? '<button type="button" class="pg-src is-more pg-more">+' + more + ' more</button>' : '') + '</div>'
       + '</section>';
+  }
+  const bagLabel = i => (i === undefined || !BAG_SAY[i]) ? ''
+    : BAG_SAY[i] === 'Egg' ? 'an egg basket'
+    : ('a' + (/^[AEIOU]/.test(BAG_SAY[i]) ? 'n ' : ' ') + BAG_SAY[i].toLowerCase() + ' bag');
+  /*
+   * Prefer the structured Dropped by / Tiered drops / Blueprint table built for
+   * "Where to get it", falling back to visual source cards when an item only
+   * comes from non-drop sources (Shop, Tinkerer, Crucible, Forge).
+   */
+  function sourceSection(r, blocks, { showBag = true } = {}) {
+    const where = blocks && blocks.get('Where to get it');
+    const part = where && where.querySelector('.ix-part');
+    const buildFromWhere = () => {
+      if (!part) return null;
+      const kids = [...part.children].filter(el => el.tagName !== 'SUMMARY');
+      if (!kids.length) return null;
+      const secEl = document.createElement('section');
+      secEl.className = 'pg-sec pg-source';
+      const cx = extra(r);
+      const bagName = showBag ? bagLabel(cx.bag) : '';
+      secEl.innerHTML = '<h3>Where it comes from <span class="fc2-tag">RealmEye</span></h3>'
+        + (bagName ? '<p class="pg-bagsay">' + bagArt(cx.bag, 32) + '<span>Drops in <b>' + bagName + '</b></span></p>' : '')
+        + '<div class="pg-source-body"></div>';
+      const body = secEl.querySelector('.pg-source-body');
+      for (const k of kids) body.appendChild(k);
+      blocks.delete('Where to get it');
+      return secEl;
+    };
+    if (part && part.querySelector('.fc2-drops, .fc2-bp-section')) return buildFromWhere();
+    const fallback = gearSource(r);
+    if (fallback) return node(fallback).firstElementChild;
+    return buildFromWhere();
   }
   /* The rest of what the client says about it, each a figure of its own at a size that can be read. */
   const DUST_TINT = { red: '#ff6b6b', blue: '#6aa8ff', green: '#6ee07a', purple: '#c084ff' };
@@ -2552,7 +3222,7 @@
     const list = siteBlocks(blocks);
     const take = rx => { const b = blockTitled(list, rx); if (b) list.splice(list.indexOf(b), 1); return b; };
     const sim = take(/^Simulation/), set = take(/^Set/), ench = take(/^Enchantment/);
-    const special = gearSpecial(r, root, blocks), source = gearSource(r);
+    const special = gearSpecial(r, root, blocks), source = sourceSection(r, blocks, { showBag: true });
     return { sim, set, ench, rest: list, special, source, craft: gearCraft(r, root, ench) };
   }
   // A section's own heading is said by the tab or the question that holds it.
@@ -2560,7 +3230,8 @@
   const node = html => { const b = document.createElement('div'); b.className = 'pq-body'; b.innerHTML = html; return b; };
 
   function lowerColumns(host, p) {
-    const parts = [p.sim, p.source && node(p.source).firstElementChild, p.special && node(p.special).firstElementChild, p.craft && node(p.craft).firstElementChild, p.set];
+    const toEl = x => (x && x.nodeType) ? x : (x ? node(x).firstElementChild : null);
+    const parts = [p.sim, toEl(p.source), toEl(p.special), toEl(p.craft), p.set];
     host.appendChild(columnsOf(parts));
     if (p.rest.length) {
       const more = document.createElement('details'); more.className = 'pg-sec pk-more';
@@ -2969,7 +3640,7 @@
       const t = tierOf(r);
       const parts = [];
       const special = gearSpecial(r, root, blocks); if (special) parts.push(node(special).firstElementChild);
-      const src = gearSource(r); if (src) parts.push(node(src).firstElementChild);
+      const src = sourceSection(r, blocks, { showBag: false }); if (src) parts.push(src);
       const craft = gearCraft(r, root, null);
       if (craft && /pc-recipe|pc-slot/.test(craft)) { const el = node(craft).firstElementChild; const figs = el.querySelector('.pc-figs'); if (figs) figs.remove(); parts.push(el); }
       for (const b of blocks.values()) if (/^Facts/.test(titleOf(b))) parts.push(b);

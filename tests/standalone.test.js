@@ -373,5 +373,24 @@ for (const absent of ['skin-viewer-data.js', 'var SkinViewerData =', 'skin-viewe
 assert(offline.html.includes('home-elsewhere'),
   'The downloadable copy must say where the Skin Viewer went');
 
+// Ensure the Dropped by table and .pc card integration are included in both builds.
+{
+  assert(served.html.includes('fc2-drop-table') && served.html.includes('data-drop-toggle'), 'served page must include Dropped By table styles and toggle');
+  assert(served.html.includes('fc2-loc-biome'), 'served page must include biome stack above rank/role tag');
+  assert(served.html.includes('alt="Difficulty"') && served.html.includes('fc2-grave-ico'), 'served page must include gravestone difficulty icon with Difficulty alt text');
+  assert(served.html.includes('fc2-bp-section') && served.html.includes('fc2-bp-word'), 'served page must include dark-blue Blueprint section and word highlight');
+  assert(served.html.includes('fc2-tier-ico'), 'served page must include ladder icon class for tiered drops');
+  assert(served.html.includes('Tiered drop - may drop other item types of the same tier'), 'served page must include tiered drop alt text');
+  assert(read('docs/index-page.js').includes('isRealWikiDropper') && offline.html.includes('isRealWikiDropper'), 'built Index must filter bogus wiki drop backlinks');
+  assert(!served.html.includes('inkOf(r, z)'), 'art() must pass numeric zoom to inkOf, never the record object');
+  assert(served.html.includes('Beacon Guardian') && served.html.includes('Realm · Beacon Guardians'), 'served page must classify Beacon Guardians separately');
+  assert(served.html.includes('tier grouped drops|drop location'), 'served page must exclude raw Tier Grouped Drops and Drop Location from Other data');
+  assert(served.html.includes('hasOwnPlace'), 'served page must preserve distinct folded bosses with their own dungeon placements');
+  assert(served.html.includes('tierGroupedHtml'), 'served page must synthesize Dropped by rows from tier_grouped_drops fallback');
+  assert(read('docs/index-page.js').includes('canHaveTierDrops') && offline.html.includes('canHaveTierDrops'), 'built Index must include tierDropLocations for (SB) and LOOTABLE tiered gear');
+  assert.equal((read('web/fiches-c.js').match(/const inkOf = /g) || []).length, 2, 'both fiches-c.js closures must declare inkOf');
+  assert(served.html.includes('sourceSection'), 'served page must integrate Dropped by table into .pc cards via sourceSection');
+}
+
 console.log('Built scripts compile; download embeds index, theory, wiki and sheets; served startup stays below baseline.');
 console.log('The Skin Viewer is offered by the served page only, and the kept copy says where it went.');
