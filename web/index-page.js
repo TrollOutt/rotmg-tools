@@ -1963,12 +1963,16 @@ const RealmIndex = (function () {
     for (const child of Object.values(value)) realmTables(child, out);
   }
 
+  const pickCanonical = cands => cands.find(x => !x.folded && !x.twin)
+    || cands.find(x => !x.folded)
+    || cands.find(x => !x.twin)
+    || cands[0] || null;
+
   function realmRelationTarget(relation) {
     if (relation && relation.to && all.has(relation.to)) return all.get(relation.to);
     if (!relation || !relation.toRealmEye || !realmeyeArchive) return null;
     const ids = realmeyeArchive.page.get(relation.toRealmEye) || [];
-    for (const id of ids) if (all.has(id)) return all.get(id);
-    return null;
+    return pickCanonical(ids.map(id => all.get(id)).filter(Boolean));
   }
 
   function realmRelationGroups(one) {
@@ -2013,7 +2017,7 @@ const RealmIndex = (function () {
         const mine = wiki.page.get(one.id);
         for (const at of (mine === undefined ? [] : (wiki.drop.get(mine) || []))) {
           const candidates = (wiki.about.get(at) || []).map(id => all.get(id)).filter(Boolean);
-          const target = candidates.find(x => !x.twin) || candidates[0];
+          const target = pickCanonical(candidates);
           const page = wiki.pages[at] || ['', ''];
           add('biome_drop_interest', target ? { to: target.id } : { toRealmEye: page[0] });
         }
@@ -2426,14 +2430,13 @@ const RealmIndex = (function () {
   function wikiRows(one, sink) {
     if (!wiki) return;
     const mine = wiki.page.get(one.id);
-    if (mine === undefined) return;
     const pageItem = at => {
       const [slug, title] = wiki.pages[at] || ['', '?'];
       const here = (wiki.about.get(at) || []).map(id => all.get(id)).filter(Boolean);
       const archiveHere = realmeyeArchive
         ? (realmeyeArchive.page.get(slug) || []).map(id => all.get(id)).filter(Boolean) : [];
       const candidates = [...here, ...archiveHere];
-      const pick = candidates.find(x => !x.twin) || candidates[0];
+      const pick = pickCanonical(candidates);
       return pick
         ? { relation: { to: pick.id }, target: pick, scopes: new Set(), wikiSlug: slug, wikiTitle: title }
         : { relation: { toWiki: slug, said: title }, target: null, scopes: new Set(), wikiSlug: slug, wikiTitle: title };
@@ -2450,7 +2453,7 @@ const RealmIndex = (function () {
       !/^(list-|loot-containers$|dungeon-modifiers$|test-dropper$|pet-eggs$)|-(guide|original|old)$/i.test(slug)
       && !/\((original|old)\)$|^original\s+|\bguide$|^list:/i.test(title);
     const archRels = (one.realmeyeArchive && one.realmeyeArchive.relations) || [];
-    const rawDropBy = wiki.dropBy.get(mine) || [];
+    const rawDropBy = mine === undefined ? [] : (wiki.dropBy.get(mine) || []);
     const hasEnemyDrop = archRels.some(r => r.type === 'dropped_by' && String(r.to || '').startsWith('enemy:'))
       || rawDropBy.some(at => {
         const it = pageItem(at);
@@ -2466,15 +2469,19 @@ const RealmIndex = (function () {
       return false;
     };
 
-    say('index.relation.droppedBy', rawDropBy, one.kind === 'item' ? isRealWikiDropper : null, 0);
-    say('index.relation.listedAsDropping', wiki.drop.get(mine));
-    if (one.kind === 'item' && one.hand && one.tier !== undefined) {
+    const canHaveTierDrops = one.kind === 'item' && one.hand && one.tier !== undefined && !one.hidden
+      && (mine !== undefined || (one.labels || []).includes('LOOTABLE') || /\(SB\)$/.test(one.name || ''));
+    if (canHaveTierDrops) {
       const alternate = one.hand === 'weapon' && (one.labels || []).includes('SUBTYPE');
       const tierPages = wiki.tierDropBy.get(one.hand + ':' + one.tier + ':' + alternate)
         || (alternate ? wiki.tierDropBy.get(one.hand + ':' + one.tier + ':false') : null);
       say('index.relation.tierDropLocations',
         [...new Set(tierPages || [])], isRealWikiDropper, 0);
     }
+    if (mine === undefined) return;
+    say('index.relation.droppedBy', rawDropBy,
+      (one.kind === 'item' || one.kind === 'set') ? isRealWikiDropper : (it => isCleanDropPage(it.wikiSlug, it.wikiTitle)), 0);
+    say('index.relation.listedAsDropping', wiki.drop.get(mine));
     // The archive's rosters say the same thing for most creatures; a place
     // both name is shown once, by the archive row.
     const listed = (realmeyeArchive && realmeyeArchive.livesIn && realmeyeArchive.livesIn.get(one.id)) || new Set();

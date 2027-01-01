@@ -700,6 +700,7 @@
     }
 
     const canonicalPortal = p => {
+      if (p && p.folded) p = lookupMap.get(p.folded) || baseMap.get(p.folded) || p;
       if (!p || diffFn(p)) return p;
       const raw = String(p.name || '');
       const cands = [
@@ -737,24 +738,34 @@
       return null;
     };
 
-    const placements = new Map();
-    const spawnParents = new Map();
+    const exactPlacements = new Map();
+    const basePlacements = new Map();
+    const exactParents = new Map();
+    const baseParents = new Map();
+    const pushList = (map, key, val) => {
+      let list = map.get(key);
+      if (!list) map.set(key, list = []);
+      list.push(val);
+    };
     const addPlace = (eid, entry) => {
       if (!eid) return;
-      for (const key of new Set([eid, eid.split('#')[0]])) {
-        let list = placements.get(key);
-        if (!list) placements.set(key, list = []);
-        list.push(entry);
-      }
+      pushList(exactPlacements, eid, entry);
+      pushList(basePlacements, eid.split('#')[0], entry);
     };
     const addParent = (childId, parentId) => {
       if (!childId || !parentId || childId === parentId) return;
-      for (const key of new Set([childId, childId.split('#')[0]])) {
-        let list = spawnParents.get(key);
-        if (!list) spawnParents.set(key, list = []);
+      const pushUniq = (map, key) => {
+        let list = map.get(key);
+        if (!list) map.set(key, list = []);
         if (!list.includes(parentId)) list.push(parentId);
-      }
+      };
+      pushUniq(exactParents, childId);
+      pushUniq(baseParents, childId.split('#')[0]);
     };
+    const hasOwnPlace = eid => Boolean(eid && (exactPlacements.get(eid) || []).some(h => {
+      const p = h.placeId && (lookupMap.get(h.placeId) || baseMap.get(h.placeId));
+      return p && (p.kind === 'portal' || p.kind === 'place');
+    }));
 
     for (const [recId, data] of Object.entries(comRecs)) {
       const base = recId.replace(/ Enemies$/, '');
@@ -837,10 +848,10 @@
         return { group: 'other', groupTitle: DROP_GROUP_TITLE.other, order: 80, subOrder: 0, locText: 'Quest Chest', locSort: 'Quest Chest' };
       }
 
-      let pl = placements.get(r.id) || placements.get(r.id.split('#')[0]) || [];
+      let pl = exactPlacements.get(r.id) || basePlacements.get(r.id.split('#')[0]) || [];
       if (!pl.length) {
-        const parents = spawnParents.get(r.id) || spawnParents.get(r.id.split('#')[0]) || [];
-        pl = parents.flatMap(pid => placements.get(pid) || placements.get(pid.split('#')[0]) || []);
+        const parents = exactParents.get(r.id) || baseParents.get(r.id.split('#')[0]) || [];
+        pl = parents.flatMap(pid => exactPlacements.get(pid) || basePlacements.get(pid.split('#')[0]) || []);
       }
 
       const bHits = [], dHits = [], eHits = [];
@@ -965,7 +976,7 @@
       return { group: 'other', groupTitle: DROP_GROUP_TITLE.other, order: 85, subOrder: 0, locText: 'Realm Event', locSort: 'Realm Event' };
     };
 
-    dropLocCache = { size, comCount, allMap, classify };
+    dropLocCache = { size, comCount, allMap, classify, hasOwnPlace, normKey };
     return dropLocCache;
   }
 
@@ -996,7 +1007,7 @@
       const id = el.dataset.open || '';
       const href = el.tagName === 'A' ? (el.getAttribute('href') || '') : '';
       let target = id ? (rec(id) || allMap.get(id) || null) : null;
-      if (target && target.folded) {
+      if (target && target.folded && !locator.hasOwnPlace(target.id)) {
         const canon = rec(target.folded) || allMap.get(target.folded);
         if (canon) target = canon;
       }
@@ -1100,27 +1111,80 @@
   }
   window.RealmCardExtras.droppedByTable = buildDroppedByTable;
 
+  function tierGroupedHtml(r) {
+    const raw = (((communityRecords() || {})[r.id] || {}).facts || {}).tier_grouped_drops || '';
+    if (!raw) return '';
+    const locator = getDropLocator();
+    if (!locator.enemyByNorm) {
+      const map = new Map();
+      const score = e => (locator.hasOwnPlace(e.id) ? 2 : 0) + (!e.folded ? 1 : 0);
+      for (const e of locator.allMap.values()) {
+        if (!e || e.kind !== 'enemy') continue;
+        for (const nm of [e.name, e.said]) {
+          const k = locator.normKey(nm);
+          if (!k) continue;
+          const prev = map.get(k);
+          if (!prev || score(e) > score(prev)) map.set(k, e);
+        }
+      }
+      for (const [alias, id] of [['oryx the mad god 2', 'enemy:Oryx the Mad God'], ['oryx the mad god 3', 'enemy:Oryx the Mad God#Oryx the Mad God 3']]) {
+        const hit = rec(id) || locator.allMap.get(id);
+        if (hit) map.set(alias, hit);
+      }
+      locator.enemyByNorm = map;
+    }
+    const words = String(raw).replace(/\([^)]*\)/g, ' ').trim().split(/\s+/).filter(Boolean);
+    const out = [];
+    for (let i = 0; i < words.length;) {
+      let matched = null, step = 1;
+      for (let k = Math.min(8, words.length - i); k >= 1; k--) {
+        const hit = locator.enemyByNorm.get(locator.normKey(words.slice(i, i + k).join(' ')));
+        if (hit) { matched = hit; step = k; break; }
+      }
+      if (matched) out.push('<button type="button" class="ix-jump" data-open="' + esc(matched.id) + '">' + esc(matched.said || matched.name) + '</button>');
+      i += step;
+    }
+    return out.join('');
+  }
+
   function dossier2(r, card, com, max = 12) {
     card = { ...card, rows: { details: card.rows.details.map(x => ({ ...x, html: (isDroppedByLabel(x.label) || isTierDropLabel(x.label)) ? x.html : trimChips(x.html, max) })),
       links: card.rows.links.map(x => ({ ...x, html: /same name/i.test(x.label) ? x.html : trimChips(x.html, max) })), facts: [] } };
     const used = new Set();
-    const take = (rows, rx) => rows.filter(x => rx.test(x.label) && !used.has(x) && used.add(x));
+    const take = (rows, rx) => {
+      const fn = typeof rx === 'function' ? rx : x => rx.test(x.label);
+      return rows.filter(x => fn(x) && !used.has(x) && used.add(x));
+    };
     const blocks = [];
 
     /* Où l'obtenir : les lignes que la fiche actuelle montre déjà, telles quelles. */
-    const got = take(card.rows.details, /dropped by|obtained through|drop locations|blueprint|found in|sold|shop/i);
+    const i18nLow = key => window.RealmI18n ? String(RealmI18n.t(key) || '').trim().toLowerCase() : '';
+    const i18nObt = i18nLow('index.relation.obtainedThrough');
+    const i18nFound = i18nLow('index.relation.foundIn');
+    const i18nGot = new Set([i18nObt, i18nFound].filter(Boolean));
+    const got = take(card.rows.details, x => isDroppedByLabel(x.label) || isTierDropLabel(x.label)
+      || i18nGot.has(String(x.label || '').trim().toLowerCase())
+      || /dropped by|obtained through|drop locations|blueprint|found in|sold|shop/i.test(x.label));
     const whereTitle = r.kind === 'enemy' ? 'Where to find it' : r.kind === 'portal' ? 'Access' : 'Where to get it';
     const isBpRow = x => /blueprint/i.test(x.label);
-    const directRank = x => isDroppedByLabel(x.label) ? 0 : /obtained through/i.test(x.label) ? 1 : /drop locations/i.test(x.label) ? 2 : /found in/i.test(x.label) ? 3 : 4;
+    const directRank = x => {
+      const low = String(x.label || '').trim().toLowerCase();
+      if (isDroppedByLabel(x.label)) return 0;
+      if ((i18nObt && low === i18nObt) || /obtained through/i.test(x.label)) return 1;
+      if (/drop locations/i.test(x.label)) return 2;
+      if ((i18nFound && low === i18nFound) || /found in/i.test(x.label)) return 3;
+      return 4;
+    };
     const directGot = got.filter(x => !isBpRow(x));
     const dropRow = directGot.find(x => isDroppedByLabel(x.label));
     const tierRow = directGot.find(x => isTierDropLabel(x.label));
     const otherDirect = directGot.filter(x => x !== dropRow && x !== tierRow).sort((a, b) => directRank(a) - directRank(b));
     const bpGot = got.filter(isBpRow).sort((a, b) => (isDroppedByLabel(a.label) ? 0 : 1) - (isDroppedByLabel(b.label) ? 0 : 1));
     const directEntries = [];
-    if (dropRow || tierRow) {
+    const synthTierHtml = (!dropRow && !tierRow && r.kind === 'item') ? tierGroupedHtml(r) : '';
+    if (dropRow || tierRow || synthTierHtml) {
       const dropLabel = dropRow ? dropRow.label : (window.RealmI18n ? (RealmI18n.t('index.relation.droppedBy') || 'Dropped by') : 'Dropped by');
-      const table = buildDroppedByTable(dropLabel, dropRow ? dropRow.html : '', 8, { tierHtml: tierRow ? tierRow.html : '' });
+      const table = buildDroppedByTable(dropLabel, dropRow ? dropRow.html : '', 8, { tierHtml: tierRow ? tierRow.html : synthTierHtml });
       if (table) directEntries.push([dropLabel, table, true]);
       else if (dropRow) directEntries.push([dropRow.label, dropRow.html]);
     }
@@ -1184,7 +1248,7 @@
       || (isGear(r) && r.set && /made of/i.test(x.label))
       || (r.kind === 'skin' && /worn by/i.test(x.label));
     const rest = card.rows.details.filter(x => !used.has(x)).concat(card.rows.links.filter(x => !used.has(x) && x !== holds && !shownLeft(x)));
-    const dl = card.dlDetails.filter(([k]) => !/drops from|obtained through|feed power|dust|loot bag|on equip|power level|tier$|xp bonus|soulbound|forging|dismantl|effect|damage|range|shots|mp cost|reactive|^set$|lifetime|projectile|amplitude|frequency|potion|technical|rate of fire/i.test(k));
+    const dl = card.dlDetails.filter(([k]) => !/drops from|tier grouped drops|drop location|obtained through|feed power|dust|loot bag|on equip|power level|tier$|xp bonus|soulbound|forging|dismantl|effect|damage|range|shots|mp cost|reactive|^set$|lifetime|projectile|amplitude|frequency|potion|technical|rate of fire/i.test(k));
     blocks.push(blockOf([
       part('Links', linkRows(rest.map(x => [x.label, x.html]))),
       part('Other data', factsDl(dl.map(([k, v]) => [k, esc(v)])) + (card.tables || ''), { tag: 'RealmEye', closed: true }),

@@ -384,6 +384,10 @@ assert(offline.html.includes('home-elsewhere'),
   assert(read('docs/index-page.js').includes('isRealWikiDropper') && offline.html.includes('isRealWikiDropper'), 'built Index must filter bogus wiki drop backlinks');
   assert(!served.html.includes('inkOf(r, z)'), 'art() must pass numeric zoom to inkOf, never the record object');
   assert(served.html.includes('Beacon Guardian') && served.html.includes('Realm · Beacon Guardians'), 'served page must classify Beacon Guardians separately');
+  assert(served.html.includes('tier grouped drops|drop location'), 'served page must exclude raw Tier Grouped Drops and Drop Location from Other data');
+  assert(served.html.includes('hasOwnPlace'), 'served page must preserve distinct folded bosses with their own dungeon placements');
+  assert(served.html.includes('tierGroupedHtml'), 'served page must synthesize Dropped by rows from tier_grouped_drops fallback');
+  assert(read('docs/index-page.js').includes('canHaveTierDrops') && offline.html.includes('canHaveTierDrops'), 'built Index must include tierDropLocations for (SB) and LOOTABLE tiered gear');
 }
 
 console.log('Built scripts compile; download embeds index, theory, wiki and sheets; served startup stays below baseline.');
