@@ -388,6 +388,8 @@ assert(offline.html.includes('home-elsewhere'),
   assert(served.html.includes('hasOwnPlace'), 'served page must preserve distinct folded bosses with their own dungeon placements');
   assert(served.html.includes('tierGroupedHtml'), 'served page must synthesize Dropped by rows from tier_grouped_drops fallback');
   assert(read('docs/index-page.js').includes('canHaveTierDrops') && offline.html.includes('canHaveTierDrops'), 'built Index must include tierDropLocations for (SB) and LOOTABLE tiered gear');
+  assert.equal((read('web/fiches-c.js').match(/const inkOf = /g) || []).length, 2, 'both fiches-c.js closures must declare inkOf');
+  assert(served.html.includes('sourceSection'), 'served page must integrate Dropped by table into .pc cards via sourceSection');
 }
 
 console.log('Built scripts compile; download embeds index, theory, wiki and sheets; served startup stays below baseline.');

@@ -941,6 +941,10 @@
         ...Object.values(ed.facts || {}).filter(v => typeof v === 'string'),
         (ed.presentation && typeof ed.presentation.summary === 'string') ? ed.presentation.summary : ''
       ].join(' ');
+      const factRole = () => isBeacon ? 'beacon'
+        : (r.role === 'hero' || L.includes('HERO')) ? 'hero'
+        : (r.role === 'encounter' || /Minimap Icon:/i.test(factText) || L.some(l => /ENCOUNTER$|QUEST/.test(l))) ? 'encounter'
+        : 'regular';
       const locMatch = /Location:\s*([^.\n]+)/i.exec(factText);
       if (locMatch) {
         const words = locMatch[1].trim().split(/\s+/);
@@ -950,8 +954,10 @@
           if (bm) {
             const cap = bm[1][0].toUpperCase() + bm[1].slice(1).toLowerCase();
             const bText = 'All ' + cap + ' Biomes';
-            return { group: 'regular', groupTitle: DROP_GROUP_TITLE.regular, order: 10 + DROP_RANK_ORD[cap], subOrder: 0,
-              locText: cap + ' Regular', tone: cap.toLowerCase(), biomeText: bText, locSort: bText };
+            const role = factRole();
+            const base = role === 'regular' ? 10 : role === 'beacon' ? 15 : role === 'hero' ? 20 : 30;
+            return { group: role, groupTitle: DROP_GROUP_TITLE[role], order: base + DROP_RANK_ORD[cap], subOrder: 0,
+              locText: cap + ' ' + DROP_ROLE_SAY[role], tone: cap.toLowerCase(), biomeText: bText, locSort: bText };
           }
           if (/^Mountains$/i.test(cand)) {
             return { group: 'regular', groupTitle: DROP_GROUP_TITLE.regular, order: 10 + DROP_RANK_ORD.Adept, subOrder: 0,
@@ -964,8 +970,10 @@
           const hitPlace = placeByKey.get(normKey(cand));
           if (hitPlace) {
             const rk = biomeRank(hitPlace) || 'Seasonal';
-            return { group: 'regular', groupTitle: DROP_GROUP_TITLE.regular, order: 10 + (DROP_RANK_ORD[rk] ?? 3), subOrder: 0,
-              locText: rk + ' Regular', tone: rk.toLowerCase(),
+            const role = factRole();
+            const base = role === 'regular' ? 10 : role === 'beacon' ? 15 : role === 'hero' ? 20 : 30;
+            return { group: role, groupTitle: DROP_GROUP_TITLE[role], order: base + (DROP_RANK_ORD[rk] ?? 3), subOrder: 0,
+              locText: rk + ' ' + DROP_ROLE_SAY[role], tone: rk.toLowerCase(),
               biomePlaces: [{ id: hitPlace.id, name: hitPlace.name }], biomeText: hitPlace.name, locSort: hitPlace.name };
           }
           const hitPortal = portalByKey.get(normKey(cand));
@@ -1020,7 +1028,7 @@
       const icon = staticArt
         || (origArt ? origArt.outerHTML : '')
         || (target && walk(target, 20))
-        || '<span class="fc2-mono" style="width:20px;height:20px">' + esc(initialsOf(name)) + '</span>';
+        || '<span class="fc2-mono" aria-hidden="true" style="width:20px;height:20px">' + esc(initialsOf(name)) + '</span>';
       const hasSprite = Boolean(staticArt || origArt || (target && walk(target, 20)));
       const loc = locator.classify(target, name);
       const entry = { id: openId, href, name, icon, hasSprite, loc, isTiered };
@@ -2547,6 +2555,7 @@
     loops().catch(() => missed('card-animations', loops));
   });
   const rec = id => D && D.all.get(id);
+  const inkOf = scale => window.RealmOutline ? 'filter:' + window.RealmOutline.filter(scale) + ';' : '';
   const isSomeone = r => r && (r.kind === 'skin' || r.kind === 'class' || r.kind === 'enemy');
   const extra = r => {
     const forge = window.RealmCardExtras.forge();
@@ -2709,7 +2718,8 @@
     if (!block) return [];
     return [...block.querySelectorAll('.ix-link-row')].map(row => {
       const label = (row.querySelector('i') || {}).textContent || '';
-      const ids = [...row.querySelectorAll('[data-open]')].map(b => b.dataset.open);
+      const sel = row.classList.contains('is-droptable') ? '.fc2-drop-who[data-open]' : '[data-open]';
+      const ids = [...row.querySelectorAll(sel)].map(b => b.dataset.open);
       const words = [...row.querySelectorAll('.ix-data-chip, a.ix-jump')].filter(x => !x.dataset.open).map(x => x.textContent.trim()).filter(Boolean);
       return { label: label.trim(), ids: [...new Set(ids)], words };
     });
@@ -2719,7 +2729,8 @@
     root.querySelectorAll('.ix-link-row').forEach(row => {
       const l = row.querySelector('i');
       if (!l || !rx.test(l.textContent)) return;
-      row.querySelectorAll('[data-open]').forEach(b => { if (!ids.includes(b.dataset.open)) ids.push(b.dataset.open); });
+      const sel = row.classList.contains('is-droptable') ? '.fc2-drop-who[data-open]' : '[data-open]';
+      row.querySelectorAll(sel).forEach(b => { if (!ids.includes(b.dataset.open)) ids.push(b.dataset.open); });
     });
     return ids;
   }
@@ -3087,13 +3098,45 @@
     // Places first, the creatures with no known home after, chests last.
     if (!cards.length) return '';
     const MAX = 8, more = cards.length - MAX;
-    const bagName = cx.bag === undefined ? '' : BAG_SAY[cx.bag] === 'Egg' ? 'an egg basket' : ('a' + (/^[AEIOU]/.test(BAG_SAY[cx.bag]) ? 'n ' : ' ') + BAG_SAY[cx.bag].toLowerCase() + ' bag');
+    const bagName = bagLabel(cx.bag);
     return '<section class="pg-sec pg-source"><h3>Where it comes from</h3>'
       + (bagName ? '<p class="pg-bagsay">' + bagArt(cx.bag, 32) + '<span>Drops in <b>' + bagName + '</b></span></p>' : '')
       + '<div class="pg-srcs">' + cards.slice(0, MAX).map(draw).join('')
       + cards.slice(MAX).map(c => draw(c).replace(/^<(button|div) /, '<$1 hidden ')).join('')
       + (more > 0 ? '<button type="button" class="pg-src is-more pg-more">+' + more + ' more</button>' : '') + '</div>'
       + '</section>';
+  }
+  const bagLabel = i => (i === undefined || !BAG_SAY[i]) ? ''
+    : BAG_SAY[i] === 'Egg' ? 'an egg basket'
+    : ('a' + (/^[AEIOU]/.test(BAG_SAY[i]) ? 'n ' : ' ') + BAG_SAY[i].toLowerCase() + ' bag');
+  /*
+   * Prefer the structured Dropped by / Tiered drops / Blueprint table built for
+   * "Where to get it", falling back to visual source cards when an item only
+   * comes from non-drop sources (Shop, Tinkerer, Crucible, Forge).
+   */
+  function sourceSection(r, blocks, { showBag = true } = {}) {
+    const where = blocks && blocks.get('Where to get it');
+    const part = where && where.querySelector('.ix-part');
+    const buildFromWhere = () => {
+      if (!part) return null;
+      const kids = [...part.children].filter(el => el.tagName !== 'SUMMARY');
+      if (!kids.length) return null;
+      const secEl = document.createElement('section');
+      secEl.className = 'pg-sec pg-source';
+      const cx = extra(r);
+      const bagName = showBag ? bagLabel(cx.bag) : '';
+      secEl.innerHTML = '<h3>Where it comes from <span class="fc2-tag">RealmEye</span></h3>'
+        + (bagName ? '<p class="pg-bagsay">' + bagArt(cx.bag, 32) + '<span>Drops in <b>' + bagName + '</b></span></p>' : '')
+        + '<div class="pg-source-body"></div>';
+      const body = secEl.querySelector('.pg-source-body');
+      for (const k of kids) body.appendChild(k);
+      blocks.delete('Where to get it');
+      return secEl;
+    };
+    if (part && part.querySelector('.fc2-drops, .fc2-bp-section')) return buildFromWhere();
+    const fallback = gearSource(r);
+    if (fallback) return node(fallback).firstElementChild;
+    return buildFromWhere();
   }
   /* The rest of what the client says about it, each a figure of its own at a size that can be read. */
   const DUST_TINT = { red: '#ff6b6b', blue: '#6aa8ff', green: '#6ee07a', purple: '#c084ff' };
@@ -3179,7 +3222,7 @@
     const list = siteBlocks(blocks);
     const take = rx => { const b = blockTitled(list, rx); if (b) list.splice(list.indexOf(b), 1); return b; };
     const sim = take(/^Simulation/), set = take(/^Set/), ench = take(/^Enchantment/);
-    const special = gearSpecial(r, root, blocks), source = gearSource(r);
+    const special = gearSpecial(r, root, blocks), source = sourceSection(r, blocks, { showBag: true });
     return { sim, set, ench, rest: list, special, source, craft: gearCraft(r, root, ench) };
   }
   // A section's own heading is said by the tab or the question that holds it.
@@ -3187,7 +3230,8 @@
   const node = html => { const b = document.createElement('div'); b.className = 'pq-body'; b.innerHTML = html; return b; };
 
   function lowerColumns(host, p) {
-    const parts = [p.sim, p.source && node(p.source).firstElementChild, p.special && node(p.special).firstElementChild, p.craft && node(p.craft).firstElementChild, p.set];
+    const toEl = x => (x && x.nodeType) ? x : (x ? node(x).firstElementChild : null);
+    const parts = [p.sim, toEl(p.source), toEl(p.special), toEl(p.craft), p.set];
     host.appendChild(columnsOf(parts));
     if (p.rest.length) {
       const more = document.createElement('details'); more.className = 'pg-sec pk-more';
@@ -3596,7 +3640,7 @@
       const t = tierOf(r);
       const parts = [];
       const special = gearSpecial(r, root, blocks); if (special) parts.push(node(special).firstElementChild);
-      const src = gearSource(r); if (src) parts.push(node(src).firstElementChild);
+      const src = sourceSection(r, blocks, { showBag: false }); if (src) parts.push(src);
       const craft = gearCraft(r, root, null);
       if (craft && /pc-recipe|pc-slot/.test(craft)) { const el = node(craft).firstElementChild; const figs = el.querySelector('.pc-figs'); if (figs) figs.remove(); parts.push(el); }
       for (const b of blocks.values()) if (/^Facts/.test(titleOf(b))) parts.push(b);

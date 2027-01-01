@@ -2442,10 +2442,10 @@ const RealmIndex = (function () {
         : { relation: { toWiki: slug, said: title }, target: null, scopes: new Set(), wikiSlug: slug, wikiTitle: title };
     };
     const say = (label, list, only, limit = 24) => {
-      const pages = (list || []).filter(at => !only || only(pageItem(at)));
+      const pages = (list || []).map(pageItem).filter(it => !only || only(it));
       if (!pages.length) return;
       const shown = limit > 0 ? pages.slice(0, limit) : pages;
-      const how = sink.say(label, shown.map(pageItem));
+      const how = sink.say(label, shown);
       if (limit > 0 && pages.length > limit) sink.tail(how, pages.length - limit);
     };
 

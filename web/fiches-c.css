@@ -671,15 +671,20 @@
 .pg-hero.is-bare { grid-template-columns: minmax(0, 1fr); }
 
 /* ---------- Dropped by table ---------- */
-.fc2 .ix-link-row.is-droptable { display: block; }
-.fc2-drops { display: grid; gap: 6px; min-width: 0; }
+.pg-source-body { display: grid; gap: 10px; min-width: 0; }
+.pg-source .ix-link-row:not(.is-droptable) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.pg-source .ix-link-row:not(.is-droptable) > i { text-align: left; }
+.pg-source .ix-link-row.is-droptable, .fc2 .ix-link-row.is-droptable { display: block; }
+.pg-source .ix-link-row:not(.is-droptable) .ix-jump,
+.pg-source .ix-link-row:not(.is-droptable) .ix-data-chip { font-size: calc(var(--fs, var(--ix-fs, 14px)) * .84); }
+.fc2-drops { display: grid; gap: 6px; min-width: 0; container: fcdrops / inline-size; }
 .fc2-drops-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .fc2-drops-title { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
-.fc2-drops-title i { font-style: normal; font-size: calc(var(--ix-fs) * .8); color: var(--dim); text-transform: uppercase; letter-spacing: .4px; }
-.fc2-drops-title small { font-size: calc(var(--ix-fs) * .76); color: var(--muted); padding: 1px 6px; border-radius: 999px;
+.fc2-drops-title i { font-style: normal; font-size: calc(var(--fs, var(--ix-fs, 14px)) * .8); color: var(--dim); text-transform: uppercase; letter-spacing: .4px; }
+.fc2-drops-title small { font-size: calc(var(--fs, var(--ix-fs, 14px)) * .76); color: var(--muted); padding: 1px 6px; border-radius: 999px;
   background: rgb(var(--hi-rgb) / .06); font-variant-numeric: tabular-nums; }
 .fc2-drops-wrap { border: 1px solid var(--line-soft); border-radius: 8px; overflow: hidden; background: rgb(var(--hi-rgb) / .02); }
-.fc2-drop-table { width: 100%; border-collapse: collapse; font-size: calc(var(--ix-fs) * .88); }
+.fc2-drop-table { width: 100%; border-collapse: collapse; font-size: calc(var(--fs, var(--ix-fs, 14px)) * .88); }
 .fc2-drop-table thead th { font-size: .74em; text-transform: uppercase; letter-spacing: .06em; color: var(--dim);
   font-weight: 600; padding: 5px 10px; border-bottom: 1px solid var(--line-soft); background: rgb(var(--hi-rgb) / .03); text-align: left; }
 .fc2-drop-table thead th:last-child { text-align: right; }
@@ -702,14 +707,14 @@
 .fc2-loc-name { color: var(--muted); }
 .fc2-drop-loc:hover .fc2-loc-name { color: var(--accent); }
 .fc2-loc-diff { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; font-size: .84em; font-weight: 600;
-  padding: 2px 7px 2px 5px; border-radius: 999px; background: rgb(var(--hi-rgb) / .07); color: var(--text); line-height: 1.1; }
+  padding: 2px 7px 2px 5px; border-radius: 999px; background: rgb(var(--hi-rgb) / .07); color: var(--text); line-height: 1.1; white-space: nowrap; }
 .fc2-grave-ico { width: 12px; height: 14px; flex: none; display: block; image-rendering: pixelated; }
 .fc2-loc-stack { display: inline-grid; justify-items: end; gap: 1px; text-align: right; line-height: 1.2; }
 .fc2-loc-biome { font-size: .82em; color: var(--muted); display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 3px; }
 .fc2-drop-table .fc2-loc-biome-link { padding: 0; color: var(--muted); font-size: 1em; }
 .fc2-drop-table .fc2-loc-biome-link:hover { color: var(--accent); text-decoration: underline; }
 .fc2-loc-sep, .fc2-loc-more { color: var(--dim); }
-.fc2-loc-tag { display: inline-block; font-size: .86em; font-weight: 500; color: var(--muted); }
+.fc2-loc-tag { display: inline-block; font-size: .86em; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .fc2-loc-tag.is-rookie { color: #6ee07a; }
 .fc2-loc-tag.is-adept { color: #6aa8ff; }
 .fc2-loc-tag.is-veteran { color: #c084ff; }
@@ -727,7 +732,7 @@
 .fc2-bp-head { display: flex; align-items: center; gap: 8px; }
 .fc2-bp-pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px;
   background: rgb(56 139 253 / .22); border: 1px solid rgb(104 176 255 / .45); color: #8cc8ff;
-  font-size: calc(var(--ix-fs) * .76); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  font-size: calc(var(--fs, var(--ix-fs, 14px)) * .76); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .fc2-bp-word { color: #7cc0ff; font-weight: 700; }
 .fc2-bp-section .fc2-drops-wrap { border-color: rgb(96 168 255 / .26); background: rgb(9 24 52 / .36); }
 :root[data-theme="light"] .fc2-bp-section {
@@ -738,13 +743,15 @@
 :root[data-theme="light"] .fc2-bp-word { color: #1d4ed8; }
 :root[data-theme="light"] .fc2-bp-section .fc2-drops-wrap {
   border-color: rgb(37 99 235 / .24); background: rgb(255 255 255 / .6); }
-.fc2-drop-toggle { cursor: pointer; font: inherit; font-size: calc(var(--ix-fs) * .82); color: var(--accent);
+.fc2-drop-toggle { cursor: pointer; font: inherit; font-size: calc(var(--fs, var(--ix-fs, 14px)) * .82); color: var(--accent);
   background: rgb(var(--hi-rgb) / .03); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
 .fc2-drop-toggle:hover { background: rgb(var(--hi-rgb) / .07); border-color: var(--accent); }
-.fc2-drop-toggle.is-head { padding: 2px 8px; border-radius: 999px; font-size: calc(var(--ix-fs) * .76); }
+.fc2-drop-toggle.is-head { padding: 2px 8px; border-radius: 999px; font-size: calc(var(--fs, var(--ix-fs, 14px)) * .76); }
 .fc2-drop-toggle.is-foot { width: 100%; text-align: center; }
-.fc2-drops-note { margin: 0; font-size: calc(var(--ix-fs) * .78); color: var(--dim); text-align: right; }
-@container fcdos (max-width: 420px) {
+.fc2-drops-note { margin: 0; font-size: calc(var(--fs, var(--ix-fs, 14px)) * .78); color: var(--dim); text-align: right; }
+@container fcdrops (max-width: 390px) {
+  .fc2-drop-table tbody tr.fc2-drop-row td { padding: 4px 6px; }
+  .fc2-drop-who { gap: 6px; }
   .fc2-drop-where { white-space: normal; width: auto; }
   .fc2-drop-loc { flex-wrap: wrap; gap: 3px 5px; }
 }
