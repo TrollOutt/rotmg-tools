@@ -2435,22 +2435,45 @@ const RealmIndex = (function () {
       const candidates = [...here, ...archiveHere];
       const pick = candidates.find(x => !x.twin) || candidates[0];
       return pick
-        ? { relation: { to: pick.id }, target: pick, scopes: new Set() }
-        : { relation: { toWiki: slug, said: title }, target: null, scopes: new Set() };
+        ? { relation: { to: pick.id }, target: pick, scopes: new Set(), wikiSlug: slug, wikiTitle: title }
+        : { relation: { toWiki: slug, said: title }, target: null, scopes: new Set(), wikiSlug: slug, wikiTitle: title };
     };
-    const say = (label, list, only) => {
+    const say = (label, list, only, limit = 24) => {
       const pages = (list || []).filter(at => !only || only(pageItem(at)));
       if (!pages.length) return;
-      const how = sink.say(label, pages.slice(0, 24).map(pageItem));
-      if (pages.length > 24) sink.tail(how, pages.length - 24);
+      const shown = limit > 0 ? pages.slice(0, limit) : pages;
+      const how = sink.say(label, shown.map(pageItem));
+      if (limit > 0 && pages.length > limit) sink.tail(how, pages.length - limit);
     };
 
-    say('index.relation.droppedBy', wiki.dropBy.get(mine));
+    const isCleanDropPage = (slug, title) =>
+      !/^(list-|loot-containers$|dungeon-modifiers$|test-dropper$|pet-eggs$)|-(guide|original|old)$/i.test(slug)
+      && !/\((original|old)\)$|^original\s+|\bguide$|^list:/i.test(title);
+    const archRels = (one.realmeyeArchive && one.realmeyeArchive.relations) || [];
+    const rawDropBy = wiki.dropBy.get(mine) || [];
+    const hasEnemyDrop = archRels.some(r => r.type === 'dropped_by' && String(r.to || '').startsWith('enemy:'))
+      || rawDropBy.some(at => {
+        const it = pageItem(at);
+        return isCleanDropPage(it.wikiSlug, it.wikiTitle) && it.target && it.target.kind === 'enemy';
+      });
+    const isRealWikiDropper = it => {
+      if (!isCleanDropPage(it.wikiSlug, it.wikiTitle)) return false;
+      const tgt = it.target;
+      if (!tgt) return /chest|box|crate|coffer|trove|cache/i.test(it.wikiSlug);
+      if (tgt.kind === 'enemy') return true;
+      if (tgt.kind === 'item') return (tgt.labels || []).includes('CHEST') || /chest|box|crate|coffer|trove|cache|present|\bbag\b/i.test(tgt.name);
+      if (tgt.kind === 'portal') return !hasEnemyDrop;
+      return false;
+    };
+
+    say('index.relation.droppedBy', rawDropBy, one.kind === 'item' ? isRealWikiDropper : null, 0);
     say('index.relation.listedAsDropping', wiki.drop.get(mine));
     if (one.kind === 'item' && one.hand && one.tier !== undefined) {
       const alternate = one.hand === 'weapon' && (one.labels || []).includes('SUBTYPE');
+      const tierPages = wiki.tierDropBy.get(one.hand + ':' + one.tier + ':' + alternate)
+        || (alternate ? wiki.tierDropBy.get(one.hand + ':' + one.tier + ':false') : null);
       say('index.relation.tierDropLocations',
-        [...new Set(wiki.tierDropBy.get(one.hand + ':' + one.tier + ':' + alternate) || [])]);
+        [...new Set(tierPages || [])], isRealWikiDropper, 0);
     }
     // The archive's rosters say the same thing for most creatures; a place
     // both name is shown once, by the archive row.

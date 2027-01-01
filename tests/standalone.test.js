@@ -379,6 +379,9 @@ assert(offline.html.includes('home-elsewhere'),
   assert(served.html.includes('fc2-loc-biome'), 'served page must include biome stack above rank/role tag');
   assert(served.html.includes('alt="Difficulty"') && served.html.includes('fc2-grave-ico'), 'served page must include gravestone difficulty icon with Difficulty alt text');
   assert(served.html.includes('fc2-bp-section') && served.html.includes('fc2-bp-word'), 'served page must include dark-blue Blueprint section and word highlight');
+  assert(served.html.includes('fc2-tier-ico'), 'served page must include ladder icon class for tiered drops');
+  assert(served.html.includes('Tiered drop - may drop other item types of the same tier'), 'served page must include tiered drop alt text');
+  assert(read('docs/index-page.js').includes('isRealWikiDropper') && offline.html.includes('isRealWikiDropper'), 'built Index must filter bogus wiki drop backlinks');
 }
 
 console.log('Built scripts compile; download embeds index, theory, wiki and sheets; served startup stays below baseline.');

@@ -691,7 +691,9 @@
 .fc2-drops:not(.is-open) .fc2-drop-extra { display: none; }
 .fc2-drop-table .ix-jump { background: none; border: 0; border-radius: 4px; padding: 2px; margin: 0; font-size: 1em; color: var(--text); }
 .fc2-drop-table .ix-jump:hover { color: var(--accent); background: none; border: 0; }
-.fc2-drop-who { display: inline-flex; align-items: center; gap: 8px; width: 100%; text-align: left; min-width: 0; }
+.fc2-drop-src { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.fc2-drop-who { display: inline-flex; align-items: center; gap: 8px; text-align: left; min-width: 0; }
+.fc2-tier-ico { width: 12px; height: 15px; flex: none; display: block; image-rendering: pixelated; cursor: help; }
 .fc2-drop-ico { width: 22px; height: 22px; display: inline-grid; place-items: center; flex: none; }
 .fc2-drop-ico img, .fc2-drop-ico .ix-art { image-rendering: pixelated; object-fit: contain; }
 .fc2-drop-name { overflow-wrap: anywhere; line-height: 1.25; }

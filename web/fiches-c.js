@@ -609,6 +609,13 @@
     + '<path fill="#2b2f3d" d="M6 4h2v7H6zM4 6h6v2H4z"/>'
     + '</svg>';
   const DROP_GRAVE_URI = 'data:image/svg+xml,' + encodeURIComponent(DROP_GRAVE_SVG);
+  const DROP_TIER_ALT = 'Tiered drop - may drop other item types of the same tier';
+  const DROP_LADDER_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 17" shape-rendering="crispEdges">'
+    + '<path fill="#232634" d="M1 0h4v17H1zM9 0h4v17H9zM5 2h4v3H5zM5 7h4v3H5zM5 12h4v3H5z"/>'
+    + '<path fill="#c68642" d="M2 1h2v15H2zM10 1h2v15h-2zM4 3h6v1H4zM4 8h6v1H4zM4 13h6v1H4z"/>'
+    + '<path fill="#f0be7d" d="M2 1h1v15H2zM10 1h1v15h-1zM4 3h3v1H4zM4 8h3v1H4zM4 13h3v1H4z"/>'
+    + '</svg>';
+  const DROP_LADDER_URI = 'data:image/svg+xml,' + encodeURIComponent(DROP_LADDER_SVG);
   const highlightBpWord = s => esc(s).replace(/\bblueprint\b/ig, '<b class="fc2-bp-word">$&</b>');
   let dropLocCache = null;
 
@@ -616,6 +623,12 @@
     const text = String(label || '').trim().toLowerCase();
     const own = window.RealmI18n ? String(RealmI18n.t('index.relation.droppedBy') || '').trim().toLowerCase() : 'dropped by';
     return Boolean(own && text === own) || /^(blueprint\s+)?dropped by$/i.test(text);
+  }
+
+  function isTierDropLabel(label) {
+    const text = String(label || '').trim().toLowerCase();
+    const own = window.RealmI18n ? String(RealmI18n.t('index.relation.tierDropLocations') || '').trim().toLowerCase() : 'tier drop locations';
+    return Boolean(own && text === own) || /^tier drop locations$/i.test(text);
   }
 
   function getDropLocator() {
@@ -804,8 +817,8 @@
 
     const classify = (r, fallbackName) => {
       if (!r) {
-        const clean = String(fallbackName || '').replace(/\s+(Guide|\(Original\))$/i, '').trim();
-        const hit = portalByKey.get(normKey(clean));
+        const clean = String(fallbackName || '').trim();
+        const hit = !/\bGuide$|\((Original|Old)\)$/i.test(clean) && portalByKey.get(normKey(clean));
         if (hit) return fromPortal(hit);
         return { group: 'other', groupTitle: DROP_GROUP_TITLE.other, order: 90, subOrder: 0, locText: 'RealmEye Wiki', locSort: 'RealmEye Wiki' };
       }
@@ -937,17 +950,29 @@
   }
 
   function buildDroppedByTable(label, rawHtml, previewMax = 8, opts = {}) {
-    const doc = new DOMParser().parseFromString('<div>' + rawHtml + '</div>', 'text/html');
-    const rootEl = doc.body.firstChild;
-    const nodes = [...rootEl.children].filter(x => x.matches('.ix-jump, .ix-data-chip'));
-    if (!nodes.length) return null;
-    const rawNotes = [...rootEl.children].filter(x => x.tagName === 'EM').map(x => x.textContent.trim()).filter(Boolean);
+    const parseHtml = html => {
+      if (!html) return { nodes: [], notes: [] };
+      const d = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html');
+      const root = d.body.firstChild;
+      return {
+        nodes: [...root.children].filter(x => x.matches('.ix-jump, .ix-data-chip')),
+        notes: [...root.children].filter(x => x.tagName === 'EM').map(x => x.textContent.trim()).filter(Boolean)
+      };
+    };
+    const directPart = parseHtml(rawHtml);
+    const tierPart = parseHtml(opts.tierHtml || '');
+    const items = [
+      ...directPart.nodes.map(el => ({ el, isTiered: false })),
+      ...tierPart.nodes.map(el => ({ el, isTiered: true }))
+    ];
+    if (!items.length) return null;
+    const rawNotes = [...directPart.notes, ...tierPart.notes];
     const locator = getDropLocator();
     const ri = (typeof RealmIndex !== 'undefined' && RealmIndex.data && RealmIndex.data()) || null;
     const allMap = (ri && ri.all) || recs() || new Map();
 
     const byName = new Map();
-    for (const el of nodes) {
+    for (const { el, isTiered } of items) {
       const id = el.dataset.open || '';
       const href = el.tagName === 'A' ? (el.getAttribute('href') || '') : '';
       let target = id ? (rec(id) || allMap.get(id) || null) : null;
@@ -958,6 +983,7 @@
       const openId = target ? target.id : id;
       const name = String(target ? (target.said || target.name) : el.textContent).replace(/\s*\(New\)\s*$/i, '').trim();
       if (!name) continue;
+      if ((!target || target.communityOnly) && (/^(Loot Containers|Dungeon Modifiers|Test Dropper)$/i.test(name) || /^List:\s/i.test(name) || /\sGuide$/i.test(name) || /\((Original|Old)\)$/i.test(name))) continue;
       const origArt = el.querySelector('.ix-art, img');
       const staticArt = (target && art(target, 20)) || '';
       const icon = staticArt
@@ -966,12 +992,14 @@
         || '<span class="fc2-mono" style="width:20px;height:20px">' + esc(initialsOf(name)) + '</span>';
       const hasSprite = Boolean(staticArt || origArt || (target && walk(target, 20)));
       const loc = locator.classify(target, name);
-      const entry = { id: openId, href, name, icon, hasSprite, loc };
+      const entry = { id: openId, href, name, icon, hasSprite, loc, isTiered };
       const key = name.toLowerCase();
       const prev = byName.get(key);
       if (!prev) {
         byName.set(key, entry);
-      } else {
+      } else if (!entry.isTiered && prev.isTiered) {
+        byName.set(key, entry);
+      } else if (entry.isTiered === prev.isTiered) {
         const better = (entry.loc.order < prev.loc.order)
           || (entry.loc.order === prev.loc.order && (entry.hasSprite && !prev.hasSprite))
           || (entry.loc.order === prev.loc.order && entry.hasSprite === prev.hasSprite && entry.id && !prev.id);
@@ -1007,6 +1035,9 @@
         : row.href
           ? '<a class="ix-jump fc2-drop-who" href="' + esc(row.href) + '" target="_blank" rel="noopener">' + whoInner + '</a>'
           : '<span class="fc2-drop-who">' + whoInner + '</span>';
+      const tierIco = row.isTiered
+        ? '<img class="fc2-tier-ico" src="' + DROP_LADDER_URI + '" alt="' + DROP_TIER_ALT + '" title="' + DROP_TIER_ALT + '" width="12" height="15">'
+        : '';
       const tip = row.loc.locTip ? ' title="' + esc(row.loc.locTip) + '"' : '';
       let locHtml = '';
       if (row.loc.tone) {
@@ -1031,7 +1062,7 @@
       } else {
         locHtml = '<span class="fc2-loc-tag"' + tip + '>' + esc(row.loc.locText) + '</span>';
       }
-      body.push('<tr class="fc2-drop-row' + stepCls + extraCls + '"><td>' + who + '</td><td class="fc2-drop-where">' + locHtml + '</td></tr>');
+      body.push('<tr class="fc2-drop-row' + stepCls + extraCls + '"><td><span class="fc2-drop-src">' + who + tierIco + '</span></td><td class="fc2-drop-where">' + locHtml + '</td></tr>');
     }
 
     const headBtn = more > 0
@@ -1050,7 +1081,7 @@
   window.RealmCardExtras.droppedByTable = buildDroppedByTable;
 
   function dossier2(r, card, com, max = 12) {
-    card = { ...card, rows: { details: card.rows.details.map(x => ({ ...x, html: isDroppedByLabel(x.label) ? x.html : trimChips(x.html, max) })),
+    card = { ...card, rows: { details: card.rows.details.map(x => ({ ...x, html: (isDroppedByLabel(x.label) || isTierDropLabel(x.label)) ? x.html : trimChips(x.html, max) })),
       links: card.rows.links.map(x => ({ ...x, html: /same name/i.test(x.label) ? x.html : trimChips(x.html, max) })), facts: [] } };
     const used = new Set();
     const take = (rows, rx) => rows.filter(x => rx.test(x.label) && !used.has(x) && used.add(x));
@@ -1061,15 +1092,20 @@
     const whereTitle = r.kind === 'enemy' ? 'Where to find it' : r.kind === 'portal' ? 'Access' : 'Where to get it';
     const isBpRow = x => /blueprint/i.test(x.label);
     const directRank = x => isDroppedByLabel(x.label) ? 0 : /obtained through/i.test(x.label) ? 1 : /drop locations/i.test(x.label) ? 2 : /found in/i.test(x.label) ? 3 : 4;
-    const directGot = got.filter(x => !isBpRow(x)).sort((a, b) => directRank(a) - directRank(b));
+    const directGot = got.filter(x => !isBpRow(x));
+    const dropRow = directGot.find(x => isDroppedByLabel(x.label));
+    const tierRow = directGot.find(x => isTierDropLabel(x.label));
+    const otherDirect = directGot.filter(x => x !== dropRow && x !== tierRow).sort((a, b) => directRank(a) - directRank(b));
     const bpGot = got.filter(isBpRow).sort((a, b) => (isDroppedByLabel(a.label) ? 0 : 1) - (isDroppedByLabel(b.label) ? 0 : 1));
-    const directHtml = linkRows(directGot.map(x => {
-      if (isDroppedByLabel(x.label)) {
-        const table = buildDroppedByTable(x.label, x.html);
-        if (table) return [x.label, table, true];
-      }
-      return [x.label, x.html];
-    }));
+    const directEntries = [];
+    if (dropRow || tierRow) {
+      const dropLabel = dropRow ? dropRow.label : (window.RealmI18n ? (RealmI18n.t('index.relation.droppedBy') || 'Dropped by') : 'Dropped by');
+      const table = buildDroppedByTable(dropLabel, dropRow ? dropRow.html : '', 8, { tierHtml: tierRow ? tierRow.html : '' });
+      if (table) directEntries.push([dropLabel, table, true]);
+      else if (dropRow) directEntries.push([dropRow.label, dropRow.html]);
+    }
+    for (const x of otherDirect) directEntries.push([x.label, x.html]);
+    const directHtml = linkRows(directEntries);
     let bpHtml = '';
     if (bpGot.length) {
       const bpPrints = ((forgeExtra()[r.clientId || r.name] || {}).blueprints || []).map(id => byClient(id)).filter(Boolean);
